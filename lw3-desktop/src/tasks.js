@@ -372,8 +372,8 @@ function tkViewUpd(el) {   // после ввода: обновить краси
   if (el.dataset.tkk === 'fs') { const W = tkWork(TK), box = document.querySelector('.tk-ans>div'); if (W && box) box.innerHTML = tkAnsHtml(W, null, false); }
 }
 function tkRender(focus) {
-  const st = ui.main.scrollTop; render(); ui.main.scrollTop = st;
-  if (focus) { const el = document.querySelector(`[data-tkk="${focus[0]}"][data-i="${focus[1]}"]`); if (el && el._mf) { el._mf.focus(); return; } if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) {} } }
+  tkMfSync(); const st = ui.main.scrollTop; render(); ui.main.scrollTop = st;
+  if (focus) { const el = document.querySelector(`[data-tkk="${focus[0]}"][data-i="${focus[1]}"]`); if (el && el._mf) { tkMfFocus(el._mf); return; } if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) {} } }
 }
 function tkInsert(kind, g) {
   const el = TKFOCUS && document.body.contains(TKFOCUS) ? TKFOCUS : document.querySelector('[data-tkk="l"]'); if (!el) return;
@@ -460,6 +460,7 @@ function tkExample(T) {
 /* ---------- действия ---------- */
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-tk]'); if (!b || !PROFILE) return; const d = b.dataset;
+  if (TK) tkMfSync();
   const W = TK ? tkWork(TK) : null;
   switch (d.tk) {
     case 'open': TK = d.v; TKMARK = null; PAGE = 'tasks'; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
@@ -489,11 +490,12 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-tkins]'); if (!b) return; e.preventDefault(); tkInsert(b.dataset.tkins, b.dataset.g); });
-document.addEventListener('focusin', e => { const t = e.target._tkin || e.target; if (t.dataset && t.dataset.tkk) { TKFOCUS = t; if (t.dataset.tkk === 'l') tkInputUpd(t); } });
+document.addEventListener('focusin', e => { const t = e.target._tkin || e.target; if (t.dataset && t.dataset.tkk) { TKFOCUS = t; if (t.dataset.tkk === 'l' && !t._mf) tkInputUpd(t); } });
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.tkk) tkInputUpd(e.target); });
 document.addEventListener('focusout', e => { const t = e.target._tkin || e.target; if (t.dataset && t.dataset.tkk) tkViewUpd(t); });
 document.addEventListener('keydown', e => {
   const el = e.target._tkin || e.target; if (!el.dataset || !el.dataset.tkk || PAGE !== 'tasks' || !TK) return;
+  if (el._mf) tkMfSync();
   const W = tkWork(TK); if (!W || W.done) return; const k = el.dataset.tkk, i = +el.dataset.i;
   const W2 = W;
   if (e.key === 'Enter' && k === 'l') { e.preventDefault(); W2.lines.splice(i + 1, 0, ''); tkPut(W2); tkRender(['l', i + 1]); }
@@ -565,6 +567,28 @@ function tkFromMf(mf) {
   return fmTyping(a.replace(/"([^"]*)"/g, ' $1').replace(/_\(([0-9A-Za-zА-Яа-яЁёα-ωΑ-Ω]+)\)/g, '_$1').replace(/\s*\*\s*/g, '·').replace(/\s+/g, ' ').trim()).replace(/(?<![A-Za-z])([A-Za-zα-ωΑ-ΩΔ0-9]) (?=[A-Za-zα-ωΑ-ΩΔ](?![A-Za-z]))/g, '$1');   // «2g h» -> «2gh», «ρ g h» -> «ρgh»
 }
 function tkMfSet(inp) { let t = ''; try { t = inp.value.trim() ? fmLineTex(fmTyping(inp.value)) : ''; } catch (e) { t = inp.value; } try { inp._mf.setValue(t, { silenceNotifications: true }); } catch (e) {} }
+/* новое поле формулы готово к вводу не сразу (~0,1 с): нажатое за это время не теряется, а вводится, когда поле готово */
+let TKPEND = null, TKBUF = '';
+function tkMfReady(m) { return !!(m.shadowRoot && m.shadowRoot.activeElement); }
+function tkMfFocus(m) {
+  TKPEND = m; TKBUF = ''; const t0 = Date.now();
+  (function wait() {
+    if (TKPEND !== m) return;
+    try { m.focus(); } catch (e) {}
+    if (!(tkMfReady(m) || !m.isConnected || Date.now() - t0 > 2000)) return setTimeout(wait, 15);
+    TKPEND = null; const buf = TKBUF; TKBUF = ''; if (!buf || !tkMfReady(m)) return;
+    const n = buf.indexOf('\n'), text = n < 0 ? buf : buf.slice(0, n);
+    if (text) try { m.executeCommand(['typedText', text]); } catch (e) {}
+    if (n >= 0) { m.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); if (TKPEND) TKBUF = buf.slice(n + 1); }   // Enter создал следующую строку - остальное туда
+  })();
+}
+document.addEventListener('keydown', e => {
+  if (!TKPEND || tkMfReady(TKPEND) || e.ctrlKey || e.altKey || e.metaKey || !(e.key.length === 1 || e.key === 'Enter')) return;
+  e.preventDefault(); e.stopPropagation(); TKBUF += e.key === 'Enter' ? '\n' : e.key;
+}, true);
+function tkMfSync() {   // MathLive сообщает о вводе с задержкой: перед перерисовкой и клавишами забрать строки прямо из полей
+  document.querySelectorAll('math-field.tk-mf').forEach(m => { const inp = m._tkin; if (!inp || !inp.isConnected) return; const v = tkFromMf(m); if (v !== inp.value) { inp._mfIn = true; inp.value = v; tkInputUpd(inp); inp._mfIn = false; } });
+}
 function tkMfUp() {
   if (window.FZ_PLAINMATH || PAGE !== 'tasks' || !TK) return;
   const ins = [...document.querySelectorAll('.tk-f:not(.ro) input[data-kind="line"]')].filter(i => !i._mf); if (!ins.length) return;

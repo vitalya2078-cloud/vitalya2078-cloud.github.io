@@ -103,9 +103,10 @@ await typeIn('[data-tkk="fs"][data-i="0"]', 'v'); await page.keyboard.press('Ent
 await page.waitForSelector('math-field.tk-mf', { timeout: 10000 }); await page.click('math-field.tk-mf'); await page.keyboard.type('v = ');
 await page.click('[data-tkins="sqrt"]'); await page.keyboard.type('2gh');
 must(/\\sqrt\{2gh\}/.test(await page.$eval('math-field.tk-mf', m => m.value)), 'корень не виден сразу при вводе');
+await page.waitForFunction(() => tkWork(TK).lines[0].replace(/ /g, '') === 'v=sqrt(2gh)', null, { timeout: 2000 }).catch(() => {});   // MathLive сообщает о вводе с задержкой
 must((await page.evaluate(() => tkWork(TK).lines[0])).replace(/ /g, '') === 'v=sqrt(2gh)', 'строка с корнем сохранена неверно: ' + await page.evaluate(() => tkWork(TK).lines[0]));
 await shot('typing');
-await page.keyboard.press('Enter'); await W(200); await page.keyboard.type('Q = vS'); await page.keyboard.press('Enter'); await W(200);
+await page.keyboard.press('Enter'); await page.keyboard.type('Q = vS'); await page.keyboard.press('Enter');   // сразу, без пауз: набранное не теряется
 await page.keyboard.type('Q = v^3 S'); await page.click('.tk-cond'); await W(200);   // неверная строка
 must(await page.locator('math-field.tk-mf').count() === 3, 'строки решения не в виде формул: ' + await page.locator('math-field.tk-mf').count());
 console.log('  строки:', JSON.stringify(await page.evaluate(() => tkWork(TK).lines)));
