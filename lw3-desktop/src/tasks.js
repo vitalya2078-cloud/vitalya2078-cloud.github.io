@@ -1,5 +1,5 @@
 /* =====================================================================
-   «Физпрактикум» · раздел «Практические занятия»: решение задач.
+   «Физпрактикум» · раздел «Задачи»: решение задач.
    Курсант получает только условие и сам оформляет решение, как в тетради: «Дано» с переводом в СИ, «Найти»,
    «Решение» (формулы в строку, на листе — с дробями «в два этажа»), «Ответ».
    Проверка: данные и перевод в СИ — по значениям; формулы — по смыслу (подстановкой чисел варианта и двух
@@ -15,20 +15,75 @@ const TK_CHECKS = 3, TK_TOL = 0.02;
 const tkKey = () => workKey(PROFILE.id) + '-tasks';
 const tkAll = () => store.get(tkKey(), {});
 const tkSaveAll = A => store.set(tkKey(), A);
-const tkTask = id => TK_BANK.find(t => t.id === id);
-const tkTopic = id => TK_TOPICS.find(t => t.id === id);
+const TK_OLDTOPIC = { fluid: 1, gas: 4 };            // темы в файлах прежней версии
+const tkTopic = id => TK_TOPICS.find(t => t.id === (TK_OLDTOPIC[id] || +id));
+/* ---------- задачи преподавателя: описание (JSON, без кода) → задача сборника ----------
+   def = { id, topic, sec?, title, text (величины в {обозначение}), q: [{ s: 'h, H', n, role: given|const|find|aux, a, b, st, f, u }], hints: [], sol: [] } */
+const TK_CKEY = 'lw3d-ctasks';                      // задачи преподавателя, загруженные курсантом из файла (на весь компьютер)
+const tkSymList = r => String(r.s || '').split(/[,;]/).map(x => x.trim()).filter(Boolean);
+function tkHydrate(def) {
+  const rows = (def.q || []).filter(r => r && tkSymList(r).length), keyOf = {}, asts = {}, q = {};
+  rows.forEach((r, i) => { r = rows[i]; const k = 'x' + i; tkSymList(r).forEach(x => { const n = tkNormSym(x); if (!n) throw fmErr(`Непонятное обозначение «${x}»`); if (n in keyOf && keyOf[n] !== k) throw fmErr(`Обозначение «${x}» встречается дважды`); keyOf[n] = k; }); });
+  rows.forEach((r, i) => { if (r.role === 'find' || r.role === 'aux') {
+    if (!String(r.f || '').trim()) throw fmErr(`Нет формулы для ${tkSymList(r)[0]}`);
+    let P; try { P = fmParse(fmTyping(r.f)); } catch (e) { throw fmErr(`Формула для ${tkSymList(r)[0]}: ${e.message}`); }
+    const ast = P.sides[P.sides.length - 1].ast; fmSyms(ast).forEach(x => { if (!(x in keyOf)) throw fmErr(`В формуле для ${tkSymList(r)[0]} неизвестная величина ${x}`); });
+    asts['x' + i] = ast; } });
+  const order = [], mark = {}, visit = k => { if (mark[k] === 2) return; if (mark[k] === 1) throw fmErr('Формулы ссылаются друг на друга по кругу'); mark[k] = 1; fmSyms(asts[k]).forEach(x => asts[keyOf[x]] && visit(keyOf[x])); mark[k] = 2; order.push(k); };
+  Object.keys(asts).forEach(visit);
+  const envOf = K => { const e = {}; for (const [n, k] of Object.entries(keyOf)) if (k in K) e[n] = K[k]; return e; };
+  rows.forEach((r, i) => { const k = 'x' + i, s = tkSymList(r), u = String(r.u || '').trim(), n = String(r.n || '').trim();
+    if (unTry(u) === null) throw fmErr(`Непонятная единица «${u}» у ${s[0]}`);
+    if (r.role === 'const') { const v = fmNumber(r.a); if (!Number.isFinite(v)) throw fmErr(`Нет значения у ${s[0]}`); q[k] = { s, cv: v, u, n }; }
+    else if (r.role === 'given') { const a = fmNumber(r.a), b = String(r.b || '').trim() ? fmNumber(r.b) : a, st = String(r.st || '').trim() ? fmNumber(r.st) : 0;
+      if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) throw fmErr(`Неверный диапазон у ${s[0]}`);
+      if (b > a && !(st > 0)) throw fmErr(`Укажите шаг для ${s[0]}`);
+      q[k] = { s, v: b > a ? [a, b, st] : [a, a, 1], u, n }; } });
+  order.forEach(k => { const r = rows[+k.slice(1)]; q[k] = { s: tkSymList(r), [r.role === 'find' ? 'find' : 'aux']: 1, u: String(r.u || '').trim(), n: String(r.n || '').trim(), f: K => fmEval(asts[k], envOf(K)) }; });
+  const text = String(def.text || '').replace(/\{([^{}]+)\}/g, (m, x) => { const n = tkNormSym(x); return keyOf[n] ? `{${keyOf[n]}}` : m; });
+  return { id: def.id, topic: +def.topic || 1, sec: def.sec || '', title: def.title || 'Задача', text, q, hints: (def.hints || []).filter(Boolean), sol: (def.sol || []).filter(x => String(x).trim()), custom: true, def };
+}
+let TK_CUST = null;
+const tkCustomDefs = () => store.get(TK_CKEY, []);
+function tkCustom() { if (!TK_CUST) TK_CUST = tkCustomDefs().map(d => { try { return tkHydrate(d); } catch (e) { return null; } }).filter(Boolean); return TK_CUST; }
+const tkAllTasks = () => TK_BANK.concat(tkCustom());
+const tkTask = id => tkAllTasks().find(t => t.id === id);
+const tkTopicList = id => tkAllTasks().filter(t => (TK_OLDTOPIC[t.topic] || t.topic) === id);
+/* файл задач преподавателя: подписан, правка вручную обнаруживается */
+const TK_FFORMAT = 'fz-tasks';
+function tkPackDefs(defs) { const body = { format: TK_FFORMAT, v: 1, app: APP_VER, saved: new Date().toISOString(), tasks: defs }; return JSON.stringify(Object.assign({}, body, { sig: hmac256(SIG_KEY, JSON.stringify(body)) })); }
+function tkUnpackDefs(text) {
+  let d; try { d = JSON.parse(text); } catch (e) { return { err: 'Это не файл задач.' }; }
+  if (!d || d.format !== TK_FFORMAT || !Array.isArray(d.tasks)) return { err: d && d.format === RESULT_FORMAT ? 'Это файл результата, а не файл задач преподавателя.' : 'Это не файл задач.' };
+  const { sig, ...body } = d; if (sig !== hmac256(SIG_KEY, JSON.stringify(body))) return { err: 'Файл задач изменён вручную - открыть его нельзя.' };
+  const ok = d.tasks.filter(t => { try { tkHydrate(t); return true; } catch (e) { return false; } });
+  return { defs: ok, bad: d.tasks.length - ok.length };
+}
+function tkImportFile(text) {
+  const r = tkUnpackDefs(text); if (r.err) return toast(r.err, 'bad');
+  const A = tkCustomDefs(); r.defs.forEach(d => { const i = A.findIndex(x => x.id === d.id); if (i >= 0) A[i] = d; else A.push(d); });
+  store.set(TK_CKEY, A); TK_CUST = null; render();
+  toast(`${ic('circle-check')} Задач преподавателя загружено: ${r.defs.length}${r.bad ? ` (пропущено с ошибками: ${r.bad})` : ''}`);
+}
 /* ---------- вариант: числа условия по зерну ---------- */
-function tkRnd(seed) { let s = 0; for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) >>> 0; s = s || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function tkRnd(seed) {
+  let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;   // FNV-1a + перемешивание: похожие зёрна дают разные числа
+  h ^= h >>> 16; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h = (h ^ (h >>> 16)) >>> 0;
+  let s = (h % 2147483646) + 1; const next = () => (s = (s * 16807) % 2147483647) / 2147483647; next(); next(); return next;
+}
 function tkConstFor(T, spec, gas) {
   if (spec.c.startsWith('gas.')) { const k = spec.c.slice(4), G = TK_GAS[gas], Q = TK_GAS_Q[k]; return { v: G[k], u: Q.u, s: spec.s || Q.s, n: `${Q.n} (${G.n})` }; }
   const C = TK_CONST[spec.c]; return { v: C.v, u: C.u, s: spec.s || C.s, n: C.n };
 }
 function tkVariant(T, seed) {
   const r = tkRnd(seed), gas = T.gas ? T.gas[Math.floor(r() * T.gas.length)] : '', Q = {}, vals = {}, K = {};
+  const pick = T.pick && T.pick.length ? Math.floor(r() * T.pick.length) : -1, P = pick >= 0 ? T.pick[pick] : null;
   for (const [k, q] of Object.entries(T.q)) {
     let d;
     if (q.c) { const c = tkConstFor(T, q, gas); d = { k, role: 'const', s: c.s, v: c.v, u: c.u, n: c.n }; }
     else if (q.find || q.aux) d = { k, role: q.find ? 'find' : 'aux', s: q.s, u: q.u, f: q.f };
+    else if (q.pv) d = { k, role: 'given', s: q.s, v: P ? +P.v[q.pv] : NaN, u: q.u, n: q.n };
+    else if (q.cv != null) d = { k, role: 'const', s: q.s, v: +q.cv, u: q.u, n: q.n };
     else if (q.fixed != null) d = { k, role: 'fixed', s: q.s, v: q.fixed, u: q.u, n: q.n };
     else if (q.gasv) { const G = TK_GAS[gas], U = unParse(q.show || q.u); d = { k, role: 'given', s: q.s, v: G[q.gasv] / U.f, u: q.show || q.u, n: q.n }; }
     else { const [a, b, st] = q.v, n = Math.round((b - a) / st), v = +(a + Math.floor(r() * (n + 1)) * st).toFixed(6); d = { k, role: 'given', s: q.s, v, u: q.u, n: q.n }; }
@@ -38,12 +93,12 @@ function tkVariant(T, seed) {
   for (const d of Object.values(Q)) if (d.f) { d.si = d.f(K); K[d.k] = d.si; }
   for (const d of Object.values(Q)) d.dims = (unTry(d.u) || { d: [0, 0, 0, 0, 0, 0] }).d;
   const no = 1 + (Math.floor(r() * 1e6) % 30);
-  return { T, Q, K, vals, gas, no };
+  return { T, Q, K, vals, gas, pick, no };
 }
 const tkVal = (d) => (d.u === '°C' ? `${String(d.v).replace('.', ',')} °C` : `${fmShow(d.v, 4)} ${unNice(d.u)}`).trim();
 function tkText(V) {
   const G = V.gas && TK_GAS[V.gas];
-  return esc(V.T.text).replace(/\{(\w+)\}/g, (m, k) => k === 'gas' ? `${esc(G.n)}, ${G.f}` : V.Q[k] ? `<em>${esc(tkVal(V.Q[k]))}</em>` : m);
+  return esc(V.T.text).replace(/\{(\w+)\}/g, (m, k) => k === 'gas' ? `${esc(G.n)}, ${G.f}` : k === 'pick' && V.pick >= 0 ? esc(V.T.pick[V.pick].n) : V.Q[k] ? `<em>${esc(tkVal(V.Q[k]))}</em>` : m);
 }
 /* ---------- рабочее состояние задачи ---------- */
 function tkNewWork(id, att = 1) {
@@ -157,7 +212,7 @@ function tkCheckAns(V, W, FV) {
     if (!String(a.v || '').trim()) return (res[x.sym] = { st: 'bad', m: `Ответ для ${x.sym} не записан` });
     if (!Number.isFinite(val)) return (res[x.sym] = { st: 'bad', m: `Ответ ${x.sym}: не понятно число` });
     if (!U || !unSame(U, { d: d.dims })) return (res[x.sym] = { st: 'bad', m: `Ответ ${x.sym}: ${a.u ? `единица «${a.u}» не подходит` : 'не указана единица'}` });
-    res[x.sym] = fmClose(unToSI(val, U), d.si, V.T.topic === 'gas' ? 0.03 : TK_TOL) ? { st: 'ok' } : { st: 'bad', m: `Ответ ${x.sym} неверный` };
+    res[x.sym] = fmClose(unToSI(val, U), d.si, V.T.gas ? 0.03 : TK_TOL) ? { st: 'ok' } : { st: 'bad', m: `Ответ ${x.sym} неверный` };
   });
   return res;
 }
@@ -178,13 +233,19 @@ function tkGrade(M, W) {
 const tkCap = W => Math.max(2, 5 - (W.hints || 0));
 /* ---------- список задач ---------- */
 function tkStatus(id) { const W = tkWork(id); if (!W) return { t: 'Не начата', c: '' }; if (W.done) return { t: `Решена · «${W.grade}»`, c: 'done g' + W.grade }; return { t: 'В работе', c: 'go' }; }
+const tkSecOf = t => t.custom ? (t.sec ? `${t.sec} · от преподавателя` : 'От преподавателя') : t.sec || '';
+let TKF = 0;                  // фильтр по теме (0 — все)
 function pgTasks() {
   if (TK) return tkScreen();
-  return pgHead('Практические занятия', 'Решение задач. Вам даётся только условие: оформите «Дано» с переводом в СИ, запишите «Найти», решение и ответ — как в тетради.',
-    `<button class="btn ghost" data-tk="howto">${ic('keyboard')} Как набирать формулы</button>`) +
-    TK_TOPICS.map(tp => { const list = TK_BANK.filter(t => t.topic === tp.id), done = list.filter(t => { const W = tkWork(t.id); return W && W.done; });
-      return `<section class="tk-topic"><div class="tk-th"><div><h2>${esc(tp.t)}</h2><p>${esc(tp.sub)}</p></div><span class="tk-cnt">${done.length} / ${list.length}</span>${tp.note ? `<button class="btn ghost" data-d="note" data-v="${tp.note}">${ic('notebook-pen')} Конспект</button>` : ''}</div>
-        <div class="tk-grid">${list.map((t, i) => { const s = tkStatus(t.id); return `<button class="tk-card ${s.c}" data-tk="open" data-v="${t.id}"><span class="tk-no">${i + 1}</span><span><b>${esc(t.title)}</b><small>${esc(s.t)}</small></span>${ic('chevron-right')}</button>`; }).join('')}</div></section>`; }).join('');
+  const cust = tkCustom().length, topics = TK_TOPICS.filter(tp => !TKF || tp.id === TKF);
+  const chips = `<div class="tk-chips"><button class="tk-chip ${TKF ? '' : 'on'}" data-tk="flt" data-v="0">Все темы</button>${TK_TOPICS.map(tp => `<button class="tk-chip ${TKF === tp.id ? 'on' : ''}" data-tk="flt" data-v="${tp.id}"><b>${tp.id}</b> ${esc(tp.t)}<em>${tkTopicList(tp.id).length}</em></button>`).join('')}</div>`;
+  return pgHead('Задачи', 'Решение задач по темам курса. Вам даётся только условие: оформите «Дано» с переводом в СИ, запишите «Найти», решение и ответ — как в тетради.',
+    `<button class="btn ghost" data-tk="howto">${ic('keyboard')} Как набирать формулы</button><button class="btn line" data-tk="cload">${ic('upload')} Загрузить задачи преподавателя</button>${cust ? `<button class="btn ghost" data-tk="cdel" title="Убрать загруженные задачи преподавателя">${ic('trash-2')}</button>` : ''}`) + chips +
+    topics.map(tp => { const list = tkTopicList(tp.id), done = list.filter(t => { const W = tkWork(t.id); return W && W.done; });
+      let sec = null; const cards = list.map((t, i) => { const s = tkStatus(t.id), sl = tkSecOf(t), head = sl !== sec && list.some(x => tkSecOf(x) !== sl) ? `<h3 class="tk-sec">${esc(sl || 'Задачи')}</h3>` : ''; sec = sl;
+        return `${head}<button class="tk-card ${s.c}${t.custom ? ' cust' : ''}" data-tk="open" data-v="${esc(t.id)}"><span class="tk-no">${i + 1}</span><span><b>${esc(t.title)}</b><small>${esc(s.t)}${t.custom ? ' · <i>от преподавателя</i>' : ''}</small></span>${ic('chevron-right')}</button>`; }).join('');
+      return `<section class="tk-topic"><div class="tk-th"><div><h2><span class="tk-tn">${tp.id}</span>${esc(tp.t)}</h2><p>${esc(tp.sub)}</p></div><span class="tk-cnt">${done.length} / ${list.length}</span>${tp.note ? `<button class="btn ghost" data-d="note" data-v="${tp.note}">${ic('notebook-pen')} Конспект</button>` : ''}</div>
+        <div class="tk-grid">${cards || '<p class="mute">Задач по этой теме пока нет.</p>'}</div></section>`; }).join('');
 }
 function tkHowto() {
   const row = (a, b) => `<tr><td><code>${esc(a)}</code></td><td class="tk-hw">${tkTex(b)}</td></tr>`;
@@ -250,7 +311,7 @@ function tkScreen() {
   const T = tkTask(TK); if (!T) { TK = ''; return pgTasks(); }
   if (!window.katex) { katexLoad().then(() => { if (PAGE === 'tasks' && TK) render(); }); }
   let W = tkWork(TK); if (!W) { W = tkNewWork(TK); tkPut(W); }
-  TKV = tkVariant(T, W.seed); const V = TKV, ro = !!W.done, tp = tkTopic(T.topic), list = TK_BANK.filter(t => t.topic === T.topic), no = list.indexOf(T) + 1;
+  TKV = tkVariant(T, W.seed); const V = TKV, ro = !!W.done, tp = tkTopic(T.topic), list = tkTopicList(tp ? tp.id : T.topic), no = list.indexOf(T) + 1;
   const M = ro ? tkCheck(V, W, true) : TKMARK && TKMARK.id === W.id ? TKMARK.M : null;
   const msgs = M ? [...M.GV.rows.filter(x => x.m && x.st !== 'ok').map(x => ['Дано', x.m, x.st]), ...M.GV.rows.filter(x => x.si_m).map(x => ['СИ', x.si_m, 'bad']),
     ...(M.GV.missing ? [['Дано', `Записаны не все величины из условия (не хватает: ${M.GV.missing})`, 'bad']] : []),
@@ -262,7 +323,7 @@ function tkScreen() {
   const hints = T.hints.map((h, i) => i < W.hints ? `<div class="tk-hint open"><span class="n">${i + 1}</span><div>${esc(h)}</div></div>`
     : `<button class="tk-hint lock" data-tk="hint" ${ro || i > W.hints ? 'disabled' : ''}><span class="n">${i + 1}</span><div>${['Какой закон применить', 'Какие формулы', 'Как довести до ответа'][i]}<small>${ro ? 'не использована' : i === W.hints ? 'открыть — оценка снизится на 1 балл' : 'сначала откройте предыдущую'}</small></div></button>`).join('');
   const res = ro ? tkGrade(M, W) : null;
-  return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Практические занятия</button> · ${esc(tp.t)} · Задача ${no} из ${list.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
+  return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Задачи</button> · ${esc(tp.t)} · Задача ${no} из ${list.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
       <span class="tk-chip">Вариант <b>${V.no}</b></span>${W.att > 1 ? `<span class="tk-chip">Попытка <b>${W.att}</b></span>` : ''}${ro ? '' : `<span class="tk-chip">Проверок осталось <b>${TK_CHECKS - W.checks}</b></span>`}${!ro && W.hints ? `<span class="tk-chip acc">Оценка не выше <b>${tkCap(W)}</b></span>` : ''}</div>
     ${ro ? `<section class="tk-result g${W.grade}"><div class="tk-grade">«${W.grade}»</div><div><b>Решение сдано ${new Date(W.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</b><p>${res.why.length ? esc(res.why.join('; ')) : 'Всё решено верно, без подсказок.'}</p></div><span class="sp"></span>
       <button class="btn line" data-tk="file">${ic('file-text')} ${IS_TAURI && typeof FOLDER !== 'undefined' && FOLDER ? 'Сдать в папку класса' : 'Файл для преподавателя'}</button><button class="btn ghost" data-tk="print">${ic('printer')} Печать</button><button class="btn ghost" data-tk="again">${ic('rotate-ccw')} Решить другой вариант</button></section>` : ''}
@@ -330,7 +391,7 @@ function tkPrint(V, W) {
 /* ---------- файл результата для преподавателя ---------- */
 function packTask(W) {
   const V = tkVariant(tkTask(W.id), W.seed), M = tkCheck(V, W, true), G = tkGrade(M, W);
-  const state = { fio: PROFILE.fio, group: PROFILE.group || '', task: { tid: W.id, title: V.T.title, topic: V.T.topic, no: V.no, gas: V.gas, vals: V.vals, grade: W.grade, why: G.why, W } };
+  const state = { fio: PROFILE.fio, group: PROFILE.group || '', task: { tid: W.id, title: V.T.title, topic: V.T.topic, def: V.T.custom ? V.T.def : undefined, no: V.no, gas: V.gas, vals: V.vals, grade: W.grade, why: G.why, W } };
   const body = { format: RESULT_FORMAT, v: 1, kind: 'task', lab: 'task', app: APP_VER, saved: new Date().toISOString(), student: { fio: PROFILE.fio, group: PROFILE.group || '' }, state, summary: { grade: W.grade } };
   return JSON.stringify(Object.assign({}, body, { sig: hmac256(SIG_KEY, JSON.stringify(body)) }));
 }
@@ -350,6 +411,9 @@ document.addEventListener('click', e => {
     case 'open': TK = d.v; TKMARK = null; PAGE = 'tasks'; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
     case 'back': TK = ''; TKMARK = null; render(); ui.main.scrollTop = 0; break;
     case 'howto': tkHowto(); break;
+    case 'flt': TKF = +d.v; render(); break;
+    case 'cload': pickFiles('ctasks'); break;
+    case 'cdel': if (confirm(`Убрать с этого компьютера задачи преподавателя (${tkCustom().length})? Уже начатые решения сохранятся, задачи можно загрузить из файла снова.`)) { store.set(TK_CKEY, []); TK_CUST = null; render(); toast('Задачи преподавателя убраны'); } break;
     case 'add-given': W.given.push({ s: '', v: '', u: '', sv: '', su: '' }); tkPut(W); tkRender(['gs', W.given.length - 1]); break;
     case 'add-find': W.find.push(''); tkPut(W); tkRender(['fs', W.find.length - 1]); break;
     case 'add-line': W.lines.push(''); tkPut(W); tkRender(['l', W.lines.length - 1]); break;
@@ -408,7 +472,7 @@ function vTeacherTask() {
       : '<p class="mute center" style="padding:30px">Файлов решений пока нет. Курсант сохраняет файл после сдачи задачи (или он сам попадает в папку класса).</p>'}</section>`;
 }
 function tOpenTask(r) {
-  const row = tRowTask(r), x = row.x, T = tkTask(x.tid);
+  const row = tRowTask(r), x = row.x; let T = tkTask(x.tid); if (!T && x.def) try { T = tkHydrate(x.def); } catch (e) {}
   if (!T || !x.W) return modal('Решение задачи', '<p>Эта задача отсутствует в сборнике этой версии программы.</p>');
   const V = tkVariant(T, x.W.seed), M = tkCheck(V, x.W, true);
   const k = tKey(row.fio, row.group) + '|' + x.tid;

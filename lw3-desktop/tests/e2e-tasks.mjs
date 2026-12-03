@@ -1,4 +1,4 @@
-// Практические занятия: проверка решений по всем задачам сборника и полное решение одной задачи через интерфейс,
+// Задачи: проверка решений по всем задачам сборника и полное решение одной задачи через интерфейс,
 // затем файл решения в кабинете преподавателя.
 // Запуск: сервер на 127.0.0.1:4180 (lw3-desktop/dist); node lw3-desktop/tests/e2e-tasks.mjs   (SHOTS=папка — снимки)
 import { chromium } from 'playwright';
@@ -26,7 +26,7 @@ must(parse.err.startsWith('ERR') && parse.err.includes('скобка'), 'оши�
 
 // 2. все задачи: эталонное решение → «5»; ошибки находятся
 const all = await page.evaluate(() => {
-  const SIU = { 'см': 'м', 'мм': 'м', 'км': 'м', 'см²': 'м²', 'мм²': 'м²', 'кПа': 'Па', 'МПа': 'Па', 'л': 'м³', '°C': 'К', 'г': 'кг', 'мин': 'с' };
+  const SIU = { 'см': 'м', 'мм': 'м', 'км': 'м', 'см²': 'м²', 'мм²': 'м²', 'кПа': 'Па', 'МПа': 'Па', 'л': 'м³', '°C': 'К', 'г': 'кг', 'мин': 'с', 'нКл': 'Кл', 'мТл': 'Тл', 'нм': 'м', 'мс': 'с', 'мкг': 'кг', 'сут': 'с', 'год': 'с', 'эВ': 'Дж', 'а.е.м.': 'кг', '°': 'рад', 'мм⁻¹': 'м⁻¹', 'г/моль': 'кг/моль' };
   const num = v => { if (v === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(v))); if (e >= -2 && e < 6) return String(+v.toPrecision(6)).replace('.', ','); const m = v / Math.pow(10, e); return String(+m.toPrecision(6)).replace('.', ',') + '·10^' + e; };
   const out = [];
   for (const T of TK_BANK) {
@@ -36,8 +36,8 @@ const all = await page.evaluate(() => {
       const seen = {}; Object.values(V.Q).forEach(d => d.s.forEach(x => { const k = tkNormSym(x); if (seen[k] && seen[k] !== d.k) out.push(`${T.id}: обозначение ${x} у ${seen[k]} и ${d.k}`); seen[k] = d.k; }));
       for (const d of Object.values(V.Q)) {
         if (d.role === 'given') { const su = SIU[d.u]; w.given.push({ s: d.s[0], v: d.u === '°C' ? String(d.v) : num(d.v), u: d.u, sv: su ? num(d.si) : '', su: su || '' }); }
-        if (d.role === 'const') w.given.push({ s: d.s[0], v: num(d.v), u: d.u, sv: '', su: '' });
-        if (d.role === 'find') { w.find.push(d.s[0]); w.ans[tkNormSym(d.s[0])] = { v: num(d.si), u: d.u }; }
+        if (d.role === 'const' || d.role === 'fixed') { const su = SIU[d.u]; w.given.push({ s: d.s[0], v: num(d.v), u: d.u, sv: su ? num(d.si) : '', su: su || '' }); }
+        if (d.role === 'find') { w.find.push(d.s[0]); w.ans[tkNormSym(d.s[0])] = { v: num(unIsSI(unParse(d.u)) ? d.si : (d.si - (unParse(d.u).off || 0)) / unParse(d.u).f), u: d.u }; }
       }
       const M = tkCheck(V, w, true), G = tkGrade(M, w);
       const bad = [...M.GV.rows.filter(x => x.st !== 'ok' || x.si_st === 'bad').map(x => 'дано ' + w.given[x.i].s + ': ' + (x.m || x.si_m)), ...M.LV.filter(x => x.st === 'bad').map(x => 'строка ' + w.lines[x.i] + ': ' + x.m),
@@ -59,7 +59,7 @@ const all = await page.evaluate(() => {
   }
   return { n: TK_BANK.length, out };
 });
-must(all.n >= 20, 'в сборнике меньше 20 задач');
+must(all.n >= 41, 'в сборнике меньше 41 задачи');
 must(!all.out.length, 'проверка сборника:\n  ' + all.out.join('\n  '));
 
 // 3. интерфейс: раздел, задача, ввод с клавиатуры, проверка, подсказка, сдача
@@ -125,6 +125,57 @@ const fake = JSON.parse(file); fake.state.task.grade = 5; fake.summary.grade = 5
 await page.evaluate(t => { TROWS = []; teacherAddTexts([{ name: 'x.lw3', text: t }]); TLAB = 'task'; render(); }, JSON.stringify(fake)); await W(200);
 must((await page.textContent('table.tt')).includes('изменён'), 'подделка файла не обнаружена');
 
+
+// 5. конструктор задач: преподаватель составляет задачу → файл задач → курсант решает → «5»; преподаватель видит лист
+await page.evaluate(() => { TROWS = []; SCREEN = 'teacher'; render(); });
+await page.click('[data-t="tlab"][data-v="tbank"]'); await W(200);
+await page.click('[data-t="tb-new"]'); await W(200);
+await page.selectOption('[data-tbf="topic"]', '1');
+await page.fill('[data-tbf="title"]', 'Тело на горке'); await page.fill('[data-tbf="sec"]', 'Законы сохранения');
+await page.fill('[data-tbf="text"]', 'Тело массой {m} соскальзывает без трения с горки высотой {h}. Определите потенциальную энергию тела на вершине и его скорость у основания.');
+await page.fill('[data-tbf="q.0.s"]', 'm'); await page.fill('[data-tbf="q.0.n"]', 'масса'); await page.fill('[data-tbf="q.0.a"]', '1'); await page.fill('[data-tbf="q.0.b"]', '5'); await page.fill('[data-tbf="q.0.st"]', '0,5'); await page.fill('[data-tbf="q.0.u"]', 'кг');
+await page.fill('[data-tbf="q.1.s"]', 'E, E_п'); await page.fill('[data-tbf="q.1.f"]', 'm g h'); await page.fill('[data-tbf="q.1.u"]', 'Дж');
+await page.click('[data-t="tb-qadd"][data-v="given"]'); await W(150);
+await page.fill('[data-tbf="q.2.s"]', 'h'); await page.fill('[data-tbf="q.2.a"]', '20'); await page.fill('[data-tbf="q.2.b"]', '80'); await page.fill('[data-tbf="q.2.st"]', '10'); await page.fill('[data-tbf="q.2.u"]', 'см');
+await page.click('[data-t="tb-qadd"][data-v="const"]'); await W(150);
+await page.fill('[data-tbf="q.3.s"]', 'g'); await page.fill('[data-tbf="q.3.a"]', '9,81'); await page.fill('[data-tbf="q.3.u"]', 'м/с^2');
+await page.click('[data-t="tb-qadd"][data-v="find"]'); await W(150);
+await page.fill('[data-tbf="q.4.s"]', 'v, υ'); await page.fill('[data-tbf="q.4.f"]', 'sqrt(2 g h)'); await page.fill('[data-tbf="q.4.u"]', 'м/с');
+for (let i = 0; i < 3; i++) await page.fill(`[data-tbf="hints.${i}"]`, 'Подсказка ' + (i + 1));
+// ошибка в эталоне ловится
+await page.fill('[data-tbf="sol"]', 'E = m g h\nv = sqrt(g h)'); await page.click('[data-t="tb-check"]'); await W(300);
+must(await page.locator('.tb-res.bad').count() === 1 && (await page.textContent('.tb-res')).includes('строка 2'), 'ошибка в эталонном решении не найдена');
+await page.fill('[data-tbf="sol"]', 'E = m g h\nm g h = m v^2/2\nv = sqrt(2 g h)'); await page.click('[data-t="tb-check"]'); await W(300);
+must(await page.locator('.tb-res.ok').count() === 1, 'задача преподавателя не прошла проверку: ' + await page.textContent('#tb-res'));
+await shot('constructor');
+await page.click('[data-t="tb-save"]'); await W(200);
+must(await page.locator('.tb-row').count() === 1, 'задача не сохранилась в списке');
+const tfile = await page.evaluate(() => tkPackDefs(tbDefs()));
+const tfake = JSON.parse(tfile); tfake.tasks[0].q[0].a = '100';
+must((await page.evaluate(t => tkUnpackDefs(t).err || '', JSON.stringify(tfake))).includes('изменён'), 'подделка файла задач не обнаружена');
+// курсант загружает файл задач
+await page.evaluate(() => { SCREEN = 'labs'; PAGE = 'tasks'; TK = ''; TKF = 0; store.set(TBKEY, []); render(); });
+await page.evaluate(t => continueFrom(t), tfile); await W(300);
+must(await page.locator('.tk-card').count() === all.n + 1 && await page.locator('.tk-card.cust').count() === 1, 'задача преподавателя не появилась у курсанта');
+await page.click('[data-tk="flt"][data-v="1"]'); await W(200);
+must(await page.locator('.tk-topic').count() === 1 && (await page.textContent('.tk-topic')).includes('Законы сохранения · от преподавателя'), 'фильтр по теме / подраздел преподавателя');
+await page.click('[data-tk="flt"][data-v="2"]'); await W(200);
+must(await page.locator('.tk-card').count() === 3, 'в теме 2 должно быть 3 задачи');
+await page.click('[data-tk="flt"][data-v="0"]'); await W(200);
+await shot('list-all');
+await page.click('.tk-card.cust'); await W(500);
+must((await page.textContent('.tk-cond')).includes('кг'), 'в условии нет значений варианта');
+const cg = await page.evaluate(() => { const V = TKV, w = tbPerfect(V), W0 = tkWork(V.T.id); Object.assign(W0, { given: w.given, find: w.find, lines: w.lines, ans: w.ans }); tkPut(W0); return V.T.id; });
+await page.evaluate(() => render()); await W(300);
+await page.click('[data-tk="submit"]'); await W(500);
+must((await page.textContent('.tk-grade')).includes('5'), 'решение задачи преподавателя не оценено на «5»');
+const cfile = await page.evaluate(id => packTask(tkWork(id)), cg);
+await page.evaluate(() => { store.set(TK_CKEY, []); TK_CUST = null; TROWS = []; SCREEN = 'teacher'; TLAB = 'task'; render(); });   // другой компьютер: задачи в файле решения
+await page.evaluate(t => teacherAddTexts([{ name: 'c.lw3', text: t }]), cfile); await page.evaluate(() => { TLAB = 'task'; render(); }); await W(300);
+await page.click('table.tt tr.r'); await W(500);
+must(await page.locator('#modal .tk-sheet').count() === 1 && (await page.textContent('#modal')).includes('Тело на горке'), 'преподаватель не видит решение своей задачи');
+await page.keyboard.press('Escape');
+
 must(!errors.length, 'ошибки в консоли: ' + errors.join(' | '));
-console.log(`OK: практические занятия — ${all.n} задач, проверка решений, ввод, подсказки, сдача, кабинет преподавателя`);
+console.log(`OK: задачи — ${all.n} задач по 9 темам, проверка решений, ввод, подсказки, сдача, кабинет преподавателя, конструктор задач и файл задач`);
 await b.close();

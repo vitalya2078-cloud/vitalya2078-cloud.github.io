@@ -300,14 +300,19 @@ function saveWork() {
   const S = curLab().load(); ensureMeta(S);
   return saveFile(workFileName(S), packResult(), 'lw3', 'Файл работы');
 }
-function pickFiles(mode) { const i = $('#file-in'); i.value = ''; i.multiple = mode === 'teacher'; i.click(); }
+let PICKM = '';
+function pickFiles(mode) { const i = $('#file-in'); PICKM = mode || ''; i.value = ''; i.multiple = mode === 'teacher'; i.click(); }
 const readFile = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsText(f, 'utf-8'); });
 $('#file-in').addEventListener('change', async e => {
   const files = Array.from(e.target.files || []); if (!files.length) return;
+  const m = PICKM; PICKM = '';
+  if (m === 'ctasks') return tkImportFile(await readFile(files[0]));
+  if (m === 'tbank') return tbImportFile(await readFile(files[0]));
   if (SCREEN === 'teacher') return teacherAdd(files);
   continueFrom(await readFile(files[0]));
 });
 function continueFrom(text) {
+  if (/"format"\s*:\s*"fz-tasks"/.test(text.slice(0, 200))) return SCREEN === 'teacher' ? tbImportFile(text) : tkImportFile(text);
   const r = unpackResult(text);
   if (r.err) return toast(r.err, 'bad');
   if (!r.ok) return toast('Файл изменён вручную — продолжить по нему нельзя.', 'bad');

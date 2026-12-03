@@ -62,7 +62,7 @@ function vTeacher() {
   document.body.classList.add('noside', 'fzapp'); ui.side.innerHTML = '';
   if (typeof TLAB === 'number') TLASTLAB = TLAB;
   TVIEW = TROWS.filter(r => (r.d.lab || 3) === TLAB);
-  ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, acc: vTeacherAcc })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, acc: vTeacherAcc })[TLAB]()
+  ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, tbank: vTeacherTBank, acc: vTeacherAcc })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, tbank: vTeacherTBank, acc: vTeacherAcc })[TLAB]()
     : TLAB !== 3 ? vTeacherLab() : vTeacher3();
   ui.main.innerHTML = tShell(ui.main.innerHTML);
 }
@@ -181,7 +181,7 @@ document.addEventListener('click', e => {
     case 'folder-pick': tauri('pick_folder').then(d => { if (d) { FOLDER = d; store.set('lw3d-folder', d); render(); folderLoad(); } }).catch(e => toast(esc(String(e)), 'bad')); break;
     case 'folder-load': folderLoad(); break;
     case 'folder-clear': FOLDER = ''; store.set('lw3d-folder', ''); render(); break;
-    case 'tlab': TLAB = d.v === 'labs' ? TLASTLAB : /^\d+$/.test(d.v) ? +d.v : d.v; render(); ui.main.scrollTop = 0; break;
+    case 'tlab': if (d.v === 'tbank') { TBE = null; TBCHK = null; } TLAB = d.v === 'labs' ? TLASTLAB : /^\d+$/.test(d.v) ? +d.v : d.v; render(); ui.main.scrollTop = 0; break;
     case 'tlab-open': TLAB = /^\d+$/.test(d.v) ? +d.v : d.v; render(); setTimeout(() => tOpen(+d.i), 0); break;
     case 'theme': setTheme(isLight() ? 'dark' : 'light'); break;
     case 'navmini': NAVMINI = !NAVMINI; lsSet('fz-nav-mini', NAVMINI ? '1' : '0'); render(); break;
@@ -284,7 +284,7 @@ function tCsvLab() {
 /* ---------- кабинет преподавателя: меню слева и разделы ----------
    Обзор (сводка по всем загруженным файлам), Лабораторные работы (ЛР 1–8), Экзамены, Журнал (курсанты × работы + комментарии),
    Курсанты (учётные записи на этом компьютере), Файлы и папка (загрузка, папка класса, демо, очистка). */
-const TNAV = [['home', 'Обзор', 'house'], ['labs', 'Работы курсантов', 'flask-conical'], ['exam', 'Экзамены', 'graduation-cap'], ['task', 'Решения задач', 'square-function'], ['journal', 'Журнал', 'clipboard-list'], ['acc', 'Курсанты', 'users'], ['files', 'Файлы и папка', 'inbox']];
+const TNAV = [['home', 'Обзор', 'house'], ['labs', 'Работы курсантов', 'flask-conical'], ['exam', 'Экзамены', 'graduation-cap'], ['task', 'Решения задач', 'square-function'], ['tbank', 'Конструктор задач', 'pencil'], ['journal', 'Журнал', 'clipboard-list'], ['acc', 'Курсанты', 'users'], ['files', 'Файлы и папка', 'inbox']];
 const tLabRows = n => TROWS.filter(r => (r.d.lab || 3) === n);
 const tKey = (fio, group) => `${String(fio || '').trim()}|${String(group || '').trim()}`;
 const TNKEY = 'lw3d-tnotes';

@@ -795,3 +795,28 @@ button.tk-hint{cursor:pointer; color:var(--tx2)} button.tk-hint:hover:not(:disab
 #modal .tk-sheet{box-shadow:none}
 @media (max-width:1180px){ .tk-grid2{grid-template-columns:1fr} .tk-colL{position:static} }
 @media print{ .tk-print{color:#000; font-size:12pt} .tk-print .tk-sheet{box-shadow:none} .tk-print .tk-pcond em{font-style:normal; font-weight:700} }
+/* ---------- задачи: темы, задачи преподавателя ---------- */
+.tk-chips{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px}
+.tk-chip{display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--tx); font:inherit; font-size:13px; cursor:pointer}
+.tk-chip b{display:inline-grid; place-items:center; min-width:20px; height:20px; border-radius:6px; background:var(--card2); font-size:12px}
+.tk-chip em{font-style:normal; color:var(--mute); font-size:12px}
+.tk-chip:hover{border-color:var(--acc)} .tk-chip.on{background:var(--acc); border-color:var(--acc); color:#fff} .tk-chip.on b{background:rgba(255,255,255,.22)} .tk-chip.on em{color:rgba(255,255,255,.85)}
+.tk-tn{display:inline-grid; place-items:center; min-width:28px; height:28px; margin-right:10px; border-radius:8px; background:var(--acc-soft); color:var(--acc); font-size:15px; vertical-align:2px}
+.tk-sec{grid-column:1/-1; margin:6px 0 0; font-size:13px; font-weight:600; letter-spacing:.02em; text-transform:uppercase; color:var(--mute)}
+.tk-card.cust{border-style:dashed} .tk-card small i{font-style:normal; color:var(--acc)}
+/* конструктор задач */
+.tb-topic h2{margin:0 0 8px; font-size:17px; display:flex; align-items:center}
+.tb-row{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); flex-wrap:wrap} .tb-row:first-of-type{border-top:0}
+.tb-row .mute{flex:1 1 220px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .tb-row .sp{flex:0}
+.tb-sel input{width:17px; height:17px; accent-color:var(--acc)}
+.tb-g3{display:grid; grid-template-columns:minmax(220px,1fr) minmax(220px,1.3fr) minmax(180px,1fr); gap:14px}
+.tb-g2{display:grid; grid-template-columns:1fr 1fr; gap:22px} .tb-g2 h2{margin:0; font-size:17px}
+.tb-ed textarea, .tb-ed select, .tb-q input{width:100%; box-sizing:border-box; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg2, var(--card2)); color:var(--tx); font:inherit; font-size:14px}
+.tb-ed textarea{resize:vertical; line-height:1.45} .tb-ed h2{font-size:17px; margin:0 0 4px}
+.tb-q td{padding:5px 4px; vertical-align:middle} .tb-q .tb-sym{min-width:80px} .tb-q .tb-n{min-width:64px} .tb-q .tb-u{min-width:80px} .tb-q .tb-f{font-family:ui-monospace,Consolas,monospace}
+.tb-q select{min-width:150px}
+.tb-res{padding:16px 18px; border-radius:14px; border:1px solid var(--line); background:var(--card)}
+.tb-res.ok{border-color:var(--ok)} .tb-res.ok>b{color:var(--ok)} .tb-res.bad{border-color:var(--bad)} .tb-res.bad>b{color:var(--bad)}
+.tb-res ul{margin:8px 0 0 18px; padding:0} .tb-res ul.warn li{color:var(--warn, #b7791f)}
+@media (max-width:1100px){ .tb-g3, .tb-g2{grid-template-columns:1fr} }
+.tb-q td:nth-child(2) input{min-width:170px}

@@ -9,7 +9,7 @@ const FM_GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ
   pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Omega: 'Ω', chi: 'χ', psi: 'ψ', kappa: 'κ' };
 const FM_TEXG = { 'α': '\\alpha', 'β': '\\beta', 'γ': '\\gamma', 'δ': '\\delta', 'Δ': '\\Delta', 'ε': '\\varepsilon', 'η': '\\eta', 'θ': '\\theta', 'λ': '\\lambda', 'μ': '\\mu', 'ν': '\\nu', 'ξ': '\\xi',
   'π': '\\pi', 'ρ': '\\rho', 'σ': '\\sigma', 'τ': '\\tau', 'φ': '\\varphi', 'ω': '\\omega', 'Ω': '\\Omega', 'χ': '\\chi', 'ψ': '\\psi', 'κ': '\\varkappa', 'υ': '\\upsilon' };
-const FM_FN = { sqrt: 'sqrt', 'корень': 'sqrt', sin: 'sin', cos: 'cos', tg: 'tg', tan: 'tg', ctg: 'ctg', ln: 'ln', lg: 'lg', log: 'lg', exp: 'exp' };
+const FM_FN = { sqrt: 'sqrt', 'корень': 'sqrt', sin: 'sin', cos: 'cos', tg: 'tg', tan: 'tg', ctg: 'ctg', ln: 'ln', lg: 'lg', log: 'lg', exp: 'exp', arcsin: 'arcsin', asin: 'arcsin', arccos: 'arccos', acos: 'arccos', arctg: 'arctg', atan: 'arctg' };
 const FM_WORDS = ['Re'];   // многобуквенные обозначения (число Рейнольдса)
 const FM_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
 /* то, что курсант набирает латиницей, — сразу в греческие буквы и знаки (rho → ρ, * → ·) */
@@ -169,7 +169,7 @@ function fmEval(n, env) {
     case 'sym': { const k = fmKey(n.n, n.sub) + (n.pr || ''); if (k === 'π' && !(k in env)) return Math.PI; if (!(k in env)) { const e = new Error(k); e.unk = k; throw e; } return env[k]; }
     case 'par': return fmEval(n.a, env);
     case 'neg': return -fmEval(n.a, env);
-    case 'fn': { const a = fmEval(n.a, env); return ({ sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tg: Math.tan, ctg: x => 1 / Math.tan(x), ln: Math.log, lg: Math.log10, exp: Math.exp })[n.f](a); }
+    case 'fn': { const a = fmEval(n.a, env); return ({ sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tg: Math.tan, ctg: x => 1 / Math.tan(x), ln: Math.log, lg: Math.log10, exp: Math.exp, arcsin: Math.asin, arccos: Math.acos, arctg: Math.atan })[n.f](a); }
     case 'op': { const a = fmEval(n.a, env), b = fmEval(n.b, env);
       return n.o === '+' ? a + b : n.o === '-' ? a - b : n.o === '*' ? a * b : n.o === '/' ? a / b : Math.pow(a, b); }
   }
@@ -197,7 +197,8 @@ const UN_BASE = {
   'Н': [1, [1, 1, -2, 0, 0, 0]], 'Па': [1, [-1, 1, -2, 0, 0, 0]], 'Дж': [1, [2, 1, -2, 0, 0, 0]], 'Вт': [1, [2, 1, -3, 0, 0, 0]], 'Кл': [1, [0, 0, 1, 0, 0, 1]],
   'В': [1, [2, 1, -3, 0, 0, -1]], 'Ом': [1, [2, 1, -3, 0, 0, -2]], 'Гц': [1, [0, 0, -1, 0, 0, 0]], 'л': [1e-3, [3, 0, 0, 0, 0, 0]], 'т': [1e3, [0, 1, 0, 0, 0, 0]],
   'мин': [60, [0, 0, 1, 0, 0, 0]], 'ч': [3600, [0, 0, 1, 0, 0, 0]], 'сут': [86400, [0, 0, 1, 0, 0, 0]], 'атм': [101325, [-1, 1, -2, 0, 0, 0]], 'бар': [1e5, [-1, 1, -2, 0, 0, 0]],
-  'эВ': [1.602e-19, [2, 1, -2, 0, 0, 0]], 'кал': [4.19, [2, 1, -2, 0, 0, 0]], 'об': [1, [0, 0, 0, 0, 0, 0]], 'рад': [1, [0, 0, 0, 0, 0, 0]], '%': [0.01, [0, 0, 0, 0, 0, 0]]
+  'эВ': [1.602e-19, [2, 1, -2, 0, 0, 0]], 'Тл': [1, [0, 1, -2, 0, 0, -1]], 'Вб': [1, [2, 1, -2, 0, 0, -1]], 'Гн': [1, [2, 1, -2, 0, 0, -2]], 'Ф': [1, [-2, -1, 4, 0, 0, 2]],
+  'См': [1, [-2, -1, 3, 0, 0, 2]], 'Бк': [1, [0, 0, -1, 0, 0, 0]], 'год': [3.15576e7, [0, 0, 1, 0, 0, 0]], 'аем': [1.66054e-27, [0, 1, 0, 0, 0, 0]], 'град': [Math.PI / 180, [0, 0, 0, 0, 0, 0]], 'кал': [4.19, [2, 1, -2, 0, 0, 0]], 'об': [1, [0, 0, 0, 0, 0, 0]], 'рад': [1, [0, 0, 0, 0, 0, 0]], '%': [0.01, [0, 0, 0, 0, 0, 0]]
 };
 const UN_PRE = [['мк', 1e-6], ['к', 1e3], ['М', 1e6], ['Г', 1e9], ['м', 1e-3], ['н', 1e-9], ['с', 1e-2], ['д', 1e-1], ['г', 1e2]];
 /* приводим набор к виду: «м2» → «м²», «^-1» → «⁻¹», «*» → «·» */
@@ -209,9 +210,10 @@ function unNice(u) {
 }
 function unParse(src) {
   if (/^\s*мм\s*рт\.?\s*ст\.?\s*$/.test(String(src || ''))) return { f: 133.322, d: [-1, 1, -2, 0, 0, 0] };
-  let s = unNice(src).replace(/\s+/g, '');
+  let s = unNice(String(src || '').replace(/а\s*\.\s*е\s*\.\s*м\s*\.?/g, 'аем')).replace(/\s+/g, '');
   if (!s) return { f: 1, d: [0, 0, 0, 0, 0, 0], none: true };
-  if (s === '°C' || s === 'градC' || s === '°') return { f: 1, off: 273.15, d: [0, 0, 0, 1, 0, 0] };
+  if (s === '°C') return { f: 1, off: 273.15, d: [0, 0, 0, 1, 0, 0] };
+  if (s === '°') return { f: Math.PI / 180, d: [0, 0, 0, 0, 0, 0] };
   s = s.replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '^' + m.split('').map(c => FM_SUP[c]).join(''));
   let i = 0;
   const mul = (A, B, k = 1) => ({ f: A.f * Math.pow(B.f, k), d: A.d.map((x, j) => x + k * B.d[j]) });
@@ -243,7 +245,7 @@ const unTry = u => { try { return unParse(u); } catch (e) { return null; } };
 const unSame = (A, B) => !!A && !!B && A.d.every((x, j) => Math.abs(x - B.d[j]) < 1e-9);
 const unIsSI = A => !!A && !A.off && Math.abs(A.f - 1) < 1e-9;
 const unToSI = (v, A) => v * A.f + (A.off || 0);
-const fmClose = (a, b, tol) => Number.isFinite(a) && Number.isFinite(b) && (Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b)) || Math.abs(a - b) < 1e-12);
+const fmClose = (a, b, tol) => Number.isFinite(a) && Number.isFinite(b) && (Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b)) || a === b);
 /* число для показа: 3 значащие цифры, запятая, ·10ⁿ для больших и малых */
 function fmShow(v, sig = 3) {
   if (!Number.isFinite(v)) return '—';
