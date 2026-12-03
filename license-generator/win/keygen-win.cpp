@@ -39,7 +39,7 @@ static int g_dpi = 96;
 static int S(int v) { return MulDiv(v, g_dpi, 96); }
 
 // раскладка (в точках при 96 dpi)
-static const int CW = 760, CH = 760, PX = 20, CX = 20, CWD = 720, IND = 54;
+static const int CW = 760, CH = 712, PX = 20, CX = 20, CWD = 720, IND = 54;
 static const RECT R_C1 = {CX, 76, CX + CWD, 76 + 164}, R_C2 = {CX, 250, CX + CWD, 250 + 232}, R_C3 = {CX, 492, CX + CWD, 492 + 186};
 
 static std::wstring text(HWND h) { int n = GetWindowTextLengthW(h); std::wstring s(n, 0); if (n) GetWindowTextW(h, &s[0], n + 1); return s; }
@@ -265,7 +265,7 @@ static void build() {
   btn(L"Сохранить license.fzl…", x, y + 140, 220, ID_SAVE, false);
   btn(L"Копировать ключи", x + 230, y + 140, 170, ID_COPY, false);
   btn(L"Журнал выдачи", r - 160, y + 140, 160, ID_JOURNAL);
-  btn(L"Подписать обновление программы…", CX, R_C3.bottom + 14, 300, ID_PATCH);
+  btn(L"Подписать обновление…", CW - PX - 210, 12, 210, ID_PATCH);   // в шапке справа: окно не выше прежнего
 }
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
   switch (m) {
