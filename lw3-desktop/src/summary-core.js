@@ -1,4 +1,4 @@
-/* Сводка «Что рассказать на защите» по работе курсанта. Общий файл для Windows/Linux и Android. */
+/* Сводка «Что рассказать на защите» по работе курсанта. */
 const fx = (v, d = 3) => Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '—';
 function withState(S, fn) { const keep = L3S; L3S = S; try { return fn(); } finally { L3S = keep; } }
 

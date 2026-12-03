@@ -1,4 +1,4 @@
-/* Подсказки к ошибкам в обработке (по типичным ошибкам). Общий файл для Windows/Linux и Android. */
+/* Подсказки к ошибкам в обработке (по типичным ошибкам). */
 const SUBI = ['₁', '₂', '₃'];
 function procHint(k, u, o, S, n) {
   const near = (a, b, tol = .006) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= Math.max(tol, Math.abs(b) * .004);

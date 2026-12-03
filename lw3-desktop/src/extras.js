@@ -61,7 +61,7 @@ document.addEventListener('click', e => {
   setTimeout(() => { if (L3S && L3S.done && L3S.dx && !L3S.dx.submitted && FOLDER && IS_TAURI) submitWork(true); }, 50);
 });
 
-/* ---------- подсказки в обработке: procHint и PK_NAME — в hints.js (общий с Android) ---------- */
+/* ---------- подсказки в обработке: procHint и PK_NAME — в hints.js ---------- */
 function procHintsHtml(S) {
   const bad = L3_KEYS.filter(k => S.procOk[k] === false); if (!bad.length) return '';
   const o = l3Calc(), pk = (S.dx && S.dx.pk) || {};

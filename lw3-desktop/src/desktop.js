@@ -335,7 +335,7 @@ function sndTick(active) {
 }
 
 /* ---------- файл результата ---------- */
-/* packResult, unpackResult, safeName — в result.js (общий с программой для Android) */
+/* packResult, unpackResult, safeName — в result.js  */
 async function saveFile(name, text, ext, label) {
   if (IS_TAURI) {
     try { const p = await window.__TAURI__.core.invoke('save_file', { name, contents: text, ext, label }); if (p) toast(`${ic('circle-check')} Сохранено: ${esc(p)}`); return !!p; }
