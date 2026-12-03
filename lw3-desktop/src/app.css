@@ -820,3 +820,28 @@ button.tk-hint{cursor:pointer; color:var(--tx2)} button.tk-hint:hover:not(:disab
 .tb-res ul{margin:8px 0 0 18px; padding:0} .tb-res ul.warn li{color:var(--warn, #b7791f)}
 @media (max-width:1100px){ .tb-g3, .tb-g2{grid-template-columns:1fr} }
 .tb-q td:nth-child(2) input{min-width:170px}
+/* фильтр тем — выпадающий список */
+.tk-fbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:4px 0 2px}
+.tk-flt{position:relative; display:inline-flex; align-items:center; max-width:100%}
+.tk-flt select{appearance:none; -webkit-appearance:none; min-width:340px; max-width:100%; padding:10px 40px 10px 40px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--tx); font:inherit; font-size:14.5px; font-weight:600; cursor:pointer}
+.tk-flt select:hover, .tk-flt select:focus{border-color:var(--acc); outline:none}
+.tk-flt>.ic{position:absolute; width:18px; height:18px; color:var(--mute); pointer-events:none} .tk-flt>.ic:first-child{left:13px; color:var(--acc)} .tk-flt>.ic:last-child{right:13px}
+/* образцы решения */
+.tk-card.ex{border-color:color-mix(in srgb, var(--acc) 45%, var(--line)); background:linear-gradient(0deg, var(--acc-soft), var(--acc-soft)), var(--card)}
+.tk-card.ex .tk-no{background:var(--acc); color:#fff} .tk-card.ex .tk-no .ic{width:16px; height:16px; color:#fff}
+.tk-exg{margin-bottom:12px}
+.tk-ex{display:flex; flex-direction:column; gap:14px; max-width:1180px}
+.tk-ex h3{display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:15px} .tk-ex h3 .ic{width:18px; height:18px; color:var(--acc)}
+.tk-xidea p{margin:0; line-height:1.55}
+.tk-xsheet{padding:20px 24px}
+.tk-xgrid{display:grid; grid-template-columns:minmax(260px,0.8fr) 2fr; gap:28px} .tk-xgrid>div:first-child{border-right:2px solid #2b2b2b33; padding-right:22px}
+.tk-xsheet h4{margin:0 0 8px; font-size:15px; color:#1d3b8a} .tk-xsheet h4:not(:first-child){margin-top:16px}
+.tk-xg{border-collapse:collapse; width:100%} .tk-xg th{font-size:12px; color:#667; text-align:left; font-weight:600; padding:2px 6px} .tk-xg td{padding:4px 6px; vertical-align:middle; white-space:nowrap} .tk-xg td.small{white-space:normal; font-size:12px; color:#667}
+.tk-xsteps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px}
+.tk-xs{display:flex; gap:12px} .tk-xs p{margin:2px 0 6px; color:#44495a; font-size:14px; line-height:1.5}
+.tk-xn{flex:none; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:#1d3b8a; color:#fff; font-size:12.5px; font-weight:700}
+.tk-xf{font-size:1.12em; padding:2px 0; overflow-x:auto} .tk-xf.calc{color:#1d3b8a}
+.tk-xans{font-size:15.5px}
+.tk-xnote{display:flex; gap:10px; align-items:flex-start; font-size:14px} .tk-xnote .ic{flex:none; width:18px; height:18px; color:var(--acc); margin-top:2px}
+@media (max-width:1000px){ .tk-xgrid{grid-template-columns:1fr} .tk-xgrid>div:first-child{border-right:0; padding-right:0} .tk-flt select{min-width:0} }
+.tk-ex .row .btn{flex:none}

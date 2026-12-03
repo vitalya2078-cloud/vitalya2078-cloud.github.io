@@ -1,5 +1,5 @@
 /* =====================================================================
-   «Физпрактикум» · раздел «Задачи»: решение задач.
+   «Физпрактикум» · раздел «Практические занятия»: решение задач.
    Курсант получает только условие и сам оформляет решение, как в тетради: «Дано» с переводом в СИ, «Найти»,
    «Решение» (формулы в строку, на листе — с дробями «в два этажа»), «Ответ».
    Проверка: данные и перевод в СИ — по значениям; формулы — по смыслу (подстановкой чисел варианта и двух
@@ -47,7 +47,9 @@ let TK_CUST = null;
 const tkCustomDefs = () => store.get(TK_CKEY, []);
 function tkCustom() { if (!TK_CUST) TK_CUST = tkCustomDefs().map(d => { try { return tkHydrate(d); } catch (e) { return null; } }).filter(Boolean); return TK_CUST; }
 const tkAllTasks = () => TK_BANK.concat(tkCustom());
-const tkTask = id => tkAllTasks().find(t => t.id === id);
+TK_EXAMPLES.forEach(x => { x.ex = true; x.sol = x.steps.map(st => st.f); x.hints = []; });
+const tkTask = id => tkAllTasks().find(t => t.id === id) || TK_EXAMPLES.find(t => t.id === id);
+const tkExList = id => TK_EXAMPLES.filter(t => t.topic === id);
 const tkTopicList = id => tkAllTasks().filter(t => (TK_OLDTOPIC[t.topic] || t.topic) === id);
 /* файл задач преподавателя: подписан, правка вручную обнаруживается */
 const TK_FFORMAT = 'fz-tasks';
@@ -98,7 +100,7 @@ function tkVariant(T, seed) {
 const tkVal = (d) => (d.u === '°C' ? `${String(d.v).replace('.', ',')} °C` : `${fmShow(d.v, 4)} ${unNice(d.u)}`).trim();
 function tkText(V) {
   const G = V.gas && TK_GAS[V.gas];
-  return esc(V.T.text).replace(/\{(\w+)\}/g, (m, k) => k === 'gas' ? `${esc(G.n)}, ${G.f}` : k === 'pick' && V.pick >= 0 ? esc(V.T.pick[V.pick].n) : V.Q[k] ? `<em>${esc(tkVal(V.Q[k]))}</em>` : m);
+  return esc(V.T.text).replace(/\{(\w+)\}/g, (m, k) => k === 'gas' ? `${esc(G.n)}, ${G.f}` : k === 'pick' && V.pick >= 0 ? esc(V.T.pick[V.pick].n) : V.Q[k] ? `<em>${esc(tkVal(V.Q[k]))}</em>` : m).replace(/\.<\/em>\./g, '.</em>');
 }
 /* ---------- рабочее состояние задачи ---------- */
 function tkNewWork(id, att = 1) {
@@ -238,14 +240,18 @@ let TKF = 0;                  // фильтр по теме (0 — все)
 function pgTasks() {
   if (TK) return tkScreen();
   const cust = tkCustom().length, topics = TK_TOPICS.filter(tp => !TKF || tp.id === TKF);
-  const chips = `<div class="tk-chips"><button class="tk-chip ${TKF ? '' : 'on'}" data-tk="flt" data-v="0">Все темы</button>${TK_TOPICS.map(tp => `<button class="tk-chip ${TKF === tp.id ? 'on' : ''}" data-tk="flt" data-v="${tp.id}"><b>${tp.id}</b> ${esc(tp.t)}<em>${tkTopicList(tp.id).length}</em></button>`).join('')}</div>`;
-  return pgHead('Задачи', 'Решение задач по темам курса. Вам даётся только условие: оформите «Дано» с переводом в СИ, запишите «Найти», решение и ответ — как в тетради.',
+  const nAll = TK_TOPICS.reduce((a, tp) => a + tkTopicList(tp.id).length, 0);
+  const chips = `<div class="tk-fbar"><label class="tk-flt">${ic('sliders-horizontal')}<select data-tkf aria-label="Тема"><option value="0" ${TKF ? '' : 'selected'}>Все темы — ${nAll} задач, ${TK_EXAMPLES.length} образцов</option>${TK_TOPICS.map(tp => `<option value="${tp.id}" ${TKF === tp.id ? 'selected' : ''}>${tp.id}. ${esc(tp.t)} — ${tkTopicList(tp.id).length} задач</option>`).join('')}</select>${ic('chevron-down')}</label>
+    ${TKF ? `<button class="btn ghost" data-tk="flt" data-v="0">${ic('x')} Показать все темы</button>` : ''}</div>`;
+  return pgHead('Практические занятия', 'Решение задач по темам курса. Вам даётся только условие: оформите «Дано» с переводом в СИ, запишите «Найти», решение и ответ — как в тетради.',
     `<button class="btn ghost" data-tk="howto">${ic('keyboard')} Как набирать формулы</button><button class="btn line" data-tk="cload">${ic('upload')} Загрузить задачи преподавателя</button>${cust ? `<button class="btn ghost" data-tk="cdel" title="Убрать загруженные задачи преподавателя">${ic('trash-2')}</button>` : ''}`) + chips +
     topics.map(tp => { const list = tkTopicList(tp.id), done = list.filter(t => { const W = tkWork(t.id); return W && W.done; });
       let sec = null; const cards = list.map((t, i) => { const s = tkStatus(t.id), sl = tkSecOf(t), head = sl !== sec && list.some(x => tkSecOf(x) !== sl) ? `<h3 class="tk-sec">${esc(sl || 'Задачи')}</h3>` : ''; sec = sl;
         return `${head}<button class="tk-card ${s.c}${t.custom ? ' cust' : ''}" data-tk="open" data-v="${esc(t.id)}"><span class="tk-no">${i + 1}</span><span><b>${esc(t.title)}</b><small>${esc(s.t)}${t.custom ? ' · <i>от преподавателя</i>' : ''}</small></span>${ic('chevron-right')}</button>`; }).join('');
+      const exs = tkExList(tp.id), exCards = exs.map(x => `<button class="tk-card ex" data-tk="open" data-v="${x.id}"><span class="tk-no">${ic('book-open-check')}</span><span><b>${esc(x.title)}</b><small>Образец: решение с объяснением</small></span>${ic('chevron-right')}</button>`).join('');
       return `<section class="tk-topic"><div class="tk-th"><div><h2><span class="tk-tn">${tp.id}</span>${esc(tp.t)}</h2><p>${esc(tp.sub)}</p></div><span class="tk-cnt">${done.length} / ${list.length}</span>${tp.note ? `<button class="btn ghost" data-d="note" data-v="${tp.note}">${ic('notebook-pen')} Конспект</button>` : ''}</div>
-        <div class="tk-grid">${cards || '<p class="mute">Задач по этой теме пока нет.</p>'}</div></section>`; }).join('');
+        ${exCards ? `<div class="tk-grid tk-exg"><h3 class="tk-sec">Образцы решения</h3>${exCards}</div>` : ''}
+        <div class="tk-grid">${exCards && cards ? '<h3 class="tk-sec">Задачи для самостоятельного решения</h3>' : ''}${cards || '<p class="mute">Задач по этой теме пока нет.</p>'}</div></section>`; }).join('');
 }
 function tkHowto() {
   const row = (a, b) => `<tr><td><code>${esc(a)}</code></td><td class="tk-hw">${tkTex(b)}</td></tr>`;
@@ -309,6 +315,7 @@ function tkRef(V) {
 }
 function tkScreen() {
   const T = tkTask(TK); if (!T) { TK = ''; return pgTasks(); }
+  if (T.ex) return tkExample(T);
   if (!window.katex) { katexLoad().then(() => { if (PAGE === 'tasks' && TK) render(); }); }
   let W = tkWork(TK); if (!W) { W = tkNewWork(TK); tkPut(W); }
   TKV = tkVariant(T, W.seed); const V = TKV, ro = !!W.done, tp = tkTopic(T.topic), list = tkTopicList(tp ? tp.id : T.topic), no = list.indexOf(T) + 1;
@@ -323,7 +330,7 @@ function tkScreen() {
   const hints = T.hints.map((h, i) => i < W.hints ? `<div class="tk-hint open"><span class="n">${i + 1}</span><div>${esc(h)}</div></div>`
     : `<button class="tk-hint lock" data-tk="hint" ${ro || i > W.hints ? 'disabled' : ''}><span class="n">${i + 1}</span><div>${['Какой закон применить', 'Какие формулы', 'Как довести до ответа'][i]}<small>${ro ? 'не использована' : i === W.hints ? 'открыть — оценка снизится на 1 балл' : 'сначала откройте предыдущую'}</small></div></button>`).join('');
   const res = ro ? tkGrade(M, W) : null;
-  return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Задачи</button> · ${esc(tp.t)} · Задача ${no} из ${list.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
+  return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Практические занятия</button> · ${esc(tp.t)} · Задача ${no} из ${list.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
       <span class="tk-chip">Вариант <b>${V.no}</b></span>${W.att > 1 ? `<span class="tk-chip">Попытка <b>${W.att}</b></span>` : ''}${ro ? '' : `<span class="tk-chip">Проверок осталось <b>${TK_CHECKS - W.checks}</b></span>`}${!ro && W.hints ? `<span class="tk-chip acc">Оценка не выше <b>${tkCap(W)}</b></span>` : ''}</div>
     ${ro ? `<section class="tk-result g${W.grade}"><div class="tk-grade">«${W.grade}»</div><div><b>Решение сдано ${new Date(W.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</b><p>${res.why.length ? esc(res.why.join('; ')) : 'Всё решено верно, без подсказок.'}</p></div><span class="sp"></span>
       <button class="btn line" data-tk="file">${ic('file-text')} ${IS_TAURI && typeof FOLDER !== 'undefined' && FOLDER ? 'Сдать в папку класса' : 'Файл для преподавателя'}</button><button class="btn ghost" data-tk="print">${ic('printer')} Печать</button><button class="btn ghost" data-tk="again">${ic('rotate-ccw')} Решить другой вариант</button></section>` : ''}
@@ -402,6 +409,49 @@ async function tkSubmitFile(W, auto) {
     catch (e) { toast(`Не удалось сдать в папку (${esc(String(e))}). Сохраните файл вручную.`, 'bad'); if (auto) return; }
   }
   if (!auto) saveFile(taskFileName(W), packTask(W), 'lw3', 'Файл решения');
+}
+/* ---------- образец решения ---------- */
+/* число в записи курсанта: 4 значащие цифры, «·10^n» для больших и малых */
+function tkNumSrc(v) {
+  if (v === 0) return '0'; const a = Math.abs(v), e = Math.floor(Math.log10(a));
+  if (Number.isInteger(v) && a < 1e6) return String(v);
+  if (e >= -2 && e < 5) return String(+v.toPrecision(4)).replace('.', ',');
+  const m = +(v / Math.pow(10, e)).toPrecision(4); return `${String(m).replace('.', ',')}·10^${e}`;
+}
+function tkSubst(n, env) {
+  if (!n) return n;
+  if (n.t === 'sym') { const k = fmKey(n.n, n.sub) + (n.pr || ''); if (!(k in env)) return n; const node = fmParse(tkNumSrc(Math.abs(env[k]))).sides[0].ast; return env[k] < 0 ? { t: 'par', a: { t: 'neg', a: node } } : node; }
+  const o = Object.assign({}, n); ['a', 'b'].forEach(k => { if (n[k]) o[k] = tkSubst(n[k], env); }); return o;
+}
+function tkExEnv(V) { const env = {}; for (const d of Object.values(V.Q)) for (const s of d.s) { const k = tkNormSym(s); if (k && !(k in env)) env[k] = d.si; } return env; }
+/* строка шага: формула; при calc — подстановка чисел (в СИ) и результат в нужной единице */
+function tkStepTex(st, env) {
+  const P = fmParse(fmTyping(st.f)), main = fmLineTex(fmTyping(st.f)); if (!st.calc) return { main };
+  const L = P.sides[0].ast, Rr = P.sides[P.sides.length - 1].ast, v = fmEval(Rr, env), U = unParse(st.calc), shown = (v - (U.off || 0)) / U.f;
+  return { main, calc: `${fmTex(L)} = ${fmTex(tkSubst(Rr, env))} \\approx ${fmTex(fmParse(tkNumSrc(+shown.toPrecision(3))).sides[0].ast)}${fmUnitTex(unNice(st.calc))}`, v };
+}
+function tkExample(T) {
+  if (!window.katex) { katexLoad().then(() => { if (PAGE === 'tasks' && TK) render(); }); return `<p class="mute">Загрузка…</p>`; }
+  const V = tkVariant(T, 'example'), env = tkExEnv(V), tp = tkTopic(T.topic), kt = s => katex.renderToString(s, { throwOnError: false });
+  const val = d => `${fmShow(d.v, 4)} ${unNice(d.u)}`.trim();
+  const given = Object.values(V.Q).filter(d => d.role !== 'find' && d.role !== 'aux');
+  const giv = given.map(d => { const U = unTry(d.u) || { f: 1 }, si = unIsSI(U) || U.none;
+    return `<tr title="${esc((d.n || '') + (d.role === 'const' ? ' (справочник)' : ''))}"><td>${tkTexSym(d.s[0])} = ${esc(val(d))}</td><td>${si ? '' : `${esc(fmShow(d.si, 4))} ${esc(tbSIUnit(U))}`}</td></tr>`; }).join('');
+  const finds = Object.values(V.Q).filter(d => d.role === 'find');
+  let k = 0; const steps = T.steps.map(st => { const S = tkStepTex(st, env); return `<li class="tk-xs"><span class="tk-xn">${++k}</span><div><p>${esc(st.e)}</p><div class="tk-xf">${kt(S.main)}</div>${S.calc ? `<div class="tk-xf calc">${kt(S.calc)}</div>` : ''}</div></li>`; }).join('');
+  const ans = finds.map(d => { const U = unTry(d.u) || { f: 1 }; return `${tkTexSym(d.s[0])} ≈ <b>${esc(fmShow((d.si - (U.off || 0)) / U.f, 3))}</b> ${esc(unNice(d.u))}`; }).join('; ');
+  const others = tkExList(T.topic), i = others.indexOf(T), nxt = others[i + 1];
+  return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Практические занятия</button> · ${esc(tp.t)} · Образец ${i + 1} из ${others.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
+      ${tp.note ? `<button class="btn ghost" data-d="note" data-v="${tp.note}">${ic('notebook-pen')} Конспект</button>` : ''}</div>
+    <div class="tk-ex">
+      <section class="card"><h3>${ic('file-text')} Условие</h3><div class="tk-cond">${tkText(V)}</div></section>
+      <section class="card tk-xidea"><h3>${ic('lightbulb')} С чего начать</h3><p>${esc(T.idea)}</p></section>
+      <section class="tk-sheet tk-xsheet"><div class="tk-xgrid"><div><h4>Дано</h4><table class="tk-xg"><tr><th></th><th>СИ</th></tr>${giv}</table>
+          <h4>Найти</h4><p>${finds.map(d => tkTexSym(d.s[0])).join(', ')} — ?</p></div>
+        <div><h4>Решение</h4><ol class="tk-xsteps">${steps}</ol><h4>Ответ</h4><p class="tk-xans">${ans}</p></div></div></section>
+      ${T.note ? `<section class="card tk-xnote">${ic('info')} ${esc(T.note)}</section>` : ''}
+      <div class="row"><button class="btn ghost" data-tk="back">${ic('chevron-left')} К списку</button><span class="sp"></span>${nxt ? `<button class="btn line" data-tk="open" data-v="${nxt.id}">Следующий образец ${ic('chevron-right')}</button>` : ''}${(() => { const t = tkTopicList(T.topic)[0]; return t ? `<button class="btn" data-tk="open" data-v="${esc(t.id)}">${ic('pencil')} Решить задачу самому</button>` : ''; })()}</div>
+    </div>`;
 }
 /* ---------- действия ---------- */
 document.addEventListener('click', e => {
@@ -490,3 +540,5 @@ function tCsvTask() {
   const lines = TVIEW.map(tRowTask).map(r => [r.fio, r.group, (tkTopic(r.x.topic) || {}).t || '', r.x.title, r.x.no, r.x.W ? r.x.W.att : '', r.x.W && r.x.W.at ? new Date(r.x.W.at).toLocaleString('ru-RU') : '', r.x.W ? r.x.W.hints : '', r.x.grade, r.man || '', r.auth ? 'подлинный' : 'ИЗМЕНЁН'].map(q).join(';'));
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
+
+document.addEventListener('change', e => { const t = e.target; if (t && t.dataset && 'tkf' in t.dataset) { TKF = +t.value; render(); ui.main.scrollTop = 0; } });

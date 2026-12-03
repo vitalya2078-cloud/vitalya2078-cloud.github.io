@@ -205,6 +205,7 @@ const UN_PRE = [['мк', 1e-6], ['к', 1e3], ['М', 1e6], ['Г', 1e9], ['м', 1e
 const UN_SUPC = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 function unNice(u) {
   if (/^\s*мм\s*рт/.test(String(u || ''))) return 'мм рт. ст.';
+  if (/^\s*а\s*\.\s*е\s*\.\s*м\.?\s*$/.test(String(u || ''))) return 'а.е.м.';
   return String(u || '').trim().replace(/\s*[*·∙×.]\s*(?=[А-Яа-яЁё(])/g, '·').replace(/\^?\s*(-?\d+)/g, (m, d) => d.split('').map(c => UN_SUPC[c]).join(''))
     .replace(/°\s*[CС]/g, '°C');
 }

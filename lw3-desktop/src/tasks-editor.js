@@ -69,7 +69,7 @@ function tbSIUnit(U) {
 function vTeacherTBank() {
   if (TBE) return tbEditor();
   const A = tbDefs();
-  ui.main.innerHTML = `<div class="head"><div><h1>Конструктор задач</h1><p class="mute">Составьте свои задачи по темам курса. Курсанты получают их файлом: «Сохранить файл задач» → передайте файл → у курсанта «Задачи» → «Загрузить задачи преподавателя».</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Конструктор задач</h1><p class="mute">Составьте свои задачи по темам курса. Курсанты получают их файлом: «Сохранить файл задач» → передайте файл → у курсанта «Практические занятия» → «Загрузить задачи преподавателя».</p></div><div class="sp"></div>
       <button class="btn line" data-t="tb-load">${ic('upload')} Открыть файл задач</button>
       <button class="btn line" data-t="tb-export" ${A.length ? '' : 'disabled'}>${ic('download')} Сохранить файл задач${TBSEL.size ? ` (${TBSEL.size})` : ''}</button>
       <button class="btn" data-t="tb-new">${ic('plus')} Новая задача</button></div>

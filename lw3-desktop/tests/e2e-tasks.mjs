@@ -62,10 +62,31 @@ const all = await page.evaluate(() => {
 must(all.n >= 41, 'в сборнике меньше 41 задачи');
 must(!all.out.length, 'проверка сборника:\n  ' + all.out.join('\n  '));
 
+// 2б. образцы решения: формулы шагов верны, результат расчёта совпадает с ответом, всё рисуется
+const exs = await page.evaluate(() => {
+  const out = [];
+  for (const T of TK_EXAMPLES) {
+    const V = tkVariant(T, 'example'), w = tbPerfect(V), M = tkCheck(V, w, true), env = tkExEnv(V);
+    M.LV.forEach(x => { if (x.st !== 'ok' && x.st !== 'def') out.push(`${T.id}: шаг ${x.i + 1} «${T.sol[x.i]}» — ${x.st} ${x.m || ''}`); });
+    Object.entries(M.AV).forEach(([k, x]) => { if (x.st !== 'ok') out.push(`${T.id}: ответ ${k} ${x.m}`); });
+    T.steps.forEach((st, i) => { if (!st.calc) return; let S; try { S = tkStepTex(st, env); } catch (e) { return out.push(`${T.id}: шаг ${i + 1}: ${e.message}`); }
+      if (!Number.isFinite(S.v)) out.push(`${T.id}: шаг ${i + 1} не вычисляется`);
+      const lhs = tkNormSym(st.f.split('=')[0]); const d = Object.values(V.Q).find(q => q.s.some(x => tkNormSym(x) === lhs));
+      if (d && !fmClose(S.v, d.si, 1e-6)) out.push(`${T.id}: шаг ${i + 1} даёт ${S.v}, а ${lhs} = ${d.si}`);
+      if (/undefined|NaN/.test(S.calc)) out.push(`${T.id}: шаг ${i + 1}: ${S.calc}`); });
+    if (!T.idea || T.steps.some(st => !st.e)) out.push(`${T.id}: нет объяснения`);
+  }
+  return out;
+});
+must(!exs.length, 'образцы решения:\n  ' + exs.join('\n  '));
+
 // 3. интерфейс: раздел, задача, ввод с клавиатуры, проверка, подсказка, сдача
 await page.click('[data-d="page"][data-v="tasks"]'); await W(300);
-must(await page.locator('.tk-card').count() === all.n, 'не все задачи в списке');
+must(await page.locator('.tk-card:not(.ex)').count() === all.n && await page.locator('.tk-card.ex').count() === 18, 'не все задачи / образцы в списке');
 await shot('list');
+for (const id of ['x2', 'x8', 'x12', 'x17']) { await page.click(`[data-tk="open"][data-v="${id}"]`); await W(500);
+  must(await page.locator('.tk-xs').count() >= 1 && await page.locator('.tk-xf.calc .katex').count() >= 1 && !(await page.textContent('.tk-ex')).includes('undefined') && await page.evaluate(() => { const t = [...document.querySelectorAll('.tk-xf.calc .katex-html')].map(e => e.textContent).join(' '); return t.includes('≈') && !t.includes('approx'); }), 'образец ' + id + ' не показан');
+  await shot('example-' + id); await page.click('.tk-crumb [data-tk="back"]'); await W(300); }
 await page.click('[data-tk="open"][data-v="f1"]'); await W(600);
 must(await page.locator('.tk-sheet').count() === 1, 'нет листа решения');
 const V = await page.evaluate(() => ({ h: TKV.Q.h.v, S: TKV.Q.S.v, v: TKV.Q.v.si, Q: TKV.Q.Q.si }));
@@ -156,12 +177,12 @@ must((await page.evaluate(t => tkUnpackDefs(t).err || '', JSON.stringify(tfake))
 // курсант загружает файл задач
 await page.evaluate(() => { SCREEN = 'labs'; PAGE = 'tasks'; TK = ''; TKF = 0; store.set(TBKEY, []); render(); });
 await page.evaluate(t => continueFrom(t), tfile); await W(300);
-must(await page.locator('.tk-card').count() === all.n + 1 && await page.locator('.tk-card.cust').count() === 1, 'задача преподавателя не появилась у курсанта');
-await page.click('[data-tk="flt"][data-v="1"]'); await W(200);
+must(await page.locator('.tk-card:not(.ex)').count() === all.n + 1 && await page.locator('.tk-card.cust').count() === 1, 'задача преподавателя не появилась у курсанта');
+await page.selectOption('[data-tkf]', '1'); await W(200);
 must(await page.locator('.tk-topic').count() === 1 && (await page.textContent('.tk-topic')).includes('Законы сохранения · от преподавателя'), 'фильтр по теме / подраздел преподавателя');
-await page.click('[data-tk="flt"][data-v="2"]'); await W(200);
-must(await page.locator('.tk-card').count() === 3, 'в теме 2 должно быть 3 задачи');
-await page.click('[data-tk="flt"][data-v="0"]'); await W(200);
+await page.selectOption('[data-tkf]', '2'); await W(200);
+must(await page.locator('.tk-card:not(.ex)').count() === 3 && await page.locator('.tk-card.ex').count() === 2, 'в теме 2 должно быть 3 задачи и 2 образца');
+await page.selectOption('[data-tkf]', '0'); await W(200);
 await shot('list-all');
 await page.click('.tk-card.cust'); await W(500);
 must((await page.textContent('.tk-cond')).includes('кг'), 'в условии нет значений варианта');

@@ -9,7 +9,7 @@
    Меню прижато к левому краю; кнопкой внизу меню или Ctrl+B оно сворачивается до значков (выбор запоминается).
    Клик по названию программы — на главную. Пока курсант не открыл «Что нового» этой версии, у названия метка «Новое». */
 let PAGE = 'main';
-const NAV = [['main', 'Главная', 'house'], ['labs', 'Лабораторные работы', 'flask-conical'], ['rbmk', 'Тренажёр РБМК', 'atom'], ['tests', 'Тесты и экзамены', 'graduation-cap'], ['tasks', 'Задачи', 'square-function'], ['notes', 'Конспекты', 'notebook-pen'], ['ref', 'Справочник', 'library'], ['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль', 'user'], ['about', 'О программе', 'book-open']];
+const NAV = [['main', 'Главная', 'house'], ['labs', 'Лабораторные работы', 'flask-conical'], ['rbmk', 'Тренажёр РБМК', 'atom'], ['tests', 'Тесты и экзамены', 'graduation-cap'], ['tasks', 'Практические занятия', 'square-function'], ['notes', 'Конспекты', 'notebook-pen'], ['ref', 'Справочник', 'library'], ['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль', 'user'], ['about', 'О программе', 'book-open']];
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let NAVMINI = lsGet('fz-nav-mini', '0') === '1';
