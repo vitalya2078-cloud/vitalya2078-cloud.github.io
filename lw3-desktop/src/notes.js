@@ -46,7 +46,7 @@ function pgNotes() {
       <span class="fz-nct"><small>${nKind(x)}</small><b>${esc(x.title)}</b>
       <span class="fz-ntags"><i>${ic('clock')} ${nMin(x)} мин</i>${x.video ? `<i>${ic('video')} Видеоурок</i>` : ''}${R[x.id] ? `<i class="ok">${ic('check')} Прочитано</i>` : ''}</span></span></button>`;
   if (!NOTES.notes.length) return pgHead('Конспекты') + '<p class="mute">Конспекты не найдены.</p>';
-  return pgHead('Конспекты', 'Теория по темам курса физики и по лабораторным работам: определения, законы и формулы. К каждой теме — видеоурок.') +
+  return pgHead('Конспекты', 'Теория по 9 темам и 14 работам, к каждой теме - видеоурок.') +
     `<p class="fz-h">Темы курса</p><div class="fz-ngrid">${list('topic').map(card).join('')}</div>
      <p class="fz-h">Лабораторные работы</p><div class="fz-ngrid">${list('lab').map(card).join('')}</div>`;
 }

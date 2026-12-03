@@ -79,4 +79,14 @@ bool read_key_file(const std::string& j, u8 seed[32]) {
   if (q == std::string::npos || !unhex(j.substr(p + 1, q - p - 1), v) || v.size() != 32) return false;
   memcpy(seed, v.data(), 32); return true;
 }
+bool sign_patch(const u8 seed[32], const std::string& fzu, std::string& fzp, std::string& version, std::string& err) {
+  if (fzu.size() < 4 + 2 + 2 + 8 || fzu.compare(0, 4, "FZP1") != 0) { err = "это не файл обновления (.fzu)"; return false; }
+  size_t l = (u8)fzu[4] | (u8)fzu[5] << 8; if (6 + l > fzu.size()) { err = "файл обновления повреждён"; return false; }
+  version = fzu.substr(6, l);
+  u8 pk[32], sk[64]; keypair(seed, pk, sk);
+  std::vector<u8> sm(fzu.size() + 64); unsigned long long sl = 0;
+  crypto_sign_ed25519_tweet(sm.data(), &sl, (const u8*)fzu.data(), fzu.size(), sk);
+  memset(sk, 0, sizeof sk);
+  fzp.assign((const char*)sm.data(), (size_t)sl); return true;
+}
 }  // namespace kg

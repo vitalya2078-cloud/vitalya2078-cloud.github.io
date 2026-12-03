@@ -65,7 +65,7 @@ document.addEventListener('keydown', e => { if (licBlocked() && e.key === 'Enter
 
 /* без лицензии — только окно активации; с лицензией — обычная программа */
 const renderApp = render;
-render = function () { if (licBlocked()) return vLicense(); renderApp(); licDecorate(); };
+render = function () { if (licBlocked()) return vLicense(); renderApp(); licDecorate(); fzAfterRender(); };
 /* срок — коротко в углу: на входе рядом с версией, в программе — под меню; за 30 дней — оранжевым */
 const licShort = () => !LIC || !LIC.enforced || LIC.state !== 'ok' ? '' : !LIC.expires ? 'бессрочно' : LIC.days_left === 0 ? 'последний день' : `${LIC.days_left} ${daysWord(LIC.days_left)}`;
 function licDecorate() {

@@ -47,7 +47,7 @@ leRegister(11, (() => {
       exp('src', 'Источник', 'Опыт 2. Источник: 500 измерений по 3 с', 'Поставь γ-источник под счётчик. 500 измерений по 3 с: гистограмма становится колоколом вокруг k̄.'),
       exp('long', '30 секунд', 'Опыт 3. Источник: 100 измерений по 30 с', 'Время счёта 30 с: отсчётов в 10 раз больше, распределение почти гауссово, а относительный разброс меньше примерно в √10 ≈ 3,2 раза.')],
     act(S, c, v) {
-      if (c === 'series') { const m = stOk(S, v); if (m) return m; if (ser(S, v) && !confirm('Серия уже снята. Снять заново?')) return; S.rig.series = { id: v, k: [] }; B.balls = []; GM.start(S, SER[v].speed); return; }
+      if (c === 'series') { const m = stOk(S, v); if (m) return m; if (ser(S, v) && !S._again) { fzAsk('Прежние результаты этой серии будут заменены.', () => { S._again = 1; const m = leLiveAct('series', v); render(); if (m) lwMsg(m, 1); }, { title: 'Снять серию заново?', yes: 'Снять заново' }); return; } delete S._again; S.rig.series = { id: v, k: [] }; B.balls = []; GM.start(S, SER[v].speed); return; }
       if (c === 'src' || c === 'T' || c === 'U') { if (cur(S)) return 'Идёт серия: дождись конца или нажми «Сброс».'; }
       return GM.act(S, c, v);
     },

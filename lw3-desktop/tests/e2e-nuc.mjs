@@ -18,7 +18,7 @@ const E = (fn, a) => page.evaluate(fn, a), W = ms => page.waitForTimeout(ms);
 const st = () => E(() => curLab().steps[LES.step][0]);
 const sig = v => (Math.abs(v) >= 1e6 || (Math.abs(v) < 1e-3 && v !== 0) ? (+v).toExponential(5) : String(+(+v).toPrecision(6))).replace('.', ',');
 const click = async sel => { const l = page.locator(sel).first(); await l.scrollIntoViewIfNeeded(); await l.click(); await W(40); };
-const ctl = (c, v = '') => click(`[data-le="ctl"][data-c="${c}"][data-v="${v}"]`);
+const ctl = async (c, v = '') => { await page.$eval(`[data-le="ctl"][data-c="${c}"][data-v="${v}"]`, b => b.click()); await page.waitForTimeout(40); };   // кнопки, повторяющие прибор, скрыты - нажимаем программно
 const fill = async (k, v) => { const l = page.locator(`[data-ke="${k}"]`).first(); await l.scrollIntoViewIfNeeded(); await l.fill(String(v)); };
 const ready = id => E(i => LE[LES.n].exps.find(e => e.id === i).ready(LES), id);
 const truth = id => E(i => LE[LES.n].exps.find(e => e.id === i).truth(LES), id);

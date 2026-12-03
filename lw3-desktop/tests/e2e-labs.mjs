@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { leDriver } from './le-drivers.mjs';
+const um = async s => { const l = page.locator(s).first(); if (!(await l.isVisible().catch(() => false)) && await page.locator('[data-d="umenu"]').count()) await page.click('[data-d="umenu"]'); await page.click(s); };
 const BASE = process.env.BASE || 'http://127.0.0.1:4180/';
 const SHOTS = process.env.SHOTS || '';
 const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `fz-${n}.png`) }); };
@@ -146,7 +147,7 @@ must(await p2.evaluate(() => LAB === 2 && L2S.done && L2.steps[L2S.step][0] === 
 
 /* ===================== тесты: самопроверка и экзамен ===================== */
 const clickOpt = async v => { const i = await E(v => [...document.querySelectorAll('.fz-opt')].findIndex(b => b.dataset.v === v), v); must(i >= 0, 'нет варианта ' + v); await page.locator('.fz-opt').nth(i).click(); };
-page.on('dialog', d => d.accept());
+page.on('dialog', d => d.accept()); await page.addInitScript(() => { window.FZ_AUTOASK = true; }); await page.evaluate(() => { window.FZ_AUTOASK = true; });
 await page.click('[data-d="page"][data-v="tests"]'); await page.waitForSelector('.fz-topic'); await shot(page, 'tests');
 must(await page.locator('.fz-topic').count() === 9, 'в тестах не 9 тем');
 await page.click('[data-fz="self"][data-v="4"]'); await page.waitForSelector('.fz-opt');
@@ -164,10 +165,10 @@ await page.waitForSelector('.fz-res'); await shot(page, 'exam-result');
 const ex = await E(() => tsLoad().att[0]); must(ex.n === 30 && ex.right === 22 && ex.score === 73 && ex.grade === 3, `экзамен: неверный подсчёт (${ex.right} верно, ${ex.score} баллов, «${ex.grade}»)`);
 const [dlx] = await Promise.all([page.waitForEvent('download'), page.click('[data-fz="examfile"]')]); const fx = path.join(SHOTS || '/tmp', 'exam.lw3'); await dlx.saveAs(fx);
 must(JSON.parse(fs.readFileSync(fx, 'utf8')).kind === 'exam', 'файл экзамена неверный');
-await page.click('[data-fz="back"]'); await page.click('[data-d="page"][data-v="results"]'); must((await page.locator('.fz-tbl').nth(1).innerText()).includes("73"), 'экзамен не попал в «Мои результаты»');
+await page.click('[data-fz="back"]'); await um('[data-d="page"][data-v="results"]'); must((await page.locator('.fz-tbl').nth(1).innerText()).includes("73"), 'экзамен не попал в «Мои результаты»');
 
 // преподаватель: вкладки ЛР, экзамены, подлинность, отчёт; сброс пароля курсанта
-await page.click('[data-d="home"]'); await page.click('[data-d="acc"]'); await page.fill('#au-pw', '0000'); await page.click('[data-d="login"]');
+await um('[data-d="home"]'); await page.click('[data-d="acc"]'); await page.fill('#au-pw', '0000'); await page.click('[data-d="login"]');
 must(await E(() => SCREEN === 'home'), 'вход с неверным паролем');
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher');
 await page.setInputFiles('#file-in', [f1, f2, ...Object.values(fE), fx]); await page.waitForFunction(() => TROWS.length === 8);
@@ -178,7 +179,7 @@ await page.click('[data-t="tlab"][data-v="acc"]'); await W(150); await page.clic
 must(await E(() => !acctHasPw(profiles()[0])), 'пароль не сброшен');
 await page.click('[data-t="back"]'); await page.click('[data-d="acc"]'); await page.fill('#au-n1', '5678'); await page.fill('#au-n2', '5678'); await page.click('[data-d="setpw"]');
 must(await E(() => SCREEN === 'labs' && acctCheck(PROFILE, '5678')), 'после сброса не задаётся новый пароль');
-await page.click('[data-d="home"]'); await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher');
+await um('[data-d="home"]'); await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher');
 for (const n of [1, 2, 4, 5, 6, 7, 8]) {
   await page.click(`[data-t="tlab"][data-v="${n}"]`); await W(150);
   must((await page.locator('table.tt tr.r').count()) === 1 && (await page.locator('table.tt').innerText()).includes('подлинный'), `преподаватель: нет работы ЛР ${n}`);

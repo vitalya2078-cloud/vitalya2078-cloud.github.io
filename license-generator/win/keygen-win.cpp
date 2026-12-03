@@ -27,7 +27,7 @@ static const COLORREF C_BG = RGB(0xF2, 0xF4, 0xF7), C_CARD = RGB(255, 255, 255),
   C_ACC_L = RGB(0xFF, 0xEC, 0xE3), C_OK = RGB(0x15, 0x80, 0x3D), C_OK_L = RGB(0xE3, 0xF6, 0xE9), C_BAD = RGB(0xC0, 0x26, 0x2D), C_BAD_L = RGB(0xFD, 0xE8, 0xE9),
   C_OFF = RGB(0xE6, 0xE9, 0xEE), C_OFF_T = RGB(0x9A, 0xA4, 0xB2);
 
-enum { ID_NEW = 101, ID_OPEN, ID_PKCOPY, ID_CODES, ID_FOREVER, ID_UNTIL, ID_DATE, ID_MAKE, ID_OUT, ID_SAVE, ID_COPY, ID_JOURNAL };
+enum { ID_NEW = 101, ID_OPEN, ID_PKCOPY, ID_CODES, ID_FOREVER, ID_UNTIL, ID_DATE, ID_MAKE, ID_OUT, ID_SAVE, ID_COPY, ID_JOURNAL, ID_PATCH };
 static HWND g_w, g_codes, g_date, g_out;
 static HFONT g_font, g_bold, g_mono, g_title, g_small, g_num;
 static HBRUSH g_brCard;
@@ -39,7 +39,7 @@ static int g_dpi = 96;
 static int S(int v) { return MulDiv(v, g_dpi, 96); }
 
 // раскладка (в точках при 96 dpi)
-static const int CW = 760, CH = 712, PX = 20, CX = 20, CWD = 720, IND = 54;
+static const int CW = 760, CH = 760, PX = 20, CX = 20, CWD = 720, IND = 54;
 static const RECT R_C1 = {CX, 76, CX + CWD, 76 + 164}, R_C2 = {CX, 250, CX + CWD, 250 + 232}, R_C3 = {CX, 492, CX + CWD, 492 + 186};
 
 static std::wstring text(HWND h) { int n = GetWindowTextLengthW(h); std::wstring s(n, 0); if (n) GetWindowTextW(h, &s[0], n + 1); return s; }
@@ -144,6 +144,17 @@ static void on_make() {
 static void on_save() {
   if (g_last.empty()) return; std::wstring path; if (!pick_file(true, L"Файл лицензии (*.fzl)\0*.fzl\0", L"license.fzl", L"fzl", path)) return;
   if (write_file(path, "\xEF\xBB\xBF# Файл лицензии «Физпрактикума»: код компьютера и ключ\r\n" + g_last)) status(L"Файл лицензии сохранён: " + path); else status(L"Не удалось сохранить файл.", true);
+}
+static void on_patch() {   // подпись обновления программы тем же секретным ключом (в программе - открытый)
+  if (!g_has) { status(L"Сначала откройте файл секретного ключа (шаг 1).", true); return; }
+  if (!matches()) { status(L"Открытый секретный ключ не подходит к программе: подписанное им обновление программа не примет.", true); return; }
+  std::wstring in; if (!pick_file(false, L"Обновление без подписи (*.fzu)\0*.fzu\0", 0, L"fzu", in)) return;
+  std::string data, out, ver, err; if (!read_file(in, data)) { status(L"Не удалось прочитать файл обновления.", true); return; }
+  if (!kg::sign_patch(g_seed, data, out, ver, err)) { status(W(err), true); return; }
+  std::wstring def = L"Fizpraktikum-" + W(ver) + L".fzp", path;
+  if (!pick_file(true, L"Обновление «Физпрактикума» (*.fzp)\0*.fzp\0", def.c_str(), L"fzp", path)) return;
+  if (!write_file(path, out)) { status(L"Не удалось сохранить файл обновления.", true); return; }
+  status(L"Обновление " + W(ver) + L" подписано: " + base(path) + L". Положите его в папку класса - программы обновятся сами.");
 }
 static void on_journal() {
   std::wstring p = exe_dir() + L"\\Журнал ключей.csv";
@@ -254,6 +265,7 @@ static void build() {
   btn(L"Сохранить license.fzl…", x, y + 140, 220, ID_SAVE, false);
   btn(L"Копировать ключи", x + 230, y + 140, 170, ID_COPY, false);
   btn(L"Журнал выдачи", r - 160, y + 140, 160, ID_JOURNAL);
+  btn(L"Подписать обновление программы…", CX, R_C3.bottom + 14, 300, ID_PATCH);
 }
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
   switch (m) {
@@ -263,6 +275,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         case ID_COPY: { std::wstring s = W(g_last); std::wstring r; for (wchar_t c : s) { if (c == L'\n') r += L'\r'; r += c; } clip(r); status(L"Ключи скопированы: вставьте их в письмо или документ."); break; }
         case ID_PKCOPY: clip(W(g_pk)); status(L"Открытый ключ скопирован."); break;
         case ID_JOURNAL: on_journal(); break;
+        case ID_PATCH: on_patch(); break;
         case ID_FOREVER: case ID_UNTIL: g_until = LOWORD(w) == ID_UNTIL; EnableWindow(g_date, g_until);
           InvalidateRect(GetDlgItem(g_w, ID_FOREVER), 0, FALSE); InvalidateRect(GetDlgItem(g_w, ID_UNTIL), 0, FALSE); break;
         case ID_CODES: case ID_OUT: if (HIWORD(w) == EN_SETFOCUS || HIWORD(w) == EN_KILLFOCUS) repaint(); break;

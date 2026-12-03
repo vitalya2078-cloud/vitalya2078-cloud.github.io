@@ -97,6 +97,16 @@ jobs:
           /tmp/lictest $(node lw3-desktop/win/tests/keys.mjs FZ-XMX8-RQPD-QMDR-2H5C) | tee /tmp/lic.txt
           grep -q "machine_code=FZ-XMX8-RQPD-QMDR-2H5C" /tmp/lic.txt
 
+      # патч-обновления: подпись Ed25519, подделки, версии; файл от pack_patch.py, подписанный генератором, программа принимает
+      - name: Patch updates in C++
+        run: |
+          clang -c -O1 lw3-desktop/win/tweetnacl.c -o /tmp/tn.o
+          clang++ -std=c++17 -O1 -Wall lw3-desktop/win/patch.cpp lw3-desktop/win/tests/patch_test.cpp /tmp/tn.o -o /tmp/patchtest
+          clang++ -std=c++17 -O1 -Wall lw3-desktop/win/patch.cpp lw3-desktop/win/tests/patch_sign_test.cpp license-generator/win/keygen-core.cpp /tmp/tn.o -o /tmp/patchsign
+          python lw3-desktop/win/pack_patch.py lw3-desktop/dist /tmp/fzu
+          /tmp/patchtest /tmp/fzu/*.fzu
+          /tmp/patchsign /tmp/fzu/*.fzu
+
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -194,6 +204,13 @@ jobs:
           mkdir -p shots
           FZ_EXE="$PWD/test-app/Fizpraktikum.exe" SHOTS=shots node lw3-desktop/win/tests/e2e-win.mjs
 
+      # патч-обновление в настоящей программе: установка, запуск с новым интерфейсом, откат, папка класса
+      - name: Patch update in the real app
+        run: |
+          python lw3-desktop/win/pack_patch.py lw3-desktop/dist patch-test --version 2.99.0
+          PK=$(build-test/Release/fzp_testsign.exe patch-test/Fizpraktikum-2.99.0.fzu patch-test/test.fzp)
+          FZ_EXE="$PWD/test-app/Fizpraktikum.exe" FZ_PATCH="$(cygpath -w "$PWD/patch-test/test.fzp")" FZ_PATCH_VER=2.99.0 FZ_TEST_PATCH_PUBKEY="$PK" node lw3-desktop/win/tests/e2e-win-patch.mjs
+
       - name: Key generator
         run: |
           # генератор кафедры должен знать тот же открытый ключ, что вшит в программу
@@ -211,6 +228,8 @@ jobs:
           mkdir -p portable && cp -r out/app portable/Fizpraktikum
           cp lw3-desktop/src-tauri/license.txt "portable/Fizpraktikum/Лицензионное соглашение.txt"
           (cd portable && 7z a -tzip -mx=7 ../out/Fizpraktikum-portable.zip Fizpraktikum > /dev/null)
+          # обновление интерфейса без переустановки: .fzu подписывает генератор ключей кафедры → .fzp
+          python lw3-desktop/win/pack_patch.py lw3-desktop/dist out
           ls -la out
 
       - name: Screenshots
@@ -227,6 +246,7 @@ jobs:
           path: |
             out/*.exe
             out/*.zip
+            out/*.fzu
 
   release:
     needs: [windows]
@@ -252,9 +272,11 @@ jobs:
           files: |
             out/*.exe
             out/*.zip
+            out/*.fzu
           body: |
             **Физпрактикум** - виртуальный лабораторный практикум по физике (ЧВВМУ им. П.С. Нахимова, кафедра физики и общетехнических дисциплин): 14 лабораторных работ (в том числе 6 работ раздела «Физика атомного ядра и элементарных частиц»), конспекты и видеоуроки по 9 темам курса, справочник, тесты и экзамены по банку из 960 вопросов, практические занятия (18 образцов решения с объяснением и 41 задача по 9 темам с проверкой оформления и решения, конструктор задач преподавателя), кабинет преподавателя, тренажёр «Пульт РБМК-1000» (карьера из 7 смен, свободная смена, реконструкция ночи 26 апреля 1986 г., 2D-пульт и полноценный 3D-режим: энергоблок с потоками, щит управления с электрической частью, визуализация аварий, «Эпилог», живые подсказки).
 
             **Windows 7, 8, 10, 11 (32 и 64 бита)**
             **Fizpraktikum-setup.exe** - установщик (без прав администратора, ярлыки в «Пуске» и на рабочем столе). Встроенный движок WebView2 входит в программу, интернет не нужен.
             **Fizpraktikum-portable.zip** - версия без установки: распакуйте папку и запустите Fizpraktikum.exe.
+            **Fizpraktikum-${{ steps.ver.outputs.v }}.fzu** - обновление интерфейса без переустановки (для программы 2.10.0 и новее): подпишите его в «Генератор ключей.exe» (кнопка «Подписать обновление программы…») и положите полученный .fzp в папку класса - программы обновятся сами; или «О программе» → «Установить обновление из файла».

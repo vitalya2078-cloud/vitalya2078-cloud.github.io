@@ -115,6 +115,8 @@ with open(os.path.join(DIST, 'notes', 'notes.json'), 'w', encoding='utf-8') as f
     import textfix
     fh.write(textfix.fix(json.dumps(NOTES, ensure_ascii=False, separators=(',', ':'))))
 shutil.copytree(os.path.join(D, 'vendor', 'katex'), os.path.join(DIST, 'katex'), dirs_exist_ok=True)
+# MathLive - ввод формул в готовом виде в задачах (шрифты берёт из katex/fonts)
+shutil.copytree(os.path.join(D, 'vendor', 'mathlive'), os.path.join(DIST, 'mathlive'), dirs_exist_ok=True)
 # three.js для 3D-вида тренажёра РБМК (загружается по требованию) и текстуры моделей assets/rbmk3d/*.webp
 shutil.copytree(os.path.join(D, 'vendor', 'three'), os.path.join(DIST, 'three'), dirs_exist_ok=True)
 if os.path.isdir(os.path.join(D, 'assets', 'rbmk')): shutil.copytree(os.path.join(D, 'assets', 'rbmk'), os.path.join(DIST, 'img', 'rbmk'), dirs_exist_ok=True)

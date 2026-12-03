@@ -39,7 +39,8 @@ function aboutHtml() {
       <p class="fz-copy">${esc(ORG.copy)}</p>
       <p class="fz-adv">Научный руководитель и консультант: ${esc(AUTHORS.adviserShort)}</p>
       <div class="fz-ab-links"><button class="fz-devs" data-fz="devs">Разработчики</button><button class="fz-devs" data-fz="legal">Правовая информация</button><button class="fz-devs" data-fz="eula">Лицензионное соглашение</button></div>
-      <p class="fz-ver-s">Версия ${esc(APP_VER)}</p>
+      <p class="fz-ver-s">Версия ${esc(APP_VER)}${FZPATCH && FZPATCH.patched ? ` (обновление; программа ${esc(FZPATCH.base)})` : ''}</p>
+      ${IS_TAURI ? `<div class="fz-ab-links"><button class="fz-devs" data-fz="upd-file">${ic('download')} Установить обновление из файла</button>${FZPATCH && FZPATCH.patched ? `<button class="fz-devs" data-fz="upd-back">${ic('rotate-ccw')} Вернуть версию ${esc(FZPATCH.base)}</button>` : ''}</div>` : ''}
     </footer></div>`;
 }
 const devsWin = () => `<div class="fz-devlist"><p class="mute">${esc(AUTHORS.devsNote)}</p>
@@ -53,7 +54,7 @@ const legalWin = () => `<div class="fz-legal">
   <p><b>Учебные материалы.</b> Лабораторные работы выполнены по методическим указаниям кафедры, вопросы тестов предоставлены кафедрой. Конспекты и видеоуроки подготовлены для программы и предназначены только для учебных целей.</p>
   <p><b>Данные.</b> Учётные записи, пароли (в виде хеша) и результаты хранятся только на этом компьютере и по сети не передаются. Файлы результатов защищены цифровой подписью: программа сразу видит, если результат изменён.</p>
   <p><b>Озвучка видеоуроков.</b> Синтезатор речи Piper (лицензия MIT), голос «Irina» из открытого набора голосов Piper.</p>
-  <p><b>Сторонние компоненты.</b> KaTeX (MIT), TweetNaCl (общественное достояние), шрифты Golos UI и STIX Two (SIL Open Font License 1.1), значки Lucide (ISC). Среда Microsoft Edge WebView2 распространяется по условиям лицензии Microsoft.</p>
+  <p><b>Сторонние компоненты.</b> KaTeX (MIT), MathLive (MIT), TweetNaCl (общественное достояние), шрифты Golos UI и STIX Two (SIL Open Font License 1.1), значки Lucide (ISC). Среда Microsoft Edge WebView2 распространяется по условиям лицензии Microsoft.</p>
   <p><b>Вопросы.</b> Кафедра физики и общетехнических дисциплин ${esc(ORG.school)}.</p>
   <p><button class="btn line" data-fz="eula">Лицензионное соглашение</button></p></div>`;
 /* соглашение из текста: заголовки разделов «N. …», пункты «N.N. …», списки «- …» */

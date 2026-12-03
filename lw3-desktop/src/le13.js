@@ -65,7 +65,7 @@ leRegister(13, (() => {
     tables: { 1: ['If', 'Ic', 'I'], 2: ['G', 'dN', 'Nk', 'Ty'] },
     tol: k => (k === 'Ty' || k === 'dN' ? { rel: .02 } : k === 'G' ? { rel: .01 } : { rel: .006 }),
     procView(S, o, I) {
-      const t1 = leCard('Таблица 1. Скорости счёта (t = 20 мин)', `<p class="mute small">Nф = ${o.Nf}, Nс = ${o.Nc} импульсов за 20 мин. Скорости счёта I = N/t, имп/мин; скорость счёта препарата I = Iс − Iф.</p>
+      const t1 = leCard('Таблица 1. Скорости счёта (t = 20 мин)', `<p class="mute small">Nф = ${o.Nf}, Nс = ${nPl(o.Nc, 'импульс', 'импульса', 'импульсов')} за 20 мин. Скорости счёта I = N/t, имп/мин; скорость счёта препарата I = Iс − Iф.</p>
         <div class="lw-row three"><label>Iф, имп/мин ${I('If')}</label><label>Iс, имп/мин ${I('Ic')}</label><label>I, имп/мин ${I('I')}</label></div>${lePCheck(1)}`);
       const t2 = leCard('Таблица 2. Число распадов и период полураспада', `<p class="mute small">Геометрический коэффициент для источника против окна радиусом r = 13 мм на расстоянии a = 3 мм: G = ½(1 − a/√(a² + r²)). Поправки (методичка): ε = 1; f<sub>A</sub> = 0,89; f<sub>S</sub> = 0,92; f<sub>R</sub> = 1,25; f<sub>C</sub> = 0,89.<br>
         dN/dt = I/(G·ε·f<sub>A</sub>·f<sub>S</sub>·f<sub>R</sub>·f<sub>C</sub>) — распадов в минуту. Ядер ⁴⁰K: N = n·N<sub>A</sub>·0,011 % (n = ${leSig(o.n * 1000, 3)}·10⁻³ моль, N<sub>A</sub> = 6,022·10²³ моль⁻¹).<br>

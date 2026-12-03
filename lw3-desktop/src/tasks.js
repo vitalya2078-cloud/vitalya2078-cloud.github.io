@@ -243,9 +243,9 @@ function pgTasks() {
   if (TK) return tkScreen();
   const cust = tkCustom().length, topics = TK_TOPICS.filter(tp => !TKF || tp.id === TKF);
   const nAll = TK_TOPICS.reduce((a, tp) => a + tkTopicList(tp.id).length, 0);
-  const chips = `<div class="tk-fbar"><label class="tk-flt">${ic('sliders-horizontal')}<select data-tkf aria-label="Тема"><option value="0" ${TKF ? '' : 'selected'}>Все темы — ${nAll} задач, ${TK_EXAMPLES.length} образцов</option>${TK_TOPICS.map(tp => `<option value="${tp.id}" ${TKF === tp.id ? 'selected' : ''}>${tp.id}. ${esc(tp.t)} — ${tkTopicList(tp.id).length} задач</option>`).join('')}</select>${ic('chevron-down')}</label>
+  const chips = `<div class="tk-fbar"><label class="tk-flt">${ic('sliders-horizontal')}<select data-tkf aria-label="Тема"><option value="0" ${TKF ? '' : 'selected'}>Все темы — ${nPl(nAll, 'задача', 'задачи', 'задач')}, ${nPl(TK_EXAMPLES.length, 'образец', 'образца', 'образцов')}</option>${TK_TOPICS.map(tp => `<option value="${tp.id}" ${TKF === tp.id ? 'selected' : ''}>${tp.id}. ${esc(tp.t)} — ${nPl(tkTopicList(tp.id).length, 'задача', 'задачи', 'задач')}</option>`).join('')}</select>${ic('chevron-down')}</label>
     ${TKF ? `<button class="btn ghost" data-tk="flt" data-v="0">${ic('x')} Показать все темы</button>` : ''}</div>`;
-  return pgHead('Практические занятия', 'Решение задач по темам курса. Вам даётся только условие: оформите «Дано» с переводом в СИ, запишите «Найти», решение и ответ — как в тетради.',
+  return pgHead('Практические занятия', 'Решение задач как в тетради: «Дано», перевод в СИ, «Найти», решение и ответ.',
     `<button class="btn ghost" data-tk="howto">${ic('keyboard')} Как набирать формулы</button><button class="btn line" data-tk="cload">${ic('upload')} Загрузить задачи преподавателя</button>${cust ? `<button class="btn ghost" data-tk="cdel" title="Убрать загруженные задачи преподавателя">${ic('trash-2')}</button>` : ''}`) + chips +
     topics.map(tp => { const list = tkTopicList(tp.id), done = list.filter(t => { const W = tkWork(t.id); return W && W.done; });
       let sec = null; const cards = list.map((t, i) => { const s = tkStatus(t.id), sl = tkSecOf(t), head = sl !== sec && list.some(x => tkSecOf(x) !== sl) ? `<h3 class="tk-sec">${esc(sl || 'Задачи')}</h3>` : ''; sec = sl;
@@ -330,7 +330,7 @@ function tkScreen() {
   const status = M ? [chip(M.gBad ? 'bad' : 'ok', M.gBad ? 'Дано: есть ошибки' : 'Дано ✓'), chip(M.sBad ? 'bad' : 'ok', M.sBad ? 'СИ: есть ошибки' : 'СИ ✓'), chip(M.fBad ? 'bad' : 'ok', M.fBad ? 'Найти: есть ошибки' : 'Найти ✓'),
     chip(M.lBad ? 'bad' : M.LV.some(x => x.st === 'ok') ? 'ok' : 'w', M.lBad ? 'Решение: есть ошибки' : M.LV.some(x => x.st === 'ok') ? 'Решение ✓' : 'Решение: нет проверенных строк'), M.AV ? chip(M.aOk ? 'ok' : 'bad', M.aOk ? 'Ответ ✓' : 'Ответ неверный') : chip('w', 'Ответ проверяется при сдаче')].join('') : '';
   const hints = T.hints.map((h, i) => i < W.hints ? `<div class="tk-hint open"><span class="n">${i + 1}</span><div>${esc(h)}</div></div>`
-    : `<button class="tk-hint lock" data-tk="hint" ${ro || i > W.hints ? 'disabled' : ''}><span class="n">${i + 1}</span><div>${['Какой закон применить', 'Какие формулы', 'Как довести до ответа'][i]}<small>${ro ? 'не использована' : i === W.hints ? 'открыть — оценка снизится на 1 балл' : 'сначала откройте предыдущую'}</small></div></button>`).join('');
+    : `<button class="tk-hint tk-hl" data-tk="hint" ${ro || i > W.hints ? 'disabled' : ''}><span class="n">${i + 1}</span><div>${['Какой закон применить', 'Какие формулы', 'Как довести до ответа'][i]}<small>${ro ? 'не использована' : i === W.hints ? 'открыть — оценка снизится на 1 балл' : 'сначала откройте предыдущую'}</small></div></button>`).join('');
   const res = ro ? tkGrade(M, W) : null;
   return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Практические занятия</button> · ${esc(tp.t)} · Задача ${no} из ${list.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
       <span class="tk-chip">Вариант <b>${V.no}</b></span>${W.att > 1 ? `<span class="tk-chip">Попытка <b>${W.att}</b></span>` : ''}${ro ? '' : `<span class="tk-chip">Проверок осталось <b>${TK_CHECKS - W.checks}</b></span>`}${!ro && W.hints ? `<span class="tk-chip acc">Оценка не выше <b>${tkCap(W)}</b></span>` : ''}</div>
@@ -362,6 +362,7 @@ function tkInputUpd(el) {
   else if (k === 'fs') W.find[i] = v; else if (k === 'l') W.lines[i] = v;
   else if (k === 'av' || k === 'au') { W.ans[i] = W.ans[i] || {}; W.ans[i][k === 'av' ? 'v' : 'u'] = v; }
   tkPut(W);
+  if (el._mf && !el._mfIn) tkMfSet(el);
   const f = el.closest('.tk-f'); f.classList.toggle('has', !!v);
   if (k === 'l') { const pre = f.parentNode.querySelector('.tk-pre'); if (pre) { let h = ''; try { h = v.trim() && window.katex ? katex.renderToString(fmLineTex(v), { throwOnError: true }) : ''; pre.classList.remove('bad'); } catch (e) { h = e.fm ? esc(e.message) : ''; pre.classList.add('bad'); } pre.innerHTML = h; } }
 }
@@ -372,11 +373,12 @@ function tkViewUpd(el) {   // после ввода: обновить краси
 }
 function tkRender(focus) {
   const st = ui.main.scrollTop; render(); ui.main.scrollTop = st;
-  if (focus) { const el = document.querySelector(`[data-tkk="${focus[0]}"][data-i="${focus[1]}"]`); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) {} } }
+  if (focus) { const el = document.querySelector(`[data-tkk="${focus[0]}"][data-i="${focus[1]}"]`); if (el && el._mf) { el._mf.focus(); return; } if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) {} } }
 }
 function tkInsert(kind, g) {
   const el = TKFOCUS && document.body.contains(TKFOCUS) ? TKFOCUS : document.querySelector('[data-tkk="l"]'); if (!el) return;
   const K = TK_KEYS.find(x => x[0] === kind), ins = kind === 'g' ? g : K[2], back = kind === 'g' ? 0 : K[2].length - K[3];
+  if (el._mf) { el._mf.focus(); el._mf.executeCommand(['insert', kind === 'g' ? g : TK_MFK[kind], { selectionMode: 'placeholder' }]); return; }
   el.focus(); const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a, sel = el.value.slice(a, b);
   let text = ins, caret = a + ins.length - back;
   if (sel && (kind === 'sqrt' || kind === 'par')) { text = kind === 'sqrt' ? `sqrt(${sel})` : `(${sel})`; caret = a + text.length; }
@@ -465,34 +467,33 @@ document.addEventListener('click', e => {
     case 'howto': tkHowto(); break;
     case 'flt': TKF = +d.v; render(); break;
     case 'cload': pickFiles('ctasks'); break;
-    case 'cdel': if (confirm(`Убрать с этого компьютера задачи преподавателя (${tkCustom().length})? Уже начатые решения сохранятся, задачи можно загрузить из файла снова.`)) { store.set(TK_CKEY, []); TK_CUST = null; render(); toast('Задачи преподавателя убраны'); } break;
+    case 'cdel': fzAsk('Уже начатые решения сохранятся, задачи можно загрузить из файла снова.', () => { store.set(TK_CKEY, []); TK_CUST = null; render(); toast('Задачи преподавателя убраны'); }, { title: `Убрать задачи преподавателя (${tkCustom().length})?`, yes: 'Убрать', danger: true }); break;
     case 'add-given': W.given.push({ s: '', v: '', u: '', sv: '', su: '' }); tkPut(W); tkRender(['gs', W.given.length - 1]); break;
     case 'add-find': W.find.push(''); tkPut(W); tkRender(['fs', W.find.length - 1]); break;
     case 'add-line': W.lines.push(''); tkPut(W); tkRender(['l', W.lines.length - 1]); break;
     case 'del-given': W.given.splice(+d.i, 1); if (!W.given.length) W.given.push({ s: '', v: '', u: '', sv: '', su: '' }); tkPut(W); TKMARK = null; tkRender(); break;
     case 'del-find': W.find.splice(+d.i, 1); if (!W.find.length) W.find.push(''); tkPut(W); TKMARK = null; tkRender(); break;
     case 'ref': tkAddRef(d.s, d.vv, d.u); break;
-    case 'hint': if (W.done || W.hints >= 3) break; if (!confirm(`Открыть подсказку ${W.hints + 1}? Оценка за задачу снизится на 1 балл.`)) break; W.hints++; tkPut(W); tkRender(); break;
+    case 'hint': if (W.done || W.hints >= 3) break; fzAsk('Оценка за задачу снизится на 1 балл.', () => { W.hints++; tkPut(W); tkRender(); }, { title: `Открыть подсказку ${W.hints + 1}?`, yes: 'Открыть', icon: 'lightbulb' }); break;
     case 'check': { if (W.checks >= TK_CHECKS) break; W.checks++; tkPut(W); TKMARK = { id: W.id, M: tkCheck(TKV, W, false) }; tkRender();
       const M = TKMARK.M; toast(M.gBad || M.sBad || M.fBad || M.lBad ? 'Есть ошибки — они отмечены красным.' : 'Ошибок не найдено. Ответ проверяется при сдаче.', M.gBad || M.sBad || M.fBad || M.lBad ? 'bad' : ''); break; }
     case 'submit': {
       const fsyms = W.find.map(tkNormSym).filter(Boolean);
-      if (!fsyms.length || fsyms.some(s => !(W.ans[s] && String(W.ans[s].v || '').trim()))) { if (!confirm('Ответ записан не полностью. Сдать решение так?')) break; }
-      else if (!confirm('Сдать решение? После сдачи изменить его будет нельзя.')) break;
-      const M = tkCheck(TKV, W, true), G = tkGrade(M, W); W.done = true; W.grade = G.g; W.at = new Date().toISOString(); tkPut(W); TKMARK = null; render(); ui.main.scrollTop = 0;
-      toast(`${ic('award')} Решение сдано. Оценка «${G.g}».`); tkSubmitFile(W, true); break; }
+      const part = !fsyms.length || fsyms.some(s => !(W.ans[s] && String(W.ans[s].v || '').trim()));
+      fzAsk(part ? 'Ответ записан не полностью. После сдачи изменить решение будет нельзя.' : 'После сдачи изменить его будет нельзя.', () => {
+        const M = tkCheck(TKV, W, true), G = tkGrade(M, W); W.done = true; W.grade = G.g; W.at = new Date().toISOString(); tkPut(W); TKMARK = null; render(); ui.main.scrollTop = 0;
+        toast(`${ic('award')} Решение сдано. Оценка «${G.g}».`); tkSubmitFile(W, true); }, { title: part ? 'Сдать решение так?' : 'Сдать решение?', yes: 'Сдать', icon: 'graduation-cap' }); break; }
     case 'file': tkSubmitFile(W); break;
     case 'print': tkPrint(TKV, W); break;
-    case 'again': { if (!confirm('Решить эту задачу заново с другими числами? Прежнее решение останется в сданном файле, если Вы его сохранили.')) break;
-      const N = tkNewWork(W.id, (W.att || 1) + 1); tkPut(N); TKMARK = null; render(); ui.main.scrollTop = 0; break; }
+    case 'again': fzAsk('Прежнее решение останется в сданном файле, если Вы его сохранили.', () => { const N = tkNewWork(W.id, (W.att || 1) + 1); tkPut(N); TKMARK = null; render(); ui.main.scrollTop = 0; }, { title: 'Решить заново с другими числами?', yes: 'Решить заново', icon: 'rotate-ccw' }); break;
   }
 });
 document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-tkins]'); if (!b) return; e.preventDefault(); tkInsert(b.dataset.tkins, b.dataset.g); });
-document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.tkk) { TKFOCUS = e.target; if (e.target.dataset.tkk === 'l') tkInputUpd(e.target); } });
+document.addEventListener('focusin', e => { const t = e.target._tkin || e.target; if (t.dataset && t.dataset.tkk) { TKFOCUS = t; if (t.dataset.tkk === 'l') tkInputUpd(t); } });
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.tkk) tkInputUpd(e.target); });
-document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.tkk) tkViewUpd(e.target); });
+document.addEventListener('focusout', e => { const t = e.target._tkin || e.target; if (t.dataset && t.dataset.tkk) tkViewUpd(t); });
 document.addEventListener('keydown', e => {
-  const el = e.target; if (!el.dataset || !el.dataset.tkk || PAGE !== 'tasks' || !TK) return;
+  const el = e.target._tkin || e.target; if (!el.dataset || !el.dataset.tkk || PAGE !== 'tasks' || !TK) return;
   const W = tkWork(TK); if (!W || W.done) return; const k = el.dataset.tkk, i = +el.dataset.i;
   const W2 = W;
   if (e.key === 'Enter' && k === 'l') { e.preventDefault(); W2.lines.splice(i + 1, 0, ''); tkPut(W2); tkRender(['l', i + 1]); }
@@ -544,3 +545,37 @@ function tCsvTask() {
 }
 
 document.addEventListener('change', e => { const t = e.target; if (t && t.dataset && 'tkf' in t.dataset) { TKF = +t.value; render(); ui.main.scrollTop = 0; } });
+
+/* ---------- формулы «как в тетради» прямо при вводе (MathLive) ----------
+   Строки решения набираются в поле, которое сразу показывает дробь, корень, степень, индекс и греческие буквы.
+   Внутри по-прежнему хранится привычный текст (v = sqrt(2gh)): проверка, файлы и кабинет преподавателя не меняются.
+   Если MathLive не загрузился - остаётся обычное поле с подсказкой-просмотром. */
+const TK_MFK = { frac: '\\frac{#@}{#?}', sqrt: '\\sqrt{#@}', pow: '^{#?}', sub: '_{#?}', e10: '\\cdot10^{#?}', dot: '\\cdot', par: '\\left(#@\\right)' };
+let MLP = null;
+function mlLoad() {
+  if (MLP) return MLP;
+  MLP = new Promise(res => { const sc = document.createElement('script'); sc.src = 'mathlive/mathlive.min.js';
+    sc.onload = () => { try { const M = window.MathfieldElement; M.fontsDirectory = new URL('katex/fonts/', location.href).href; M.soundsDirectory = null; M.keypressSound = null; M.plonkSound = null; } catch (e) {} res(!!window.MathfieldElement); };
+    sc.onerror = () => res(false); document.head.appendChild(sc); });
+  return MLP;
+}
+/* MathLive -> наш текст: ascii-math почти совпадает с привычной записью */
+function tkFromMf(mf) {
+  let a = ''; try { a = mf.getValue('ascii-math'); } catch (e) { return ''; }
+  return fmTyping(a.replace(/"([^"]*)"/g, ' $1').replace(/_\(([0-9A-Za-zА-Яа-яЁёα-ωΑ-Ω]+)\)/g, '_$1').replace(/\s*\*\s*/g, '·').replace(/\s+/g, ' ').trim()).replace(/(?<![A-Za-z])([A-Za-zα-ωΑ-ΩΔ0-9]) (?=[A-Za-zα-ωΑ-ΩΔ](?![A-Za-z]))/g, '$1');   // «2g h» -> «2gh», «ρ g h» -> «ρgh»
+}
+function tkMfSet(inp) { let t = ''; try { t = inp.value.trim() ? fmLineTex(fmTyping(inp.value)) : ''; } catch (e) { t = inp.value; } try { inp._mf.setValue(t, { silenceNotifications: true }); } catch (e) {} }
+function tkMfUp() {
+  if (window.FZ_PLAINMATH || PAGE !== 'tasks' || !TK) return;
+  const ins = [...document.querySelectorAll('.tk-f:not(.ro) input[data-kind="line"]')].filter(i => !i._mf); if (!ins.length) return;
+  if (!window.MathfieldElement) { mlLoad().then(ok => { if (ok) tkMfUp(); }); return; }
+  ins.forEach(inp => {
+    const mf = new MathfieldElement(); mf.className = 'tk-mf'; mf._tkin = inp; inp._mf = mf;
+    mf.mathVirtualKeyboardPolicy = 'manual'; mf.smartFence = true; mf.smartSuperscript = true;
+    try { mf.menuItems = []; } catch (e) {}
+    mf.setAttribute('aria-label', 'Строка решения');
+    inp.closest('.tk-f').classList.add('mf'); inp.after(mf); tkMfSet(inp);
+    mf.addEventListener('input', () => { inp._mfIn = true; inp.value = tkFromMf(mf); tkInputUpd(inp); inp._mfIn = false; });
+    if (!inp.value && inp.placeholder) mf.placeholder = '\\text{' + inp.placeholder.replace(/[{}\\]/g, '') + '}';
+  });
+}

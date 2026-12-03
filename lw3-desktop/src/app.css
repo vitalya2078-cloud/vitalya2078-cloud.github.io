@@ -1,7 +1,10 @@
+/* Полупрозрачные оттенки готовыми значениями: color-mix() нет в Chromium 109 (Windows 7) */
+:root, [data-theme="dark"]{--bg-84:rgba(14,16,19,0.84); --bg-55:rgba(14,16,19,0.55); --card-84:rgba(24,27,32,0.84); --card-90:rgba(24,27,32,0.9); --card-92:rgba(24,27,32,0.92); --cold-12:rgba(88,166,255,0.12); --acc-l45:#8A513D; --bad-l35:#753F4A; --ok-l45:#337A5D}
+[data-theme="light"]{--bg-84:rgba(238,240,243,0.84); --bg-55:rgba(238,240,243,0.55); --card-84:rgba(255,255,255,0.84); --card-90:rgba(255,255,255,0.9); --card-92:rgba(255,255,255,0.92); --cold-12:rgba(30,111,214,0.12); --acc-l45:#E2A58C; --bad-l35:#DCA2AC; --ok-l45:#84BCA5}
 /* ===== «Физпрактикум»: меню, разделы, карточки работ, тесты, «О программе» — общее для компьютера и телефона ===== */
 .fz-app{display:grid; grid-template-columns:264px minmax(0,1fr); min-height:100vh}
 .fz-app.mini{grid-template-columns:76px minmax(0,1fr)}
-.fz-nav{position:sticky; top:0; height:100vh; box-sizing:border-box; display:flex; flex-direction:column; gap:2px; padding:20px 14px 14px; background:color-mix(in srgb, var(--card) 90%, transparent); backdrop-filter:blur(18px); border-right:1px solid var(--line); overflow:auto; z-index:6}
+.fz-nav{position:sticky; top:0; height:100vh; box-sizing:border-box; display:flex; flex-direction:column; gap:2px; padding:20px 14px 14px; background:var(--card-90); backdrop-filter:blur(18px); border-right:1px solid var(--line); overflow:auto; z-index:6}
 .fz-brand{display:flex; gap:12px; align-items:center; padding:6px 8px; margin:0 0 16px; border:0; border-radius:14px; background:none; color:var(--tx); font:inherit; text-align:left; cursor:pointer; position:relative}
 .fz-brand:hover{background:var(--card2)}
 .fz-bt{min-width:0}
@@ -162,14 +165,14 @@
 
 /* ---------- меню свёрнуто до значков ---------- */
 .fz-app.mini .fz-nav{padding:20px 12px 14px; align-items:center}
-.fz-app.mini .fz-bt, .fz-app.mini .fz-ni span, .fz-app.mini .fz-me > div, .fz-app.mini .fz-me .tb-ic{display:none}
+.fz-app.mini .fz-bt, .fz-app.mini .fz-ni span{display:none}
 .fz-app.mini .fz-brand{padding:4px; justify-content:center}
 .fz-app.mini .fz-brand.new::after{content:''; position:absolute; top:0; right:0; width:11px; height:11px; border-radius:50%; background:var(--acc); border:2px solid var(--card)}
 .fz-app.mini .fz-ni{justify-content:center; width:48px; padding:12px 0}
 .fz-app.mini .fz-me{justify-content:center; padding:12px 0 2px; width:100%}
 .fz-page{margin:0 auto}
 /* что нового */
-.fz-wn{display:flex; gap:16px; align-items:center; padding:16px 20px; margin-bottom:20px; border-radius:18px; background:linear-gradient(110deg, var(--acc-soft), color-mix(in srgb, var(--card) 92%, transparent)); border:1px solid var(--line)}
+.fz-wn{display:flex; gap:16px; align-items:center; padding:16px 20px; margin-bottom:20px; border-radius:18px; background:linear-gradient(110deg, var(--acc-soft), var(--card-92)); border:1px solid var(--line)}
 .fz-wn > .ic{width:30px; height:30px; color:var(--acc)} .fz-wn div{flex:1; min-width:0} .fz-wn b{display:block; font-size:16px} .fz-wn span{color:var(--tx2); font-size:13.5px}
 .fz-news{display:grid; gap:10px; min-width:min(520px, 80vw)}
 .fz-nwi{display:flex; gap:14px; align-items:flex-start; padding:12px 14px; border-radius:14px; background:var(--card2)}
@@ -181,7 +184,7 @@
 .fz-lbrand .logo{width:72px; height:72px; border-radius:20px; font-size:44px}
 .fz-lbrand h1{margin:0; font:800 40px/1.1 "Golos UI"; letter-spacing:-.5px} .fz-lbrand p{margin:6px 0 0; color:var(--tx2); font-size:16px}
 .fz-lfeat{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px}
-.fz-lfeat > div{display:flex; gap:14px; padding:18px; border-radius:18px; background:color-mix(in srgb, var(--card) 84%, transparent); backdrop-filter:blur(10px); border:1px solid var(--line)}
+.fz-lfeat > div{display:flex; gap:14px; padding:18px; border-radius:18px; background:var(--card-84); backdrop-filter:blur(10px); border:1px solid var(--line)}
 .fz-lfeat .ic{width:26px; height:26px; color:var(--acc); flex:none} .fz-lfeat b{display:block; font-size:15.5px; margin-bottom:4px} .fz-lfeat span{color:var(--tx2); font-size:13.5px; line-height:1.45}
 .fz-lhero .fz-org{text-align:left; margin-top:26px}
 .fz-ah{margin:0 0 14px; font-size:20px}
@@ -245,14 +248,14 @@
 .fz-note .tx:not(.ok){font-family:var(--serif); font-style:italic}
 .fz-note .katex{font-size:1.08em}
 .fz-note .nb{margin:14px 0 16px; padding:12px 16px; border-radius:14px; border-left:4px solid var(--acc); background:var(--acc-soft)} .fz-note .nb p{margin:0}
-.fz-note .nb.law{border-color:var(--cold); background:color-mix(in srgb, var(--cold) 12%, transparent)}
+.fz-note .nb.law{border-color:var(--cold); background:var(--cold-12)}
 .fz-note .nb.warn{border-color:var(--warn); background:var(--warn-soft)}
 .fz-note .nb.ex{border-color:var(--ok); background:var(--ok-soft)}
 .fz-note .ntbl{overflow-x:auto; margin:10px 0 16px} .fz-note table{border-collapse:collapse; width:100%; font-size:14.5px} .fz-note th, .fz-note td{border:1px solid var(--line); padding:7px 10px; text-align:left} .fz-note th{background:var(--card2)}
 .fz-note .fz-hl{animation:fzhl 2.2s ease}
 @keyframes fzhl{0%, 40%{background:var(--acc-soft)} 100%{background:transparent}}
 .fz-nnav{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px} .fz-nnav .fz-link small{display:block; color:var(--mute); font-size:12px} .fz-nnav .nx{justify-content:flex-end; text-align:right}
-.fz-ntoc{position:sticky; top:24px; max-height:calc(100vh - 48px); overflow:auto; display:flex; flex-direction:column; gap:2px; padding:16px; border-radius:18px; background:color-mix(in srgb, var(--card) 90%, transparent); border:1px solid var(--line)}
+.fz-ntoc{position:sticky; top:24px; max-height:calc(100vh - 48px); overflow:auto; display:flex; flex-direction:column; gap:2px; padding:16px; border-radius:18px; background:var(--card-90); border:1px solid var(--line)}
 .fz-ntoc > b{font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin-bottom:6px}
 .fz-tl{border:0; background:none; text-align:left; padding:6px 8px; border-radius:8px; color:var(--tx2); font:600 13.5px/1.35 var(--ui); cursor:pointer} .fz-tl:hover{background:var(--card2); color:var(--acc)} .fz-tl.l3{padding-left:20px; font-weight:500; font-size:13px; color:var(--mute)}
 .fz-nterms{margin:10px 8px 0; font-size:12.5px; color:var(--mute)}
@@ -373,8 +376,8 @@ img.logo.img{background:none; border-radius:0; object-fit:contain; filter:drop-s
 .fz-cs:hover{background:var(--card2)} .fz-cs .katex{font-size:1.08em} .fz-cs small{font:500 11.5px var(--ui); color:var(--mute)}
 .fz-cs .tx:not(.ok){font-family:var(--serif); font-size:12px}
 /* читаемость: фон приглушён под содержимым, подписи разделов контрастнее */
-body.fzapp #main{background:color-mix(in srgb, var(--bg) 84%, transparent)}
-.fz-login{background:color-mix(in srgb, var(--bg) 55%, transparent); border-radius:0}
+body.fzapp #main{background:var(--bg-84)}
+.fz-login{background:var(--bg-55); border-radius:0}
 .fz-h{color:var(--tx2); font-weight:800}
 .fz-ph p, .fz-org{color:var(--tx2)}
 .fz-page{max-width:1600px}
@@ -382,7 +385,7 @@ body.fzapp #main{background:color-mix(in srgb, var(--bg) 84%, transparent)}
 .fz-mlabs{display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:12px}
 .fz-ml{display:flex; flex-direction:column; padding:0; border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--tx); font:inherit; text-align:left; cursor:pointer; overflow:hidden}
 .fz-ml img{width:100%; aspect-ratio:16/10; object-fit:cover; display:block} .fz-ml span{padding:8px 10px 10px} .fz-ml b{display:block; font-size:14px} .fz-ml small{font-size:12px; color:var(--mute)}
-.fz-ml:hover{border-color:var(--acc)} .fz-ml.done small{color:var(--ok)} .fz-ml.go small{color:var(--acc)} .fz-ml.done{border-color:color-mix(in srgb, var(--ok) 45%, var(--line))}
+.fz-ml:hover{border-color:var(--acc)} .fz-ml.done small{color:var(--ok)} .fz-ml.go small{color:var(--acc)} .fz-ml.done{border-color:var(--ok-l45)}
 .fz-widgets.two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); margin-top:20px} .fz-widgets.two .fz-wq{grid-column:auto}
 @media (max-width:1300px){ .fz-mlabs{grid-template-columns:repeat(4, minmax(0,1fr))} .fz-widgets.two{grid-template-columns:1fr} }
 /* справочник */
@@ -442,7 +445,7 @@ body.drw #app{margin-right:460px}
 /* лицензия: окно активации */
 .fz-lact .fz-lbrand p{max-width:440px}
 .fz-lsteps{list-style:none; margin:34px 0 0; padding:0; display:grid; gap:14px; counter-reset:s}
-.fz-lsteps li{display:flex; gap:16px; align-items:center; padding:16px 18px; border-radius:18px; background:color-mix(in srgb, var(--card) 84%, transparent); border:1px solid var(--line); backdrop-filter:blur(10px)}
+.fz-lsteps li{display:flex; gap:16px; align-items:center; padding:16px 18px; border-radius:18px; background:var(--card-84); border:1px solid var(--line); backdrop-filter:blur(10px)}
 .fz-lsteps .ic{width:24px; height:24px; color:var(--acc); flex:none} .fz-lsteps b{display:block; font-size:15.5px} .fz-lsteps span{font-size:13.5px; color:var(--tx2)}
 .fz-lcard{display:grid; gap:10px; padding:28px !important}
 .fz-lcap{font:700 12px var(--ui); letter-spacing:.06em; text-transform:uppercase; color:var(--mute); margin-top:6px}
@@ -464,7 +467,7 @@ body.drw #app{margin-right:460px}
 /* удаление учётной записи */
 .btn.fz-danger{background:var(--bad); border-color:var(--bad); color:#fff}
 .btn.fz-danger:hover{filter:brightness(1.08)}
-.fz-dangert{border-color:color-mix(in srgb, var(--bad) 35%, var(--line))}
+.fz-dangert{border-color:var(--bad-l35)}
 .fz-dangert h2 svg{color:var(--bad)}
 .fz-dell{display:inline-flex; align-items:center; gap:6px; margin-top:14px; color:var(--bad); font-size:13px; text-decoration:none}
 .fz-dell:hover{text-decoration:underline}
@@ -823,11 +826,11 @@ button.tk-hint{cursor:pointer; color:var(--tx2)} button.tk-hint:hover:not(:disab
 /* фильтр тем — выпадающий список */
 .tk-fbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:4px 0 2px}
 .tk-flt{position:relative; display:inline-flex; align-items:center; max-width:100%}
-.tk-flt select{appearance:none; -webkit-appearance:none; min-width:340px; max-width:100%; padding:10px 40px 10px 40px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--tx); font:inherit; font-size:14.5px; font-weight:600; cursor:pointer}
-.tk-flt select:hover, .tk-flt select:focus{border-color:var(--acc); outline:none}
-.tk-flt>.ic{position:absolute; width:18px; height:18px; color:var(--mute); pointer-events:none} .tk-flt>.ic:first-child{left:13px; color:var(--acc)} .tk-flt>.ic:last-child{right:13px}
+.tk-flt .fzs{min-width:340px; padding:10px 14px 10px 40px; border-radius:12px; border:1px solid var(--line); background:var(--card); font-size:14.5px; font-weight:600}
+
+.tk-flt>.ic{position:absolute; width:18px; height:18px; color:var(--mute); pointer-events:none} .tk-flt>.ic:first-child{left:13px; color:var(--acc)} .tk-flt>.ic:nth-of-type(2){display:none}
 /* образцы решения */
-.tk-card.ex{border-color:color-mix(in srgb, var(--acc) 45%, var(--line)); background:linear-gradient(0deg, var(--acc-soft), var(--acc-soft)), var(--card)}
+.tk-card.ex{border-color:var(--acc-l45); background:linear-gradient(0deg, var(--acc-soft), var(--acc-soft)), var(--card)}
 .tk-card.ex .tk-no{background:var(--acc); color:#fff} .tk-card.ex .tk-no .ic{width:16px; height:16px; color:#fff}
 .tk-exg{margin-bottom:12px}
 .tk-ex{display:flex; flex-direction:column; gap:14px; max-width:1180px}
@@ -843,5 +846,76 @@ button.tk-hint{cursor:pointer; color:var(--tx2)} button.tk-hint:hover:not(:disab
 .tk-xf{font-size:1.12em; padding:2px 0; overflow-x:auto} .tk-xf.calc{color:#1d3b8a}
 .tk-xans{font-size:15.5px}
 .tk-xnote{display:flex; gap:10px; align-items:flex-start; font-size:14px} .tk-xnote .ic{flex:none; width:18px; height:18px; color:var(--acc); margin-top:2px}
-@media (max-width:1000px){ .tk-xgrid{grid-template-columns:1fr} .tk-xgrid>div:first-child{border-right:0; padding-right:0} .tk-flt select{min-width:0} }
+@media (max-width:1000px){ .tk-xgrid{grid-template-columns:1fr} .tk-xgrid>div:first-child{border-right:0; padding-right:0} .tk-flt .fzs{min-width:0} }
 .tk-ex .row .btn{flex:none}
+
+/* Окно подтверждения (вместо системного) */
+#ask{position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:24px; background:var(--overlay); backdrop-filter:blur(3px); animation:askin .14s ease-out}
+#ask[hidden]{display:none}
+.ask-box{width:min(460px, 100%); display:grid; grid-template-columns:auto 1fr; gap:14px 16px; padding:22px 22px 18px; border-radius:18px; background:var(--panel); border:1px solid var(--line2); box-shadow:var(--sh-pop)}
+.ask-ic{width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:var(--acc-soft); color:var(--acc)} .ask-ic .ic{width:22px; height:22px}
+.ask-ic.bad{background:var(--bad-soft); color:var(--bad)}
+.ask-tx h3{margin:2px 0 6px; font:700 16.5px/1.3 var(--ui)} .ask-tx p{margin:0; color:var(--tx2); font-size:14px; line-height:1.5}
+.ask-act{grid-column:1 / -1; display:flex; justify-content:flex-end; gap:10px; margin-top:6px}
+@keyframes askin{from{opacity:0} to{opacity:1}}
+
+/* Вход в кабинет преподавателя: фоновые рисунки не просвечивают под заголовком и полем пароля */
+.lock{position:relative; isolation:isolate}
+.lock::before{content:''; position:absolute; inset:-70px -140px -40px; z-index:-1; pointer-events:none; background:radial-gradient(closest-side, var(--bg) 55%, transparent)}
+
+/* Свой выпадающий список (вместо системного select) */
+select.fzs-native{display:none !important}
+.fzs{all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:10px; width:100%; min-width:0; padding:10px 12px 10px 13px; border-radius:10px; border:1.5px solid var(--line2); background:var(--bg2); color:var(--tx); font:500 14.5px var(--ui); cursor:pointer; transition:border-color .12s, box-shadow .12s}
+.fzs span{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left}
+.fzs .ic{width:17px; height:17px; color:var(--mute); flex:none; transition:transform .15s}
+.fzs:hover{border-color:var(--acc)} .fzs:focus-visible, .fzs.open{border-color:var(--acc); box-shadow:0 0 0 4px var(--acc-soft)} .fzs.open .ic{transform:rotate(180deg); color:var(--acc)}
+#fzs-pop{position:fixed; z-index:70; overflow:auto; padding:6px; border-radius:14px; background:var(--panel); border:1px solid var(--line2); box-shadow:var(--sh-pop); animation:askin .1s ease-out}
+#fzs-pop button{all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; width:100%; padding:9px 12px; border-radius:9px; font:500 14px var(--ui); color:var(--tx2); cursor:pointer; white-space:nowrap}
+#fzs-pop button span{flex:1} #fzs-pop button .ic{width:16px; height:16px; color:var(--acc)}
+#fzs-pop button.hi{background:var(--hover); color:var(--tx)} #fzs-pop button.on{color:var(--acc); font-weight:700}
+#fzs-pop button[disabled]{opacity:.45; cursor:default}
+.fz-ucr .fzs{height:42px; padding:0 12px; border-radius:12px; border:1px solid var(--line2); background:var(--card2); font:600 15px var(--ui)}
+.tb-q .fzs{min-width:150px}
+
+/* Меню курсанта: группы и меню по клику на имя */
+.fz-ng{padding:14px 14px 4px; font:700 10.5px var(--ui); letter-spacing:.09em; text-transform:uppercase; color:var(--mute)}
+.fz-app.mini .fz-ng{padding:8px 0 6px; width:28px} .fz-app.mini .fz-ng span{display:none} .fz-app.mini .fz-ng::before{content:''; display:block; height:1px; background:var(--line2)}
+.fz-me{position:relative; gap:6px; padding:10px 0 0}
+.fz-me .fz-meb{flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:6px; border-radius:12px; color:var(--tx); font:inherit; text-align:left}
+.fz-me .fz-meb:hover, .fz-me.open .fz-meb, .fz-me.on .fz-meb{background:var(--hover)} .fz-me .fz-meb:hover .ava{box-shadow:none}
+.fz-mt{min-width:0; flex:1} .fz-mt b{display:block; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .fz-mt small{color:var(--mute); font-size:12px}
+.fz-mib{display:flex; gap:2px; flex:none} .fz-mib .tb-ic{width:34px; height:34px}
+.fz-umenu{position:absolute; left:0; right:0; bottom:calc(100% + 8px); z-index:30; padding:6px; border-radius:16px; background:var(--panel); border:1px solid var(--line2); box-shadow:var(--sh-pop); animation:askin .12s ease-out}
+.fz-umenu[hidden]{display:none}
+.fz-umh{display:flex; gap:10px; align-items:center; padding:10px 10px 12px; margin-bottom:4px; border-bottom:1px solid var(--line)} .fz-umh b{display:block; font-size:13.5px; line-height:1.25} .fz-umh small{color:var(--mute); font-size:12px}
+.fz-ui{all:unset; box-sizing:border-box; display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:10px; cursor:pointer; font:600 14px var(--ui); color:var(--tx2)}
+.fz-ui .ic{width:18px; height:18px} .fz-ui:hover{background:var(--hover); color:var(--tx)} .fz-ui.on{color:var(--acc)}
+.fz-ui.out{margin-top:4px; border-top:1px solid var(--line); border-radius:0 0 10px 10px; color:var(--bad)}
+.fz-app.mini .fz-me{flex-direction:column; align-items:center} .fz-app.mini .fz-mt{display:none} .fz-app.mini .fz-me .fz-meb{flex:none; padding:4px}
+.fz-app.mini .fz-mib{flex-direction:column} .fz-app.mini .fz-umenu{right:auto; width:240px; left:0}
+.fz-me.tme .fz-meb{cursor:default; background:none} .tava{display:grid; place-items:center; background:var(--acc-soft); color:var(--acc)} .tava .ic{width:18px; height:18px}
+.fz-nav .fz-cnt-b{margin-left:auto; font-style:normal; font:700 11.5px var(--ui); min-width:22px; text-align:center; padding:2px 7px; border-radius:999px; background:var(--hover); color:var(--tx2)} .fz-nav .fz-ni.on .fz-cnt-b{background:var(--acc); color:var(--acc-tx)}
+.lw-ctl .le-dup{display:none !important}
+details.lw-cond > summary{list-style:none; display:flex; align-items:center; gap:10px; cursor:pointer} details.lw-cond > summary::-webkit-details-marker{display:none}
+details.lw-cond > summary .h{margin:0; flex:1}
+.lw-condt{display:inline-flex; align-items:center; gap:6px; color:var(--mute); font-size:12.5px; font-weight:600} .lw-condt em{font-style:normal} .lw-condt .ic{width:16px; height:16px; transition:transform .15s}
+details.lw-cond[open] .lw-condt .ic{transform:rotate(180deg)} details.lw-cond[open] .lw-condt em{display:none} details.lw-cond > p{margin:10px 0 0}
+.stats.none{display:none}
+/* тёмная тема: тетрадный лист приглушён, чтобы не слепил на тёмном фоне */
+[data-theme="dark"] .tk-sheet, :root:not([data-theme="light"]) .tk-sheet{--pl:#C9CFD8; background-color:#E4E1D8; box-shadow:0 10px 30px rgba(0,0,0,.45)}
+[data-theme="light"] .tk-sheet{--pl:#D6DEE9; background-color:#F7F5EE}
+.lw-keys{display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:6px 0 0; font-size:12px; color:var(--mute)}
+.lw-keys kbd{font:600 11px/1 inherit; padding:3px 6px; border-radius:5px; border:1px solid var(--line); background:var(--card); color:var(--text)}
+.lw-keys i{width:10px}
+.tnav{display:inline-flex; align-items:center; gap:6px; margin-left:auto; margin-right:8px}
+.tnav .btn{padding:6px 8px; min-width:0}
+.tnav b{font-size:13px; color:var(--tx2); white-space:nowrap; min-width:58px; text-align:center}
+/* строка решения: формула видна в готовом виде прямо при наборе */
+.tk-f.mf{display:block}
+.tk-f.mf > .tk-v{display:none!important}
+.tk-f.mf > input{position:absolute!important; left:0; top:0; width:1px!important; height:1px!important; opacity:0; pointer-events:none; padding:0; border:0}
+.tk-f.mf ~ .tk-pre:not(.bad){display:none}
+math-field.tk-mf{display:block; width:100%; min-height:34px; padding:2px 6px; font-size:20px; color:var(--pen); background:transparent; border:0; border-radius:8px; outline:none;
+  --caret-color:var(--pen); --selection-background-color:rgba(31,58,147,.18); --contains-highlight-background-color:rgba(31,58,147,.06); --placeholder-color:#8A93A6; --primary-color:var(--pen); --smart-fence-color:#8A93A6}
+math-field.tk-mf:focus-within{background:rgba(31,58,147,.05); box-shadow:inset 0 -2px 0 var(--pen)}
+math-field.tk-mf::part(virtual-keyboard-toggle), math-field.tk-mf::part(menu-toggle){display:none}

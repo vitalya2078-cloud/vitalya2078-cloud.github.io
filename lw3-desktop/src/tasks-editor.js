@@ -79,7 +79,7 @@ function vTeacherTBank() {
           return `<div class="tb-row"><label class="tb-sel"><input type="checkbox" data-tbsel="${esc(d.id)}" ${TBSEL.has(d.id) ? 'checked' : ''}></label><b>${esc(d.title || 'Без названия')}</b>${ok ? '' : ` <span class="pill bad">${ic('circle-x')} с ошибками</span>`}<span class="mute small">${esc(String(d.text || '').slice(0, 90))}${String(d.text || '').length > 90 ? '…' : ''}</span><span class="sp"></span>
             <button class="btn ghost" data-t="tb-edit" data-v="${esc(d.id)}">${ic('pencil')} Изменить</button><button class="btn ghost" data-t="tb-dup" data-v="${esc(d.id)}" title="Копия">${ic('copy')}</button><button class="btn ghost" data-t="tb-del" data-v="${esc(d.id)}" title="Удалить">${ic('trash-2')}</button></div>`; }).join('')}</section>`; }).join('')
       + `<p class="mute small mt">Отметьте задачи галочками, чтобы сохранить в файл только их; без отметок в файл попадут все задачи (${A.length}).</p>`
-    : `<section class="card mt center" style="padding:36px"><p>${ic('square-function')}</p><p>Своих задач пока нет.</p><p class="mute">Нажмите «Новая задача». Встроенный сборник (${TK_BANK.length} задач по 9 темам) у курсантов уже есть.</p></section>`}`;
+    : `<section class="card mt center" style="padding:36px"><p>${ic('square-function')}</p><p>Своих задач пока нет.</p><p class="mute">Нажмите «Новая задача». Встроенный сборник (${nPl(TK_BANK.length, 'задача', 'задачи', 'задач')} по 9 темам) у курсантов уже есть.</p></section>`}`;
 }
 function tbEditor() {
   const E = TBE, C = TBCHK;
@@ -125,8 +125,9 @@ function tbExport() {
   const A = tbDefs(), list = TBSEL.size ? A.filter(d => TBSEL.has(d.id)) : A;
   const good = list.filter(d => { try { tkHydrate(JSON.parse(JSON.stringify(d))); return true; } catch (e) { return false; } });
   if (!good.length) return toast('Нет задач без ошибок для сохранения.', 'bad');
-  if (good.length < list.length && !confirm(`Задач с ошибками: ${list.length - good.length}. Они не попадут в файл. Продолжить?`)) return;
-  saveFile(`Задачи_преподавателя_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}.lw3`, tkPackDefs(good), 'lw3', 'Файл задач');
+  const go = () => saveFile(`Задачи_преподавателя_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}.lw3`, tkPackDefs(good), 'lw3', 'Файл задач');
+  if (good.length < list.length) return fzAsk(`${nPl(list.length - good.length, 'задача', 'задачи', 'задач')} с ошибками не попадут в файл.`, go, { title: 'Сохранить остальные?', yes: 'Сохранить' });
+  go();
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-t^="tb-"]'); if (!b || SCREEN !== 'teacher') return; const d = b.dataset;
@@ -134,15 +135,16 @@ document.addEventListener('click', e => {
     case 'tb-new': TBE = Object.assign(tbNew(), { _new: true }); TBCHK = null; render(); ui.main.scrollTop = 0; break;
     case 'tb-edit': { const x = tbDefs().find(q => q.id === d.v); if (!x) break; TBE = JSON.parse(JSON.stringify(x)); while (TBE.hints.length < 3) TBE.hints.push(''); if (!TBE.sol.length) TBE.sol = ['']; TBCHK = null; render(); ui.main.scrollTop = 0; break; }
     case 'tb-dup': { const A = tbDefs(), x = A.find(q => q.id === d.v); if (!x) break; const c = JSON.parse(JSON.stringify(x)); c.id = tbNew().id; c.title = (c.title || '') + ' (копия)'; A.splice(A.indexOf(x) + 1, 0, c); tbSave(A); render(); break; }
-    case 'tb-del': { const A = tbDefs(), x = A.find(q => q.id === d.v); if (!x || !confirm(`Удалить задачу «${x.title || 'без названия'}»? У курсантов, уже загрузивших её, она останется.`)) break; tbSave(A.filter(q => q !== x)); TBSEL.delete(x.id); TBE = null; render(); toast('Задача удалена'); break; }
+    case 'tb-del': { const x = tbDefs().find(q => q.id === d.v); if (!x) break; fzAsk('У курсантов, уже загрузивших её, она останется.', () => { tbSave(tbDefs().filter(q => q.id !== x.id)); TBSEL.delete(x.id); TBE = null; render(); toast('Задача удалена'); }, { title: `Удалить задачу «${esc(x.title || 'без названия')}»?`, yes: 'Удалить', danger: true }); break; }
     case 'tb-cancel': TBE = null; TBCHK = null; render(); break;
     case 'tb-qadd': TBE.q.push(tbNewRow(d.v)); render(); break;
     case 'tb-qdel': TBE.q.splice(+d.v, 1); if (!TBE.q.length) TBE.q.push(tbNewRow('given')); render(); break;
     case 'tb-check': TBCHK = tbCheck(tbClean(TBE)); render(); setTimeout(() => { const r = $('#tb-res'); if (r) ui.main.scrollTo({ top: ui.main.scrollTop + r.getBoundingClientRect().top - ui.main.getBoundingClientRect().top - 16, behavior: 'smooth' }); }, 0); break;
     case 'tb-save': { const def = tbClean(TBE), C = tbCheck(def); TBCHK = C;
-      if (C.errs.length && !confirm('В задаче есть ошибки — курсанты не смогут её решать, в файл задач она не попадёт. Всё равно сохранить черновик?')) { render(); break; }
-      const A = tbDefs(), i = A.findIndex(x => x.id === def.id); def.at = new Date().toISOString(); if (i >= 0) A[i] = def; else A.push(def); tbSave(A);
-      TBE = null; TBCHK = null; render(); toast(`${ic('circle-check')} Задача «${esc(def.title || 'без названия')}» сохранена`); break; }
+      const save = () => { const A = tbDefs(), i = A.findIndex(x => x.id === def.id); def.at = new Date().toISOString(); if (i >= 0) A[i] = def; else A.push(def); tbSave(A);
+        TBE = null; TBCHK = null; render(); toast(`${ic('circle-check')} Задача «${esc(def.title || 'без названия')}» сохранена`); };
+      if (C.errs.length) { render(); fzAsk('Курсанты не смогут её решать, в файл задач она не попадёт.', save, { title: 'В задаче есть ошибки. Сохранить черновик?', yes: 'Сохранить черновик' }); break; }
+      save(); break; }
     case 'tb-load': pickFiles('tbank'); break;
     case 'tb-export': tbExport(); break;
   }

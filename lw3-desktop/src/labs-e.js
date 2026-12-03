@@ -42,6 +42,8 @@ function lePrepView() {
   return D.prep.view(S) + leField(`${D.prep.ctl(S)}<p class="lw-msg" id="lw-msg">${S.prepOk ? 'Подготовка выполнена.' : ''}</p>
     <button class="btn wide" data-le="prepCheck">${ic('circle-check')} Проверить</button>${S.prepOk ? leNext(`К опыту: ${D.exps[0].tab.toLowerCase()}`) : ''}`);
 }
+const LECOND = new Set();
+document.addEventListener('toggle', e => { const t = e.target; if (t && t.dataset && t.dataset.lec) { if (t.open) LECOND.add(t.dataset.lec); else LECOND.delete(t.dataset.lec); } }, true);
 function leExpView(id) {
   const S = LES, D = LE[S.n], E = D.exps.find(e => e.id === id), rows = leRows(S, id), need = E.need, k = rows.length, full = k >= need;
   const done = full && (!E.extra || E.extra.ok(S));
@@ -49,12 +51,14 @@ function leExpView(id) {
   const inputs = E.cols.map(c => `<label>${c.label}${leIn('r_' + id + '_' + c.k, S.inp['r_' + id + '_' + c.k], c.ph)}</label>`).join('');
   const rec = full ? '' : `<div class="lw-ctl-row le-rec">${inputs}<button class="btn" data-le="record" data-v="${id}" ${ready ? 'disabled' : ''}>${ic('pencil')} Записать</button></div>`;
   const idx = D.exps.indexOf(E), nextLab = idx < D.exps.length - 1 ? `К опыту: ${D.exps[idx + 1].tab.toLowerCase()}` : 'К обработке';
-  const ctl = (full ? '' : E.ctl(S)) + rec + `<p class="lw-msg" id="lw-msg">${full ? (done ? 'Измерения выполнены.' : '') : esc(ready || E.hint(S, k) || '')}</p>` + (done ? leNext(nextLab) : '');
+  const keys = !full && D.live && typeof fzAskUI === 'function' ? `<p class="lw-keys"><kbd>Пробел</kbd> пуск<i></i><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ручки<i></i><kbd>Enter</kbd> записать</p>` : '';   // клавиши - только на компьютере
+  const ctl = (full ? '' : E.ctl(S)) + rec + keys + `<p class="lw-msg" id="lw-msg">${full ? (done ? 'Измерения выполнены.' : '') : esc(ready || E.hint(S, k) || '')}</p>` + (done ? leNext(nextLab) : '');
   const rl = i => (E.rowLabel ? E.rowLabel(i) : i + 1);
   const tbl = `<table class="lw-tbl"><tr><th>${E.rowHead || '№'}</th>${E.cols.map(c => `<th>${c.th || c.label}</th>`).join('')}</tr>${Array.from({ length: need }, (_, i) => rows[i]
     ? `<tr><td>${rl(i)}</td>${E.cols.map(c => `<td>${leFix(rows[i][c.k], c.d)}</td>`).join('')}</tr>`
     : `<tr class="${i === k ? 'now' : ''}"><td>${rl(i)}</td>${E.cols.map(() => '<td></td>').join('')}</tr>`).join('')}</table>`;
-  return `<section class="card lw-cond"><b class="h">${E.title}</b><p class="mute small">${E.desc(S)}</p></section>` + leField(ctl)
+  const ck = S.n + ':' + id, op = !k || LECOND.has(ck);   // задание опыта: открыто до первой записи, потом свёрнуто в строку (раскрывается по клику)
+  return `<details class="card lw-cond" data-lec="${ck}" ${op ? 'open' : ''}><summary><b class="h">${E.title}</b><span class="lw-condt">${ic('chevron-down')}<em>Задание</em></span></summary><p class="mute small">${E.desc(S)}</p></details>` + leField(ctl)
     + (E.below ? E.below(S) : '')
     + `<section class="card"><b class="h">${E.tableTitle || 'Записи'}</b><div class="lw-scroll">${tbl}</div></section>`
     + (full && E.extra ? leCard(E.extra.title, E.extra.view(S) + `<p class="lw-msg" id="lw-msg2"></p>`) : '');
@@ -195,7 +199,7 @@ function leRegister(n, D) {
     admit: D.admit, cq: D.cq, text: D.text, hod: D.hod, scheme: () => D.scheme(), report: () => leReportHtml(n),
     inp: (k, v, ph) => `<input class="lwi lei txt inp" data-ke="${k}" value="${esc(v || '')}" placeholder="${ph}" autocomplete="off">`,
     ta: v => `<textarea class="lw-ta lei inp" data-ke="concl" rows="14">${esc(v)}</textarea>`, autoConcl: () => D.concl(LES, D.calc(LES)),
-    view: leView(n), after(st) { if (this.live.includes(st)) { leDraw(); if (!leDraw.ro && 'ResizeObserver' in window) leDraw.ro = new ResizeObserver(() => leDraw()); const cv = $('#le-cv'); if (leDraw.ro && cv) { leDraw.ro.disconnect(); leDraw.ro.observe(cv); } leLive(); } },
+    view: leView(n), after(st) { if (this.live.includes(st)) { leDraw(); if (!leDraw.ro && 'ResizeObserver' in window) leDraw.ro = new ResizeObserver(() => leDraw()); const cv = $('#le-cv'); if (leDraw.ro && cv) { leDraw.ro.disconnect(); leDraw.ro.observe(cv); } leLive(); leHideDup(); } },
     result: () => D.result(D.calc(LES)), nums: () => D.nums(D.calc(LES)),
     sig: S => Object.values(S.rows || {}).flat().map(r => Object.values(r).join('/')).join(';') };
 }
@@ -245,7 +249,7 @@ document.addEventListener('click', e => {
       toast(S.cqOk ? `Защита: ${n2} из ${D.cq.length}` : `Верно ${n2} из ${D.cq.length} — нужно 6.`, S.cqOk ? '' : 'bad');
       if (S.cqOk && !S.done) { S.done = true; leSave(); addXP(100, 'Лабораторная работа'); } break; }
     case 'print': window.print(); break;
-    case 'restart': if (confirm(`Начать лабораторную работу № ${n} заново? Записи и таблицы будут очищены.`)) { const keep = { dx: S.dx, fio: S.fio, group: S.group }; LES = Object.assign(leFresh(n), { _k: LE_KEYS[n] }, keep); if (LES.dx) LES.dx = { t: {} }; leSave(); render(); } break;
+    case 'restart': fzAsk('Записи и таблицы будут очищены.', () => { const keep = { dx: S.dx, fio: S.fio, group: S.group }; LES = Object.assign(leFresh(n), { _k: LE_KEYS[n] }, keep); if (LES.dx) LES.dx = { t: {} }; leSave(); render(); }, { title: `Начать работу № ${n} заново?`, yes: 'Начать заново', danger: true }); break;
   }
 });
 
@@ -342,3 +346,29 @@ function lePoisson(m) {
   if (m > 40) return Math.max(0, Math.round(m + Math.sqrt(m) * lwGauss()));
   const L = Math.exp(-m); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1;
 }
+
+/* Кнопки под установкой, которые повторяют ручки и кнопки самого прибора (на нём они кликаются и крутятся), скрыты:
+   управление - на приборе, как в настоящей лаборатории. Остаются только то, чего на приборе нет (выбор источника, звук и т. п.). */
+function leHideDup() {
+  const D = LE[LES.n], S = LES; if (!D || !D.live) return; const st = leSt(S);
+  const cs = new Set([...(D.live.hits ? D.live.hits(S, st) : []), ...(D.live.knobs ? D.live.knobs(S, st) : [])].map(o => o.c));
+  document.querySelectorAll('.lw-ctl [data-le="ctl"]').forEach(b => b.classList.toggle('le-dup', cs.has(b.dataset.c)));
+  document.querySelectorAll('.lw-ctl .lw-ctl-row').forEach(r => { const bs = [...r.querySelectorAll('[data-le="ctl"]')]; r.classList.toggle('le-dup', bs.length > 0 && bs.every(b => b.classList.contains('le-dup'))); });
+}
+/* Клавиши живой установки: Пробел - «Пуск», Enter - «Записать», ↑/↓ - грубая ручка, ←/→ - точная (или та же). */
+document.addEventListener('keydown', e => {
+  if (typeof SCREEN === 'undefined' || SCREEN !== 'work' || !LES || !LE[LAB] || !LE[LAB].live || !document.getElementById('le-cv') || e.ctrlKey || e.altKey || e.metaKey) return;
+  const m = document.getElementById('modal'), a = document.getElementById('ask'); if ((m && !m.hidden) || (a && !a.hidden)) return;
+  const tag = e.target.tagName || '', typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  const D = LE[LAB], st = leSt(LES), done = (r, msg) => { e.preventDefault(); e.stopImmediatePropagation(); leSnd.tick(); render(); if (msg) lwMsg(msg, 1); };
+  if (e.key === 'Enter' && tag !== 'TEXTAREA') {
+    const rb = (e.target.closest && e.target.closest('.le-rec') ? e.target.closest('.le-rec') : document).querySelector('[data-le="record"]');
+    if (rb && !rb.disabled && (typing || !document.querySelector('[data-primary]'))) { e.preventDefault(); e.stopImmediatePropagation(); rb.click(); }
+    return;
+  }
+  if (typing) return;
+  if (e.code === 'Space') { const h = (D.live.hits ? D.live.hits(LES, st) : []).find(o => o.c === 'start'); if (h) { leSndInit(); if (!e.repeat) done(0, leLiveAct('start', h.v ?? '')); else e.preventDefault(); } return; }
+  const dir = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowRight: [1, 1], ArrowLeft: [1, -1] }[e.key]; if (!dir) return;
+  const ks = D.live.knobs ? D.live.knobs(LES, st) : []; const o = ks[dir[0]] || ks[0]; if (!o) return;
+  done(0, leLiveAct(o.c, String(dir[1] * o.step)));
+}, true);

@@ -1,6 +1,7 @@
 // Удаление учётной записи: с окна входа и из настроек профиля, подтверждение паролем, данные других курсантов не трогаются.
 // Запуск: сервер на 127.0.0.1:4180 (lw3-desktop/dist); node lw3-desktop/tests/e2e-account.mjs
 import { chromium } from 'playwright';
+const um = async s => { const l = page.locator(s).first(); if (!(await l.isVisible().catch(() => false)) && await page.locator('[data-d="umenu"]').count()) await page.click('[data-d="umenu"]'); await page.click(s); };
 const BASE = process.env.BASE || 'http://127.0.0.1:4180/';
 const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {}); const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
@@ -20,9 +21,9 @@ const keysOf = fio => page.evaluate(f => { const p = profiles().find(x => x.fio 
 // три курсанта; у первого есть сохранённая работа
 await register('Первый Пётр Петрович', '101', '1111');
 await page.evaluate(() => { store.set(LABS[1].key(PROFILE.id), { step: 2, max: 2 }); store.set(testKey(PROFILE.id), { x: 1 }); });
-await page.click('[data-d="home"]'); await W(300);
-await register('Второй Иван Иванович', '102', '2222'); await page.click('[data-d="home"]'); await W(300);
-await register('Третий Сидор Сидорович', '103', '3333'); await page.click('[data-d="home"]'); await W(300);
+await um('[data-d="home"]'); await W(300);
+await register('Второй Иван Иванович', '102', '2222'); await um('[data-d="home"]'); await W(300);
+await register('Третий Сидор Сидорович', '103', '3333'); await um('[data-d="home"]'); await W(300);
 must((await ids()).length === 3, 'не зарегистрированы три курсанта');
 const firstId = await page.evaluate(() => profiles().find(p => p.fio.startsWith('Первый')).id);
 must(await page.evaluate(id => Object.keys(localStorage).filter(k => k.includes(id)).length, firstId) >= 2, 'у первого нет сохранённых данных');
@@ -53,7 +54,7 @@ must(await keysOf('Второй Иван Иванович') >= 0, 'постра�
 // 2. настройки профиля
 const secId = await page.evaluate(() => profiles().find(p => p.fio.startsWith('Второй')).id);
 await page.click(`[data-d="acc"][data-v="${secId}"]`); await W(150); await page.fill('#au-pw', '2222'); await page.click('[data-d="login"]'); await W(500); await page.keyboard.press('Escape'); await W(200);
-await page.click('[data-d="page"][data-v="profile"]'); await W(300);
+await um('[data-d="page"][data-v="profile"]'); await W(300);
 must(await page.locator('.fz-dangert [data-d="acc-del"]').count() === 1, 'в настройках профиля нет карточки удаления');
 await page.locator('.fz-dangert').scrollIntoViewIfNeeded(); if (SHOTS) await page.screenshot({ path: SHOTS + '/acc-profile.png' });
 await page.click('.fz-dangert [data-d="acc-del"]'); await W(200); await page.fill('#del-pw', '1'); await page.click('[data-d="acc-del-ok"]'); await W(200);

@@ -1,6 +1,7 @@
 // Окно активации и показ срока лицензии (в браузере ответы программы подменяются: FZ_LIC_MOCK).
 // Проверку ключей (подпись, код компьютера, срок) проверяет cargo test в src-tauri.
 import { chromium } from 'playwright';
+const um = async s => { const l = page.locator(s).first(); if (!(await l.isVisible().catch(() => false)) && await page.locator('[data-d="umenu"]').count()) await page.click('[data-d="umenu"]'); await page.click(s); };
 const BASE = process.env.BASE || 'http://127.0.0.1:4180/', SHOTS = process.env.SHOTS || '';
 const must = (c, m) => { if (!c) { console.error('FAIL:', m); process.exit(1); } };
 const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {}); const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
@@ -22,7 +23,7 @@ await page.fill('#np-fio', 'Проверкин Пётр Петрович'); awai
 await page.click('[data-d="register"]'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 must(await page.locator('.fz-nav .fz-licchip.soon').count() === 1 && await page.locator('.fz-licwarn').count() === 0, 'срок в меню не показан или есть баннер');
 if (SHOTS) await page.screenshot({ path: SHOTS + '/lic-main.png' });
-await page.click('[data-d="page"][data-v="about"]'); await page.waitForTimeout(300);
+await um('[data-d="page"][data-v="about"]'); await page.waitForTimeout(300);
 must((await page.locator('.fz-ver-s').innerText()).includes('лицензия до 21 декабря 2026'), 'в «О программе» нет срока лицензии');
 // срок истёк — снова окно активации с причиной
 await page.evaluate(() => { LIC = { enforced: true, state: 'expired', code: 'FZ-PM2E-7KCE-GCJ3-GR1B', expires: '2026-11-01', days_left: 0 }; render(); });

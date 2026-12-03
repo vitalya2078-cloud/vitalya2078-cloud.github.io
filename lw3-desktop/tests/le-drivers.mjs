@@ -7,7 +7,7 @@ export function leDriver(page, must, shot = async () => {}) {
   const E = (fn, a) => page.evaluate(fn, a), W = ms => page.waitForTimeout(ms);
   const st = () => E(() => curLab().steps[LES.step][0]);
   const click = async sel => { const l = page.locator(sel).first(); await l.scrollIntoViewIfNeeded(); await l.click(); await W(40); };
-  const ctl = (c, v = '') => click(`[data-le="ctl"][data-c="${c}"][data-v="${v}"]`);
+  const ctl = async (c, v = '') => { await page.$eval(`[data-le="ctl"][data-c="${c}"][data-v="${v}"]`, b => b.click()); await page.waitForTimeout(40); };   // кнопки, повторяющие прибор, скрыты - нажимаем программно
   // ручка с шагами: от текущего значения к целевому (жадно: крупные шаги, потом мелкие)
   async function knob(c, from, to, steps) {
     let rem = +(to - from).toFixed(6);

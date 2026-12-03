@@ -10,7 +10,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:4180/';
 const SHOTS = process.env.SHOTS || '';
 const browser = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {});
 const errors = [];
-const watch = p => { p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); p.on('dialog', d => d.accept()); };
+const watch = p => { p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); p.on('dialog', d => d.accept()); p.addInitScript(() => { window.FZ_AUTOASK = true; }); };
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `lw3d-${name}.png`) }); };
 const must = (cond, msg) => { if (!cond) throw new Error(msg); };
 try {
@@ -99,7 +99,7 @@ try {
   const fake = path.join(SHOTS || '/tmp', 'lw3-fake.lw3'); fs.writeFileSync(fake, JSON.stringify(forged));
 
   // режим преподавателя: подлинный и подделанный файлы
-  await page.click('[data-d="labs"]'); await page.click('[data-d="home"]'); await page.click('[data-d="teacher"]');
+  await page.click('[data-d="labs"]'); await (async () => { if (!(await page.locator('[data-d="home"]').first().isVisible().catch(() => false)) && await page.locator('[data-d="umenu"]').count()) await page.click('[data-d="umenu"]'); await page.click('[data-d="home"]'); })(); await page.click('[data-d="teacher"]');
   // пароль кафедры задан при сборке: создать новый нельзя, неверный не пускает, верный пускает
   must(await page.locator('#tp1').count() === 0 && await page.locator('[data-t="forgot"]').count() === 0, 'в кабинете преподавателя можно создать или сбросить пароль');
   await page.fill('#tp', '0000'); await page.click('[data-t="unlock"]'); await page.waitForTimeout(400); must(await page.evaluate(() => SCREEN === 'lock'), 'вход с неверным паролем');

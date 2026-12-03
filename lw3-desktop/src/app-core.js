@@ -108,6 +108,7 @@ function tFinish(aborted) {
     const att = { id: Date.now().toString(36), kind: 'exam', topic: TQ.topic, no, aborted: !!aborted, date: new Date().toISOString(), n, right, score, grade: examGrade(score), spent: Math.round((Date.now() - TQ.start) / 1000),
       items: TQ.ids.map(id => ({ id, v: TQ.ans[id] ? TQ.ans[id].v : null, ok: !!(TQ.ans[id] && TQ.ans[id].ok), t: TQ.ans[id] ? TQ.ans[id].t : null })) };
     const T = tsLoad(); T.att.unshift(att); tsSave(T); TQ.result = att;
+    if (typeof fzExamAuto === 'function') fzExamAuto(att);   // компьютер: результат сам уходит в папку класса, если она выбрана
   } else TQ.result = { kind: 'self' };
   TQ.done = true; if (!aborted) render();
 }
@@ -128,12 +129,12 @@ function testsHome() {
   const T = tsLoad(), best = t => T.att.filter(a => a.topic === t).reduce((m, a) => (m && m.score >= a.score ? m : a), null);
   const fin = best('final');
   const head = `<section class="fz-final"><div><span class="fz-n">Итоговый экзамен</span><b>Все 9 тем · ${EXAM_N} вопросов</b><p>По 3 вопроса из каждой темы и ещё 3 случайных. На каждый вопрос — своё время (до 5 минут); если не успел, вопрос не засчитывается. Оценка по 100-балльной шкале.</p>
-      ${fin ? `<span class="fz-best g${fin.grade}">Лучший результат: ${fin.score} баллов — «${fin.grade}»</span>` : ''}</div>
+      ${fin ? `<span class="fz-best g${fin.grade}">Лучший результат: ${nPl(fin.score, 'балл', 'балла', 'баллов')} — «${fin.grade}»</span>` : ''}</div>
     <button class="btn big" data-fz="exam" data-v="final">${ic('graduation-cap')} Начать итоговый экзамен</button></section>`;
   const rows = BANK.topics.map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t);
-    return `<div class="fz-topic"><span class="fz-tn">${t}</span><div class="fz-tt"><b>${esc(tp.title)}</b><small>${q.length} вопросов · решено верно ${solved}${wrong ? ` · ошибок ${wrong}` : ''}</small>
+    return `<div class="fz-topic"><span class="fz-tn">${t}</span><div class="fz-tt"><b>${esc(tp.title)}</b><small>${nPl(q.length, 'вопрос', 'вопроса', 'вопросов')} · решено верно ${solved}${wrong ? ` · ошибок ${wrong}` : ''}</small>
         <span class="fz-bar"><i style="width:${Math.round(solved / Math.max(1, q.length) * 100)}%"></i></span></div>
-      ${b ? `<span class="fz-best g${b.grade}" title="Лучший экзамен">${b.score} · «${b.grade}»</span>` : '<span class="fz-best none">экзамен не сдавался</span>'}
+      ${b ? `<span class="fz-best g${b.grade}" title="Лучший экзамен">${b.score} · «${b.grade}»</span>` : '<span class="fz-best none"></span>'}
       <div class="fz-tb"><button class="btn line" data-fz="self" data-v="${t}">${ic('book-open')} Самопроверка</button>${wrong ? `<button class="btn ghost" data-fz="selfw" data-v="${t}">${ic('rotate-ccw')} Ошибки (${wrong})</button>` : ''}<button class="btn" data-fz="exam" data-v="${t}">${ic('timer')} Экзамен</button></div></div>`; }).join('');
   return head + `<p class="fz-h">Темы курса</p><div class="fz-topics">${rows}</div>
     <p class="mute small">Экзамен по теме — ${EXAM_N} вопросов из банка темы (100–160), при каждом запуске разные. Шкала: до 60 баллов — «2», 60–74 — «3», 75–89 — «4», 90–100 — «5». Самопроверка — без ограничения времени, с разбором каждого ответа.</p>`;
@@ -217,11 +218,11 @@ document.addEventListener('click', e => {
     case 'self': tStart('self', +d.v); break;
     case 'selfw': tStart('self', +d.v, true); break;
     case 'exam': { const t = d.v === 'final' ? 'final' : +d.v;
-      if (confirm(`${topicName(t)}: ${EXAM_N} вопросов, на каждый — своё время. Вернуться к вопросу нельзя, прервать экзамен — значит не сдать его. Начать?`)) tStart('exam', t); break; }
+      fzAsk(`${topicName(t)}: ${EXAM_N} вопросов, на каждый — своё время. Вернуться к вопросу нельзя, прервать экзамен — значит не сдать его.`, () => tStart('exam', t), { title: 'Начать экзамен?', yes: 'Начать', icon: 'graduation-cap' }); break; }
     case 'ans': tAnswer(d.v); break;
     case 'next': tNext(); break;
     case 'quit': if (!TQ) break;
-      if (TQ.kind === 'exam' && !TQ.done) { if (!confirm('Прервать экзамен? Неотвеченные вопросы будут засчитаны как неверные.')) break; return tFinish(true); }
+      if (TQ.kind === 'exam' && !TQ.done) { fzAsk('Неотвеченные вопросы будут засчитаны как неверные.', () => tFinish(true), { title: 'Прервать экзамен?', yes: 'Прервать', danger: true }); break; }
       if (TQ.kind === 'self' && !TQ.done && Object.keys(TQ.ans).length) return tFinish();
       TQ = null; clearInterval(tTimer.h); SCREEN = 'labs'; render(); break;
     case 'back': TQ = null; clearInterval(tTimer.h); SCREEN = 'labs'; if (typeof PAGE !== 'undefined') PAGE = 'tests'; render(); break;
@@ -231,3 +232,8 @@ document.addEventListener('click', e => {
   }
 });
 bankLoad();
+
+/* Окно подтверждения: на компьютере - своё окно в стиле программы (fzAskUI из desktop.js), на телефоне - системное. */
+function fzAsk(msg, yes, o = {}) { if (typeof fzAskUI === 'function') return fzAskUI(msg, yes, o); if (window.FZ_AUTOASK || confirm(((o.title ? o.title + ' ' : '') + msg).replace(/<[^>]+>/g, ''))) yes(); }
+/* Склонение по числу: nPl(5, 'задача', 'задачи', 'задач') -> «5 задач». */
+function nPl(n, one, few, many) { const a = Math.abs(n) % 100, b = a % 10; return `${n} ${a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many}`; }

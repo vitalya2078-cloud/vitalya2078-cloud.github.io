@@ -20,4 +20,6 @@ std::string make_key(const u8 seed[32], const std::string& code, const std::stri
 // секретный ключ в файле генератора: {"fizpraktikum":"secret-key","sk":"…","pk":"…","created":"…"}
 std::string key_file_json(const u8 seed[32], const std::string& created);
 bool read_key_file(const std::string& json, u8 seed[32]);
+// подпись файла обновления программы: .fzu (сообщение «FZP1…» от pack_patch.py) → .fzp (подпись 64 байта + сообщение)
+bool sign_patch(const u8 seed[32], const std::string& fzu, std::string& fzp, std::string& version, std::string& err);
 }

@@ -232,7 +232,7 @@ const GREEK = 'α альфа,β бета,γ гамма,δ дельта,ε эпс
 function pgRef() {
   const tbl = ([t, u, rows, note]) => `<section class="fz-tile fz-w"><div class="fz-wh"><h2>${ic('layers')} ${t}</h2>${u ? `<span class="fz-wtag">${u}</span>` : ''}</div>
     <div class="fz-rt">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>${note ? `<p class="fz-rn">${note}</p>` : ''}</section>`;
-  return pgHead('Справочник', 'Постоянные, перевод единиц и табличные значения для обработки результатов.') +
+  return pgHead('Справочник', 'Постоянные, перевод единиц и табличные значения.') +
     (() => {
       const pref = `<section class="fz-tile fz-w"><div class="fz-wh"><h2>${ic('sigma')} Приставки СИ</h2></div><div class="fz-rt">${PREF.map(([a, b, c]) => `<div><span>${a} (${b})</span><b>${c}</b></div>`).join('')}</div></section>`;
       const greek = `<section class="fz-tile fz-w"><div class="fz-wh"><h2>${ic('sigma')} Греческие буквы</h2></div><div class="fz-greek">${GREEK.map(g => { const [l, n] = g.split(' '); return `<div><i>${l}</i><span>${n}</span></div>`; }).join('')}</div></section>`;

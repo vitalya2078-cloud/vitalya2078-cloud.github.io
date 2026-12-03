@@ -5,7 +5,8 @@ import { chromium } from 'playwright';
 const BASE = process.env.BASE || 'http://127.0.0.1:4180/', SHOTS = process.env.SHOTS;
 const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {}); const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
-page.on('dialog', d => d.accept());
+page.on('dialog', d => d.accept()); await page.addInitScript(() => { window.FZ_AUTOASK = true; });
+const pick = async (sel, v) => { await page.click(`${sel} + button.fzs`); await page.waitForSelector('#fzs-pop'); const i = await page.$eval(sel, (s, v) => [...s.options].findIndex(o => o.value === v), v); await page.click(`#fzs-pop [data-fzsi="${i}"]`); await page.waitForTimeout(150); };
 const must = (c, m) => { if (!c) { console.error('FAIL:', m); process.exit(1); } };
 const W = ms => page.waitForTimeout(ms);
 const shot = async n => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/tasks-${n}.png`, fullPage: false }); };
@@ -99,13 +100,15 @@ await typeIn('[data-tkk="sv"][data-i="0"]', String(V.h / 100).replace('.', ','))
 await typeIn('[data-tkk="sv"][data-i="1"]', String(V.S).replace('.', ',') + '*10^-2'); await page.keyboard.press('Tab'); await page.keyboard.type('м2');   // ошибка: надо 10^-4
 await typeIn('[data-tkk="fs"][data-i="0"]', 'v'); await page.keyboard.press('Enter'); await W(200); await page.keyboard.type('Q'); await page.click('.tk-cond'); await W(200);
 // формулы — с кнопок и с клавиатуры
-await page.click('[data-tkk="l"][data-i="0"]'); await page.keyboard.type('v = ');
+await page.waitForSelector('math-field.tk-mf', { timeout: 10000 }); await page.click('math-field.tk-mf'); await page.keyboard.type('v = ');
 await page.click('[data-tkins="sqrt"]'); await page.keyboard.type('2gh');
-must(await page.locator('.tk-pre .katex').count() === 1, 'нет живого просмотра формулы');
+must(/\\sqrt\{2gh\}/.test(await page.$eval('math-field.tk-mf', m => m.value)), 'корень не виден сразу при вводе');
+must((await page.evaluate(() => tkWork(TK).lines[0])).replace(/ /g, '') === 'v=sqrt(2gh)', 'строка с корнем сохранена неверно: ' + await page.evaluate(() => tkWork(TK).lines[0]));
 await shot('typing');
 await page.keyboard.press('Enter'); await W(200); await page.keyboard.type('Q = vS'); await page.keyboard.press('Enter'); await W(200);
 await page.keyboard.type('Q = v^3 S'); await page.click('.tk-cond'); await W(200);   // неверная строка
-must(await page.locator('.tk-line .tk-v .katex .sqrt').count() >= 1, 'корень не нарисован на листе');
+must(await page.locator('math-field.tk-mf').count() === 3, 'строки решения не в виде формул: ' + await page.locator('math-field.tk-mf').count());
+console.log('  строки:', JSON.stringify(await page.evaluate(() => tkWork(TK).lines)));
 await page.click('[data-tk="check"]'); await W(400);
 must(await page.locator('.tk-cs .tk-row.bad').count() === 1, 'ошибка перевода в СИ не подсвечена');
 must(await page.locator('.tk-cg .tk-row.ok').count() >= 3, 'верные данные не подсвечены зелёным');
@@ -115,7 +118,12 @@ await shot('check');
 // исправляем: перевод, лишняя строка; ответ
 await page.click('.tk-cs .tk-row.bad .tk-f.num'); await page.keyboard.press('Control+A'); await page.keyboard.type(String(V.S).replace('.', ',') + '*10^-4');
 await page.click('.tk-line.bad .tk-f'); await page.keyboard.press('Control+A'); await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace'); await W(200);
-await page.click('[data-tk="hint"]'); await W(300);
+await page.evaluate(() => { window.FZ_AUTOASK = false; });
+await page.click('[data-tk="hint"]'); await W(200);
+must(await page.locator('#ask .ask-box').isVisible() && (await page.textContent('#ask')).includes('Открыть подсказку 1'), 'нет своего окна подтверждения для подсказки');
+await page.keyboard.press('Escape'); await W(150); must(await page.locator('#ask').isHidden() && await page.locator('.tk-hint.open').count() === 0, 'Esc не отменил подсказку');
+const hb = await page.locator('.tk-hint.tk-hl').first().boundingBox(), hb2 = await page.locator('.tk-hint.tk-hl').nth(1).boundingBox(); must(hb && hb2 && hb2.y - (hb.y + hb.height) < 12, 'подсказки разъехались: ' + JSON.stringify([hb, hb2]));
+await page.click('[data-tk="hint"]'); await W(150); await page.keyboard.press('Enter'); await W(300); await page.evaluate(() => { window.FZ_AUTOASK = true; });
 must(await page.locator('.tk-hint.open').count() === 1 && (await page.textContent('.tk-top')).includes('Оценка не выше 4'), 'подсказка не открылась / оценка не ограничена');
 const f3 = x => { const e = Math.floor(Math.log10(x)), m = x / 10 ** e; return e > -3 ? String(+x.toPrecision(3)).replace('.', ',') : String(+m.toPrecision(3)).replace('.', ',') + '*10^' + e; };
 await typeIn('[data-tkk="av"][data-i="v"]', f3(V.v)); await page.keyboard.press('Tab'); await page.keyboard.type('м/с');
@@ -151,7 +159,7 @@ must((await page.textContent('table.tt')).includes('изменён'), 'подд�
 await page.evaluate(() => { TROWS = []; SCREEN = 'teacher'; render(); });
 await page.click('[data-t="tlab"][data-v="tbank"]'); await W(200);
 await page.click('[data-t="tb-new"]'); await W(200);
-await page.selectOption('[data-tbf="topic"]', '1');
+await pick('[data-tbf="topic"]', '1');
 await page.fill('[data-tbf="title"]', 'Тело на горке'); await page.fill('[data-tbf="sec"]', 'Законы сохранения');
 await page.fill('[data-tbf="text"]', 'Тело массой {m} соскальзывает без трения с горки высотой {h}. Определите потенциальную энергию тела на вершине и его скорость у основания.');
 await page.fill('[data-tbf="q.0.s"]', 'm'); await page.fill('[data-tbf="q.0.n"]', 'масса'); await page.fill('[data-tbf="q.0.a"]', '1'); await page.fill('[data-tbf="q.0.b"]', '5'); await page.fill('[data-tbf="q.0.st"]', '0,5'); await page.fill('[data-tbf="q.0.u"]', 'кг');
@@ -178,11 +186,11 @@ must((await page.evaluate(t => tkUnpackDefs(t).err || '', JSON.stringify(tfake))
 await page.evaluate(() => { SCREEN = 'labs'; PAGE = 'tasks'; TK = ''; TKF = 0; store.set(TBKEY, []); render(); });
 await page.evaluate(t => continueFrom(t), tfile); await W(300);
 must(await page.locator('.tk-card:not(.ex)').count() === all.n + 1 && await page.locator('.tk-card.cust').count() === 1, 'задача преподавателя не появилась у курсанта');
-await page.selectOption('[data-tkf]', '1'); await W(200);
+await pick('[data-tkf]', '1'); await W(200);
 must(await page.locator('.tk-topic').count() === 1 && (await page.textContent('.tk-topic')).includes('Законы сохранения · от преподавателя'), 'фильтр по теме / подраздел преподавателя');
-await page.selectOption('[data-tkf]', '2'); await W(200);
+await pick('[data-tkf]', '2'); await W(200);
 must(await page.locator('.tk-card:not(.ex)').count() === 3 && await page.locator('.tk-card.ex').count() === 2, 'в теме 2 должно быть 3 задачи и 2 образца');
-await page.selectOption('[data-tkf]', '0'); await W(200);
+await pick('[data-tkf]', '0'); await W(200);
 await shot('list-all');
 await page.click('.tk-card.cust'); await W(500);
 must((await page.textContent('.tk-cond')).includes('кг'), 'в условии нет значений варианта');

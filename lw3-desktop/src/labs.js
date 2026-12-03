@@ -9,7 +9,15 @@
    Меню прижато к левому краю; кнопкой внизу меню или Ctrl+B оно сворачивается до значков (выбор запоминается).
    Клик по названию программы — на главную. Пока курсант не открыл «Что нового» этой версии, у названия метка «Новое». */
 let PAGE = 'main';
-const NAV = [['main', 'Главная', 'house'], ['labs', 'Лабораторные работы', 'flask-conical'], ['rbmk', 'Тренажёр РБМК', 'atom'], ['tests', 'Тесты и экзамены', 'graduation-cap'], ['tasks', 'Практические занятия', 'square-function'], ['notes', 'Конспекты', 'notebook-pen'], ['ref', 'Справочник', 'library'], ['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль', 'user'], ['about', 'О программе', 'book-open']];
+/* Меню: главная, «Учёба», «Инструменты». Редкое (результаты, профиль, «О программе», выход) - в меню по клику на имя внизу. */
+const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['notes', 'Конспекты', 'notebook-pen'], ['tasks', 'Практические занятия', 'square-function'], ['labs', 'Лабораторные работы', 'flask-conical'], ['tests', 'Тесты и экзамены', 'graduation-cap']]], ['Инструменты', [['ref', 'Справочник', 'library'], ['rbmk', 'Тренажёр РБМК', 'atom']]]];
+const NAVME = [['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль и пароль', 'user'], ['about', 'О программе', 'book-open']];
+const NAV = [...NAVG.flatMap(g => g[1]), ...NAVME];
+let UMENU = false;
+const short = f => { const w = String(f || '').trim().split(/\s+/); return w.length > 1 ? w[0] + ' ' + w.slice(1, 3).map(x => x[0] + '.').join(' ') : w[0] || ''; };
+function fzUmenu(on) { UMENU = on; const m = $('.fz-me'), u = $('.fz-umenu'); if (!m || !u) return; m.classList.toggle('open', on); u.hidden = !on; const b = m.querySelector('[data-d="umenu"]'); if (b) b.setAttribute('aria-expanded', on); }
+document.addEventListener('click', e => { if (UMENU && !(e.target.closest && e.target.closest('.fz-me'))) fzUmenu(false); });
+document.addEventListener('keydown', e => { if (UMENU && e.key === 'Escape') { e.stopImmediatePropagation(); fzUmenu(false); } }, true);
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let NAVMINI = lsGet('fz-nav-mini', '0') === '1';
@@ -21,24 +29,51 @@ function vApp() {
   ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''}"><nav class="fz-nav">
       <button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></span></button>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
-      ${NAV.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span></button>`).join('')}
+      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span></button>`).join('')).join('')}
       <span class="fz-sp"></span>
-      <button class="fz-ni" data-d="theme"${tip(isLight() ? 'Тёмная тема' : 'Светлая тема')}>${ic(isLight() ? 'moon' : 'sun')}<span>${isLight() ? 'Тёмная тема' : 'Светлая тема'}</span></button>
-      <button class="fz-ni" data-d="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'} (Ctrl+B)">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}<span>Свернуть меню</span></button>
-      <div class="fz-me"><button class="fz-meb" data-d="page" data-v="profile" title="Профиль">${ava(p.fio)}</button><div><b>${esc(p.fio)}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></div><button class="tb-ic" data-d="home" title="Выйти">${ic('log-out')}</button></div>
+      <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">
+        <div class="fz-umenu" ${UMENU ? '' : 'hidden'}><div class="fz-umh">${ava(p.fio)}<div><b>${esc(p.fio)}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></div></div>
+          ${NAVME.map(([k, t, i]) => `<button class="fz-ui ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}">${ic(i)}<span>${t}</span></button>`).join('')}
+          <button class="fz-ui" data-d="import">${ic('file-text')}<span>Открыть файл работы</span></button>
+          <button class="fz-ui" data-d="help">${ic('circle-help')}<span>Как проходит работа</span></button>
+          <button class="fz-ui out" data-d="home">${ic('log-out')}<span>Выйти</span></button></div>
+        <button class="fz-meb" data-d="umenu" title="Мои результаты, профиль, выход" aria-expanded="${UMENU}">${ava(p.fio)}<span class="fz-mt"><b>${esc(short(p.fio))}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></span></button>
+        <span class="fz-mib"><button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button><button class="tb-ic" data-d="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'} (Ctrl+B)">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}</button></span></div>
     </nav><main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''}">${page()}</main></div>`;
   fzAfter();
 }
 const fzNav = () => { NAVMINI = !NAVMINI; lsSet('fz-nav-mini', NAVMINI ? '1' : '0'); const a = $('.fz-app'); if (a) render(); };
+document.addEventListener('keydown', e => {   // Enter на главной - продолжить работу
+  if (e.key !== 'Enter' || e.defaultPrevented || e.repeat || SCREEN !== 'labs' || PAGE !== 'main' || !PROFILE || e.ctrlKey || e.altKey || UMENU) return;
+  if ((typeof introOpen === 'function' && introOpen()) || document.querySelector('#fz-sr:not([hidden])')) return;
+  const t = e.target.tagName || ''; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'BUTTON' || t === 'A' || t === 'SELECT') return;
+  if (!$('#modal').hidden || ($('#ask') && !$('#ask').hidden)) return;
+  const b = $('[data-go]'); if (b) { e.preventDefault(); b.click(); }
+});
 document.addEventListener('keydown', e => {
   if (SCREEN !== 'labs' || !PROFILE || !(e.ctrlKey || e.metaKey) || e.altKey) return;
   if (e.code === 'KeyB') { e.preventDefault(); fzNav(); }
 });
 const pgHead = (t, sub = '', extra = '') => `<div class="fz-ph"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div>`;
-function fzNext() {   // продолжить: начатая и не защищённая работа; иначе — первая не начатая
+/* тема тестов, к которой относится работа (для выбора следующей работы по слабым темам) */
+const LAB_TOPIC = { 1: 1, 2: 1, 3: 4, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 9, 10: 9, 11: 9, 12: 9, 13: 9, 14: 9 };
+function fzWeak() {   // слабость темы по тестам: ошибки самопроверки и баллы экзаменов; пусто, если тестов не было
+  if (typeof BANK === 'undefined' || !BANK) return {};
+  const T = tsLoad(), ex = T.att.filter(a => a.kind === 'exam'), W = {};
+  BANK.topics.forEach(tp => { const q = bankTopic(tp.id), wrong = q.filter(x => T.self[x.id] === 0).length, b = ex.filter(a => a.topic === tp.id).reduce((m, a) => Math.max(m, a.score), -1);
+    const k = wrong * 3 + (b >= 0 && b < 70 ? (100 - b) / 10 : 0); if (k > 0) W[tp.id] = { k, title: tp.title }; });
+  return W;
+}
+let FZWHY = '';   // почему предложена эта работа (подпись на главной)
+function fzNext() {   // продолжить: начатая и не защищённая работа; иначе - не начатая по самой слабой теме тестов, иначе - первая не начатая
+  FZWHY = '';
   const st = labNums().map(n => [n, labState(n, PROFILE.id)]);
-  const go = st.filter(([, S]) => S && (S.max || 0) > 0 && !S.done).sort((a, b) => (b[1].max || 0) - (a[1].max || 0))[0] || st.find(([, S]) => !S || !(S.max || S.done));
-  return go ? go[0] : 0;
+  const cont = st.filter(([, S]) => S && (S.max || 0) > 0 && !S.done).sort((a, b) => (b[1].max || 0) - (a[1].max || 0))[0];
+  if (cont) return cont[0];
+  const free = st.filter(([, S]) => !S || !(S.max || S.done)).map(x => x[0]); if (!free.length) return 0;
+  const W = fzWeak(), best = free.filter(n => W[LAB_TOPIC[n]]).sort((a, b) => W[LAB_TOPIC[b]].k - W[LAB_TOPIC[a]].k)[0];
+  if (best) { FZWHY = `По тестам тема «${W[LAB_TOPIC[best]].title}» - слабая: работа поможет её подтянуть.`; return best; }
+  return free[0];
 }
 function pgMain() {
   const n = fzNext(), T = tsLoad(), done = labNums().filter(k => { const S = labState(k, PROFILE.id); return S && S.done; }).length;
@@ -46,16 +81,16 @@ function pgMain() {
   const name = PROFILE.fio.split(/\s+/).slice(1).join(' ') || PROFILE.fio;
   const S = n ? labState(n, PROFILE.id) : null;
   return pgHead(`Здравствуйте, ${esc(name)}!`, `${esc(PROFILE.group ? PROFILE.group + ' класс · ' : '')}${new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}`,
-    `<button class="btn ghost" data-d="help">${ic('circle-help')} Как проходит работа</button><button class="btn ghost" data-d="import">${ic('file-text')} Открыть файл работы</button>`) +
+    '') +
     `<div class="fz-hero"><section class="fz-tile">${n ? `<div class="fz-cont"><img src="${cover(n)}" alt=""><div><span class="fz-n">${S && S.max ? 'Продолжить' : 'Следующая работа'}</span><h2>ЛР № ${n}. ${esc(labTitle(n))}</h2>
-        <p>${S && S.max ? esc(labStatus(n, S)) : 'Работа ещё не начата.'}</p><button class="btn" data-d="lab" data-v="${n}">${S && S.max ? 'Продолжить работу' : 'Начать работу'} ${ic('chevron-right')}</button></div></div>`
+        <p>${S && S.max ? esc(labStatus(n, S)) : FZWHY ? esc(FZWHY) : 'Работа ещё не начата.'}</p><button class="btn" data-d="lab" data-v="${n}" data-go>${S && S.max ? 'Продолжить работу' : 'Начать работу'} ${ic('chevron-right')}<kbd class="fz-kb">Enter</kbd></button></div></div>`
       : `<h2>Все лабораторные работы защищены</h2><p>Отличная работа! Результаты — в разделе «Мои результаты».</p><button class="btn" data-d="page" data-v="results">Мои результаты</button>`}</section>
-      <section class="fz-tile"><h2>Прогресс</h2><div class="fz-stats"><div class="fz-stat"><b>${done} / ${labNums().length}</b><span>работ защищено</span></div>
-        <div class="fz-stat"><b>${solved}</b><span>вопросов решено верно</span></div><div class="fz-stat"><b>${last ? last.score : '—'}</b><span>${last ? `баллов, «${last.grade}» — последний экзамен` : 'экзамены не сдавались'}</span></div></div></section></div>`;
+      <section class="fz-tile"><h2>Прогресс</h2><div class="fz-stats"><div class="fz-stat" title="Лабораторных работ защищено"><b>${done} / ${labNums().length}</b><span>работ</span></div>
+        <div class="fz-stat" title="Вопросов тестов решено верно"><b>${solved}</b><span>вопросов</span></div><div class="fz-stat" title="${last ? `Последний экзамен: ${nPl(last.score, 'балл', 'балла', 'баллов')}, оценка «${last.grade}»` : 'Экзамены ещё не сдавались'}"><b>${last ? last.score : '—'}</b><span>экзамен</span></div></div></section></div>`;
 }
-const pgLabs = () => pgHead('Лабораторные работы', 'Работы выполняются по методическим указаниям кафедры. Каждая сохраняется отдельно, её можно продолжить позже.') + labCards('data-d');
-const pgTests = () => pgHead('Тесты и экзамены', '960 вопросов по 9 темам курса: самопроверка с разбором и экзамены.') + testsHome().replace(/<button class="btn line" data-fz="self" data-v="(\d)">/g, (m, t) => `<button class="btn ghost" data-d="note" data-v="t${t}" title="Конспект темы">${ic('notebook-pen')} Конспект</button>` + m);
-const pgResults = () => pgHead('Мои результаты', 'Ваши лабораторные работы и экзамены. Результат экзамена можно сохранить файлом для преподавателя.') + resChart() + resultsHtml('data-d');
+const pgLabs = () => pgHead('Лабораторные работы', '14 работ по методическим указаниям кафедры.') + labCards('data-d');
+const pgTests = () => pgHead('Тесты и экзамены', '960 вопросов по 9 темам: самопроверка и экзамены.') + testsHome().replace(/<button class="btn line" data-fz="self" data-v="(\d)">/g, (m, t) => `<button class="btn ghost" data-d="note" data-v="t${t}" title="Конспект темы">${ic('notebook-pen')} Конспект</button>` + m);
+const pgResults = () => pgHead('Мои результаты', 'Лабораторные работы и экзамены.') + resChart() + resultsHtml('data-d');
 const pgAbout = () => aboutHtml('data-d');
 function pgProfile() {
   const p = PROFILE, T = tsLoad(), ex = T.att.filter(a => a.kind === 'exam'), nl = labNums().length;
@@ -70,10 +105,10 @@ function pgProfile() {
   return pgHead('Профиль') + `<div class="fz-prof">
     <section class="fz-tile fz-pid">${ava(p.fio, 'big')}<div><h2>${esc(p.fio)}</h2><p>${p.group ? `${esc(p.group)} класс · ` : ''}${esc(ORG.school)}</p>${since ? `<small>${ic('calendar')} Учётная запись создана ${since}</small>` : ''}</div></section>
     <div class="fz-pstats">
-      <div class="fz-pst">${ic('flask-conical')}<b>${done}<small> / ${nl}</small></b><span>работ защищено${started > done ? `, ${started - done} в работе` : ''}</span></div>
-      <div class="fz-pst">${ic('circle-check')}<b>${solved}<small> / ${total}</small></b><span>вопросов решено верно</span></div>
-      <div class="fz-pst">${ic('rotate-ccw')}<b>${wrong}</b><span>вопросов на повторение</span></div>
-      <div class="fz-pst">${ic('award')}<b>${avg == null ? '—' : avg}</b><span>${avg == null ? 'экзамены не сдавались' : `средний балл экзаменов (${ex.length})${best ? `, лучший — ${best.score}` : ''}`}</span></div>
+      <div class="fz-pst" title="Лабораторных работ защищено${started > done ? `, ещё ${started - done} в работе` : ''}">${ic('flask-conical')}<b>${done}<small> / ${nl}</small></b><span>защищено</span></div>
+      <div class="fz-pst" title="Вопросов тестов решено верно">${ic('circle-check')}<b>${solved}<small> / ${total}</small></b><span>решено</span></div>
+      <div class="fz-pst" title="Вопросов с ошибками — на повторение">${ic('rotate-ccw')}<b>${wrong}</b><span>повторить</span></div>
+      <div class="fz-pst" title="${avg == null ? 'Экзамены ещё не сдавались' : `Средний балл экзаменов (${ex.length})${best ? `, лучший — ${best.score}` : ''}`}">${ic('award')}<b>${avg == null ? '—' : avg}</b><span>ср. балл</span></div>
     </div>
     <div class="fz-pgrid">
       <section class="fz-tile fz-pwide"><h2>${ic('chart-column')} Темы курса</h2><p>Верно решённые вопросы самопроверки и лучший балл экзамена по теме.</p><div class="fz-ptops">${topics}</div></section>
@@ -97,7 +132,8 @@ const pfMsg = t => { const m = $('#pf-msg'); if (m) m.textContent = t; };
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-d]'); if (!b || !PROFILE) return; const d = b.dataset;
   switch (d.d) {
-    case 'page': PAGE = d.v; NOTE = ''; if (d.v === 'tasks') TK = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
+    case 'umenu': fzUmenu(!UMENU); break;
+    case 'page': UMENU = false; PAGE = d.v; NOTE = ''; if (d.v === 'tasks') TK = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
     case 'brand': PAGE = 'main'; NOTE = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
     case 'navmini': fzNav(); break;
     case 'pf-save': { const fio = $('#pf-fio').value.trim(), group = $('#pf-group').value.trim();

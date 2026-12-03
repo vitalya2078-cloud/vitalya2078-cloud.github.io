@@ -30,6 +30,50 @@ function render() {
   if (LAB !== 3) return vWorkLab();
   vWork();
 }
+/* После каждой отрисовки: этапы работы в шапке, которые не помещаются по ширине, показываются цифрами (подпись остаётся у текущего). */
+function fzFitSteps() { document.querySelectorAll('.tb-steps').forEach(n => { n.classList.remove('fit'); if (n.scrollWidth > n.clientWidth + 1) n.classList.add('fit'); }); }
+function fzAfterRender() { fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); }
+/* Свои выпадающие списки в стиле программы. Системный <select> остаётся источником значения (скрыт):
+   выбор пункта ставит его value и посылает input/change - прежние обработчики работают без изменений. */
+let FZS = null;   // открытый список: { sel, btn, i }
+function fzSelects(root = document) {
+  root.querySelectorAll('select:not([data-fzs])').forEach(s => {
+    s.dataset.fzs = '1'; s.classList.add('fzs-native'); s.tabIndex = -1;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fzs'; b.setAttribute('aria-haspopup', 'listbox');
+    if (s.getAttribute('aria-label')) b.setAttribute('aria-label', s.getAttribute('aria-label'));
+    s.after(b); fzsLabel(s, b);
+  });
+}
+function fzsLabel(s, b) { const o = s.options[s.selectedIndex]; b.innerHTML = `<span>${esc(o ? o.textContent : '')}</span>${ic('chevron-down')}`; }
+function fzsOpen(b) {
+  const s = b.previousElementSibling; if (!s || s.tagName !== 'SELECT') return; fzsClose();
+  const r = b.getBoundingClientRect(), pop = document.createElement('div'); pop.id = 'fzs-pop'; pop.setAttribute('role', 'listbox');
+  pop.innerHTML = [...s.options].map((o, i) => `<button type="button" role="option" data-fzsi="${i}" class="${i === s.selectedIndex ? 'on' : ''}"${o.disabled ? ' disabled' : ''}><span>${esc(o.textContent)}</span>${i === s.selectedIndex ? ic('check') : ''}</button>`).join('');
+  document.body.appendChild(pop);
+  const h = Math.min(pop.scrollHeight, 340), below = innerHeight - r.bottom - 12, up = below < Math.min(h, 220) && r.top > below;
+  pop.style.minWidth = r.width + 'px'; pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
+  pop.style.maxHeight = Math.max(160, Math.min(340, up ? r.top - 12 : below)) + 'px';
+  pop.style.top = (up ? Math.max(8, r.top - 6 - Math.min(pop.offsetHeight, parseFloat(pop.style.maxHeight))) : r.bottom + 6) + 'px';
+  b.classList.add('open'); FZS = { sel: s, btn: b, i: s.selectedIndex }; fzsHi(s.selectedIndex);
+}
+function fzsHi(i) { const pop = $('#fzs-pop'); if (!pop || !FZS) return; const n = FZS.sel.options.length; i = (i + n) % n; FZS.i = i; pop.querySelectorAll('[data-fzsi]').forEach(x => x.classList.toggle('hi', +x.dataset.fzsi === i)); const c = pop.querySelector(`[data-fzsi="${i}"]`); if (c) c.scrollIntoView({ block: 'nearest' }); }
+function fzsPick(i) { if (!FZS) return; const { sel, btn } = FZS; fzsClose(); btn.focus(); if (sel.selectedIndex === i) return; sel.selectedIndex = i; fzsLabel(sel, btn); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+function fzsClose() { const p = $('#fzs-pop'); if (p) p.remove(); if (FZS) FZS.btn.classList.remove('open'); FZS = null; }
+document.addEventListener('click', e => {
+  const o = e.target.closest && e.target.closest('[data-fzsi]'); if (o) { e.stopPropagation(); fzsPick(+o.dataset.fzsi); return; }
+  const b = e.target.closest && e.target.closest('button.fzs'); if (b) { e.preventDefault(); e.stopPropagation(); if (FZS && FZS.btn === b) fzsClose(); else fzsOpen(b); return; }
+  if (FZS && !(e.target.closest && e.target.closest('#fzs-pop'))) fzsClose();
+}, true);
+document.addEventListener('keydown', e => {
+  if (FZS) { const k = e.key;
+    if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); fzsHi(FZS.i + (k === 'ArrowDown' ? 1 : -1)); }
+    else if (k === 'Enter' || k === ' ') { e.preventDefault(); e.stopImmediatePropagation(); fzsPick(FZS.i); }
+    else if (k === 'Escape' || k === 'Tab') { if (k === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); } const b = FZS.btn; fzsClose(); if (k === 'Escape') b.focus(); }
+    return; }
+  const b = document.activeElement; if (b && b.classList && b.classList.contains('fzs') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); fzsOpen(b); }
+}, true);
+window.addEventListener('resize', fzsClose); document.addEventListener('scroll', e => { if (FZS && !(e.target.closest && e.target.closest('#fzs-pop'))) fzsClose(); }, true);
+window.addEventListener('resize', fzFitSteps);
 const LOGO = '<img class="logo img" src="img/brand/icon-128.png" alt="">';
 const isLight = () => document.documentElement.dataset.theme === 'light';
 function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('lw3d-theme', t); } catch (e) {} render(); }
@@ -111,6 +155,11 @@ function vTest() {
 }
 const fzModal = (t, html) => modal(t, html);
 const fzSaveExam = a => saveFile(examFileName(a), packExam(a), 'lw3', 'Файл результата');
+async function fzExamAuto(a) {
+  if (!IS_TAURI || typeof FOLDER === 'undefined' || !FOLDER) return;
+  try { const p = await tauri('write_lw3', { dir: FOLDER, name: examFileName(a), contents: packExam(a) }); toast(`${ic('circle-check')} Результат экзамена сдан в папку класса: ${esc(p)}`); }
+  catch (e) { toast(`Не удалось сдать результат в папку класса (${esc(String(e))}). Сохраните файл вручную.`, 'bad'); }
+}
 
 /* ---------- работа: боковая панель ---------- */
 
@@ -321,15 +370,30 @@ function continueFrom(text) {
   const S = r.d.state; if (S.v !== 1) return toast('Файл от другой версии работы.', 'bad');
   const fio = (S.fio || r.d.student.fio || 'Курсант').trim(), group = (S.group || r.d.student.group || '').trim();
   let p = profiles().find(x => x.fio.toLowerCase() === fio.toLowerCase() && (x.group || '') === group);
-  if (p) { const cur = profileState(p); if (cur && (cur.max || 0) > (S.max || 0) && !confirm(`У «${fio}» на этом компьютере работа продвинута дальше. Заменить её работой из файла?`)) return; }
+  const put = q => { store.set(LABS[r.d.lab || 3].key(q.id), S); toast(`Работа «${esc(fio)}» загружена из файла`); openProfile(q, false, r.d.lab || 3); };
+  if (p) { const cur = profileState(p); if (cur && (cur.max || 0) > (S.max || 0)) return fzAsk(`У «${esc(fio)}» на этом компьютере работа продвинута дальше, чем в файле.`, () => put(p), { title: 'Заменить работу?', yes: 'Заменить', danger: true }); }
   else p = addProfile(fio, group);
-  store.set(LABS[r.d.lab || 3].key(p.id), S); toast(`Работа «${esc(fio)}» загружена из файла`); openProfile(p, false, r.d.lab || 3);
+  put(p);
 }
 
 /* ---------- окна ---------- */
 function modal(title, body, actions = '') {
-  const m = $('#modal'); m.innerHTML = `<div class="mbox"><header><h2>${title}</h2>${actions}<button class="btn line" data-d="mclose">${ic('x')} ${kbd('Esc')}</button></header><div class="mb">${body}</div></div>`; m.hidden = false;
+  const m = $('#modal'); m.innerHTML = `<div class="mbox"><header><h2>${title}</h2>${actions}<button class="btn line" data-d="mclose">${ic('x')} ${kbd('Esc')}</button></header><div class="mb">${body}</div></div>`; m.hidden = false; fzSelects(m);
 }
+/* Своё окно подтверждения вместо системного confirm() («Сообщение с tauri.localhost»). Enter - да, Esc - отмена. */
+let ASKCB = null;
+function fzAskUI(msg, yes, o = {}) {
+  if (window.FZ_AUTOASK) { yes(); return; }
+  let el = $('#ask'); if (!el) { el = document.createElement('div'); el.id = 'ask'; document.body.appendChild(el); }
+  ASKCB = yes;
+  el.innerHTML = `<div class="ask-box" role="alertdialog" aria-modal="true"><div class="ask-ic ${o.danger ? 'bad' : ''}">${ic(o.icon || (o.danger ? 'triangle-alert' : 'circle-help'))}</div>
+    <div class="ask-tx">${o.title ? `<h3>${o.title}</h3>` : ''}<p>${msg}</p></div>
+    <div class="ask-act"><button class="btn line" data-ask="no">${o.no || 'Отмена'} ${kbd('Esc')}</button><button class="btn ${o.danger ? 'fz-danger' : ''}" data-ask="yes">${o.yes || 'Да'} ${kbd('Enter')}</button></div></div>`;
+  el.hidden = false; setTimeout(() => { const b = el.querySelector('[data-ask="yes"]'); if (b) b.focus(); }, 0);
+}
+function askClose(ok) { const el = $('#ask'); if (!el || el.hidden) return; el.hidden = true; el.innerHTML = ''; const cb = ASKCB; ASKCB = null; if (ok && cb) cb(); }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ask]'); if (b) { e.stopPropagation(); askClose(b.dataset.ask === 'yes'); return; } if (e.target.id === 'ask') askClose(false); }, true);
+document.addEventListener('keydown', e => { const el = $('#ask'); if (!el || el.hidden) return; if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); askClose(e.key === 'Enter'); } }, true);
 function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; if (SCREEN === 'work' && PROFILE) { const L = curLab(), S = L.S(); if (S && L.steps[S.step][0] === 'report') $('#printroot').innerHTML = L.report(); } }
 /* Удаление учётной записи — из настроек профиля и с окна входа. Подтверждение паролем этой записи (если он задан). */
 function acctDelete(id) { store.set(PKEY, profiles().filter(x => x.id !== id)); labNums().forEach(n => store.del(LABS[n].key(id))); store.del(testKey(id)); store.del(workKey(id) + '-rbmk'); }
@@ -486,3 +550,25 @@ document.addEventListener('contextmenu', e => { if (!(e.target.closest && e.targ
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); const fs = Array.from(e.dataTransfer.files || []).filter(f => /\.lw3$/i.test(f.name)); if (!fs.length) return;
   if (SCREEN === 'teacher') teacherAdd(fs); else if (SCREEN === 'home') readFile(fs[0]).then(continueFrom); });
+
+/* ---------- патч-обновления интерфейса (только программа для Windows) ----------
+   Файл обновления .fzp подписан кафедрой. Ставится из «О программе» или сам - из папки класса и папки программы.
+   После установки нужен перезапуск; если новый интерфейс не откроется, программа сама вернёт прежний. */
+let FZPATCH = null, FZBOOT = false;
+function fzPatchBoot() {
+  if (FZBOOT || !IS_TAURI) return; FZBOOT = true;
+  tauri('ui_ready').catch(() => {});
+  tauri('patch_status').then(s => { FZPATCH = s || null; if (s && s.rolled_back) toast(`${ic('triangle-alert')} Обновление ${esc(s.rolled_back)} не запустилось - возвращена прежняя версия.`, 'bad'); }).catch(() => {});
+  setTimeout(() => tauri('patch_scan', { folders: typeof FOLDER !== 'undefined' && FOLDER ? [FOLDER] : [] })
+    .then(v => { if (v) fzPatchDone(v); }).catch(e => toast(`Обновление из папки класса не установлено: ${esc(String(e))}`, 'bad')), 4000);
+}
+function fzPatchDone(v) {
+  if (SCREEN === 'test' || SCREEN === 'work') { toast(`${ic('download')} Установлено обновление ${esc(v)}. Оно заработает после перезапуска программы.`); return; }
+  fzAsk('Новая версия заработает после перезапуска. Все работы и результаты сохранены.', () => tauri('app_restart').catch(() => {}), { title: `Установлено обновление ${esc(v)}`, yes: 'Перезапустить', icon: 'download' });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-fz="upd-file"],[data-fz="upd-back"]'); if (!b || !IS_TAURI) return;
+  if (b.dataset.fz === 'upd-file') tauri('patch_pick').then(v => { if (v) fzPatchDone(v); }).catch(er => toast(`Обновление не установлено: ${esc(String(er))}`, 'bad'));
+  else fzAsk('Программа перезапустится с прежним интерфейсом. Работы и результаты сохранятся.', () => tauri('patch_rollback').then(() => tauri('app_restart')).catch(er => toast(esc(String(er)), 'bad')),
+    { title: 'Вернуть прежнюю версию?', yes: 'Вернуть и перезапустить', danger: true });
+});
