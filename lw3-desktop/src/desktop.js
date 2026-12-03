@@ -311,6 +311,7 @@ function continueFrom(text) {
   const r = unpackResult(text);
   if (r.err) return toast(r.err, 'bad');
   if (!r.ok) return toast('Файл изменён вручную — продолжить по нему нельзя.', 'bad');
+  if (r.d.kind === 'task') return toast('Это файл решения задачи - его открывает преподаватель в режиме преподавателя.', 'bad');
   if (r.d.kind === 'exam') return toast('Это файл результата экзамена — его открывает преподаватель в режиме преподавателя.', 'bad');
   const S = r.d.state; if (S.v !== 1) return toast('Файл от другой версии работы.', 'bad');
   const fio = (S.fio || r.d.student.fio || 'Курсант').trim(), group = (S.group || r.d.student.group || '').trim();

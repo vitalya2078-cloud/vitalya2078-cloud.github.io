@@ -1,0 +1,428 @@
+/* =====================================================================
+   «Физпрактикум» · раздел «Практические занятия»: решение задач.
+   Курсант получает только условие и сам оформляет решение, как в тетради: «Дано» с переводом в СИ, «Найти»,
+   «Решение» (формулы в строку, на листе — с дробями «в два этажа»), «Ответ».
+   Проверка: данные и перевод в СИ — по значениям; формулы — по смыслу (подстановкой чисел варианта и двух
+   случайных наборов, поэтому засчитывается любая верная запись); ответ — с допуском и единицами.
+   Подсказки снижают оценку. Сданное решение — файл .lw3 (с подписью) для кабинета преподавателя.
+   Математика записи — tasks-math.js, задачи — tasks-bank.js.
+   ===================================================================== */
+let TK = '';                 // открытая задача (id) или '' — список задач
+let TKV = null;              // вариант открытой задачи: { T, vals, K, gas }
+let TKMARK = null;           // результат последней проверки (для подсветки)
+let TKFOCUS = null;          // последнее поле ввода (для кнопок формул)
+const TK_CHECKS = 3, TK_TOL = 0.02;
+const tkKey = () => workKey(PROFILE.id) + '-tasks';
+const tkAll = () => store.get(tkKey(), {});
+const tkSaveAll = A => store.set(tkKey(), A);
+const tkTask = id => TK_BANK.find(t => t.id === id);
+const tkTopic = id => TK_TOPICS.find(t => t.id === id);
+/* ---------- вариант: числа условия по зерну ---------- */
+function tkRnd(seed) { let s = 0; for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) >>> 0; s = s || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function tkConstFor(T, spec, gas) {
+  if (spec.c.startsWith('gas.')) { const k = spec.c.slice(4), G = TK_GAS[gas], Q = TK_GAS_Q[k]; return { v: G[k], u: Q.u, s: spec.s || Q.s, n: `${Q.n} (${G.n})` }; }
+  const C = TK_CONST[spec.c]; return { v: C.v, u: C.u, s: spec.s || C.s, n: C.n };
+}
+function tkVariant(T, seed) {
+  const r = tkRnd(seed), gas = T.gas ? T.gas[Math.floor(r() * T.gas.length)] : '', Q = {}, vals = {}, K = {};
+  for (const [k, q] of Object.entries(T.q)) {
+    let d;
+    if (q.c) { const c = tkConstFor(T, q, gas); d = { k, role: 'const', s: c.s, v: c.v, u: c.u, n: c.n }; }
+    else if (q.find || q.aux) d = { k, role: q.find ? 'find' : 'aux', s: q.s, u: q.u, f: q.f };
+    else if (q.fixed != null) d = { k, role: 'fixed', s: q.s, v: q.fixed, u: q.u, n: q.n };
+    else if (q.gasv) { const G = TK_GAS[gas], U = unParse(q.show || q.u); d = { k, role: 'given', s: q.s, v: G[q.gasv] / U.f, u: q.show || q.u, n: q.n }; }
+    else { const [a, b, st] = q.v, n = Math.round((b - a) / st), v = +(a + Math.floor(r() * (n + 1)) * st).toFixed(6); d = { k, role: 'given', s: q.s, v, u: q.u, n: q.n }; }
+    if (d.role !== 'find' && d.role !== 'aux') { const U = unParse(d.u); d.si = unToSI(d.v, U); K[k] = d.si; vals[k] = d.v; }
+    Q[k] = d;
+  }
+  for (const d of Object.values(Q)) if (d.f) { d.si = d.f(K); K[d.k] = d.si; }
+  for (const d of Object.values(Q)) d.dims = (unTry(d.u) || { d: [0, 0, 0, 0, 0, 0] }).d;
+  const no = 1 + (Math.floor(r() * 1e6) % 30);
+  return { T, Q, K, vals, gas, no };
+}
+const tkVal = (d) => (d.u === '°C' ? `${String(d.v).replace('.', ',')} °C` : `${fmShow(d.v, 4)} ${unNice(d.u)}`).trim();
+function tkText(V) {
+  const G = V.gas && TK_GAS[V.gas];
+  return esc(V.T.text).replace(/\{(\w+)\}/g, (m, k) => k === 'gas' ? `${esc(G.n)}, ${G.f}` : V.Q[k] ? `<em>${esc(tkVal(V.Q[k]))}</em>` : m);
+}
+/* ---------- рабочее состояние задачи ---------- */
+function tkNewWork(id, att = 1) {
+  return { id, att, seed: `${PROFILE.id}|${id}|${att}`, given: [{ s: '', v: '', u: '', sv: '', su: '' }], find: [''], lines: [''], ans: {}, hints: 0, checks: 0, started: new Date().toISOString() };
+}
+function tkWork(id) { const A = tkAll(); return A[id] || null; }
+function tkPut(W) { const A = tkAll(); A[W.id] = W; tkSaveAll(A); }
+/* ---------- проверка ---------- */
+/* обозначение курсанта → ключ величины задачи; среди нескольких подходящих — с тем же значением */
+const tkNormSym = s => { try { const P = fmParse(fmTyping(s)); const a = P.sides[0].ast; return P.sides.length === 1 && a.t === 'sym' ? fmKey(a.n, a.sub) + (a.pr || '') : ''; } catch (e) { return ''; } };
+function tkMatch(V, sym, roles) { const out = []; for (const d of Object.values(V.Q)) if ((!roles || roles.includes(d.role)) && d.s.includes(sym)) out.push(d); return out; }
+function tkCheckGiven(V, W) {
+  const rows = W.given.map((g, i) => ({ i, g }));
+  const res = [], used = new Set();
+  for (const { i, g } of rows) {
+    if (!g.s.trim() && !g.v.trim() && !g.u.trim() && !(g.sv || '').trim()) { res.push({ i, st: '' }); continue; }
+    const sym = tkNormSym(g.s), val = fmNumber(g.v), U = unTry(g.u);
+    if (!sym) { res.push({ i, st: 'bad', m: 'Не понятно обозначение величины' }); continue; }
+    if (!Number.isFinite(val)) { res.push({ i, st: 'bad', m: `${g.s}: не понятно число` }); continue; }
+    if (!U) { res.push({ i, st: 'bad', m: `${g.s}: не понятна единица «${g.u}»` }); continue; }
+    if (tkMatch(V, sym, ['find']).length && !tkMatch(V, sym, ['given', 'const', 'fixed', 'aux']).length) { res.push({ i, st: 'bad', m: `${g.s} — это искомая величина, ей место в «Найти»` }); continue; }
+    const cands = tkMatch(V, sym, ['given', 'const', 'fixed', 'aux']), si = unToSI(val, U);
+    if (!cands.length) { res.push({ i, st: 'warn', m: `${g.s}: такой величины в задаче нет`, extra: { sym, si } }); continue; }
+    const d = cands.find(c => unSame(U, { d: c.dims }) && fmClose(si, c.si, c.role === 'const' ? 0.03 : 0.005)) || cands[0];
+    if (!unSame(U, { d: d.dims })) { res.push({ i, st: 'bad', m: `${g.s}: единица «${g.u}» не подходит для этой величины` }); continue; }
+    if (!fmClose(si, d.si, d.role === 'const' ? 0.03 : 0.005)) { res.push({ i, st: 'bad', m: `${g.s}: значение не совпадает с ${d.role === 'const' ? 'справочным' : 'условием'}` }); continue; }
+    used.add(d.k);
+    // перевод в СИ
+    const sv = (g.sv || '').trim(), su = (g.su || '').trim();
+    let si_st = 'ok', si_m = '';
+    if (!sv && !su) { if (!unIsSI(U)) { si_st = 'bad'; si_m = `${g.s}: переведите в СИ`; } else si_st = ''; }
+    else { const v2 = fmNumber(sv), U2 = unTry(su);
+      if (!Number.isFinite(v2) || !U2) { si_st = 'bad'; si_m = `${g.s}: в колонке СИ нужно число и единица`; }
+      else if (!unIsSI(U2)) { si_st = 'bad'; si_m = `${g.s}: «${su}» — не единица СИ`; }
+      else if (!unSame(U2, U) || !fmClose(unToSI(v2, U2), d.si, 0.005)) { si_st = 'bad'; si_m = `${g.s}: перевод в СИ неверный`; } }
+    res.push({ i, st: 'ok', k: d.k, sym, si: d.si, si_st, si_m });
+  }
+  const need = Object.values(V.Q).filter(d => d.role === 'given' && !used.has(d.k));
+  return { rows: res, missing: need.length };
+}
+function tkCheckFind(V, W) {
+  const res = [], got = new Set();
+  W.find.forEach((s, i) => {
+    if (!s.trim()) return res.push({ i, st: '' });
+    const sym = tkNormSym(s), d = sym && tkMatch(V, sym, ['find'])[0];
+    if (!sym) return res.push({ i, st: 'bad', m: 'Не понятно обозначение в «Найти»' });
+    if (!d) return res.push({ i, st: 'bad', m: `${s}: эту величину в задаче искать не нужно` });
+    got.add(d.k); res.push({ i, st: 'ok', k: d.k, sym });
+  });
+  const need = Object.values(V.Q).filter(d => d.role === 'find' && !got.has(d.k));
+  return { rows: res, missing: need.length };
+}
+/* окружение значений: обозначения курсанта → числа (в СИ); для «общего вида» — ещё два случайных набора */
+function tkEnvs(V, GV) {
+  const envs = [], r = tkRnd(V.T.id + '|perturb');
+  for (let n = 0; n < 3; n++) {
+    const K = {};
+    for (const d of Object.values(V.Q)) if (d.role !== 'find' && d.role !== 'aux') K[d.k] = n ? d.si * (0.6 + r() * 0.9) : d.si;
+    for (const d of Object.values(V.Q)) if (d.f) K[d.k] = d.f(K);
+    const env = {}; for (const d of Object.values(V.Q)) for (const s of d.s) { const k = tkNormSym(s); if (k && !(k in env)) env[k] = K[d.k]; }
+    // свои обозначения курсанта из «Дано» (с верным значением — то же, что в задаче; лишние — как записаны)
+    GV.rows.forEach(x => { if (x.st === 'ok' && x.sym) env[x.sym] = K[x.k]; else if (x.st === 'warn' && x.extra && !(x.extra.sym in env)) env[x.extra.sym] = x.extra.si; });
+    envs.push(env);
+  }
+  return envs;
+}
+function tkSideVal(s, env) {
+  let v = fmEval(s.ast, env);
+  if (s.unit) { const U = unTry(s.unit); if (!U) throw fmErr(`Непонятная единица «${s.unit}»`); v = unToSI(v, U); }
+  return v;
+}
+function tkCheckLines(V, W, GV) {
+  const envs = tkEnvs(V, GV), known = new Set(Object.keys(envs[0])), res = [];
+  const extraSyms = new Set(GV.rows.filter(x => x.st === 'warn' && x.extra).map(x => x.extra.sym));
+  W.lines.forEach((src, i) => {
+    if (!src.trim()) return res.push({ i, st: '' });
+    let P; try { P = fmParse(fmTyping(src)); } catch (e) { return res.push({ i, st: 'bad', m: e.fm ? e.message : 'Не удалось разобрать запись' }); }
+    if (P.sides.length < 2) return res.push({ i, st: 'warn', m: 'Нет знака «=» — строка не проверяется' });
+    const syms = new Set(); P.sides.forEach(s => fmSyms(s.ast, syms));
+    const gen = fmIsGeneral(P) && ![...syms].some(s => extraSyms.has(s));
+    const n = gen ? 3 : 1; let st = 'ok', m = '', def = '';
+    for (let e = 0; e < n; e++) {
+      const env = envs[e];
+      const unk = [...syms].filter(s => !(s in env));
+      if (unk.length) {
+        const a = P.sides[0].ast;
+        if (unk.length === 1 && a.t === 'sym' && fmKey(a.n, a.sub) + (a.pr || '') === unk[0] && P.sides.slice(1).every(s => fmSyms(s.ast).size === 0 || [...fmSyms(s.ast)].every(x => x in env))) {
+          try { env[unk[0]] = tkSideVal(P.sides[1], env); def = unk[0]; continue; } catch (err) { st = 'bad'; m = err.fm ? err.message : 'Не удалось вычислить'; break; }
+        }
+        // величины, которые сокращаются (например, p₀ и ρ в уравнении Бернулли): равенство верно при любых их значениях
+        const rr = tkRnd(src + e); let same = true;
+        for (let t = 0; t < 3 && same; t++) { const env2 = Object.assign({}, env); unk.forEach(u => { env2[u] = 0.3 + rr() * 3; });
+          try { const vs = P.sides.map(s => tkSideVal(s, env2)); for (let j = 1; j < vs.length; j++) if (!fmClose(vs[j - 1], vs[j], 1e-6)) same = false; } catch (err) { same = false; } }
+        if (same) continue;
+        st = 'warn'; m = `Строка не проверяется: в задаче нет величин ${unk.join(', ')}. Если это данные — запишите их в «Дано», если промежуточная величина — сначала выразите её отдельной строкой`; break;
+      }
+      let vals; try { vals = P.sides.map(s => tkSideVal(s, env)); } catch (err) { st = 'bad'; m = err.fm ? err.message : 'Не удалось вычислить'; break; }
+      const tol = gen ? 0.005 : TK_TOL;
+      for (let j = 1; j < vals.length; j++) if (!fmClose(vals[j - 1], vals[j], P.rels[j - 1] === '≈' ? Math.max(tol, 0.03) : tol)) { st = 'bad'; m = j === 1 && vals.length > 2 ? 'Формула неверна' : vals.length > 2 ? 'Ошибка в вычислении' : gen ? 'Формула неверна' : 'Равенство не выполняется: проверьте подстановку и вычисления'; break; }
+      if (st === 'bad') break;
+    }
+    if (def && st === 'ok') { st = 'def'; m = `Введено обозначение ${def}`; known.add(def); }
+    res.push({ i, st, m, gen: gen && st === 'ok' });
+  });
+  return res;
+}
+function tkCheckAns(V, W, FV) {
+  const res = {};
+  FV.rows.filter(x => x.st === 'ok').forEach(x => {
+    const a = W.ans[x.sym] || {}, d = V.Q[x.k], val = fmNumber(a.v), U = unTry(a.u || '');
+    if (!String(a.v || '').trim()) return (res[x.sym] = { st: 'bad', m: `Ответ для ${x.sym} не записан` });
+    if (!Number.isFinite(val)) return (res[x.sym] = { st: 'bad', m: `Ответ ${x.sym}: не понятно число` });
+    if (!U || !unSame(U, { d: d.dims })) return (res[x.sym] = { st: 'bad', m: `Ответ ${x.sym}: ${a.u ? `единица «${a.u}» не подходит` : 'не указана единица'}` });
+    res[x.sym] = fmClose(unToSI(val, U), d.si, V.T.topic === 'gas' ? 0.03 : TK_TOL) ? { st: 'ok' } : { st: 'bad', m: `Ответ ${x.sym} неверный` };
+  });
+  return res;
+}
+function tkCheck(V, W, withAns) {
+  const GV = tkCheckGiven(V, W), FV = tkCheckFind(V, W), LV = tkCheckLines(V, W, GV), AV = withAns ? tkCheckAns(V, W, FV) : null;
+  const gBad = GV.rows.some(x => x.st === 'bad') || GV.missing > 0, sBad = GV.rows.some(x => x.si_st === 'bad'), fBad = FV.rows.some(x => x.st === 'bad') || FV.missing > 0;
+  const lBad = LV.some(x => x.st === 'bad'), lGen = LV.some(x => x.gen), aOk = AV ? FV.missing === 0 && Object.keys(AV).length > 0 && Object.values(AV).every(x => x.st === 'ok') : null;
+  return { GV, FV, LV, AV, gBad, sBad, fBad, lBad, lGen, aOk };
+}
+function tkGrade(M, W) {
+  const why = []; let g = 5;
+  if (!M.aOk) { g = M.lGen ? 3 : 2; why.push(M.lGen ? 'ответ неверный, но есть верные формулы — не выше «3»' : 'ответ неверный — «2»'); }
+  if (M.gBad || M.sBad || M.fBad) { g -= 1; why.push('ошибки в «Дано», переводе в СИ или «Найти»: −1'); }
+  if (M.lBad) { g -= 1; why.push('неверные строки в решении: −1'); }
+  if (W.hints) { g -= W.hints; why.push(`подсказки (${W.hints}): −${W.hints}`); }
+  return { g: Math.max(2, Math.min(5, g)), why };
+}
+const tkCap = W => Math.max(2, 5 - (W.hints || 0));
+/* ---------- список задач ---------- */
+function tkStatus(id) { const W = tkWork(id); if (!W) return { t: 'Не начата', c: '' }; if (W.done) return { t: `Решена · «${W.grade}»`, c: 'done g' + W.grade }; return { t: 'В работе', c: 'go' }; }
+function pgTasks() {
+  if (TK) return tkScreen();
+  return pgHead('Практические занятия', 'Решение задач. Вам даётся только условие: оформите «Дано» с переводом в СИ, запишите «Найти», решение и ответ — как в тетради.',
+    `<button class="btn ghost" data-tk="howto">${ic('keyboard')} Как набирать формулы</button>`) +
+    TK_TOPICS.map(tp => { const list = TK_BANK.filter(t => t.topic === tp.id), done = list.filter(t => { const W = tkWork(t.id); return W && W.done; });
+      return `<section class="tk-topic"><div class="tk-th"><div><h2>${esc(tp.t)}</h2><p>${esc(tp.sub)}</p></div><span class="tk-cnt">${done.length} / ${list.length}</span>${tp.note ? `<button class="btn ghost" data-d="note" data-v="${tp.note}">${ic('notebook-pen')} Конспект</button>` : ''}</div>
+        <div class="tk-grid">${list.map((t, i) => { const s = tkStatus(t.id); return `<button class="tk-card ${s.c}" data-tk="open" data-v="${t.id}"><span class="tk-no">${i + 1}</span><span><b>${esc(t.title)}</b><small>${esc(s.t)}</small></span>${ic('chevron-right')}</button>`; }).join('')}</div></section>`; }).join('');
+}
+function tkHowto() {
+  const row = (a, b) => `<tr><td><code>${esc(a)}</code></td><td class="tk-hw">${tkTex(b)}</td></tr>`;
+  modal(`${ic('keyboard')} Как набирать формулы`, `<p>Формулы набираются в строку, как на калькуляторе, — на листе они сразу показываются как в тетради. Знак умножения можно не ставить: <code>2gh</code> — это 2·g·h.</p>
+    <table class="tt tk-howto"><tr><th>Набираете</th><th>На листе</th></tr>${row('v = sqrt(2gh)', 'v = sqrt(2gh)')}${row('p_0 + rho g h', 'p_0 + ρ g h')}${row('E = m v^2/2', 'E = m v^2/2')}
+    ${row('(p + a nu^2/V^2)(V - nu b)', '(p + aν^2/V^2)(V - νb)')}${row('T_к = 8a/(27Rb)', 'T_к = 8a/(27Rb)')}${row('S = 2*10^-4', 'S = 2·10^-4')}${row('v = sqrt(2·9,8·1,25) ≈ 4,95 м/с', 'v = sqrt(2·9,8·1,25) ≈ 4,95 м/с')}</table>
+    <p class="mt"><b>/</b> — дробь (числитель и знаменатель в скобках, если в них несколько слагаемых), <b>sqrt( )</b> или √ — корень, <b>^</b> — степень, <b>_</b> — индекс, <b>*</b> — точка умножения, <b>~=</b> — «приблизительно».
+    Греческие буквы — кнопками или словом: rho → ρ, eta → η, nu → ν, Delta → Δ, pi → π. Единицу пишите после числа: <code>4,95 м/с</code>, <code>2·10^-4 м^2</code>.</p>
+    <p><b>Enter</b> — новая строка решения, <b>Backspace</b> в пустой строке — удалить её.</p>`);
+}
+/* ---------- экран задачи ---------- */
+const tkTex = src => { if (!window.katex) return esc(src); try { return katex.renderToString(fmLineTex(fmTyping(src)), { throwOnError: false }); } catch (e) { return `<span class="tk-raw">${esc(src)}</span>`; } };
+const tkTexNum = src => { if (!window.katex) return esc(src); const t = fmNumTexSafe(fmTyping(src)); return t ? katex.renderToString(t, { throwOnError: false }) : `<span class="tk-raw">${esc(src)}</span>`; };
+const tkTexSym = src => { if (!window.katex) return esc(src); try { const P = fmParse(fmTyping(src)); return katex.renderToString(fmTex(P.sides[0].ast), { throwOnError: false }); } catch (e) { return `<span class="tk-raw">${esc(src)}</span>`; } };
+const tkMk = st => st === 'ok' ? `<span class="tk-mk ok" title="Верно">${ic('check')}</span>` : st === 'bad' ? `<span class="tk-mk bad" title="Ошибка">${ic('x')}</span>` : st === 'warn' ? `<span class="tk-mk warn" title="Не проверено">?</span>` : st === 'def' ? `<span class="tk-mk def" title="Обозначение">≡</span>` : '';
+/* поле: на листе — красиво (KaTeX), при наведении фокуса — строка ввода */
+function tkField(kind, key, i, val, ro, cls = '', ph = '') {
+  const view = !val ? '' : kind === 'line' ? tkTex(val) : kind === 'num' ? tkTexNum(val) : kind === 'sym' ? tkTexSym(val) : esc(unNice(val));
+  if (ro) return `<span class="tk-f ro ${cls}">${view || '<span class="tk-raw mute">—</span>'}</span>`;
+  return `<label class="tk-f ${val ? 'has' : ''} ${cls}"><span class="tk-v">${view}</span><input data-tkk="${key}" data-i="${i}" data-kind="${kind}" value="${esc(val || '')}" placeholder="${ph}" autocomplete="off" spellcheck="false"${kind === 'unit' ? ' list="tk-units"' : ''}></label>`;
+}
+function tkAnsHtml(W, M, ro) {
+  const fsyms = W.find.map(s => tkNormSym(s)).filter(Boolean).filter((s, i, a) => a.indexOf(s) === i);
+  return fsyms.length ? fsyms.map(s => { const a = W.ans[s] || {}, m = M && M.AV && M.AV[s];
+    return `<div class="tk-arow ${m ? m.st : ''}"><span class="tk-asym">${tkTexSym(s)}</span><span class="tk-eq">=</span>${tkField('num', 'av', s, a.v, ro, 'num', '')}${tkField('unit', 'au', s, a.u, ro, 'unit', '')}${m ? tkMk(m.st) : ''}</div>`; }).join('')
+    : '<span class="tk-mute">сначала заполните «Найти»</span>';
+}
+function tkSheet(V, W, M, ro) {
+  const gm = i => M && M.GV.rows.find(x => x.i === i), fm = i => M && M.FV.rows.find(x => x.i === i), lm = i => M && M.LV.find(x => x.i === i);
+  const given = W.given.map((g, i) => { const m = gm(i);
+    return `<div class="tk-row ${m ? m.st : ''}">${tkField('sym', 'gs', i, g.s, ro, 'sym', 'h')}<span class="tk-eq">=</span>${tkField('num', 'gv', i, g.v, ro, 'num', '125')}${tkField('unit', 'gu', i, g.u, ro, 'unit', 'см')}
+      ${ro ? '' : `<button class="tk-del" data-tk="del-given" data-i="${i}" title="Удалить строку" tabindex="-1">${ic('x')}</button>`}${m ? tkMk(m.st) : ''}</div>`; }).join('');
+  const si = W.given.map((g, i) => { const m = gm(i);
+    if (ro && !String(g.sv || '').trim() && !String(g.su || '').trim()) return '<div class="tk-row"></div>';
+    return `<div class="tk-row ${m && m.si_st ? m.si_st : ''}">${tkField('num', 'sv', i, g.sv, ro, 'num', '')}${tkField('unit', 'su', i, g.su, ro, 'unit', '')}${m && m.si_st ? tkMk(m.si_st) : ''}</div>`; }).join('');
+  const find = W.find.map((s, i) => { const m = fm(i);
+    return `<div class="tk-row ${m ? m.st : ''}">${tkField('sym', 'fs', i, s, ro, 'sym', 'v')}<span class="tk-eq">— ?</span>${ro ? '' : `<button class="tk-del" data-tk="del-find" data-i="${i}" title="Удалить строку" tabindex="-1">${ic('x')}</button>`}${m ? tkMk(m.st) : ''}</div>`; }).join('');
+  const lines = W.lines.map((s, i) => { const m = lm(i);
+    return `<div class="tk-line ${m ? m.st : ''}">${tkField('line', 'l', i, s, ro, 'line', i ? '' : 'например: v = sqrt(2gh)')}${m ? tkMk(m.st) : ''}${ro ? '' : '<span class="tk-pre"></span>'}</div>`; }).join('');
+  const ans = tkAnsHtml(W, M, ro);
+  return `<div class="tk-sheet"><div class="tk-cols">
+    <div class="tk-c tk-cg"><div class="tk-lbl">Дано:</div>${given}${ro ? '' : `<button class="tk-add" data-tk="add-given">${ic('plus')} величина</button>`}
+      <div class="tk-hr"></div><div class="tk-lbl">Найти:</div>${find}${ro ? '' : `<button class="tk-add" data-tk="add-find">${ic('plus')} искомая</button>`}</div>
+    <div class="tk-c tk-cs"><div class="tk-lbl">СИ</div>${si}</div>
+    <div class="tk-c tk-cl"><div class="tk-lbl">Решение:</div>${lines}${ro ? '' : `<button class="tk-add" data-tk="add-line">${ic('plus')} строка</button>`}
+      <div class="tk-ans"><b>Ответ:</b><div>${ans}</div></div></div>
+  </div></div>`;
+}
+const TK_KEYS = [['frac', '<span class="tk-kf"><i>a</i><i>b</i></span>', '()/()', 1, 'Дробь'], ['sqrt', '√<span class="tk-ko"><i>x</i></span>', 'sqrt()', 5, 'Корень'], ['pow', '<i>x</i><sup>2</sup>', '^', 1, 'Степень'], ['sub', '<i>x</i><sub>0</sub>', '_', 1, 'Индекс'], ['e10', '·10<sup><i>n</i></sup>', '·10^', 4, 'Степень десяти'], ['dot', '·', '·', 1, 'Умножение'], ['par', '( )', '()', 1, 'Скобки']];
+const TK_GR = ['ρ', 'η', 'ν', 'Δ', 'π', 'α', 'λ', 'μ', 'ω', 'σ'];
+const TK_UNITS = ['м', 'см', 'мм', 'км', 'м²', 'см²', 'мм²', 'м³', 'см³', 'л', 'дм³', 'мл', 'кг', 'г', 'т', 'с', 'мин', 'ч', 'м/с', 'км/ч', 'м/с²', 'м³/с', 'л/с', 'кг/м³', 'г/см³', 'Па', 'кПа', 'МПа', 'атм', 'мм рт. ст.', 'Па·с', 'Н', 'Дж', 'кДж', 'Вт', 'К', '°C', 'моль', 'кг/моль', 'г/моль', 'Дж/(моль·К)', 'Па·м⁶/моль²', 'м³/моль'];
+function tkRef(V) {
+  const tp = tkTopic(V.T.topic), items = tp.ref.map(k => ({ k, ...TK_CONST[k] }));
+  const gases = tp.gas ? Object.entries(TK_GAS) : [];
+  const add = (sym, v, u) => `data-tk="ref" data-s="${esc(sym)}" data-vv="${esc(fmShow(v, 4).replace(/·10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (m, e) => '·10^' + e.split('').map(c => FM_SUP[c]).join('')))}" data-u="${esc(u)}"`;
+  return `<div class="tk-ref">${items.map(c => `<button class="tk-refi" ${add(c.s[0], c.v, c.u)} title="Добавить в «Дано»"><span>${esc(c.n)}</span><b>${tkTexSym(c.s[0])} = ${esc(fmShow(c.v, 4))} ${esc(c.u)}</b></button>`).join('')}
+    ${gases.length ? `<table class="tk-gt"><tr><th>Газ</th><th>a, Па·м⁶/моль²</th><th>b, 10⁻⁵ м³/моль</th><th>M, кг/моль</th><th>T<sub>к</sub>, К</th><th>p<sub>к</sub>, МПа</th></tr>${gases.map(([k, G]) => `<tr class="${k === V.gas ? 'on' : ''}"><td>${esc(G.n)}, ${G.f}</td>
+      <td><button ${add('a', G.a, 'Па·м⁶/моль²')}>${String(G.a).replace('.', ',')}</button></td><td><button ${add('b', G.b, 'м³/моль')}>${(G.b * 1e5).toFixed(2).replace('.', ',')}</button></td>
+      <td><button ${add('M', G.M, 'кг/моль')}>${String(G.M).replace('.', ',')}</button></td><td><button ${add('T_к', G.T, 'К')}>${String(G.T).replace('.', ',')}</button></td><td><button ${add('p_к', G.p / 1e6, 'МПа')}>${String(G.p / 1e6).replace('.', ',')}</button></td></tr>`).join('')}</table>` : ''}
+    <p class="tk-mute">Нажмите на величину — она добавится в «Дано».</p></div>`;
+}
+function tkScreen() {
+  const T = tkTask(TK); if (!T) { TK = ''; return pgTasks(); }
+  if (!window.katex) { katexLoad().then(() => { if (PAGE === 'tasks' && TK) render(); }); }
+  let W = tkWork(TK); if (!W) { W = tkNewWork(TK); tkPut(W); }
+  TKV = tkVariant(T, W.seed); const V = TKV, ro = !!W.done, tp = tkTopic(T.topic), list = TK_BANK.filter(t => t.topic === T.topic), no = list.indexOf(T) + 1;
+  const M = ro ? tkCheck(V, W, true) : TKMARK && TKMARK.id === W.id ? TKMARK.M : null;
+  const msgs = M ? [...M.GV.rows.filter(x => x.m && x.st !== 'ok').map(x => ['Дано', x.m, x.st]), ...M.GV.rows.filter(x => x.si_m).map(x => ['СИ', x.si_m, 'bad']),
+    ...(M.GV.missing ? [['Дано', `Записаны не все величины из условия (не хватает: ${M.GV.missing})`, 'bad']] : []),
+    ...M.FV.rows.filter(x => x.m).map(x => ['Найти', x.m, x.st]), ...(M.FV.missing ? [['Найти', `Записаны не все искомые величины (не хватает: ${M.FV.missing})`, 'bad']] : []),
+    ...M.LV.filter(x => x.m && x.st !== 'def').map(x => [`Решение, строка ${x.i + 1}`, x.m, x.st]), ...(M.AV ? Object.values(M.AV).filter(x => x.m).map(x => ['Ответ', x.m, 'bad']) : [])] : [];
+  const chip = (st, t) => `<span class="tk-st ${st}">${t}</span>`;
+  const status = M ? [chip(M.gBad ? 'bad' : 'ok', M.gBad ? 'Дано: есть ошибки' : 'Дано ✓'), chip(M.sBad ? 'bad' : 'ok', M.sBad ? 'СИ: есть ошибки' : 'СИ ✓'), chip(M.fBad ? 'bad' : 'ok', M.fBad ? 'Найти: есть ошибки' : 'Найти ✓'),
+    chip(M.lBad ? 'bad' : M.LV.some(x => x.st === 'ok') ? 'ok' : 'w', M.lBad ? 'Решение: есть ошибки' : M.LV.some(x => x.st === 'ok') ? 'Решение ✓' : 'Решение: нет проверенных строк'), M.AV ? chip(M.aOk ? 'ok' : 'bad', M.aOk ? 'Ответ ✓' : 'Ответ неверный') : chip('w', 'Ответ проверяется при сдаче')].join('') : '';
+  const hints = T.hints.map((h, i) => i < W.hints ? `<div class="tk-hint open"><span class="n">${i + 1}</span><div>${esc(h)}</div></div>`
+    : `<button class="tk-hint lock" data-tk="hint" ${ro || i > W.hints ? 'disabled' : ''}><span class="n">${i + 1}</span><div>${['Какой закон применить', 'Какие формулы', 'Как довести до ответа'][i]}<small>${ro ? 'не использована' : i === W.hints ? 'открыть — оценка снизится на 1 балл' : 'сначала откройте предыдущую'}</small></div></button>`).join('');
+  const res = ro ? tkGrade(M, W) : null;
+  return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Практические занятия</button> · ${esc(tp.t)} · Задача ${no} из ${list.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
+      <span class="tk-chip">Вариант <b>${V.no}</b></span>${W.att > 1 ? `<span class="tk-chip">Попытка <b>${W.att}</b></span>` : ''}${ro ? '' : `<span class="tk-chip">Проверок осталось <b>${TK_CHECKS - W.checks}</b></span>`}${!ro && W.hints ? `<span class="tk-chip acc">Оценка не выше <b>${tkCap(W)}</b></span>` : ''}</div>
+    ${ro ? `<section class="tk-result g${W.grade}"><div class="tk-grade">«${W.grade}»</div><div><b>Решение сдано ${new Date(W.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</b><p>${res.why.length ? esc(res.why.join('; ')) : 'Всё решено верно, без подсказок.'}</p></div><span class="sp"></span>
+      <button class="btn line" data-tk="file">${ic('file-text')} ${IS_TAURI && typeof FOLDER !== 'undefined' && FOLDER ? 'Сдать в папку класса' : 'Файл для преподавателя'}</button><button class="btn ghost" data-tk="print">${ic('printer')} Печать</button><button class="btn ghost" data-tk="again">${ic('rotate-ccw')} Решить другой вариант</button></section>` : ''}
+    <div class="tk-grid2">
+      <div class="tk-colL">
+        <section class="tk-card2"><h3>Условие</h3><div class="tk-cond">${tkText(V)}</div>${T.fig ? `<div class="tk-fig">${TK_FIG[T.fig]}</div>` : ''}</section>
+        <section class="tk-card2"><h3>Справочник</h3>${tkRef(V)}</section>
+        <section class="tk-card2"><h3>Подсказки</h3>${hints}</section>
+        ${ro ? `<section class="tk-card2"><h3>Эталонное решение</h3>${T.sol.map(s => `<div class="tk-solr">${tkTex(s)}</div>`).join('')}
+          <div class="tk-solr">${Object.values(V.Q).filter(d => d.role === 'find').map(d => tkTex(`${d.s[0]} = ${fmShow(d.si / (unTry(d.u) || { f: 1 }).f, 3).replace(/·10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (m, e) => '·10^' + e.split('').map(c => FM_SUP[c]).join(''))} ${d.u}`)).join('<br>')}</div></section>` : ''}
+      </div>
+      <div class="tk-colR">
+        ${tkSheet(V, W, M, ro)}
+        ${ro ? '' : `<div class="tk-kbd">${TK_KEYS.map(([k, h, , , t]) => `<button class="tk-k" data-tkins="${k}" title="${t}" tabindex="-1">${h}</button>`).join('')}<span class="tk-sep"></span>${TK_GR.map(g => `<button class="tk-k gr" data-tkins="g" data-g="${g}" tabindex="-1">${g}</button>`).join('')}<span class="tk-sep"></span><button class="tk-k w" data-tk="howto" tabindex="-1">${ic('keyboard')} Справка</button></div>`}
+        ${status ? `<div class="tk-status">${status}</div>` : ''}
+        ${msgs.length ? `<div class="tk-msgs">${msgs.map(([w, m, st]) => `<div class="${st}"><b>${esc(w)}:</b> ${esc(m)}</div>`).join('')}</div>` : ''}
+        ${ro ? '' : `<div class="tk-bar"><span class="tk-mute">Решение сохраняется само.</span><span class="sp"></span><button class="btn line" data-tk="check" ${W.checks >= TK_CHECKS ? 'disabled' : ''}>${ic('list-checks')} Проверить (${TK_CHECKS - W.checks})</button><button class="btn" data-tk="submit">${ic('graduation-cap')} Сдать решение</button></div>`}
+      </div></div>
+    <datalist id="tk-units">${TK_UNITS.map(u => `<option value="${esc(u)}">`).join('')}</datalist>`;
+}
+/* ---------- ввод ---------- */
+function tkInputUpd(el) {
+  const W = tkWork(TK); if (!W || W.done) return;
+  const k = el.dataset.tkk, i = el.dataset.i; let v = el.value;
+  if (el.dataset.kind !== 'unit') { const t = fmTyping(v); if (t !== v) { const pos = el.selectionStart - (v.length - t.length); el.value = v = t; try { el.setSelectionRange(pos, pos); } catch (e) {} } }
+  if (k === 'gs') W.given[i].s = v; else if (k === 'gv') W.given[i].v = v; else if (k === 'gu') W.given[i].u = v; else if (k === 'sv') W.given[i].sv = v; else if (k === 'su') W.given[i].su = v;
+  else if (k === 'fs') W.find[i] = v; else if (k === 'l') W.lines[i] = v;
+  else if (k === 'av' || k === 'au') { W.ans[i] = W.ans[i] || {}; W.ans[i][k === 'av' ? 'v' : 'u'] = v; }
+  tkPut(W);
+  const f = el.closest('.tk-f'); f.classList.toggle('has', !!v);
+  if (k === 'l') { const pre = f.parentNode.querySelector('.tk-pre'); if (pre) { let h = ''; try { h = v.trim() && window.katex ? katex.renderToString(fmLineTex(v), { throwOnError: true }) : ''; pre.classList.remove('bad'); } catch (e) { h = e.fm ? esc(e.message) : ''; pre.classList.add('bad'); } pre.innerHTML = h; } }
+}
+function tkViewUpd(el) {   // после ввода: обновить красивый вид поля
+  const f = el.closest('.tk-f'), vw = f && f.querySelector('.tk-v'); if (!vw) return; const v = el.value, kind = el.dataset.kind;
+  vw.innerHTML = !v ? '' : kind === 'line' ? tkTex(v) : kind === 'num' ? tkTexNum(v) : kind === 'sym' ? tkTexSym(v) : esc(unNice(v));
+  if (el.dataset.tkk === 'fs') { const W = tkWork(TK), box = document.querySelector('.tk-ans>div'); if (W && box) box.innerHTML = tkAnsHtml(W, null, false); }
+}
+function tkRender(focus) {
+  const st = ui.main.scrollTop; render(); ui.main.scrollTop = st;
+  if (focus) { const el = document.querySelector(`[data-tkk="${focus[0]}"][data-i="${focus[1]}"]`); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) {} } }
+}
+function tkInsert(kind, g) {
+  const el = TKFOCUS && document.body.contains(TKFOCUS) ? TKFOCUS : document.querySelector('[data-tkk="l"]'); if (!el) return;
+  const K = TK_KEYS.find(x => x[0] === kind), ins = kind === 'g' ? g : K[2], back = kind === 'g' ? 0 : K[2].length - K[3];
+  el.focus(); const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a, sel = el.value.slice(a, b);
+  let text = ins, caret = a + ins.length - back;
+  if (sel && (kind === 'sqrt' || kind === 'par')) { text = kind === 'sqrt' ? `sqrt(${sel})` : `(${sel})`; caret = a + text.length; }
+  else if (sel && kind === 'frac') { text = `(${sel})/()`; caret = a + text.length - 1; }
+  el.value = el.value.slice(0, a) + text + el.value.slice(b); try { el.setSelectionRange(caret, caret); } catch (e) {}
+  tkInputUpd(el);
+}
+function tkAddRef(sym, v, u) {
+  const W = tkWork(TK); if (!W || W.done) return;
+  if (W.given.some(g => tkNormSym(g.s) === tkNormSym(sym) && g.v.trim())) return toast(`${esc(sym)} уже есть в «Дано»`);
+  const empty = W.given.findIndex(g => !g.s.trim() && !g.v.trim() && !g.u.trim());
+  const row = { s: sym, v: v, u: u, sv: '', su: '' }; if (empty >= 0) W.given[empty] = row; else W.given.push(row);
+  tkPut(W); tkRender();
+}
+function tkPrint(V, W) {
+  const M = tkCheck(V, W, true), G = tkGrade(M, W);
+  $('#printroot').innerHTML = `<div class="tk-print"><h2>${esc(V.T.title)}</h2><p>${esc(PROFILE.fio)}${PROFILE.group ? ', ' + esc(PROFILE.group) + ' класс' : ''} · вариант ${V.no} · ${new Date(W.at || Date.now()).toLocaleDateString('ru-RU')}</p>
+    <p class="tk-pcond">${tkText(V)}</p>${tkSheet(V, W, M, true)}<p><b>Оценка программы: «${G.g}»</b>${G.why.length ? ' — ' + esc(G.why.join('; ')) : ''}</p></div>`;
+  window.print();
+}
+/* ---------- файл результата для преподавателя ---------- */
+function packTask(W) {
+  const V = tkVariant(tkTask(W.id), W.seed), M = tkCheck(V, W, true), G = tkGrade(M, W);
+  const state = { fio: PROFILE.fio, group: PROFILE.group || '', task: { tid: W.id, title: V.T.title, topic: V.T.topic, no: V.no, gas: V.gas, vals: V.vals, grade: W.grade, why: G.why, W } };
+  const body = { format: RESULT_FORMAT, v: 1, kind: 'task', lab: 'task', app: APP_VER, saved: new Date().toISOString(), student: { fio: PROFILE.fio, group: PROFILE.group || '' }, state, summary: { grade: W.grade } };
+  return JSON.stringify(Object.assign({}, body, { sig: hmac256(SIG_KEY, JSON.stringify(body)) }));
+}
+const taskFileName = W => `Задача_${W.id}_${safeName(PROFILE.fio) || 'курсант'}${PROFILE.group ? '_' + safeName(PROFILE.group) : ''}.lw3`;
+async function tkSubmitFile(W, auto) {
+  if (IS_TAURI && typeof FOLDER !== 'undefined' && FOLDER) {
+    try { const p = await tauri('write_lw3', { dir: FOLDER, name: taskFileName(W), contents: packTask(W) }); toast(`${ic('circle-check')} Решение сдано в папку: ${esc(p)}`); return; }
+    catch (e) { toast(`Не удалось сдать в папку (${esc(String(e))}). Сохраните файл вручную.`, 'bad'); if (auto) return; }
+  }
+  if (!auto) saveFile(taskFileName(W), packTask(W), 'lw3', 'Файл решения');
+}
+/* ---------- действия ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-tk]'); if (!b || !PROFILE) return; const d = b.dataset;
+  const W = TK ? tkWork(TK) : null;
+  switch (d.tk) {
+    case 'open': TK = d.v; TKMARK = null; PAGE = 'tasks'; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
+    case 'back': TK = ''; TKMARK = null; render(); ui.main.scrollTop = 0; break;
+    case 'howto': tkHowto(); break;
+    case 'add-given': W.given.push({ s: '', v: '', u: '', sv: '', su: '' }); tkPut(W); tkRender(['gs', W.given.length - 1]); break;
+    case 'add-find': W.find.push(''); tkPut(W); tkRender(['fs', W.find.length - 1]); break;
+    case 'add-line': W.lines.push(''); tkPut(W); tkRender(['l', W.lines.length - 1]); break;
+    case 'del-given': W.given.splice(+d.i, 1); if (!W.given.length) W.given.push({ s: '', v: '', u: '', sv: '', su: '' }); tkPut(W); TKMARK = null; tkRender(); break;
+    case 'del-find': W.find.splice(+d.i, 1); if (!W.find.length) W.find.push(''); tkPut(W); TKMARK = null; tkRender(); break;
+    case 'ref': tkAddRef(d.s, d.vv, d.u); break;
+    case 'hint': if (W.done || W.hints >= 3) break; if (!confirm(`Открыть подсказку ${W.hints + 1}? Оценка за задачу снизится на 1 балл.`)) break; W.hints++; tkPut(W); tkRender(); break;
+    case 'check': { if (W.checks >= TK_CHECKS) break; W.checks++; tkPut(W); TKMARK = { id: W.id, M: tkCheck(TKV, W, false) }; tkRender();
+      const M = TKMARK.M; toast(M.gBad || M.sBad || M.fBad || M.lBad ? 'Есть ошибки — они отмечены красным.' : 'Ошибок не найдено. Ответ проверяется при сдаче.', M.gBad || M.sBad || M.fBad || M.lBad ? 'bad' : ''); break; }
+    case 'submit': {
+      const fsyms = W.find.map(tkNormSym).filter(Boolean);
+      if (!fsyms.length || fsyms.some(s => !(W.ans[s] && String(W.ans[s].v || '').trim()))) { if (!confirm('Ответ записан не полностью. Сдать решение так?')) break; }
+      else if (!confirm('Сдать решение? После сдачи изменить его будет нельзя.')) break;
+      const M = tkCheck(TKV, W, true), G = tkGrade(M, W); W.done = true; W.grade = G.g; W.at = new Date().toISOString(); tkPut(W); TKMARK = null; render(); ui.main.scrollTop = 0;
+      toast(`${ic('award')} Решение сдано. Оценка «${G.g}».`); tkSubmitFile(W, true); break; }
+    case 'file': tkSubmitFile(W); break;
+    case 'print': tkPrint(TKV, W); break;
+    case 'again': { if (!confirm('Решить эту задачу заново с другими числами? Прежнее решение останется в сданном файле, если Вы его сохранили.')) break;
+      const N = tkNewWork(W.id, (W.att || 1) + 1); tkPut(N); TKMARK = null; render(); ui.main.scrollTop = 0; break; }
+  }
+});
+document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-tkins]'); if (!b) return; e.preventDefault(); tkInsert(b.dataset.tkins, b.dataset.g); });
+document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.tkk) { TKFOCUS = e.target; if (e.target.dataset.tkk === 'l') tkInputUpd(e.target); } });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.tkk) tkInputUpd(e.target); });
+document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.tkk) tkViewUpd(e.target); });
+document.addEventListener('keydown', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.tkk || PAGE !== 'tasks' || !TK) return;
+  const W = tkWork(TK); if (!W || W.done) return; const k = el.dataset.tkk, i = +el.dataset.i;
+  const W2 = W;
+  if (e.key === 'Enter' && k === 'l') { e.preventDefault(); W2.lines.splice(i + 1, 0, ''); tkPut(W2); tkRender(['l', i + 1]); }
+  else if (e.key === 'Enter' && (k === 'gs' || k === 'gv' || k === 'gu' || k === 'sv' || k === 'su')) { e.preventDefault(); if (i === W2.given.length - 1) { W2.given.push({ s: '', v: '', u: '', sv: '', su: '' }); tkPut(W2); } tkRender(['gs', i + 1]); }
+  else if (e.key === 'Enter' && k === 'fs') { e.preventDefault(); if (i === W2.find.length - 1) { W2.find.push(''); tkPut(W2); } tkRender(['fs', i + 1]); }
+  else if (e.key === 'Backspace' && k === 'l' && !el.value && W2.lines.length > 1) { e.preventDefault(); W2.lines.splice(i, 1); tkPut(W2); tkRender(['l', Math.max(0, i - 1)]); }
+  else if (e.key === 'ArrowDown' && k === 'l' && i < W2.lines.length - 1) { e.preventDefault(); tkRender(['l', i + 1]); }
+  else if (e.key === 'ArrowUp' && k === 'l' && i > 0) { e.preventDefault(); tkRender(['l', i - 1]); }
+});
+
+/* ---------- кабинет преподавателя: решения задач ---------- */
+const TGKEY = 'lw3d-tgrades';
+function tRowTask(r) {
+  const S = r.d.state, x = S.task || {}, ok = r.ok && !!r.d.summary && r.d.summary.grade === x.grade;
+  const man = store.get(TGKEY, {})[tKey(S.fio, S.group) + '|' + x.tid];
+  return { fio: S.fio || r.d.student.fio || '—', group: S.group || r.d.student.group || '', x, auth: ok, man, final: man || x.grade };
+}
+function vTeacherTask() {
+  const rows = TVIEW.map(tRowTask), fake = rows.filter(r => !r.auth).length, avg = rows.length ? (rows.reduce((s, r) => s + (r.final || 0), 0) / rows.length).toFixed(1).replace('.', ',') : '—';
+  ui.main.innerHTML = `<div class="head"><div><h1>Решения задач</h1><p class="mute">Файлы решений с практических занятий. Откройте решение, чтобы увидеть лист курсанта целиком и при необходимости поставить свою оценку.</p></div><div class="sp"></div>
+      <button class="btn line" data-t="csv" ${rows.length ? '' : 'disabled'}>${ic('grid-3x3')} В Excel (CSV)</button><button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
+    <div class="stats"><div class="stat"><small>Решений</small><b>${rows.length}</b></div><div class="stat"><small>Средняя оценка</small><b>${avg}</b></div>
+      <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
+    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Задача</th><th>Вариант</th><th>Сдано</th><th>Подсказки</th><th>Программа</th><th>Итог</th><th>Подлинность</th></tr>
+      ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<b>${esc(r.fio)}</b></div></td><td>${esc(r.group)}</td>
+        <td>${esc(r.x.title || r.x.tid)}${r.x.W && r.x.W.att > 1 ? ` <span class="pill warn">попытка ${r.x.W.att}</span>` : ''}</td><td class="n">${r.x.no || ''}</td><td>${r.x.W && r.x.W.at ? new Date(r.x.W.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</td>
+        <td class="n">${r.x.W ? r.x.W.hints : ''}</td><td><span class="fz-best g${r.x.grade}">«${r.x.grade}»</span></td><td>${r.man ? `<span class="fz-best g${r.man}">«${r.man}»</span> <small class="mute">преп.</small>` : `<span class="fz-best g${r.final}">«${r.final}»</span>`}</td>
+        <td>${r.auth ? `<span class="pill ok">${ic('circle-check')} подлинный</span>` : `<span class="pill bad">${ic('circle-x')} изменён</span>`}</td></tr>`).join('')}</table>`
+      : '<p class="mute center" style="padding:30px">Файлов решений пока нет. Курсант сохраняет файл после сдачи задачи (или он сам попадает в папку класса).</p>'}</section>`;
+}
+function tOpenTask(r) {
+  const row = tRowTask(r), x = row.x, T = tkTask(x.tid);
+  if (!T || !x.W) return modal('Решение задачи', '<p>Эта задача отсутствует в сборнике этой версии программы.</p>');
+  const V = tkVariant(T, x.W.seed), M = tkCheck(V, x.W, true);
+  const k = tKey(row.fio, row.group) + '|' + x.tid;
+  const show = () => { modal(`${esc(row.fio)} · ${esc(row.group)} · ${esc(T.title)}`, `${row.auth ? '' : `<p class="pill bad" style="margin-bottom:12px">${ic('circle-x')} Файл изменён после сохранения в программе — результат не подтверждён</p>`}
+    <div class="stats"><div class="stat"><small>Оценка программы</small><b>«${x.grade}»</b></div><div class="stat"><small>Подсказки</small><b>${x.W.hints}</b></div><div class="stat"><small>Проверок</small><b>${x.W.checks}</b></div><div class="stat"><small>Вариант</small><b>${V.no}</b></div></div>
+    <p class="mute small">${esc((x.why || []).join('; ') || 'Решено верно, без подсказок.')}</p>
+    <div class="tk-cond mt">${tkText(V)}</div><div class="mt">${tkSheet(V, x.W, M, true)}</div>
+    <details class="mt"><summary>Эталонное решение</summary>${T.sol.map(s => `<div class="tk-solr">${tkTex(s)}</div>`).join('')}</details>
+    <div class="tk-man mt"><b>Ваша оценка:</b>${[5, 4, 3, 2].map(g => `<button class="btn ${row.man === g ? '' : 'line'}" data-t="tgrade" data-v="${g}" data-k="${esc(k)}">«${g}»</button>`).join('')}${row.man ? `<button class="btn ghost" data-t="tgrade" data-v="0" data-k="${esc(k)}">${ic('x')} Убрать</button>` : ''}</div>`); };
+  if (!window.katex) katexLoad().then(show); else show();
+}
+function tCsvTask() {
+  const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = ['ФИО', 'Класс', 'Тема', 'Задача', 'Вариант', 'Попытка', 'Сдано', 'Подсказки', 'Оценка программы', 'Оценка преподавателя', 'Подлинность'];
+  const lines = TVIEW.map(tRowTask).map(r => [r.fio, r.group, (tkTopic(r.x.topic) || {}).t || '', r.x.title, r.x.no, r.x.W ? r.x.W.att : '', r.x.W && r.x.W.at ? new Date(r.x.W.at).toLocaleString('ru-RU') : '', r.x.W ? r.x.W.hints : '', r.x.grade, r.man || '', r.auth ? 'подлинный' : 'ИЗМЕНЁН'].map(q).join(';'));
+  return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
+}

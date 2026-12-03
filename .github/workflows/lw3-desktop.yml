@@ -70,6 +70,7 @@ jobs:
           SHOTS=shots node lw3-desktop/tests/e2e-rbmk.mjs
           node lw3-desktop/tests/e2e-license.mjs
           SHOTS=shots node lw3-desktop/tests/e2e-nuc.mjs
+          SHOTS=shots node lw3-desktop/tests/e2e-tasks.mjs
 
       # программа в Windows 7 работает на движке 109: те же проверки в Chromium 109
       - name: Interface in Chromium 109 (Windows 7 engine)
@@ -85,6 +86,7 @@ jobs:
           node lw3-desktop/tests/e2e-rbmk.mjs
           node lw3-desktop/tests/e2e-license.mjs
           node lw3-desktop/tests/e2e-nuc.mjs
+          node lw3-desktop/tests/e2e-tasks.mjs
 
       # лицензия на C++: ключи из генератора кафедры принимаются, чужие и испорченные — нет
       - name: License check in C++

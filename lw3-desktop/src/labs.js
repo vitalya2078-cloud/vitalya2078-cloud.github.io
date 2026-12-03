@@ -9,15 +9,16 @@
    Меню прижато к левому краю; кнопкой внизу меню или Ctrl+B оно сворачивается до значков (выбор запоминается).
    Клик по названию программы — на главную. Пока курсант не открыл «Что нового» этой версии, у названия метка «Новое». */
 let PAGE = 'main';
-const NAV = [['main', 'Главная', 'house'], ['labs', 'Лабораторные работы', 'flask-conical'], ['rbmk', 'Тренажёр РБМК', 'atom'], ['tests', 'Тесты и экзамены', 'graduation-cap'], ['notes', 'Конспекты', 'notebook-pen'], ['ref', 'Справочник', 'library'], ['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль', 'user'], ['about', 'О программе', 'book-open']];
+const NAV = [['main', 'Главная', 'house'], ['labs', 'Лабораторные работы', 'flask-conical'], ['rbmk', 'Тренажёр РБМК', 'atom'], ['tests', 'Тесты и экзамены', 'graduation-cap'], ['tasks', 'Практические занятия', 'square-function'], ['notes', 'Конспекты', 'notebook-pen'], ['ref', 'Справочник', 'library'], ['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль', 'user'], ['about', 'О программе', 'book-open']];
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let NAVMINI = lsGet('fz-nav-mini', '0') === '1';
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
-  const p = PROFILE, page = ({ main: () => pgMain() + fzWidgets(), labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, rbmk: pgRbmk })[PAGE] || pgMain;
-  const tip = t => NAVMINI ? ` title="${t}"` : '';
-  ui.main.innerHTML = `<div class="fz-app ${NAVMINI ? 'mini' : ''}"><nav class="fz-nav">
+  const p = PROFILE, page = ({ main: () => pgMain() + fzWidgets(), labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, rbmk: pgRbmk, tasks: pgTasks })[PAGE] || pgMain;
+  const tip = t => (NAVMINI || (PAGE === 'tasks' && TK)) ? ` title="${t}"` : '';
+  const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
+  ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''}"><nav class="fz-nav">
       <button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></span></button>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
       ${NAV.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span></button>`).join('')}
@@ -25,7 +26,7 @@ function vApp() {
       <button class="fz-ni" data-d="theme"${tip(isLight() ? 'Тёмная тема' : 'Светлая тема')}>${ic(isLight() ? 'moon' : 'sun')}<span>${isLight() ? 'Тёмная тема' : 'Светлая тема'}</span></button>
       <button class="fz-ni" data-d="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'} (Ctrl+B)">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}<span>Свернуть меню</span></button>
       <div class="fz-me"><button class="fz-meb" data-d="page" data-v="profile" title="Профиль">${ava(p.fio)}</button><div><b>${esc(p.fio)}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></div><button class="tb-ic" data-d="home" title="Выйти">${ic('log-out')}</button></div>
-    </nav><main class="fz-page ${PAGE === 'notes' && NOTE ? 'wide' : ''}">${page()}</main></div>`;
+    </nav><main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''}">${page()}</main></div>`;
   fzAfter();
 }
 const fzNav = () => { NAVMINI = !NAVMINI; lsSet('fz-nav-mini', NAVMINI ? '1' : '0'); const a = $('.fz-app'); if (a) render(); };
@@ -96,7 +97,7 @@ const pfMsg = t => { const m = $('#pf-msg'); if (m) m.textContent = t; };
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-d]'); if (!b || !PROFILE) return; const d = b.dataset;
   switch (d.d) {
-    case 'page': PAGE = d.v; NOTE = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
+    case 'page': PAGE = d.v; NOTE = ''; if (d.v === 'tasks') TK = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
     case 'brand': PAGE = 'main'; NOTE = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
     case 'navmini': fzNav(); break;
     case 'pf-save': { const fio = $('#pf-fio').value.trim(), group = $('#pf-group').value.trim();
