@@ -53,7 +53,10 @@ function srSnippet(text, q) {
 function srList() {
   const box = $('#fz-srl'); if (!box) return;
   if (!SR.q.trim()) { box.innerHTML = `<div class="fz-srhint"><p>Ищи по темам курса, конспектам, терминам и лабораторным работам.</p><div class="fz-srchips">${['Закон Ома', 'сила Лоренца', 'момент инерции', 'фотоэффект', 'адиабата', 'дифракционная решётка', 'период полураспада'].map(s => `<button data-sr-q="${s}">${s}</button>`).join('')}</div></div>`; SR.items = []; return; }
-  const res = srFind(SR.q); SR.items = res; SR.sel = Math.min(SR.sel, Math.max(0, res.length - 1));
+  const res = srFind(SR.q);
+  if (hpOn()) { const ask = { x: { g: 'Помощник', t: 'Спросить Помощника', sub: '«' + SR.q.trim() + '»', i: 'message-circle', a: { k: 'hp', v: SR.q.trim() } }, sc: 0 };
+    if (srAsks(SR.q) || !res.length) res.unshift(ask); else res.push(ask); }
+  SR.items = res; SR.sel = Math.min(SR.sel, Math.max(0, res.length - 1));
   if (!res.length) { box.innerHTML = `<p class="fz-srnone">Ничего не найдено по запросу «${esc(SR.q)}».</p>`; return; }
   let g = '', html = '';
   res.forEach((r, k) => {
@@ -84,9 +87,12 @@ function srOpen() {
 }
 const srClose = () => { const el = $('#fz-sr'); if (el) el.hidden = true; };
 const srIsOpen = () => { const el = $('#fz-sr'); return !!el && !el.hidden; };
+// похоже на вопрос, а не на поиск: «почему…», «как найти…», «?» или длинная фраза
+const srAsks = q => /\?\s*$/.test(q) || /^(что|как|почему|зачем|чем|чему|где|когда|сколько|какой|какая|какие|объясни|расскажи|переведи|выраз)/i.test(q.trim()) || q.trim().split(/\s+/).length >= 4;
 function srGo(k) {
   const r = SR.items[k]; if (!r) return; srClose(); const a = r.x.a;
-  if (a.k === 'page') { PAGE = a.v; NOTE = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; }
+  if (a.k === 'hp') hpOpen(a.v);
+  else if (a.k === 'page') { PAGE = a.v; NOTE = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; }
   else if (a.k === 'lab') openLab(a.v);
   else if (a.k === 'note') openNote(a.v, a.s || '');
 }

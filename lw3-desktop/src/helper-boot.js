@@ -5,7 +5,8 @@
 // где сейчас курсант: для ответов «вернёмся к …», подсказок по месту и запрета на экзамене, допуске и защите
 function hpCtx() {
   const c = { name: PROFILE && PROFILE.fio && String(PROFILE.fio).split(/\s+/)[1] ? ', ' + String(PROFILE.fio).split(/\s+/).slice(1, 3).join(' ') : '', where: 'курсу', whereN: '' };
-  if (SCREEN === 'test') { c.locked = true; c.where = 'тестам'; }
+  if (SCREEN === 'test' && !(typeof TQ !== 'undefined' && TQ && TQ.result)) { c.locked = true; c.where = 'тестам'; }
+  else if (SCREEN === 'test') { c.where = 'разбору теста'; c.whereN = 'Разбор теста'; }
   else if (SCREEN === 'work' && typeof curLab === 'function') {
     try { const L = curLab(), S = L.S(); const st = S && L.steps[S.step][0]; c.lab = LAB; c.step = st; c.note = 'l' + LAB; c.where = 'ЛР ' + LAB; c.whereN = 'ЛР ' + LAB + (st ? ', шаг «' + ((L.steps[S.step] || [])[1] || st) + '»' : '');
       if (st === 'admit' || st === 'concl') c.locked = true; } catch (e) { /* работа ещё не открыта */ }
@@ -16,8 +17,14 @@ function hpCtx() {
   else if (SCREEN === 'teacher') { c.where = 'кабинету'; c.whereN = 'Кабинет преподавателя'; c.teacher = true; }
   return c;
 }
-function hpOpen(q) {
-  fzChunk('helper').then(ok => { if (ok) hpShow(q); else toast('Не удалось открыть Помощника: файл программы повреждён. Переустановите программу.', 'bad'); });
+// подсказки по месту (буква в формуле, «Объяснить» у выделения, «Застряли?», «Почему?» в разборе) можно выключить в профиле
+const hpSetKey = () => (PROFILE ? workKey(PROFILE.id) + '-hpset' : 'lw3d-hpset');
+function hpHints() { try { return (store.get(hpSetKey(), {}) || {}).hints !== false; } catch (e) { return true; } }
+function hpHintsSet(on) { try { const v = store.get(hpSetKey(), {}) || {}; v.hints = !!on; store.set(hpSetKey(), v); } catch (e) { /* не сохранилось - останется как было */ } }
+// Помощник доступен: вошёл курсант или преподаватель и сейчас не проверка знаний
+function hpOn() { return (!!PROFILE || SCREEN === 'teacher') && !hpCtx().locked; }
+function hpOpen(q, shown) {
+  fzChunk('helper').then(ok => { if (ok) hpShow(q, shown); else toast('Не удалось открыть Помощника: файл программы повреждён. Переустановите программу.', 'bad'); });
 }
 // кнопка в углу: только когда есть кому помогать (вошёл курсант или преподаватель)
 function hpFab() {
@@ -34,3 +41,68 @@ window.addEventListener('keydown', e => {
   if (!PROFILE && SCREEN !== 'teacher') return;
   if (window.hpToggle) hpToggle(); else hpOpen();
 }, true);
+
+/* ---------- подсказки по месту ---------- */
+// кнопка «Спросить Помощника» в разборе теста, на защите после ответа и т. п.: q - вопрос для Помощника, shown - что видно в чате
+function hpBtn(q, shown, t) { return hpHints() && hpOn() ? `<button class="btn ghost fz-hpask" data-hpq="${esc(q)}" data-hps="${esc(shown || '')}">${ic('message-circle')} ${esc(t || 'Спросить Помощника')}</button>` : ''; }
+// буква в формуле конспекта: основа и нижний индекс (v_0, H_кат); степень (v²) отбрасываем
+function hpSymAt(el) {
+  const base = (el.textContent || '').trim(); if (!/^[A-Za-zα-ωΑ-Ωℰ]$/.test(base)) return null;
+  const ss = el.nextElementSibling && el.nextElementSibling.classList.contains('msupsub') ? el.nextElementSibling : null;
+  const sub = ss && ss.querySelector('.vlist-t2') ? (ss.textContent || '').replace(/\s+/g, '').replace(/[′'*]/g, '') : '';
+  return { base, sub };
+}
+let HP_SEL = null;
+function hpSelHide() { const b = document.getElementById('hp-sel'); if (b) b.hidden = true; HP_SEL = null; }
+document.addEventListener('click', e => {
+  const t = e.target; if (!t || !t.closest) return;
+  const b = t.closest('[data-hpq]'); if (b) { e.preventDefault(); hpOpen(b.dataset.hpq, b.dataset.hps); return; }
+  if (t.closest('#hp-sel')) { e.preventDefault(); const q = HP_SEL; hpSelHide(); if (q) hpOpen('объясни: ' + q, 'Объясните: «' + (q.length > 80 ? q.slice(0, 80) + '…' : q) + '»'); return; }
+  if (!t.closest('#hp-card')) { const c = document.getElementById('hp-card'); if (c) c.remove(); }
+  if (!hpHints() || !hpOn()) return;
+  if (!t.closest('.fz-note .katex')) return;
+  // буква под стрелкой вектора или чертой: берём самую верхнюю букву под курсором
+  const m = (document.elementsFromPoint ? document.elementsFromPoint(e.clientX, e.clientY) : [t]).find(x => x.matches && x.matches('.fz-note .katex .mord') && !x.children.length); if (!m) return;
+  const s = hpSymAt(m); if (!s) return;
+  const note = (hpCtx().note) || ''; const rc = m.getBoundingClientRect(); fzChunk('helper').then(ok => { if (ok && window.hpCard) hpCard(rc, s, note); });
+});
+// выделили текст в конспекте - рядом кнопка «Объяснить»
+document.addEventListener('mouseup', e => {
+  if (e.target && e.target.closest && (e.target.closest('#hp-sel') || e.target.closest('#hp'))) return;
+  setTimeout(() => {
+    const sel = window.getSelection && window.getSelection(); const txt = sel ? String(sel).replace(/\s+/g, ' ').trim() : '';
+    if (!txt || txt.length < 3 || txt.length > 300 || !hpHints() || !hpOn() || !sel.rangeCount) { hpSelHide(); return; }
+    const a = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+    if (!a || !a.closest('.fz-note')) { hpSelHide(); return; }
+    const r = sel.getRangeAt(0).getBoundingClientRect(); let b = document.getElementById('hp-sel');
+    if (!b) { b = document.createElement('button'); b.id = 'hp-sel'; b.className = 'hp-selbtn'; b.innerHTML = ic('message-circle') + ' Объяснить'; document.body.appendChild(b); }
+    HP_SEL = txt; b.hidden = false; hpSelPos(r);
+  }, 0);
+});
+function hpSelPos(r) { const b = document.getElementById('hp-sel'); if (!b) return; b.style.left = Math.max(8, Math.min(window.innerWidth - 130, r.left + r.width / 2 - 55)) + 'px'; b.style.top = Math.max(8, r.top - 42) + 'px'; }
+// прокрутка: кнопка едет за выделением, карточка буквы закрывается
+document.addEventListener('scroll', () => {
+  const c = document.getElementById('hp-card'); if (c) c.remove();
+  if (!HP_SEL) return; const sel = window.getSelection(); if (!sel || !sel.rangeCount || !String(sel).trim()) { hpSelHide(); return; }
+  const r = sel.getRangeAt(0).getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) hpSelHide(); else hpSelPos(r);
+}, true);
+
+// работа стоит на месте: тот же шаг больше 6 минут и 2 минуты без действий - один раз предложить помощь
+const HP_IDLE = { key: '', since: 0, act: Date.now(), told: {} };
+['keydown', 'mousedown', 'input'].forEach(t => document.addEventListener(t, () => { HP_IDLE.act = Date.now(); }, true));
+function hpIdleTick() {
+  const c = (PROFILE && SCREEN === 'work') ? hpCtx() : null;
+  const key = c && c.lab ? c.lab + ':' + c.step : '';
+  if (key !== HP_IDLE.key) { HP_IDLE.key = key; HP_IDLE.since = Date.now(); hpNudge(null); return; }
+  if (!key || c.locked || !hpHints() || HP_IDLE.told[key] || document.body.classList.contains('hp-open')) return;
+  const now = Date.now(); if (now - HP_IDLE.since < (window.FZ_HPIDLE || 360000) || now - HP_IDLE.act < (window.FZ_HPIDLE ? 0 : 120000)) return;
+  HP_IDLE.told[key] = true; hpNudge(c);
+}
+function hpNudge(c) {
+  let n = document.getElementById('hp-nudge');
+  if (!c) { if (n) n.remove(); return; }
+  if (!n) { n = document.createElement('div'); n.id = 'hp-nudge'; n.className = 'hp-nudge'; document.body.appendChild(n); }
+  n.innerHTML = `<p>Застряли на шаге «${esc(c.whereN.replace(/^ЛР \d+, шаг «|»$/g, ''))}»? Подскажу, что делать дальше.</p><div class="row"><button class="btn" data-hpq="${esc('лр ' + c.lab)}" data-hps="${esc('Что делать дальше в ЛР ' + c.lab + '?')}">Подскажите</button><button class="btn ghost" data-hpnx>Не надо</button></div>`;
+}
+document.addEventListener('click', e => { if (e.target.closest && (e.target.closest('[data-hpnx]') || e.target.closest('#hp-nudge [data-hpq]'))) hpNudge(null); });
+setInterval(hpIdleTick, 15000);

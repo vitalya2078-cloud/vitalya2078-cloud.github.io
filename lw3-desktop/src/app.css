@@ -976,3 +976,16 @@ body.full .hp-fab, body.rbscr .hp-fab{padding:12px; bottom:18px; right:18px}
 .hp-in textarea:focus{border-color:var(--acc)}
 .hp-send{width:42px; height:42px; flex:none; border:0; border-radius:12px; background:var(--acc); color:var(--acc-tx, #fff); display:grid; place-items:center; cursor:pointer} .hp-send svg{width:18px; height:18px}
 @media (min-width:1500px){ body.hp-open .fz-app, body.hp-open .pg, body.hp-open #main{margin-right:400px} }
+/* Помощник по месту: карточка буквы в формуле, «Объяснить» у выделения, кнопка в разборе */
+.fz-note .katex .mord:not(:has(*)){cursor:help}
+.fz-note .katex .mord.mathnormal:hover{color:var(--acc)}
+.hp-card{position:fixed; z-index:80; padding:13px 14px; border-radius:14px; background:var(--card); border:1px solid var(--line); box-shadow:0 14px 40px rgba(0,0,0,.22); font-size:14px; line-height:1.5; color:var(--tx)}
+.hp-card p{margin:8px 0 0} .hp-card .hp-amb{color:var(--mute); font-size:12.5px}
+.hp-ch1{display:flex; align-items:center; gap:11px} .hp-ch1 b{display:block; font:800 15px var(--ui)} .hp-ch1 small{display:block; color:var(--mute); font-size:12.5px}
+.hp-sym{min-width:38px; height:38px; padding:0 6px; border-radius:10px; display:grid; place-items:center; background:var(--acc-soft); color:var(--acc); font-size:19px}
+.hp-selbtn{position:fixed; z-index:80; display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:999px; border:0; background:var(--acc); color:var(--acc-tx, #fff); font:700 13px var(--ui); box-shadow:0 8px 22px rgba(0,0,0,.2); cursor:pointer}
+.hp-selbtn svg{width:15px; height:15px} .hp-selbtn[hidden]{display:none}
+.fz-hpask{margin-top:8px}
+.hp-nudge{position:fixed; right:22px; bottom:78px; z-index:61; width:290px; padding:13px 14px; border-radius:14px; background:var(--card); border:1px solid var(--line); box-shadow:0 14px 36px rgba(0,0,0,.2); font-size:14px; line-height:1.45; color:var(--tx); animation:hpin .25s ease-out}
+.hp-nudge p{margin:0 0 10px} .hp-nudge .row{gap:8px}
+@keyframes hpin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}

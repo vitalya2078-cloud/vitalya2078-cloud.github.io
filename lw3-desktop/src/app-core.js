@@ -176,7 +176,7 @@ function testResult() {
       <p class="mute">${esc(topicName(r.topic))}, попытка ${r.no || 1}${r.aborted ? ' (прервана)' : ''}. Верно ${r.right} из ${r.n}. Время — ${Math.floor(r.spent / 60)} мин ${r.spent % 60} с.</p>
       <div class="row center"><button class="btn" data-fz="examfile" data-v="${r.id}">${ic('graduation-cap')} Файл результата для преподавателя</button><button class="btn line" data-fz="back">${ic('chevron-left')} К тестам</button></div></div>
     ${wrong.length ? `<p class="fz-h">Разбор ошибок (${wrong.length})</p>${wrong.map(x => { const q = BANK.byId[x.id]; return `<div class="fz-qcard fz-rev"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}
-      <p class="fz-verdict bad">${x.v == null ? 'Нет ответа (время вышло)' : `Твой ответ: ${esc(x.v)}`}</p><p class="fz-verdict ok">Правильный ответ: <b>${esc(q.a)}</b></p>${explainHtml(q)}${typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}</div>`; }).join('')}` : ''}</div>`;
+      <p class="fz-verdict bad">${x.v == null ? 'Нет ответа (время вышло)' : `Твой ответ: ${esc(x.v)}`}</p><p class="fz-verdict ok">Правильный ответ: <b>${esc(q.a)}</b></p>${explainHtml(q)}${typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id, 'Объясните вопрос № ' + q.id) : ''}</div>`; }).join('')}` : ''}</div>`;
 }
 function resultsHtml(attr) {
   const T = tsLoad(), labs = labNums().map(n => { const S = labState(n, PROFILE.id); let res = ''; if (S && S.done) { try { res = withLabState(n, S, () => LABS[n].result()); } catch (e) {} }

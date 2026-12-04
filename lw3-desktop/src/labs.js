@@ -124,6 +124,8 @@ function pgProfile() {
     <section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
       <label class="field">Новый пароль<input type="password" id="pf-n1" autocomplete="new-password"></label><label class="field">Ещё раз<input type="password" id="pf-n2" autocomplete="new-password"></label>
       <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section>
+    <section class="fz-tile"><h2>${ic('message-circle')} Помощник</h2><p>Отвечает на вопросы по физике курса, работам и программе: кнопка в углу или Ctrl+Пробел. На допуске, защите и экзамене молчит.</p>
+      <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: пояснение буквы в формуле, «Объяснить» у выделенного текста, «Почему?» в разборе теста, предложение помочь, если работа стоит на месте</span></label></section>
     <section class="fz-tile"><h2>${ic('settings')} Сеанс</h2><p>Учётная запись и результаты хранятся только на этом компьютере.</p><div class="fz-form"><button class="btn line" data-d="home">${ic('log-out')} Выйти из учётной записи</button></div></section>
     <section class="fz-tile fz-dangert"><h2>${ic('trash-2')} Удаление учётной записи</h2><p>Удаляет учётную запись и все её работы и результаты с этого компьютера. Понадобится пароль.</p>
       <div class="fz-form"><button class="btn fz-danger" data-d="acc-del" data-v="${p.id}">${ic('trash-2')} Удалить учётную запись</button></div></section></div></div>`;
@@ -264,3 +266,5 @@ document.addEventListener('click', e => {
   if (a === 'cqCheck') setTimeout(() => { if (S.done && !S.dx.finished) { S.dx.finished = new Date().toISOString(); L.save(); } if (S.done && !S.dx.submitted && FOLDER && IS_TAURI) submitWork(true); }, 50);
   if (a === 'next' || a === 'go') { AQ = 0; CQI = 0; }
 }, true);
+
+document.addEventListener('change', e => { if (e.target && e.target.id === 'pf-hp') { hpHintsSet(e.target.checked); toast(e.target.checked ? 'Подсказки Помощника включены' : 'Подсказки Помощника выключены. Сам Помощник по-прежнему открывается по Ctrl+Пробел.'); } });

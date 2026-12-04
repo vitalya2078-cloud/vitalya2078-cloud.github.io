@@ -142,7 +142,7 @@ const HP = (() => {
     ['why', /(почему|зачем|отчего|с чего бы|с какой стати|в ч[её]м причина|из-за чего|как так)/],
     ['define', /(что так\w*|что значит|что означает|что обозначает|что за\b|ч[её] за\b|это что|определени|означает|кто так\w*|расскажи (про|о|об)|объясни\w*|что это|понятие)/],
     ['check', /(провер(ь|ьте) меня|спроси(те)? меня|задай(те)? (мне )?вопрос|потренируй|погоняй|проэкзаменуй|проверочн|хочу проверить себя|тест меня|экзаменуй)/],
-    ['plan', /(что (мне )?(делать|повторить|дальше|сегодня)|с чего начать|план на сегодня|что осталось|какие долги)/],
+    ['plan', /(что (мне )?(с?делать|повторить|дальше|сегодня|заняться|учить)|чем (мне )?заняться|с чего начать|план на сегодня|мой план|что осталось|какие (у меня )?долги|что я не сдал)/],
     ['yes', /^(да|ага|угу|давай\w*|хочу|конечно|ок|окей|можно|go|поехали|давайте|разумеется|ну да|естественно)\b/],
     ['no', /^(нет|не надо|не хочу|неа|не нужно|потом|не сейчас|в другой раз)\b/],
   ];
@@ -307,6 +307,8 @@ const HP = (() => {
     return chipsFor(r, e);
   }
   function checksFor(e) {
+    // работа или тема: вопросы всех понятий и законов, которые к ней относятся (подготовка к защите)
+    if (e.kind === 'lab' || e.kind === 'topic') { const tt = (e.t || []).length ? e.t : [e.id.replace(/^topic/, 't').replace(/^lab/, 'l')]; const all = []; for (const kind of ['q', 'law']) (KB[kind] || []).forEach(x => { if ((x.t || []).some(z => tt.includes(z))) (x.chk || []).forEach(c => all.push({ q: c[0], a: c[1], r: c[2] })); }); if (all.length) return all; const tn = /^t(\d)$/.exec(tt[0]); if (tn && BANK) return (BANK.q || []).filter(q => !q.broken && !(q.p && q.p.length) && String(q.id).split('.')[0] === tn[1]).slice(0, 40).map(q => ({ bank: q })); }
     const own = (e.chk || []).map(c => ({ q: c[0], a: c[1], r: c[2] }));
     if (own.length || !BANK || !e.n) return own;
     // вопросы банка, где встречается название (самопроверка по понятию)
@@ -375,6 +377,9 @@ const HP = (() => {
     if (ctx.locked) return P(r0, say('locked'));
     if (!t) return P(r0, say('empty'));
     M.hist.push(t); if (M.hist.length > 20) M.hist.shift();
+    // «Спросить Помощника» из разбора теста: вопрос банка по номеру
+    const qm = /^#q\s+(\S+)/.exec(t);
+    if (qm) { const q = BANK && (BANK.byId ? BANK.byId[qm[1]] : (BANK.q || []).find(x => x.id === qm[1])); if (!q) return P(R(), 'Не нашёл этот вопрос.'); return bankTalk(q, ctx); }
     const it = intents(t); const has = k => it.includes(k);
     // ждём ответ на проверочный вопрос
     if (M.check && !has('no') && !has('check')) { if (/^(не знаю|хз|без понятия|сдаюсь|подскажи)/.test(norm(t))) { const c = M.check; M.check = null; return P(R(), say('giveup') + ' ' + (c.bank ? 'Правильный ответ: ' + c.bank.a + '. ' + ((c.bank.e || {}).r || '') : 'Правильно: ' + (c.a || '').split(';')[0] + '. ' + (c.r || ''))); } return gradeCheck(t); }
@@ -385,6 +390,8 @@ const HP = (() => {
     if (has('thanks') && t.length < 40) return P(R(), say('thanks'));
     if (has('bye') && t.length < 30) return P(R(), say('bye'));
     if (has('who')) { const r = P(R(), say('who')); r.chips = [{ t: 'Что такое импульс?', q: 'что такое импульс' }, { t: 'Как сдать работу?', q: 'как сдать работу' }, { t: 'Проверь меня', q: 'проверь меня' }]; return r; }
+    if (has('plan') || /^(что|чем) (мне )?(заняться|делать|повторить)/.test(norm(t))) return planTalk(ctx);
+    if (/сводк|итоги класса|как (идут|дела у) (дела|класс|курсант)|кто отста/.test(norm(t)) && ctx.teacher) return classTalk(ctx);
     // переводы единиц и числа
     if (has('convert') || /\d\s*[a-zа-я°]+\s+(в|во)\s+[a-zа-я°]/i.test(norm(t))) { const c = convert(t); if (c && c.r != null) return P(R(), `${fmt(c.v)} ${up(c.a)} = ${fmt(c.r)} ${up(c.b)}.` + (Math.random() < 0.5 ? ' ' + say('convtip') : '')); if (c && c.mism) return P(R(), `«${c.mism[0]}» и «${c.mism[1]}» - единицы разных величин, их друг в друга не переводят.`); }
     const ents = entities(t, ctx);
@@ -394,7 +401,9 @@ const HP = (() => {
     // неоднозначная буква: T - период или температура?
     if (ents[0] && ents[0].amb && !ents.some(x => !x.sym)) { const r = P(R(), `Буквой $${ents[0].sym}$ обозначают разное. Вы о чём?`); r.chips = ents[0].amb.slice(0, 4).map(e => ({ t: nm(e), q: 'что такое ' + nm(e) })); return r; }
     // «проще / подробнее / пример / почему / а если» - о том, о чём говорили
-    const cur = top || M.ent;
+    // «почему?», «а пример?» - о прошлом; «почему лёд плавает?» - новый вопрос, прошлую тему не подставляем
+    const own = words(t).map(stem).filter(x => x.length > 2 && !STOP.has(x) && !/^(почем|зач|подробн|прощ|пример|например|ещ|дальш|глубж|понятн|жизн|практик)/.test(x));
+    const cur = top || (own.length <= 1 ? M.ent : null);
     if (has('check')) { const e = cur || null; const q = e ? askCheck(e) : null; if (q) return q; const r = P(R(), 'По какой теме Вас проверить?'); r.chips = (KB.topic || []).slice(0, 4).map(x => ({ t: nm(x), q: 'проверь меня ' + nm(x) })); return r; }
     if (has('simpler') && cur) return explain(cur, Math.max(1, (cur === M.ent ? M.level : 2) - 1), false);
     if (has('deeper') && cur && !top) return explain(cur, Math.min(3, (M.level || 1) + 1), false);
@@ -418,6 +427,50 @@ const HP = (() => {
     }
     if (physicsish(t)) return P(R(), say('unknown'));
     return P(R(), say('offtopic', { w: ctx.where || 'работе' }));
+  }
+  // разбор вопроса теста: что спрашивают, идея, решение; дальше - разговор о главном понятии вопроса
+  function bankTalk(q, ctx) {
+    const r = R(), e = q.e || {};
+    P(r, 'Разберём вопрос № ' + q.id + '. Правильный ответ: **' + q.a + '**.');
+    if (e.s) P(r, '**Что спрашивают.** ' + e.s);
+    if (e.i) P(r, '**Идея.** ' + e.i);
+    if (e.r) P(r, '**Почему так.** ' + e.r);
+    const ent = entities(q.t + ' ' + q.a, ctx).map(x => x.e).find(x => x.kind === 'q' || x.kind === 'law');
+    if (!e.r && !e.s) P(r, ent ? 'Подробного разбора к этому вопросу у меня нет, но он о понятии «' + nm(ent) + '»: ' + defText(ent, 1) : 'Подробного разбора к этому вопросу у меня нет - посмотрите раздел конспекта ниже.');
+    if (ent) { M.ent = ent; M.level = 1; r.chips = [{ t: 'Что такое ' + nm(ent) + '?', q: 'что такое ' + nm(ent) }, { t: 'Пример', q: 'пример' }, { t: 'Похожий вопрос', q: 'проверь меня' }]; }
+    else r.chips = [{ t: 'Похожий вопрос', q: 'проверь меня' }];
+    const top = +String(q.id).split('.')[0]; const note = NOTES && (NOTES.notes || []).find(n => n.id === 't' + top);
+    if (note) { const h = searchNotes(q.t, { note: note.id }).filter(x => x.note === note.id)[0]; r.links = [{ note: note.id, s: h ? h.s : '', h: h ? h.h : note.title }]; }
+    return r;
+  }
+  // личный план: просроченные и начатые работы, слабые темы, ошибки на повторение
+  function planTalk(ctx) {
+    const p = ctx.plan, r = R();
+    if (!p) return P(r, 'Войдите под своей учётной записью - тогда подскажу, что сделать в первую очередь.');
+    const late = p.labs.filter(l => l.late && !l.done), go = p.labs.filter(l => l.go && !l.late), next = p.labs.find(l => !l.done && !l.go && !l.late), due = p.labs.filter(l => l.due && !l.done && !l.late).sort((a, b) => a.due.localeCompare(b.due))[0];
+    const items = [];
+    late.forEach(l => items.push(`**ЛР ${l.n}** - срок сдачи прошёл (${l.due.split('-').reverse().join('.')}), работа ${l.st}. Это первым делом.`));
+    go.slice(0, 2).forEach(l => items.push(`Закончить **ЛР ${l.n}** «${l.t}» - сейчас ${l.st}.`));
+    if (due && !go.includes(due)) items.push(`Ближайший срок - **ЛР ${due.n}** до ${due.due.split('-').reverse().join('.')}.`);
+    if (!go.length && next) items.push(`Начать **ЛР ${next.n}** «${next.t}».`);
+    if (p.wrong) items.push(`Повторить вопросы с ошибками: их ${p.wrong} - раздел «Тесты», «Работа над ошибками».`);
+    if (p.weak[0]) items.push(`Подтянуть тему **«${p.weak[0].t}»** - по ней больше всего ошибок.`);
+    if (!items.length) { P(r, 'Долгов нет - все работы защищены, ошибок на повторение нет. Можно пройти экзамен по теме или потренироваться на тренажёре РБМК.'); return r; }
+    P(r, say('plan')); items.slice(0, 5).forEach((x, i) => P(r, (i + 1) + '. ' + x));
+    const l0 = late[0] || go[0] || next; r.chips = [];
+    if (l0) { r.go = 'lab:' + l0.n; r.chips.push({ t: 'О чём ЛР ' + l0.n + '?', q: 'лр ' + l0.n }); }
+    if (p.weak[0]) r.chips.push({ t: 'Проверь меня: ' + p.weak[0].t, q: 'проверь меня ' + p.weak[0].t });
+    return r;
+  }
+  // преподавателю: сводка класса словами
+  function classTalk(ctx) {
+    const c = ctx.cls, r = R();
+    if (!c || !c.n) return P(r, 'Пока нет данных по классу: загрузите файлы работ курсантов в кабинете («Загрузить работы») - и я расскажу, как идут дела.');
+    P(r, `В классе ${c.n} ${c.n % 10 === 1 && c.n % 100 !== 11 ? 'курсант' : c.n % 10 >= 2 && c.n % 10 <= 4 && (c.n % 100 < 10 || c.n % 100 >= 20) ? 'курсанта' : 'курсантов'}, загружено работ: ${c.files}.`);
+    if (c.labs && c.labs.length) P(r, 'По работам: ' + c.labs.map(l => `ЛР ${l.n} - защищено ${l.done} из ${c.n}${l.late ? `, просрочено ${l.late}` : ''}`).join('; ') + '.');
+    if (c.behind && c.behind.length) P(r, 'Больше всего отстают: ' + c.behind.slice(0, 5).map(x => `${x.fio} (${x.left} ${x.left === 1 ? 'работа' : x.left < 5 ? 'работы' : 'работ'})`).join(', ') + '.');
+    if (c.weakQ) P(r, c.weakQ);
+    r.go = 'page:teacher'; return r;
   }
   function snippet(txt, q) {
     const qs = new Set(words(q).map(stem).filter(x => x.length > 2 && !STOP.has(x)));

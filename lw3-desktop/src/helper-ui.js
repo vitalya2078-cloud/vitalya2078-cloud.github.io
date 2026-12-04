@@ -40,14 +40,14 @@ function hpPanel() {
   });
   return p;
 }
-function hpShow(q) {
+function hpShow(q, shown) {
   const p = hpPanel(); document.body.classList.add('hp-open'); p.classList.add('on'); hpFab();
   if (!HPLOG.length) { try { HPLOG = (store.get(hpKey(), []) || []).slice(-30); } catch (e) { HPLOG = []; } }
   hpWhere(); hpDraw();
   hpData().then(ok => {
     if (!ok) { hpAdd('a', { b: [{ p: 'Не удалось прочитать записи Помощника. Переустановите программу.' }], chips: [], links: [] }); return; }
     if (!HPLOG.length) hpHello();
-    if (q) hpSend(q);
+    if (q) hpSend(q, shown);
   });
   setTimeout(() => { const t = document.getElementById('hp-q'); if (t) t.focus(); }, 30);
 }
@@ -55,18 +55,18 @@ function hpClose() { const p = document.getElementById('hp'); if (p) p.classList
 function hpToggle() { const p = document.getElementById('hp'); if (p && p.classList.contains('on')) hpClose(); else hpShow(); }
 function hpWhere() { const c = hpCtx(), w = document.getElementById('hp-where'); if (w) w.textContent = c.locked ? 'на проверке знаний молчу' : (c.whereN || 'физика курса и программа'); }
 function hpHello() {
-  const c = hpCtx(); const r = HP.answer('привет', c);
-  r.chips = c.locked ? [] : (c.lab ? [{ t: 'О чём ЛР ' + c.lab + '?', q: 'лр ' + c.lab }, { t: 'Что ты умеешь?', q: 'что ты умеешь' }] : [{ t: 'Что ты умеешь?', q: 'что ты умеешь' }, { t: 'Что такое импульс?', q: 'что такое импульс' }, { t: 'Как сдать работу?', q: 'как сдать работу' }]);
+  const c = hpCtxFull(); const r = HP.answer('привет', c);
+  r.chips = c.locked ? [] : c.rb ? [{ t: 'Что такое ОЗР?', q: 'что такое озр' }, { t: 'Зачем нужна АЗ-5?', q: 'аз-5' }, { t: 'Почему взорвался реактор?', q: 'причины аварии' }] : c.teacher ? [{ t: 'Сводка по классу', q: 'сводка по классу' }, { t: 'Как проверить работу?', q: 'как проверить работу' }] : (c.lab ? [{ t: 'О чём ЛР ' + c.lab + '?', q: 'лр ' + c.lab }, { t: 'Потренируй к защите', q: 'проверь меня лр ' + c.lab }, { t: 'Что ты умеешь?', q: 'что ты умеешь' }] : [{ t: 'Что мне сделать сегодня?', q: 'что мне делать' }, { t: 'Что ты умеешь?', q: 'что ты умеешь' }, { t: 'Как сдать работу?', q: 'как сдать работу' }]);
   hpAdd('a', r);
 }
-function hpSend(text) {
+function hpSend(text, shown) {
   const t = String(text || '').trim(); const q = document.getElementById('hp-q');
-  if (!t || HPBUSY) return; if (q) { q.value = ''; q.style.height = 'auto'; }
-  hpAdd('u', t); HPBUSY = true;
+  if (!t || HPBUSY) return; if (q && !shown) { q.value = ''; q.style.height = 'auto'; }
+  hpAdd('u', shown || t); HPBUSY = true;
   hpData().then(ok => {
     HPBUSY = false; if (!ok) return;
     hpWhere(); let r;
-    try { r = HP.answer(t, hpCtx()); } catch (e) { console.warn('Помощник', e); r = { b: [{ p: 'Что-то пошло не так с этим вопросом. Попробуйте сформулировать иначе.' }], chips: [], links: [] }; }
+    try { r = HP.answer(t, hpCtxFull()); } catch (e) { console.warn('Помощник', e); r = { b: [{ p: 'Что-то пошло не так с этим вопросом. Попробуйте сформулировать иначе.' }], chips: [], links: [] }; }
     setTimeout(() => hpAdd('a', r), 120 + Math.min(500, JSON.stringify(r.b).length));   // «думает» - чуть дольше над длинным ответом
   });
 }
@@ -97,4 +97,50 @@ function hpGo(g) {
   if (k === 'page' && PROFILE) { SCREEN = 'labs'; PAGE = v; if (v === 'tasks') TK = ''; NOTE = ''; render(); }
   else if (k === 'lab' && PROFILE && typeof openLab === 'function') openLab(+v);
   hpWhere();
+}
+
+// карточка буквы в формуле конспекта: что обозначает, единица, коротко и «Подробнее»
+function hpCard(r, s, note) {
+  hpData().then(ok => {
+    if (!ok) return;
+    const c = (s.sub && HP.symbolCard(s.base + '_' + s.sub, note)) || HP.symbolCard(s.base, note);
+    let box = document.getElementById('hp-card'); if (box) box.remove();
+    const sym = s.sub && c && c.e.sym && c.e.sym.includes(s.base + '_' + s.sub) ? s.base + '_{' + s.sub + '}' : s.base;
+    box = document.createElement('div'); box.id = 'hp-card'; box.className = 'hp-card'; box.setAttribute('role', 'dialog');
+    box.innerHTML = c ? `<div class="hp-ch1"><span class="hp-sym">${hpK(sym, false)}</span><div><b>${esc(cap1(c.name))}</b>${c.u ? `<small>${esc(c.u)}</small>` : ''}</div></div>
+        <p>${hpTex(c.d)}</p>${c.amb ? `<p class="hp-amb">В других темах этой буквой обозначают: ${esc(c.amb.slice(1, 4).join(', '))}.</p>` : ''}
+        <div class="hp-ln"><button data-hpq="${esc('что такое ' + c.name)}" data-hps="">${ic('message-circle')} Подробнее</button>${c.laws.length ? `<button data-hpq="${esc('формула ' + c.name)}" data-hps="">${ic('sigma')} Где встречается</button>` : ''}</div>`
+      : `<p>Про букву ${hpK(s.base, false)} здесь я пока не знаю. Спросите в чате - поищу в конспекте.</p><div class="hp-ln"><button data-hpq="${esc('что такое ' + s.base)}" data-hps="">${ic('message-circle')} Спросить</button></div>`;
+    document.body.appendChild(box);
+    const w = Math.min(340, window.innerWidth - 16);
+    box.style.width = w + 'px'; box.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left - 20)) + 'px';
+    const h = box.offsetHeight; box.style.top = (r.bottom + 8 + h < window.innerHeight ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+  });
+}
+const cap1 = x => String(x || '').charAt(0).toUpperCase() + String(x || '').slice(1);
+
+// для ответов «что мне делать», «сводка по классу»: успехи курсанта или класса - считаются только по запросу
+function hpCtxFull() {
+  const c = hpCtx();
+  Object.defineProperty(c, 'plan', { get: () => { try { return hpPlanData(); } catch (e) { return null; } } });
+  Object.defineProperty(c, 'cls', { get: () => { try { return typeof hpClassData === 'function' ? hpClassData() : null; } catch (e) { return null; } } });
+  return c;
+}
+function hpPlanData() {
+  if (!PROFILE) return null;
+  const labs = labNums().map(n => { const S = labState(n, PROFILE.id); return { n, t: labTitle(n), done: !!(S && S.done), go: !!(S && !S.done && (S.max || 0) > 0), st: S ? labStatus(n, S) : 'не начата', due: typeof tDue === 'function' ? tDue(n) : '', late: typeof tLate === 'function' ? tLate(n, !!(S && S.done), S && S.saved) : false }; });
+  const W = typeof fzWeak === 'function' ? fzWeak() : {}; const weak = Object.keys(W).map(k => ({ id: k, t: W[k].title, k: W[k].k })).sort((a, b) => b.k - a.k);
+  const wrong = typeof stWrongIds === 'function' ? stWrongIds().length : 0;
+  return { labs, weak, wrong };
+}
+// преподавателю: те же данные, что на экране «Сводка по классу», для ответа словами
+function hpClassData() {
+  if (SCREEN !== 'teacher' || typeof tJournal !== 'function' || typeof tSummaryData !== 'function') return null;
+  const all = tJournal(), rows = (typeof TJG === 'string' && TJG) ? all.filter(x => x.group === TJG) : all; if (!rows.length) return { n: 0 };
+  const D = tSummaryData(rows);
+  const labs = D.exp.map(n => ({ n, done: rows.filter(x => x.labs[n] && x.labs[n].done).length, late: rows.filter(x => !(x.labs[n] && x.labs[n].done) && tLate(n, false)).length }));
+  const behind = D.miss.map(m => ({ fio: m.x.fio, left: m.list.length })).sort((a, b) => b.left - a.left);
+  const w = D.topics[0]; const tName = t => (BANK && BANK.topics[t - 1] ? BANK.topics[t - 1].title : 'тема ' + t);
+  const weakQ = w && w.n >= 5 && w.ok / w.n < 0.75 ? `Слабее всего тема «${tName(w.t)}»: верно ${Math.round(w.ok / w.n * 100)} % ответов на экзаменах.` + (D.hard[0] ? ` Чаще всего ошибаются в вопросе № ${D.hard[0].id} - его стоит разобрать на занятии.` : '') : '';
+  return { n: rows.length, files: rows.reduce((s, x) => s + Object.keys(x.labs).length + x.ex.length, 0), labs, behind, weakQ };
 }
