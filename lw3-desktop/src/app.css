@@ -975,7 +975,7 @@ body.full .hp-fab, body.rbscr .hp-fab{padding:12px; bottom:18px; right:18px}
 .hp-in textarea{flex:1; resize:none; border:1px solid var(--line); border-radius:12px; background:var(--card2); color:var(--tx); padding:10px 12px; font:500 14.5px var(--ui); line-height:1.4; max-height:120px; outline:none}
 .hp-in textarea:focus{border-color:var(--acc)}
 .hp-send{width:42px; height:42px; flex:none; border:0; border-radius:12px; background:var(--acc); color:var(--acc-tx, #fff); display:grid; place-items:center; cursor:pointer} .hp-send svg{width:18px; height:18px}
-@media (min-width:1500px){ body.hp-open .fz-app, body.hp-open .pg, body.hp-open #main{margin-right:400px} }
+@media (min-width:1500px){ body.hp-open #main{margin-right:400px} }
 /* Помощник по месту: карточка буквы в формуле, «Объяснить» у выделения, кнопка в разборе */
 .fz-note .katex .mord:not(:has(*)){cursor:help}
 .fz-note .katex .mord.mathnormal:hover{color:var(--acc)}
