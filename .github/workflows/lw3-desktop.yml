@@ -4,6 +4,9 @@ name: Физпрактикум для Windows 7 и новее
 # программа на C++ (Win32 + WebView2 109, 32 бита: работает в 32- и 64-битной Windows 7, 8, 10, 11),
 # проверка запуска настоящего .exe, установщик NSIS (без прав администратора) и переносной zip.
 # Тег lw3-v* или ветка main — ещё и релиз на GitHub.
+# По умолчанию выпускается только патч .fzu (обновление интерфейса без переустановки).
+# Полный установщик и переносной zip собираются, только если в описании коммита есть «[установщик]»,
+# при запуске вручную (workflow_dispatch) или по тегу lw3-v*.
 on:
   push:
     branches: ['**']        # без этого фильтр tags отключает запуск по пушу в ветки
@@ -115,9 +118,39 @@ jobs:
           path: shots/*.png
           if-no-files-found: ignore
 
-  windows:
+  # патч .fzu: только интерфейс (dist без видео), собирается на Linux за пару минут
+  patch:
     needs: test
     if: ${{ always() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build interface
+        run: python lw3-desktop/build.py
+        env:
+          FZ_TEACHER_PASS: ${{ secrets.FZ_TEACHER_PASS }}
+          FZ_REQUIRE_TEACHER_PASS: '1'
+      - name: Patch .fzu
+        run: |
+          mkdir -p out
+          python lw3-desktop/win/pack_patch.py lw3-desktop/dist out
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fizpraktikum-patch
+          path: out/*.fzu
+
+  # полный установщик: только по «[установщик]» в коммите, вручную или по тегу
+  windows:
+    needs: test
+    if: ${{ always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (contains(github.event.head_commit.message, '[установщик]') || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/lw3-v')) }}
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
@@ -232,8 +265,6 @@ jobs:
           mkdir -p portable && cp -r out/app portable/Fizpraktikum
           cp lw3-desktop/src-tauri/license.txt "portable/Fizpraktikum/Лицензионное соглашение.txt"
           (cd portable && 7z a -tzip -mx=7 ../out/Fizpraktikum-portable.zip Fizpraktikum > /dev/null)
-          # обновление интерфейса без переустановки: .fzu подписывает генератор ключей кафедры → .fzp
-          python lw3-desktop/win/pack_patch.py lw3-desktop/dist out
           ls -la out
 
       - name: Screenshots
@@ -250,11 +281,10 @@ jobs:
           path: |
             out/*.exe
             out/*.zip
-            out/*.fzu
 
   release:
-    needs: [windows]
-    if: ${{ always() && needs.windows.result == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/lw3-v')) }}
+    needs: [patch, windows]
+    if: ${{ always() && needs.patch.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/lw3-v')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -265,6 +295,36 @@ jobs:
       - name: Version
         id: ver
         run: echo "v=$(python3 -c "import json;print(json.load(open('lw3-desktop/src-tauri/tauri.conf.json',encoding='utf-8'))['version'])")" >> "$GITHUB_OUTPUT"
+      # текст выпуска: при выпуске только патча - ссылка на последний полный установщик
+      - name: Release notes
+        env:
+          V: ${{ steps.ver.outputs.v }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+          cat <<TXT
+          **Физпрактикум** - виртуальный лабораторный практикум по физике (ЧВВМУ им. П.С. Нахимова, кафедра физики и общетехнических дисциплин): 14 лабораторных работ (в том числе 6 работ раздела «Физика атомного ядра и элементарных частиц»), конспекты и видеоуроки по 9 темам курса, справочник, тесты и экзамены по банку из 960 вопросов, практические занятия (18 образцов решения с объяснением и 41 задача по 9 темам с проверкой оформления и решения, конструктор задач преподавателя), кабинет преподавателя, тренажёр «Пульт РБМК-1000» (карьера из 7 смен, свободная смена, реконструкция ночи 26 апреля 1986 г., 2D-пульт и полноценный 3D-режим: энергоблок с потоками, щит управления с электрической частью, визуализация аварий, «Эпилог», живые подсказки). Помощник без интернета: отвечает по формулам, законам и работам, объясняет буквы в формулах. Калькулятор на экране задачи и при обработке лабораторных - курсант считает сам.
+
+          **Windows 7, 8, 10, 11 (32 и 64 бита)**
+          TXT
+          if ls out/*.exe > /dev/null 2>&1; then
+          cat <<'TXT'
+          **Fizpraktikum-setup.exe** - установщик (без прав администратора, ярлыки в «Пуске» и на рабочем столе). Встроенный движок WebView2 входит в программу, интернет не нужен.
+          **Fizpraktikum-portable.zip** - версия без установки: распакуйте папку и запустите Fizpraktikum.exe.
+          TXT
+          fi
+          cat <<TXT
+          **Fizpraktikum-$V.fzu** - обновление интерфейса без переустановки (для программы 2.10.0 и новее): подпишите его в «Генератор ключей.exe» (кнопка «Подписать обновление программы…») и положите полученный .fzp в папку класса - программы обновятся сами; или «О программе» → «Установить обновление из файла».
+          TXT
+          if ! ls out/*.exe > /dev/null 2>&1; then
+            FULL=$(gh api "repos/${{ github.repository }}/releases?per_page=50" --jq '[.[] | select(any(.assets[]; .name == "Fizpraktikum-setup.exe"))][0].tag_name // empty')
+            if [ -n "$FULL" ]; then
+              echo
+              echo "Это выпуск только с обновлением интерфейса. Для новой установки возьмите установщик или переносную версию из выпуска [${FULL#lw3-v}](https://github.com/${{ github.repository }}/releases/tag/$FULL), затем поставьте это обновление."
+            fi
+          fi
+          } | sed 's/^          //' > body.md
+          cat body.md
       # релиз с прямыми ссылками: после каждой сборки на main (тег lw3-v<версия> создаётся здесь же)
       - name: Release
         uses: softprops/action-gh-release@v2
@@ -277,10 +337,4 @@ jobs:
             out/*.exe
             out/*.zip
             out/*.fzu
-          body: |
-            **Физпрактикум** - виртуальный лабораторный практикум по физике (ЧВВМУ им. П.С. Нахимова, кафедра физики и общетехнических дисциплин): 14 лабораторных работ (в том числе 6 работ раздела «Физика атомного ядра и элементарных частиц»), конспекты и видеоуроки по 9 темам курса, справочник, тесты и экзамены по банку из 960 вопросов, практические занятия (18 образцов решения с объяснением и 41 задача по 9 темам с проверкой оформления и решения, конструктор задач преподавателя), кабинет преподавателя, тренажёр «Пульт РБМК-1000» (карьера из 7 смен, свободная смена, реконструкция ночи 26 апреля 1986 г., 2D-пульт и полноценный 3D-режим: энергоблок с потоками, щит управления с электрической частью, визуализация аварий, «Эпилог», живые подсказки). Помощник без интернета: отвечает по формулам, законам и работам, объясняет буквы в формулах. Калькулятор на экране задачи и при обработке лабораторных - курсант считает сам.
-
-            **Windows 7, 8, 10, 11 (32 и 64 бита)**
-            **Fizpraktikum-setup.exe** - установщик (без прав администратора, ярлыки в «Пуске» и на рабочем столе). Встроенный движок WebView2 входит в программу, интернет не нужен.
-            **Fizpraktikum-portable.zip** - версия без установки: распакуйте папку и запустите Fizpraktikum.exe.
-            **Fizpraktikum-${{ steps.ver.outputs.v }}.fzu** - обновление интерфейса без переустановки (для программы 2.10.0 и новее): подпишите его в «Генератор ключей.exe» (кнопка «Подписать обновление программы…») и положите полученный .fzp в папку класса - программы обновятся сами; или «О программе» → «Установить обновление из файла».
+          body_path: body.md
