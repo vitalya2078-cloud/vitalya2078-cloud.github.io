@@ -7,6 +7,7 @@
 #endif
 #define NOMINMAX
 #include <windows.h>
+#include <algorithm>
 #include <commctrl.h>
 #include <commdlg.h>
 #include <shlobj.h>
@@ -299,7 +300,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int show) {
   INITCOMMONCONTROLSEX ic = {sizeof ic, ICC_DATE_CLASSES | ICC_STANDARD_CLASSES}; InitCommonControlsEx(&ic);
   HDC dc = GetDC(0); g_dpi = GetDeviceCaps(dc, LOGPIXELSX); ReleaseDC(0, dc);
   // экран меньше окна (старые мониторы 1024×768 с крупным масштабом) — уменьшаем масштаб, чтобы всё помещалось
-  RECT wa; SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0); while (g_dpi > 72 && S(CH) + 40 > wa.bottom - wa.top) g_dpi -= 6;
+  RECT wa; SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0); while (g_dpi > 72 && S(CH) + 64 > wa.bottom - wa.top) g_dpi -= 6;   // 64 — заголовок и рамка окна с запасом
   auto font = [](int px, int weight, const wchar_t* face) { return CreateFontW(-S(px), 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, face); };
   g_font = font(14, FW_NORMAL, L"Segoe UI"); g_bold = font(14, FW_SEMIBOLD, L"Segoe UI"); g_title = font(22, FW_BOLD, L"Segoe UI");
   g_small = font(13, FW_NORMAL, L"Segoe UI"); g_num = font(14, FW_BOLD, L"Segoe UI"); g_mono = font(14, FW_NORMAL, L"Consolas");
@@ -307,7 +308,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int show) {
   WNDCLASSEXW wc = {sizeof wc}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"FzKeygen"; wc.hCursor = LoadCursorW(0, IDC_ARROW);
   wc.hbrBackground = 0; wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1)); wc.hIconSm = wc.hIcon; RegisterClassExW(&wc);
   RECT r = {0, 0, S(CW), S(CH)}; DWORD st = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN; AdjustWindowRect(&r, st, FALSE);
-  g_w = CreateWindowExW(0, L"FzKeygen", L"Генератор ключей «Физпрактикума»", st, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, 0, 0, inst, 0);
+  g_w = CreateWindowExW(0, L"FzKeygen", L"Генератор ключей «Физпрактикума»", st, wa.left + std::max(0L, (wa.right - wa.left - (r.right - r.left)) / 2), wa.top + std::max(0L, (wa.bottom - wa.top - (r.bottom - r.top)) / 2), r.right - r.left, r.bottom - r.top, 0, 0, inst, 0);   // по центру рабочей области: низ не уходит под панель задач
   build();
   std::wstring last = remembered(); if (!last.empty() && GetFileAttributesW(last.c_str()) != INVALID_FILE_ATTRIBUTES) load(last, true);
   ShowWindow(g_w, show); UpdateWindow(g_w);

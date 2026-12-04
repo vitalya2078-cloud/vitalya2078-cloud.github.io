@@ -1,6 +1,6 @@
 // Патч-обновление интерфейса в настоящей программе (Windows, проверочная сборка FZ_TEST):
 // установка подписанного .fzp из файла и из папки класса, запуск с новым интерфейсом, откат к встроенному,
-// отказ от изменённого файла. Ключ проверочный: FZ_TEST_PATCH_PUBKEY (подписывает tests/fzp_testsign.cpp).
+// отказ от изменённого файла, самовозврат после «сломанного» обновления, установка без прав администратора. Ключ проверочный: FZ_TEST_PATCH_PUBKEY (подписывает tests/fzp_testsign.cpp).
 // Запуск (Windows): FZ_EXE=… FZ_PATCH=…\test.fzp FZ_PATCH_VER=2.99.0 FZ_TEST_PATCH_PUBKEY=… node e2e-win-patch.mjs
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -59,5 +59,33 @@ s = await inv(page, 'patch_status'); await must(s.ok && s.v.patched && s.v.ui ==
 r = await inv(page, 'patch_scan', { folders: [cls] }); await must(r.ok && r.v == null, 'то же обновление поставлено повторно');
 await inv(page, 'patch_rollback');
 await stop();
-console.log(`PASS: патч-обновление в программе - ${base} → ${VER} из файла и из папки класса, изменённый файл отклонён, откат`);
+// 5. самовозврат: «сломанное» обновление (интерфейс не открывается) — после двух неудачных запусков программа сама возвращает прежний
+const BAD = process.env.FZ_PATCH_BAD, BADVER = process.env.FZ_PATCH_BAD_VER;
+if (BAD) {
+  page = await start({ FZ_TEST_OPEN_FILE: BAD });
+  r = await inv(page, 'patch_pick'); await must(r.ok && r.v === BADVER, 'сломанное обновление не установилось: ' + JSON.stringify(r));
+  await stop();
+  for (let k = 1; k <= 2; k++) {   // запуск, интерфейс не сообщает «открылся» — закрываем, как закрыл бы курсант
+    proc = spawn(EXE, [], { env: { ...process.env, FZ_CDP_PORT: String(PORT) }, stdio: 'ignore' }); await new Promise(res => setTimeout(res, 9000));
+    const st = ['ProgramData', 'LOCALAPPDATA'].map(e => path.join(process.env[e] || '', 'Fizpraktikum', 'ui', 'state.txt')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join();
+    console.log(`  неудачный запуск ${k}: ${st.replace(/\n/g, ' ').trim()}`);
+    await must(st.includes('pending=' + BADVER) && st.includes('starts=' + k), 'счётчик неудачных запусков: ' + st);
+    await stop();
+  }
+  page = await start();
+  s = await inv(page, 'patch_status'); await must(s.ok && !s.v.patched && s.v.ui === base && s.v.rolled_back === BADVER, 'самовозврат не сработал: ' + JSON.stringify(s));
+  await stop();
+}
+// 6. без прав администратора: в общую папку писать нельзя — обновление ставится в папку пользователя и работает
+const deny = path.join(tmp, 'pd'); fs.mkdirSync(deny); fs.writeFileSync(path.join(deny, 'Fizpraktikum'), 'файл вместо папки: записать нельзя');
+const user = path.join(process.env.LOCALAPPDATA, 'Fizpraktikum', 'ui', 'current.fzp');
+page = await start({ FZ_TEST_PROGRAMDATA: deny, FZ_TEST_OPEN_FILE: FZP });
+r = await inv(page, 'patch_pick'); await must(r.ok && r.v === VER, 'без прав администратора не установилось: ' + JSON.stringify(r));
+await must(fs.existsSync(user), 'обновление не в папке пользователя ' + user);
+await stop();
+page = await start({ FZ_TEST_PROGRAMDATA: deny });
+s = await inv(page, 'patch_status'); await must(s.ok && s.v.patched && s.v.ui === VER, 'обновление из папки пользователя не работает: ' + JSON.stringify(s));
+await inv(page, 'patch_rollback');
+await stop();
+console.log(`PASS: патч-обновление в программе - ${base} → ${VER} из файла и из папки класса, изменённый файл отклонён, откат${BAD ? ', самовозврат после двух неудачных запусков' : ''}, без прав администратора - в папку пользователя`);
 process.exit(0);

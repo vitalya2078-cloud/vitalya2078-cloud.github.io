@@ -209,7 +209,11 @@ jobs:
         run: |
           python lw3-desktop/win/pack_patch.py lw3-desktop/dist patch-test --version 2.99.0
           PK=$(build-test/Release/fzp_testsign.exe patch-test/Fizpraktikum-2.99.0.fzu patch-test/test.fzp)
-          FZ_EXE="$PWD/test-app/Fizpraktikum.exe" FZ_PATCH="$(cygpath -w "$PWD/patch-test/test.fzp")" FZ_PATCH_VER=2.99.0 FZ_TEST_PATCH_PUBKEY="$PK" node lw3-desktop/win/tests/e2e-win-patch.mjs
+          # «сломанное» обновление: интерфейс не открывается (нет ui_ready) — программа должна сама вернуть прежний
+          mkdir -p broken-ui && echo '<!doctype html><meta charset="utf-8"><title>broken</title><p>broken</p>' > broken-ui/index.html
+          python lw3-desktop/win/pack_patch.py broken-ui patch-test --version 2.99.1
+          build-test/Release/fzp_testsign.exe patch-test/Fizpraktikum-2.99.1.fzu patch-test/bad.fzp > /dev/null
+          FZ_EXE="$PWD/test-app/Fizpraktikum.exe" FZ_PATCH="$(cygpath -w "$PWD/patch-test/test.fzp")" FZ_PATCH_VER=2.99.0 FZ_PATCH_BAD="$(cygpath -w "$PWD/patch-test/bad.fzp")" FZ_PATCH_BAD_VER=2.99.1 FZ_TEST_PATCH_PUBKEY="$PK" node lw3-desktop/win/tests/e2e-win-patch.mjs
 
       - name: Key generator
         run: |

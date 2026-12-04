@@ -116,7 +116,13 @@ static std::string patch_pubkey() {
 #endif
   return FZ_LICENSE_PUBKEY;
 }
-static std::string program_data() { wchar_t b[MAX_PATH]; return SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_COMMON_APPDATA, nullptr, 0, b)) ? U(b) : ""; }
+static std::string program_data() {
+#ifdef FZ_TEST
+  // проверка «без прав администратора»: автотест подставляет папку, куда писать нельзя
+  { wchar_t t[MAX_PATH]; DWORD n = GetEnvironmentVariableW(L"FZ_TEST_PROGRAMDATA", t, MAX_PATH); if (n && n < MAX_PATH) return U(std::wstring(t, n)); }
+#endif
+  wchar_t b[MAX_PATH]; return SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_COMMON_APPDATA, nullptr, 0, b)) ? U(b) : "";
+}
 static std::vector<std::string> patch_dirs() {
   std::vector<std::string> d; std::string p = program_data();
   if (!p.empty()) d.push_back(p + "\\Fizpraktikum\\ui");
