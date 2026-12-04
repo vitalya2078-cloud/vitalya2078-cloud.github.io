@@ -192,6 +192,10 @@ static bool patch_install_file(const std::string& path, std::string& ver, std::s
   for (auto& d : patch_dirs()) if (dir_writable(d)) { dir = d; break; }
   if (dir.empty()) { err = "нет папки для обновления: нет прав на запись"; return false; }
   std::string cur = dir + "\\current.fzp", tmp = dir + "\\current.tmp";
+  {  // та же версия уже ждёт перезапуска (повторная проверка папки класса): ничего не трогаем, иначе previous.fzp станет её копией и откат вернёт её же
+    std::vector<unsigned char> c; fzp::Info ci; std::string e2;
+    if (read_bin(cur, c) && patch_usable(c, ci, e2) && fzp::ver_cmp(ci.version, i.version) == 0) { ver = i.version; return true; }
+  }
   if (!write_file(tmp, std::string(f.begin(), f.end()))) { err = "не удалось записать обновление"; DeleteFileW(W(tmp).c_str()); return false; }
   if (exists(cur)) move_over(cur, dir + "\\previous.fzp");
   if (!move_over(tmp, cur)) { err = "не удалось записать обновление"; return false; }

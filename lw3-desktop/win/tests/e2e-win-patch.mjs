@@ -59,6 +59,9 @@ s = await inv(page, 'patch_status'); await must(s.ok && s.v.patched && s.v.ui ==
 r = await inv(page, 'patch_scan', { folders: [cls] }); await must(r.ok && r.v == null, 'то же обновление поставлено повторно');
 await inv(page, 'patch_rollback');
 await stop();
+page = await start();   // повторная проверка папки не должна была сделать «прежним» ту же версию: откат - к встроенному
+s = await inv(page, 'patch_status'); await must(s.ok && !s.v.patched && s.v.ui === base, 'откат после установки из папки: ' + JSON.stringify(s));
+await stop();
 // 5. самовозврат: «сломанное» обновление (интерфейс не открывается) — после двух неудачных запусков программа сама возвращает прежний
 const BAD = process.env.FZ_PATCH_BAD, BADVER = process.env.FZ_PATCH_BAD_VER;
 if (BAD) {
