@@ -75,7 +75,9 @@ function leProcView() {
   const S = LES, D = LE[S.n], o = D.calc(S), P = S.proc;
   const cls = k => S.procOk[k] === true ? 'ok' : S.procOk[k] === false ? 'bad' : '', I = (k, ph = '') => leIn('p_' + k, P[k], ph, cls(k));
   const all = Object.keys(D.tables).every(t => D.tables[t].every(k => S.procOk[k] === true));
-  return D.procView(S, o, I) + `<p class="lw-msg" id="lw-msg"></p>${all ? leNext('К выводам') : '<p class="mute small center">Когда все таблицы будут верны, откроются выводы.</p>'}`;
+  const stuck = Object.keys(S.procErr || {}).find(t => S.procErr[t] >= 2 && !D.tables[t].every(k => S.procOk[k] === true));
+  const hb = stuck && typeof hpBtn === 'function' ? hpBtn(`ЛР ${S.n}, обработка: не сходится таблица ${stuck}. Как правильно считать? Подскажи метод, без готовых чисел.`, `Не сходится таблица ${stuck}`, 'Спросить Помощника') : '';
+  return D.procView(S, o, I) + `<p class="lw-msg" id="lw-msg"></p>${hb ? `<div class="lw-hp">${hb}</div>` : ''}${all ? leNext('К выводам') : '<p class="mute small center">Когда все таблицы будут верны, откроются выводы.</p>'}`;
 }
 const lePCheck = t => `<button class="btn line wide mt" data-le="pcheck" data-v="${t}">${ic('circle-check')} Проверить таблицу ${t}</button>`;
 function leView(n) {
@@ -236,7 +238,10 @@ document.addEventListener('click', e => {
       E.cols.forEach(c => { const u = lwNum(S.inp['r_' + id + '_' + c.k]); row[c.k] = u;
         if (!(Math.abs(u - tru[c.k]) <= c.tol + 1e-9)) bad.push(c.err || `${c.label.replace(/,.*$/, '')} — перепиши показание прибора`); });
       if (!bad.length && E.check) { const m = E.check(S, rows, row); if (m) bad.push(m); }
-      if (bad.length) { lwMsg('Не совпадает: ' + bad.join('; ') + '.', 1); break; }
+      if (bad.length) { S.recErr = (S.recErr || 0) + 1; lwMsg('Не совпадает: ' + bad.join('; ') + '.', 1);
+        const hb = S.recErr >= 2 && typeof hpBtn === 'function' ? hpBtn(`ЛР ${S.n}, опыт: запись в таблицу не совпадает с прибором (${bad.join('; ')}). Как правильно снимать показания?`, 'Не получается записать показание', 'Спросить Помощника') : '';
+        const me = document.getElementById('lw-msg'); if (hb && me && me.parentNode && !me.parentNode.querySelector('.fz-hpask')) me.insertAdjacentHTML('afterend', '<div class="lw-hp">' + hb + '</div>'); break; }
+      S.recErr = 0;
       rows.push(row); E.cols.forEach(c => { delete S.inp['r_' + id + '_' + c.k]; }); if (E.onRecord) E.onRecord(S, row);
       leSave(); render(); toast('Записано'); break;
     }
@@ -244,7 +249,7 @@ document.addEventListener('click', e => {
       if (m) { const el = $('#lw-msg2'); if (el) { el.textContent = 'Не совпадает: ' + m + '.'; el.className = 'lw-msg bad'; } } else toast('Записано'); break; }
     case 'pick': S.proc[d.k] = d.v; delete S.procOk[d.k]; leSave(); render(); break;
     case 'pcheck': { const o = D.calc(S), keys = D.tables[d.v]; let bad = 0;
-      keys.forEach(k => { const ok = D.check && D.check(k, S, o) !== undefined ? D.check(k, S, o) : leOk(D, k, lwNum(S.proc[k]), o); S.procOk[k] = ok; if (!ok) bad++; }); leSave(); render();
+      keys.forEach(k => { const ok = D.check && D.check(k, S, o) !== undefined ? D.check(k, S, o) : leOk(D, k, lwNum(S.proc[k]), o); S.procOk[k] = ok; if (!ok) bad++; }); S.procErr = S.procErr || {}; S.procErr[d.v] = bad ? (S.procErr[d.v] || 0) + 1 : 0; leSave(); render();
       toast(bad ? `Таблица ${d.v}: ошибок — ${bad}. Красные ячейки пересчитай.` : `Таблица ${d.v} заполнена верно`, bad ? 'bad' : ''); break; }
     case 'reconcl': S.concl = D.concl(S, D.calc(S)); leSave(); render(); break;
     case 'cq': S.cq[d.q] = d.v; S.cqChecked = false; leSave(); render(); break;

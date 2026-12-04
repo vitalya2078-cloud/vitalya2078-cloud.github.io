@@ -322,6 +322,12 @@ function tkRef(V) {
       <td><button ${add('M', G.M, 'кг/моль')}>${String(G.M).replace('.', ',')}</button></td><td><button ${add('T_к', G.T, 'К')}>${String(G.T).replace('.', ',')}</button></td><td><button ${add('p_к', G.p / 1e6, 'МПа')}>${String(G.p / 1e6).replace('.', ',')}</button></td></tr>`).join('')}</table>` : ''}
     <p class="tk-mute">Нажмите на величину — она добавится в «Дано».</p></div>`;
 }
+// Помощник у ошибки в решении: подсказка метода, без ответа
+function tkHpLine(T, msgs, ro) {
+  if (ro || typeof hpBtn !== 'function') return '';
+  const m = msgs.find(([w, , st]) => /^Решение/.test(w) && st === 'bad'); if (!m) return '';
+  return `<div class="tk-hp">${hpBtn(`Задача «${T.title || T.id}». ${m[0]}: ${m[1]}. Подскажи, что не так, без готового ответа.`, `${m[0]}: ошибка`, 'Подсказка Помощника')}</div>`;
+}
 function tkScreen() {
   const T = tkTask(TK); if (!T) { TK = ''; return pgTasks(); }
   if (T.ex) return tkExample(T);
@@ -355,7 +361,7 @@ function tkScreen() {
         ${tkSheet(V, W, M, ro)}
         ${ro ? '' : `<div class="tk-kbd">${TK_KEYS.map(([k, h, , , t]) => `<button class="tk-k" data-tkins="${k}" title="${t}" tabindex="-1">${h}</button>`).join('')}<span class="tk-sep"></span>${TK_GR.map(g => `<button class="tk-k gr" data-tkins="g" data-g="${g}" tabindex="-1">${g}</button>`).join('')}<span class="tk-sep"></span><button class="tk-k w" data-tk="howto" tabindex="-1">${ic('keyboard')} Справка</button></div>`}
         ${status ? `<div class="tk-status">${status}</div>` : ''}
-        ${msgs.length ? `<div class="tk-msgs">${msgs.map(([w, m, st]) => `<div class="${st}"><b>${esc(w)}:</b> ${esc(m)}</div>`).join('')}</div>` : ''}
+        ${msgs.length ? `<div class="tk-msgs">${msgs.map(([w, m, st]) => `<div class="${st}"><b>${esc(w)}:</b> ${esc(m)}</div>`).join('')}${tkHpLine(T, msgs, ro)}</div>` : ''}
         ${ro ? '' : `<div class="tk-bar"><span class="tk-mute">Решение сохраняется само.</span><span class="sp"></span><button class="btn line" data-tk="check" ${W.checks >= TK_CHECKS ? 'disabled' : ''}>${ic('list-checks')} Проверить (${TK_CHECKS - W.checks})</button><button class="btn" data-tk="submit">${ic('graduation-cap')} Сдать решение</button></div>`}
       </div></div>
     <datalist id="tk-units">${TK_UNITS.map(u => `<option value="${esc(u)}">`).join('')}</datalist>`;

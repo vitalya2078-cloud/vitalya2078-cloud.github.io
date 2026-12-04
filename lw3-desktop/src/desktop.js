@@ -57,7 +57,19 @@ function render() {
 }
 /* После каждой отрисовки: этапы работы в шапке, которые не помещаются по ширине, показываются цифрами (подпись остаётся у текущего). */
 function fzFitSteps() { document.querySelectorAll('.tb-steps').forEach(n => { n.classList.remove('fit'); if (n.scrollWidth > n.clientWidth + 1) n.classList.add('fit'); }); }
-function fzAfterRender() { fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
+/* Плавность: при смене экрана, раздела, конспекта, задачи или этапа работы содержимое мягко проявляется.
+   Обычная перерисовка (ввод, проверка) не анимируется - ничего не мигает. Только opacity/transform. */
+let FZ_PK = null;
+function fzPageKey() {
+  let st = ''; try { if (SCREEN === 'work' && typeof curLab === 'function') st = curLab().load().step; } catch (e) { st = ''; }
+  return [SCREEN, PAGE, typeof NOTE !== 'undefined' ? NOTE : '', typeof TK !== 'undefined' ? TK : '', LAB, st, document.body.classList.contains('noside')].join('|');
+}
+function fzPageAnim() {
+  const k = fzPageKey(); if (k === FZ_PK) return; const first = FZ_PK === null; FZ_PK = k; if (first) return;
+  const el = document.querySelector('.fz-page') || document.querySelector('body.full #main > .pg, body.full #main > .slab, body.full #main > div:not(.rail):not(.tb)') || ui.main.firstElementChild;
+  if (!el) return; el.classList.remove('fz-pgin'); void el.offsetWidth; el.classList.add('fz-pgin');
+}
+function fzAfterRender() { fzPageAnim(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
 /* Свои выпадающие списки в стиле программы. Системный <select> остаётся источником значения (скрыт):
    выбор пункта ставит его value и посылает input/change - прежние обработчики работают без изменений. */
 let FZS = null;   // открытый список: { sel, btn, i }

@@ -102,7 +102,7 @@ function labSelHtml(n) {
     <div class="fz-lsb"><span class="fz-n">Лабораторная работа № ${n}</span><h2>${esc(labTitle(n))}</h2>
     <p class="fz-lsa">${esc(labAim(n))}</p>
     <div class="fz-lss ${x.k}"><span>${esc(x.st)}</span><span class="fz-bar"><i style="width:${Math.round(x.at / x.N * 100)}%"></i></span></div>${res ? `<p class="fz-lres">${esc(res)}</p>` : ''}
-    <div class="fz-lsx"><button class="btn big" data-d="lab" data-v="${n}">${ic(x.k === 'done' ? 'rotate-ccw' : 'play')} ${x.k === 'done' ? 'Открыть' : x.k === 'go' ? 'Продолжить' : 'Начать'}</button><button class="btn line big" data-d="note" data-v="l${n}">${ic('notebook-pen')} Конспект</button></div></div>`;
+    <div class="fz-lsx"><button class="btn big" data-d="lab" data-v="${n}">${ic(x.k === 'done' ? 'rotate-ccw' : 'play')} ${x.k === 'done' ? 'Открыть' : x.k === 'go' ? 'Продолжить' : 'Начать'}</button><button class="btn line big" data-d="note" data-v="l${n}">${ic('notebook-pen')} Конспект</button>${x.at > 0 && typeof hpBtn === 'function' ? hpBtn(`Как подготовиться к защите ЛР ${n} «${labTitle(n)}»? Какие вопросы зададут?`, `Подготовка к защите ЛР ${n}`, 'К защите') : ''}</div></div>`;
 }
 let LSEL = 0;
 function pgLabs() {

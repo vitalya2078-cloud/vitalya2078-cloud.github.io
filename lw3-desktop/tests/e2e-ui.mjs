@@ -18,7 +18,8 @@ await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(4
 must(await page.locator('.fz-widgets .fz-w').count() >= 2, 'на главной нет блоков «Вопрос дня» и «Что повторить»');
 await page.click('.fz-wqo button >> nth=0'); await W(200); must(await page.locator('.fz-wq .fz-verdict').count() === 1, 'вопрос дня не проверяется');
 must(await page.locator('.fz-mlabs .fz-ml').count() === await page.evaluate(() => labNums().length), 'на главной нет карточек работ');
-await page.click('[data-d="page"][data-v="ref"]'); await W(300); must(await page.locator('.fz-refg .fz-w').count() >= 8, 'справочник пуст');
+await page.click('[data-d="page"][data-v="ref"]'); await W(300); for (const [k, n] of [['mat', 4], ['nuc', 3], ['greek', 1]]) { await page.click(`[data-d="reft"][data-v="${k}"]`); await W(150); must(await page.locator('.fz-page .fz-w').count() >= n, 'справочник пуст: ' + k); }
+await page.click('[data-d="reft"][data-v="base"]'); await W(200);
 await page.click('[data-d="uc-cat"][data-v="Скорость"]'); await pick('#uc-a', '1'); await pick('#uc-b', '0'); await page.fill('#uc-v', '36'); await W(100);
 must((await page.textContent('#uc-r')).trim() === '10', 'перевод 36 км/ч → м/с неверен: ' + await page.textContent('#uc-r')); await page.click('[data-d="page"][data-v="main"]'); await W(300);
 // меню: свернуть и развернуть

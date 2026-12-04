@@ -217,6 +217,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-fz]'); if (!b) return; const d = b.dataset;
   switch (d.fz) {
     case 'self': tStart('self', +d.v); break;
+    case 'pin': { const v = /^lab/.test(d.v) ? d.v : +d.v; tStart('self', v); if (TQ && TQ.kind === 'self' && SCREEN === 'test') { TQ.ids = TQ.ids.slice(0, 3); TQ.pin = 1; tRunSave(); render(); } break; }
     case 'selfw': tStart('self', +d.v, true); break;
     case 'exam': { const t = d.v === 'final' ? 'final' : +d.v;
       fzAsk(`${topicName(t)}: ${EXAM_N} вопросов, на каждый — своё время. Вернуться к вопросу нельзя, прервать экзамен — значит не сдать его.`, () => tStart('exam', t), { title: 'Начать экзамен?', yes: 'Начать', icon: 'graduation-cap' }); break; }

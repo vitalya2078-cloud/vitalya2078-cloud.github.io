@@ -1269,3 +1269,32 @@ body.full:has(#main > .rail) .hp-fab{display:none}
 #fzs-pop button{transition:background .12s ease, color .12s ease}
 #fzs-pop button.hi{background:var(--acc-soft); color:var(--tx)} #fzs-pop button.hi.on{color:var(--acc)}
 #fzs-pop button:not([disabled]):hover{background:var(--acc-soft); color:var(--tx)}
+
+/* Помощник: места подсказок (ошибки в ЛР и задачах), «Закрепить» в конце конспекта */
+.lw-hp,.tk-hp{display:flex;justify-content:flex-end;margin-top:6px}
+.lw-hp .fz-hpask,.tk-hp .fz-hpask{font-size:13px;padding:6px 12px}
+.fz-lsx .fz-hpask{align-self:center}
+.fz-pin{display:flex;align-items:center;gap:14px;margin:26px 0 8px;padding:16px 18px;border-radius:14px;background:var(--acc-soft);border:1px solid var(--line)}
+.fz-pin > svg{width:26px;height:26px;color:var(--acc);flex:none}
+.fz-pin > div{flex:1;display:flex;flex-direction:column;gap:2px}
+.fz-pin span{color:var(--mute);font-size:14px}
+
+/* ---------- Плавность (2.12): смена экрана, наведение, нажатие, всплывающие окна ----------
+   Анимируются только opacity и transform (дёшево даже на слабых компьютерах с Windows 7). */
+:root{--ease:cubic-bezier(.2,.7,.2,1)}
+.fz-pgin{animation:fzpgin .26s var(--ease) both}
+@keyframes fzpgin{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.btn,.fz-nav button,.fz-nav a,.fz-pt button,.fz-ncard,.fz-card,.fz-lt,.fz-topic,.tk-card,.tk-ti,.rb-mode,.fz-link,.fz-cs,.fz-ib,.rl-b,.fz-hpn,.fzs,.fz-pin .btn{
+  transition:background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .18s ease, transform .16s var(--ease), opacity .16s ease}
+.btn:active:not(:disabled),.rl-b:active,.fz-pt button:active,.tk-ti:active,.fz-lt:active,.fz-card:active{transform:scale(.97)}
+.fz-ncard:hover,.fz-link:hover,.rb-mode:hover{transform:translateY(-2px)}
+.fz-lt:hover{transform:translateY(-2px)}
+#fzs-pop{animation:fzpop .16s var(--ease)}
+.ask-box{animation:fzpop .2s var(--ease)}
+.lw-msg:not(:empty){animation:fzpgin .2s var(--ease)}
+.fz-bar i,.tk-tp i,.fz-tb2 i{transition:width .45s var(--ease)}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+  html{scroll-behavior:auto}
+}

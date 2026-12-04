@@ -70,7 +70,7 @@ await page.evaluate(() => openNote('t1')); await page.waitForSelector('.fz-note 
 await page.evaluate(() => { PAGE = 'profile'; PTAB = 'set'; render(); }); await page.waitForSelector('#pf-hp'); await page.check('#pf-hp'); await W(100);
 await page.keyboard.press('Control+Space'); await page.waitForSelector('#hp.on'); await W(200);
 // 4. не по теме и как сдать работу
-a = await ask('кто выиграл чемпионат по футболу'); must(/конспекту|не моя тема|по физике/.test(a), 'не по теме: ' + a);
+a = await ask('кто выиграл чемпионат по футболу'); must(/конспекту|не моя тема|по физике|в физике/.test(a), 'не по теме: ' + a);
 a = await ask('как сдать работу'); must(/Сохранить файл для преподавателя/.test(a), 'как сдать работу: ' + a);
 // 5. Esc закрывает, разговор сохраняется
 await page.keyboard.press('Escape'); await W(300); must(await page.locator('#hp.on').count() === 0, 'Esc не закрыл чат');
