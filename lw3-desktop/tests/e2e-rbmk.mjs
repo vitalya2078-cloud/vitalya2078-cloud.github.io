@@ -51,6 +51,22 @@ await page.click('[data-rb="sec"][data-v="0"]'); await W(200);
 await page.click('#rb-tgsw1'); await W(200); must(await page.evaluate(() => !window.__rb.G.S.tg[1].on), 'ТГ-8 не отключился');
 await page.evaluate(() => { window.__rb.G.E.tg[1].sync = false; }); await page.dispatchEvent('#rb-tgsw1', 'click'); await W(100);
 must(await page.evaluate(() => !window.__rb.G.S.tg[1].on), 'ТГ-8 включился без синхронизма');
+// панель электрики кликабельна: квадрат секции 6 кВ № 2 переводит её на резерв и обратно
+const ex0 = await page.evaluate(() => window.__rb.G.E.sec[1]);
+await page.evaluate(() => document.querySelector('#rb-elcv').scrollIntoView({ block: 'center' })); await W(100);
+const exy = await page.evaluate(() => { const r = document.querySelector('#rb-elcv').getBoundingClientRect(); return [r.left + RB_ELP.sec[1][0] / 2172 * r.width, r.top + RB_ELP.sec[1][1] / 724 * r.height]; });
+await page.mouse.click(exy[0], exy[1]); await W(150); must(await page.evaluate(() => window.__rb.G.E.sec[1]) !== ex0, 'щелчок по панели электрики не переключил секцию');
+await page.mouse.click(exy[0], exy[1]); await W(150);
+// пульт СИУР в 3D: каждая клавиша и крутилка — команда (проверяем разметку без видеокарты)
+must(await page.evaluate(() => { const S = window.__rb.G.S, h = r3CtlAt('con', 116, 140); if (!h || h[0].id !== 'gcn0') return false; const on = S.pumps[0].on; r3CtlClick(h); const ok = S.pumps[0].on === !on; r3CtlClick(h); return ok && S.pumps[0].on === on; }), 'клавиша ГЦН-1 на пульте не работает');
+must(await page.evaluate(() => { const S = window.__rb.G.S, s0 = S.ar.set; r3CtlClick(r3CtlAt('con', 620, 195)); const up = S.ar.set > s0; r3CtlClick(r3CtlAt('con', 540, 195)); return up && Math.abs(S.ar.set - s0) < 1e-9; }), 'крутилка уставки АР не работает');
+must(await page.evaluate(() => { const L = r3Ctls(); return ['con', 'pan'].every(f => L.filter(c => c.f === f).every(c => (c.cmd || c.hold || c.lampOnly) && c.tip())) && L.length >= 40; }), 'не у всех элементов пульта есть действие и подсказка');
+// квитирование: сирена смолкает, сигнал остаётся, новая тревога снова включает сирену
+await page.evaluate(() => { const G = window.__rb.G; G.S.tg[1].on = true; G.S.p = 7.5; window.__rb.tick(0.25); });
+must(await page.evaluate(() => window.__rb.G.alarms.press && window.__rb.G._sir), 'нет тревоги по давлению');
+await page.evaluate(() => r3Cmd('ack')); await page.evaluate(() => { window.__rb.G.S.p = 7.5; window.__rb.tick(0.25); });
+must(await page.evaluate(() => window.__rb.G.alarms.press && !window.__rb.G._sir && window.__rb.G.ackA.press), 'квитирование не сняло сирену');
+await page.evaluate(() => { const G = window.__rb.G; G.S.p = 7; window.__rb.tick(1); });
 await shot('elec'); await page.evaluate(() => { window.__rb.G.S.tg[1].on = true; }); await page.click('[data-rb="view"][data-v="2d"]'); await W(300);
 await page.dispatchEvent('[data-rb="az"]', 'click'); await W(150); must(!(await G()).az, 'АЗ-5 нажалась без открытой крышки');
 await page.click('[data-rb="cover"]'); await W(400); await page.click('[data-rb="az"]'); await W(100);
@@ -128,5 +144,5 @@ for (let i = 0; i < 4000; i++) {
 g = await G(); must(g.broken === 'reactor', 'автоматическая реконструкция не дошла до разгона: ' + JSON.stringify(g));
 await shot('auto');
 const after = await rec(); must(JSON.stringify(after.history) === JSON.stringify(before.history) && after.shifts === before.shifts, 'автоматическая реконструкция попала в статистику курсанта');
-console.log('PASS: тренажёр РБМК — раздел, свободная смена (клавиши, АЗ-5 под крышкой), смена 1 → смена 2, «Ночь 26 апреля»: по регламенту — без аварии, как в 1986 г. — разгон и разбор, автоматическая реконструкция до взрыва.');
+console.log('PASS: тренажёр РБМК — раздел, кликабельный электрощит, клавиши и крутилки пульта СИУР, квитирование, свободная смена (клавиши, АЗ-5 под крышкой), смена 1 → смена 2, «Ночь 26 апреля»: по регламенту — без аварии, как в 1986 г. — разгон и разбор, автоматическая реконструкция до взрыва.');
 await b.close();

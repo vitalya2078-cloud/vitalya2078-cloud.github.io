@@ -254,7 +254,9 @@ function rbAlarms(h) {
   A.az = S.az; A.ozr = !S.az && RB.ozr(S) < 15; A.per = S.period > 0 && S.period < 20 && S.P > 0.003; A.pw = S.P > 1.05;
   A.press = S.p > 7.45 || S.p < 6.4; A.lvl = Math.abs(S.lvl) > 300; A.pump = S.pumps.some(q => q.on && (q.vib > 60 || q.cav > 0.2)) || S.G < 0.95 && S.P > 0.3;
   A.arof = !S.ar.on && !S.az && !(G.sh && G.sh.lock && G.sh.lock.includes('ar')); A.xe = S.X > 1.35; A.fault = G.faults.some(f => !f.fixed);
-  const red = ['az', 'ozr', 'per', 'pw', 'press', 'lvl'].some(k => A[k] && k !== 'az');
+  // квитирование: сквитированный сигнал горит ровно и не включает сирену, пока не погаснет и не появится снова
+  G.ackA = G.ackA || {}; Object.keys(G.ackA).forEach(k => { if (!A[k]) delete G.ackA[k]; });
+  const red = ['ozr', 'per', 'pw', 'press', 'lvl'].some(k => A[k] && !G.ackA[k]);
   if (red && !G._sir) { G._sir = true; rbSnd.sirenOn(); } else if (!red && G._sir) { G._sir = false; rbSnd.sirenOff(); }
   Object.keys(A).forEach(k => { if (A[k] && !G.alarms[k] && k !== 'az' && k !== 'arof') rbLog('warn', 'Сигнал: ' + RB_ANN.find(a => a[0] === k)[1]); });
   if (A.ozr || A.per || A.pw || A.press || A.lvl) G.score.alarm += h * 0.5;
@@ -330,7 +332,7 @@ function rbChoice() {
 
 /* ---------- автоматическая реконструкция: программа сама повторяет решения смены 1986 г. до взрыва ---------- */
 // управление пульта в это время заблокировано; можно паузу, скорость, виды 2D/3D, звук, выход; результат курсанту не засчитывается
-const RB_AUTO_FREE = ['pause', 'speed', 'snd', 'view', 'scene', 'r3view', 'r3sel', 'r3lbl', 'r3q', 'help', 'exit', 'close', 'again', 'crashskip', 'crashreplay', 'epi', 'chart', 'autostart'];
+const RB_AUTO_FREE = ['pause', 'speed', 'snd', 'view', 'scene', 'r3view', 'r3sel', 'r3lbl', 'r3q', 'help', 'exit', 'close', 'again', 'crashskip', 'crashreplay', 'epi', 'chart', 'autostart', 'ack', 'lamptest'];
 const RB_AUTO_CAP = {
   reduce: ['23:10', 'Энергоблок снижает мощность для испытания выбега турбогенератора. Автоматический регулятор ведёт реактор вниз — к 700–1000 МВт по программе.'],
   drop: ['00:28', 'При переходе на общий регулятор мощность провалилась почти до нуля. Регламент требует заглушить реактор — но смена решила поднимать мощность.'],
@@ -582,6 +584,8 @@ document.addEventListener('click', e => {
     case 'ar': if (S.az) break; S.ar.on = !S.ar.on; if (S.ar.on) { S.ar.set = Math.max(0.06, S.P); S.ar.cur = S.P; rbLog('ok', `АР включён, уставка ${RBN(S.ar.set)} МВт.`); } else rbLog('warn', 'АР отключён оператором.'); break;
     case 'arset': S.ar.set = Math.max(0.06, Math.min(1.05, S.ar.set + (+d.v))); break;
     case 'cover': G.cover = !G.cover; break;
+    case 'ack': { G.ackA = G.ackA || {}; let n = 0; ['ozr', 'per', 'pw', 'press', 'lvl'].forEach(k => { if (G.alarms[k] && !G.ackA[k]) { G.ackA[k] = true; n++; } }); if (G._sir) { G._sir = false; rbSnd.sirenOff(); } if (n) rbLog('ok', 'Сигнализация сквитирована.'); else toast('Нет новых сигналов для квитирования'); break; }
+    case 'lamptest': G.lampT = performance.now() + 2000; break;
     case 'view': G.view = d.v; rbView(); break;
     case 'r3view': r3Preset(d.v); break;
     case 'r3sel': r3Select(null); break;
@@ -891,7 +895,7 @@ function rbElecHtml() {
   const gen = i => `<section class="rb-p rb-elg"><h3>${ic('zap')} Турбогенератор ТГ-${i + 7}</h3><div class="r3-live" id="rb-elr${i}"></div>
     <div class="rb-rowb"><button class="btn line" data-rb="tgsw" data-v="${i}" id="rb-tgsw${i}">—</button><button class="btn line" data-rb="exc" data-v="${i}" id="rb-exc${i}">—</button></div></section>`;
   return `<div class="rb-elv">
-    <section class="rb-p rb-elp"><h3>${ic('gauge')} Электрическая часть блочного щита <span class="mute small">слева ТГ-7, справа ТГ-8: ток статора, напряжение, активная мощность, частота · в центре синхроноскоп · в окошках выработано и отпущено, МВт·ч</span></h3><canvas id="rb-elcv" width="2172" height="724"></canvas></section>
+    <section class="rb-p rb-elp"><h3>${ic('gauge')} Электрическая часть блочного щита <span class="mute small">слева ТГ-7, справа ТГ-8: ток статора, напряжение, активная мощность, частота · в центре синхроноскоп · в окошках выработано и отпущено, МВт·ч · щёлкните по квадратам выключателей, возбуждения и секций — они переключаются</span></h3><canvas id="rb-elcv" width="2172" height="724" class="rb-click"></canvas></section>
     <section class="rb-p rb-elp"><h3>${ic('sliders-horizontal')} Пульт ключей <span class="mute small">щёлкните по ключу: выключатели ТГ-7 и ТГ-8, возбуждение, питание секций 6 кВ (зелёная лампа — от генератора, красная — от резерва)</span></h3><canvas id="rb-elkeys" width="2172" height="470" class="rb-click"></canvas></section>
     ${gen(0)}${gen(1)}
     <section class="rb-p rb-elp"><h3>${ic('zap')} Шкафы собственных нужд 6 кВ <span class="mute small">щёлкните по шкафу секции — перевод на резерв и обратно</span></h3><canvas id="rb-elcab" width="2172" height="724" class="rb-click"></canvas></section>
@@ -912,16 +916,26 @@ function rbElecTick() {
   });
   const sb = $('#rb-elsec'); if (sb) { const h = RB_SEC.map((pr, k) => `<div class="rb-secr"><b>Секция ${k + 1}</b><span>${E.sec[k] === 'tg' ? 'от ТГ-' + (k < 2 ? 7 : 8) : 'от резерва'}</span><span class="${E.secU[k] < 5.5 ? 'bad' : ''}">${f(E.secU[k], 2)} кВ</span><span>${pr.map(j => `ГЦН-${j + 1}: ${Math.round(rbPumpI(S.pumps[j]))} А`).join(' · ')}</span><button class="btn line" data-rb="sec" data-v="${k}">${E.sec[k] === 'tg' ? 'На резерв' : 'На ТГ-' + (k < 2 ? 7 : 8)}</button></div>`).join(''); if (sb._h !== h) { sb._h = h; sb.innerHTML = h; } }
 }
-// щелчки по картинкам пульта ключей и шкафов во вкладке «Электрика»
+// что под точкой (px, py) картинки электрической панели 2172 × 724: выключатель, возбуждение, секция 6 кВ, резерв
+function rbElPanelHit(px, py) {
+  for (let i = 0; i < 4; i++) { const [x, y] = RB_ELP.br[i]; if (Math.hypot(px - x, py - y) < 40) return [i % 2 ? 'exc' : 'tgsw', i >> 1]; }
+  for (let k = 0; k < 4; k++) { const [x, y] = RB_ELP.sec[k]; if (Math.hypot(px - x, py - y) < 34) return ['sec', k]; }
+  return Math.hypot(px - RB_ELP.res[0], py - RB_ELP.res[1]) < 34 ? ['res'] : null;
+}
+const rbElHitName = a => !a ? '' : a[0] === 'tgsw' ? `Выключатель ТГ-${a[1] + 7}: ${RBG.S.tg[a[1]].on ? 'включён — щелчок: отключить' : 'отключён — щелчок: включить в сеть'}` : a[0] === 'exc' ? `Возбуждение ТГ-${a[1] + 7}: ${RBG.E.tg[a[1]].exc ? 'включено' : 'снято'} — щелчок: переключить` : a[0] === 'sec' ? `Секция 6 кВ № ${a[1] + 1}: ${RBG.E.sec[a[1]] === 'tg' ? 'от ТГ — щелчок: на резерв' : 'от резерва — щелчок: на ТГ'}` : 'Резервный трансформатор: горит, когда питает хотя бы одну секцию';
+// щелчки по картинкам панели, пульта ключей и шкафов во вкладке «Электрика»
 document.addEventListener('click', e => {
-  const cv = e.target.closest && e.target.closest('#rb-elkeys, #rb-elcab'); if (!cv || !RBG || RBG.done) return;
+  const cv = e.target.closest && e.target.closest('#rb-elcv, #rb-elkeys, #rb-elcab'); if (!cv || !RBG || RBG.done) return;
   const r = cv.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+  if (RBG.auto) { toast('Идёт автоматическая реконструкция. Управлять можно в обычном режиме «Ночь 25–26 апреля».'); return; }
+  if (cv.id === 'rb-elcv') { const a = rbElPanelHit(u * 2172, v * 724); if (a && a[0] !== 'res') r3Cmd(a[0], a[1]); else if (a) toast(rbElHitName(a)); RBG._elAt = 0; return; }
   if (cv.id === 'rb-elkeys') { if (v > 0.75) return; let k = 0, best = 9; RB_KEYS.lx.forEach((x, j) => { const d = Math.abs(x / 2172 - 0.03 - u); if (d < best) { best = d; k = j; } }); if (best < 0.06) { const [rb, val] = rbKeyCmd(k); r3Cmd(rb, val); } }
   else { const k = Math.max(0, Math.min(5, Math.floor(u * 6))); if (k < 4) r3Cmd('sec', k); else toast(k === 4 ? 'Питательными насосами управляют кнопки ПЭН на основном пульте.' : 'Резервный трансформатор всегда под напряжением 6,3 кВ: переводите на него секции 1–4.'); }
   RBG._elAt = 0;
 });
 // подсказка под курсором над ключами
 document.addEventListener('mousemove', e => {
+  const pv = e.target.closest && e.target.closest('#rb-elcv'); if (pv && RBG && RBG.E) { const r = pv.getBoundingClientRect(), a = rbElPanelHit((e.clientX - r.left) / r.width * 2172, (e.clientY - r.top) / r.height * 724), t = rbElHitName(a); if (pv.title !== t) pv.title = t; pv.style.cursor = a ? 'pointer' : ''; return; }
   const cv = e.target.closest && e.target.closest('#rb-elkeys'); if (!cv || !RBG) return;
   const r = cv.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height; let k = -1, best = 0.06;
   if (v < 0.75) RB_KEYS.lx.forEach((x, j) => { const d = Math.abs(x / 2172 - 0.03 - u); if (d < best) { best = d; k = j; } });

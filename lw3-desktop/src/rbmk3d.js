@@ -111,7 +111,7 @@ function r3Desk() {
   const panel = new T.Mesh(new T.BoxGeometry(14, 4.67, 0.5), [metal, metal, metal, metal, panelM, metal]); panel.position.set(0, 2.335 + 1, -1.8); g.add(r3Tag(panel, 'desk', 'desk'));
   const plinth = new T.Mesh(new T.BoxGeometry(14.2, 1, 0.8), metal); plinth.position.set(0, 0.5, -1.8); g.add(r3Tag(plinth, 'desk', 'desk'));
   const metal2 = r3Metal([2, 1]), base = new T.Mesh(new T.BoxGeometry(12, 2.1, 3.2), metal2); base.position.set(0, 1.05, 0.6); g.add(r3Tag(base, 'console', 'console'));
-  const topM = r3Mat(0x5c6f86, r3Full('desk-top'));
+  const topM = r3MS({ color: 0x5c6f86, roughness: 0.55, metalness: 0.15 }); R3.objs.conMat = topM;   // картинку пульта рисует r3DeskTex (живые клавиши)
   const top = new T.Group(); top.position.set(0, 2.25, 0.6); top.rotation.x = 0.22; g.add(top);
   const slab = new T.Mesh(new T.BoxGeometry(12, 0.24, 4), [metal2, metal2, topM, metal2, metal2, metal2]); top.add(r3Tag(slab, 'console', 'console'));
   // АЗ-5 — в пустом квадрате посередине пульта
@@ -292,43 +292,7 @@ function r3Plant(scene) {
 
 /* ---------- живой щит: стрелки приборов, картограмма, столбики и табло поверх картинки панели ---------- */
 const R3GAUGE = [[154, 162], [391, 162], [629, 162], [1373, 162], [1609, 162], [1853, 162]];
-function r3DeskTex(mat) {
-  r3Img('desk-panel').then(im => {
-    if (!im || !R3.ren) return; const T = window.THREE, k = R3.low ? 0.4 : 0.55, cv = document.createElement('canvas'); cv.width = Math.round(2000 * k); cv.height = Math.round(667 * k);
-    const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0);
-    const base = document.createElement('canvas'); base.width = 2000; base.height = 667; const bc = base.getContext('2d'); bc.drawImage(im, 0, 0, 2000, 667);
-    const px = bc.getImageData(R3GAUGE[0][0] - 40, R3GAUGE[0][1] + 40, 1, 1).data, face = `rgb(${px[0]},${px[1]},${px[2]})`;
-    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true;
-    R3.desk = { cv, c, base, t, face, at: 0 }; r3DeskDraw();
-  });
-}
-function r3DeskDraw() {
-  const D = R3.desk, G = RBG; if (!D || !G) return; const S = G.S, c = D.c, now = performance.now();
-  c.drawImage(D.base, 0, 0);
-  // приборы: мощность, период, ОЗР | давление, уровень, расход
-  const per = isFinite(S.period) && S.period > 0 ? Math.max(0, Math.min(1, 1 - S.period / 120)) : 0;
-  const vals = [Math.min(1.2, S.P) / 1.2, per, Math.min(60, RB.ozr(S)) / 60, (S.p - 5.5) / 3.5, (S.lvl + 900) / 1800, S.G / 1.4];
-  R3GAUGE.forEach(([x, y], i) => {
-    c.fillStyle = D.face; c.beginPath(); c.arc(x, y, 58, 0, Math.PI * 2); c.fill();
-    const v = Math.max(0, Math.min(1, vals[i])), a = Math.PI * (0.75 + 1.5 * v), bad = (i === 1 && v > 0.6) || (i === 2 && vals[2] < 0.25) || (i === 3 && S.p > 7.6);
-    c.strokeStyle = bad ? '#dc2626' : '#1f2937'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 62, y + Math.sin(a) * 62); c.stroke();
-    c.fillStyle = '#1f2937'; c.beginPath(); c.arc(x, y, 10, 0, Math.PI * 2); c.fill();
-  });
-  // картограмма в круглом экране: 6 × 6 ячеек, цвет — мощность (поле прижато к низу → верх светлее)
-  const P = Math.min(1.4, S.P);
-  for (let r = 0; r < 6; r++) for (let k = 0; k < 6; k++) {
-    const x = 871 + k * 45, y = 246 + r * 44.6, rad = Math.hypot(k - 2.5, r - 2.5) / 3.6, loc = P * (1.15 - rad * 0.5) * (1 + (S.axial - 0.3) * (r - 2.5) * 0.12);
-    const h = Math.max(0, Math.min(1, loc / 1.3)); c.fillStyle = S.broken ? '#e11d48' : `hsl(${150 - h * 135},85%,${28 + h * 30}%)`; c.fillRect(x, y, 33, 33);
-  }
-  // столбики: ОЗР, ксенон | уровень, давление
-  [[230, RB.ozr(S) / 60], [385, S.X / 2], [1565, (S.lvl + 900) / 1800], [1720, (S.p - 5.5) / 3.5]].forEach(([x, v], j) => {
-    for (let s = 0; s < 10; s++) { const y = 542 - s * 25.6, on = s < Math.round(Math.max(0, Math.min(1, v)) * 10); c.fillStyle = on ? (s > 7 ? '#f59e0b' : j === 1 ? '#a855f7' : '#22c55e') : '#9ca3af'; c.fillRect(x, y, 51, 20); }
-  });
-  // табло: красные при тревоге
-  const red = Object.keys(G.alarms || {}).some(k => G.alarms[k]) && Math.floor(now / 400) % 2;
-  if (red || S.az) { c.fillStyle = 'rgba(225,29,72,.85)'; for (let j = 0; j < 6; j++) c.fillRect(783 + j * 75.5, 60, 50, 52); }
-  D.t.needsUpdate = true;
-}
+// r3DeskTex, r3DeskDraw — в rbmk3d-ctl.js (живой пульт и щит)
 
 /* ---------- сцены ---------- */
 const R3Q = () => { try { return localStorage.getItem('fz-rb-q3') === 'low' ? 'low' : 'high'; } catch (e) { return 'high'; } };
@@ -336,7 +300,7 @@ const R3L = () => { try { return localStorage.getItem('fz-rb-lbl') !== '0'; } ca
 const R3VIEWS = {
   unit: { all: ['Обзор', [32, 24, 36], [0, 0, -8]], reactor: ['Реактор', [12, 10, 14], [0, 0, 0]], pumps: ['ГЦН', [-31, 4, 15], [-17, -3, 0]], drums: ['Барабаны', [0, 17, 17], [0, 8, 0]], tg: ['Турбины', [0, 7, -7], [0, -3, -24]], feed: ['Питание', [16, 7, -20], [0, 0, -32]] },
   core: { all: ['Обзор', [15, 9, 17], [0, 0.5, 0]], top: ['Сверху', [3, 20, 4], [0, 0, 0]], bottom: ['Низ зоны', [9, -3, 11], [0, -2.5, 0]] },
-  desk: { all: ['Весь щит', [1, 6, 21], [0.5, -2.8, -1]], reactor: ['Реактор', [0, 2.5, 12], [0, -2.6, -0.5]], console: ['Пульт СИУР', [0, 3.5, 6], [0, -3.8, 0.3]], elec: ['Электрика', [11.7, 1.1, 10.3], [17.4, -2.9, 1]], ekeys: ['Ключи', [13.6, 2, 7.3], [16.2, -3.9, 3]], cab: ['Шкафы 6 кВ', [-9.6, -0.4, 10.5], [-17, -2.7, 1]] },
+  desk: { all: ['Весь щит', [1, 6, 21], [0.5, -2.8, -1]], reactor: ['Реактор', [0, 2.5, 12], [0, -2.6, -0.5]], console: ['Пульт СИУР', [0, 4, 8.6], [0, -3.9, 0.4]], elec: ['Электрика', [11.7, 1.1, 10.3], [17.4, -2.9, 1]], ekeys: ['Ключи', [13.6, 2, 7.3], [16.2, -3.9, 3]], cab: ['Шкафы 6 кВ', [-9.6, -0.4, 10.5], [-17, -2.7, 1]] },
 };
 function r3Build(kind) {
   const T = window.THREE, box = $('#rb-3dc'); if (!box) return;
@@ -387,6 +351,7 @@ function r3Build(kind) {
     const desk = r3Desk(); desk.position.set(0, -6.2, 0); scene.add(desk);
     const el = r3ElecDesk(); el.position.set(16.5, -6.2, 2.5); el.rotation.y = -0.55; scene.add(el);
     const cab = r3Cabinets(); cab.position.set(-17, -6.2, 1); cab.rotation.y = 0.55; scene.add(cab);
+    r3CtrlRoom(scene);
     r3Label('desk', [0, 1.4, -1.8], () => 'Реакторная часть'); r3Label('epanel', [17.4, 1.4, 1], () => 'Электрическая часть'); r3Label('ecab', [-17, 1.6, 1], () => 'Шкафы 6 кВ');
   } else { r3Label('reactor', [0, 6.4, 0], () => `Реактор · ${RBN(RBG.S.P)} МВт`); ['RR', 'AR', 'USP'].forEach((g, j) => { const r = R3.objs.rods.find(o => o.g === g); if (r) r3Label('rod:' + g, [r.grp.position.x, 5.6 + j * 0.01, r.grp.position.z], () => `${{ RR: 'РР', AR: 'АР', USP: 'УСП' }[g]} · ${(RBG.S.rods[g] * 100).toFixed(0)} %`); }); }
   const v = (R3VIEWS[kind] || R3VIEWS.core).all; cam.position.set(...v[1]);
@@ -394,24 +359,27 @@ function r3Build(kind) {
   ctl.maxDistance = kind === 'desk' ? 34 : 62; ctl.minDistance = kind === 'desk' ? 3 : 4; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minPolarAngle = Math.PI * 0.08; R3.ctl = ctl;
   // наведение, щелчок
   let down = null;
-  ren.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; R3.drag = true; });
-  ren.domElement.addEventListener('pointerup', e => { R3.drag = false; if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const o = r3PickAt(e.clientX, e.clientY);
-    if (!o) return r3Select(null); const id = o.userData.id, u = R3.lastUV ? R3.lastUV.x : 0.5; if (id === 'az5') return r3Cmd(RBG.cover ? 'az' : 'cover');
-    if (id === 'ekeys') { let k = 0, best = 9; RB_KEYS.lx.forEach((x, j) => { const d = Math.abs(x / 2172 - u); if (d < best) { best = d; k = j; } }); if (best < 0.05) { const [rb, v] = rbKeyCmd(k); r3Cmd(rb, v); } return r3Select('elec:' + (k < 4 ? 0 : 1)); }
-    if (id === 'epanel') return r3Select('elec:' + (u < 0.5 ? 0 : 1));
+  ren.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; R3.drag = true;
+    // крутилки и кнопки стержней на пульте: держите — стержни идут
+    if (kind === 'desk' && e.button === 0 && RBG && !RBG.done) { const o = r3PickAt(e.clientX, e.clientY), hit = o && r3CtlHit(o.userData.id); if (hit && r3CtlHold(hit)) down = null; } });
+  ren.domElement.addEventListener('pointerup', e => { R3.drag = false; if (R3.holdCtl) { R3.holdCtl = null; RBG.btnRod = null; R3.ctl.enabled = true; return; } if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const o = r3PickAt(e.clientX, e.clientY);
+    if (!o) return r3Select(null); const id = o.userData.id, u = R3.lastUV ? R3.lastUV.x : 0.5; if (id === 'az5') return r3Do(RBG.cover ? 'az' : 'cover');
+    const hit = r3CtlHit(id); if (hit) { r3CtlClick(hit); R3.liveSig = ''; return; }
+    if (id === 'ekeys') { let k = 0, best = 9; RB_KEYS.lx.forEach((x, j) => { const d = Math.abs(x / 2172 - u); if (d < best) { best = d; k = j; } }); if (best < 0.05) { const [rb, v] = rbKeyCmd(k); r3Do(rb, v); } return r3Select('elec:' + (k < 4 ? 0 : 1)); }
+    if (id === 'epanel') { const a = R3.lastFace === 4 && R3.lastUV && rbElPanelHit(u * 2172, (1 - R3.lastUV.y) * 724); if (a && a[0] !== 'res') r3Do(a[0], a[1]); return r3Select('elec:' + (u < 0.5 ? 0 : 1)); }
     if (id === 'ecab') return r3Select('cab:' + Math.max(0, Math.min(5, Math.floor(u * 6))));
     r3Select(id); });
   ren.domElement.addEventListener('pointermove', e => { R3.mouse = [e.clientX, e.clientY]; R3.moved = true; });
-  ren.domElement.addEventListener('pointerleave', () => { R3.mouse = null; R3.hover = null; tip.hidden = true; });
+  ren.domElement.addEventListener('pointerleave', () => { R3.mouse = null; R3.hover = null; R3.hovCtl = null; tip.hidden = true; });
   lbl.addEventListener('click', e => { const l = e.target.closest('.r3-lbl'); if (l) r3Select(l.dataset.id); });
   r3Views(); r3Select(null);
-  if (kind === 'desk') r3DeskTex(R3.objs.panelMat);
+  if (kind === 'desk') r3DeskTex(R3.objs.panelMat, R3.objs.conMat);
   r3Frame();
 }
 function r3PickAt(x, y) {
   const T = window.THREE, r = R3.ren.domElement.getBoundingClientRect(), rc = new T.Raycaster();
   rc.setFromCamera(new T.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), R3.cam);
-  const h = rc.intersectObjects(R3.pick, false)[0]; R3.lastUV = h && h.uv ? h.uv.clone() : null; return h ? h.object : null;
+  const h = rc.intersectObjects(R3.pick, false)[0]; R3.lastUV = h && h.uv ? h.uv.clone() : null; R3.lastFace = h && h.face ? h.face.materialIndex : null; return h ? h.object : null;
 }
 // команда пульта из 3D: та же кнопка data-rb, что и на 2D-пульте
 function r3Cmd(rb, v, g) { const b = document.createElement('button'); b.dataset.rb = rb; if (v != null) b.dataset.v = v; if (g) b.dataset.g = g; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); }
@@ -575,14 +543,14 @@ function r3Frame() {
   if (R3.fly) { const f = R3.fly; f.t += dt; const k = Math.min(1, f.t / f.d), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; R3.ctl.target.lerpVectors(f.t0, f.t1, e); R3.cam.position.lerpVectors(f.p0, f.p1, e); if (k >= 1) R3.fly = null; }
   R3.ctl.update();
   // наведение (не чаще 20 раз в секунду)
-  if (R3.mouse && R3.moved && !R3.drag && now - (R3.hoverAt || 0) > 60) { R3.hoverAt = now; R3.moved = false; const o = r3PickAt(R3.mouse[0], R3.mouse[1]), id = o ? o.userData.id : null; R3.hover = id; R3.ren.domElement.style.cursor = id ? 'pointer' : '';
-    const tip = R3.tip; if (id) { const r = R3.ren.domElement.getBoundingClientRect(), c = r3Card(id); tip.innerHTML = `<b>${c.t}</b>`; tip.style.transform = `translate(${R3.mouse[0] - r.left + 14}px,${R3.mouse[1] - r.top + 12}px)`; tip.hidden = false; } else tip.hidden = true; }
+  if (R3.mouse && R3.moved && !R3.drag && now - (R3.hoverAt || 0) > 60) { R3.hoverAt = now; R3.moved = false; const o = r3PickAt(R3.mouse[0], R3.mouse[1]), id = o ? o.userData.id : null, hit = id && r3CtlHit(id); R3.hover = hit ? null : id; R3.hovCtl = hit ? hit[0].id : null; R3.ren.domElement.style.cursor = id ? 'pointer' : '';
+    const tip = R3.tip; if (id) { const r = R3.ren.domElement.getBoundingClientRect(), c = r3Card(id); tip.innerHTML = `<b>${hit ? hit[0].tip() : c.t}</b>`; tip.style.transform = `translate(${R3.mouse[0] - r.left + 14}px,${R3.mouse[1] - r.top + 12}px)`; tip.hidden = false; } else tip.hidden = true; }
   r3Glow(now);
   // подписи
   if (R3.labels.length && !R3.lblBox.classList.contains('off')) { const W = R3.ren.domElement.clientWidth, Hh = R3.ren.domElement.clientHeight, v = new T.Vector3(), upd = now - (R3.lblAt || 0) > 250; if (upd) R3.lblAt = now;
     R3.labels.forEach(l => { v.copy(l.pos).project(R3.cam); const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; if (l.vis !== vis) { l.vis = vis; l.el.style.display = vis ? '' : 'none'; } if (!vis) return; const tr = `translate(${((v.x + 1) / 2 * W).toFixed(0)}px,${((1 - v.y) / 2 * Hh).toFixed(0)}px) translate(-50%,-100%)`; if (l.tr !== tr) { l.tr = tr; l.el.style.transform = tr; } if (upd) { const s = l.text(); if (l.el.textContent !== s) l.el.textContent = s; } l.el.classList.toggle('sel', l.id === R3.sel); }); }
   if (now - (R3.tick || 0) > 250) { R3.tick = now; r3CardTick(); r3HudTick(); }
-  if ((R3.desk || R3.live.length) && now - (R3.liveAt || 0) > 250) { R3.liveAt = now; const sig = r3LiveSig(now); if (sig !== R3.liveSig) { R3.liveSig = sig; if (R3.desk) r3DeskDraw(); R3.live.forEach(L => { L.draw(L.c, L.im); L.t.needsUpdate = true; }); } }
+  if ((R3.desk || R3.con || R3.live.length) && now - (R3.liveAt || 0) > 250) { R3.liveAt = now; const sig = r3LiveSig(now) + (R3.kind === 'desk' ? r3CtlSig() : ''); if (sig !== R3.liveSig) { R3.liveSig = sig; if (R3.desk) r3DeskDraw(); R3.live.forEach(L => { L.draw(L.c, L.im); L.t.needsUpdate = true; }); } }
   // толчок при взрыве
   let sh = null; if (R3.shake > 0.01) { sh = new T.Vector3((Math.random() - 0.5) * R3.shake, (Math.random() - 0.5) * R3.shake, (Math.random() - 0.5) * R3.shake); R3.cam.position.add(sh); R3.shake *= Math.pow(0.08, dt); }
   R3.ren.render(R3.scene, R3.cam); if (sh) R3.cam.position.sub(sh);
@@ -601,7 +569,7 @@ async function r3Show(kind) {
   if (RBG.crash && (!RBG.done || RBG.replay)) r3Boom(RBG.crash.kind);
   return true;
 }
-function r3Dispose() { if (R3.ren) { R3.ren.dispose(); R3.ren.domElement.remove(); R3.ren = null; } if (R3.lblBox) { R3.lblBox.remove(); R3.lblBox = null; } if (R3.tip) { R3.tip.remove(); R3.tip = null; } R3.fx = null; R3.desk = null; R3.card = null; R3.scene = null; }
+function r3Dispose() { if (R3.ren) { R3.ren.dispose(); R3.ren.domElement.remove(); R3.ren = null; } if (R3.lblBox) { R3.lblBox.remove(); R3.lblBox = null; } if (R3.tip) { R3.tip.remove(); R3.tip = null; } R3.fx = null; R3.desk = null; R3.con = null; R3.holdCtl = null; R3.hovCtl = null; R3.card = null; R3.scene = null; }
 function r3Hide() { r3Dispose(); }
 const r3LblOn = () => R3L();
 
