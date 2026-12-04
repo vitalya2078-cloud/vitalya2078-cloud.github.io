@@ -332,7 +332,7 @@ function tkScreen() {
     : `<button class="tk-hint tk-hl" data-tk="hint" ${ro || i > W.hints ? 'disabled' : ''}><span class="n">${i + 1}</span><div>${['Какой закон применить', 'Какие формулы', 'Как довести до ответа'][i]}<small>${ro ? 'не использована' : i === W.hints ? 'открыть — оценка снизится на 1 балл' : 'сначала откройте предыдущую'}</small></div></button>`).join('');
   const res = ro ? tkGrade(M, W) : null;
   return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Практические занятия</button> · ${esc(tp.t)} · Задача ${no} из ${list.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
-      <span class="tk-chip">Вариант <b>${V.no}</b></span>${W.att > 1 ? `<span class="tk-chip">Попытка <b>${W.att}</b></span>` : ''}${ro ? '' : `<span class="tk-chip">Проверок осталось <b>${TK_CHECKS - W.checks}</b></span>`}${!ro && W.hints ? `<span class="tk-chip acc">Оценка не выше <b>${tkCap(W)}</b></span>` : ''}</div>
+      <button class="btn ghost tk-calcb" data-tk="calc" title="Калькулятор (F2)">${ic('calculator')} Калькулятор</button><span class="tk-chip">Вариант <b>${V.no}</b></span>${W.att > 1 ? `<span class="tk-chip">Попытка <b>${W.att}</b></span>` : ''}${ro ? '' : `<span class="tk-chip">Проверок осталось <b>${TK_CHECKS - W.checks}</b></span>`}${!ro && W.hints ? `<span class="tk-chip acc">Оценка не выше <b>${tkCap(W)}</b></span>` : ''}</div>
     ${ro ? `<section class="tk-result g${W.grade}"><div class="tk-grade">«${W.grade}»</div><div><b>Решение сдано ${new Date(W.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</b><p>${res.why.length ? esc(res.why.join('; ')) : 'Всё решено верно, без подсказок.'}</p></div><span class="sp"></span>
       <button class="btn line" data-tk="file">${ic('file-text')} ${IS_TAURI && typeof FOLDER !== 'undefined' && FOLDER ? 'Сдать в папку класса' : 'Файл для преподавателя'}</button><button class="btn ghost" data-tk="print">${ic('printer')} Печать</button><button class="btn ghost" data-tk="again">${ic('rotate-ccw')} Решить другой вариант</button></section>` : ''}
     <div class="tk-grid2">
@@ -465,6 +465,7 @@ document.addEventListener('click', e => {
     case 'open': TK = d.v; TKMARK = null; PAGE = 'tasks'; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
     case 'back': TK = ''; TKMARK = null; render(); ui.main.scrollTop = 0; break;
     case 'howto': tkHowto(); break;
+    case 'calc': calcShow(!(CALC && CALC.on)); break;
     case 'flt': TKF = +d.v; render(); break;
     case 'cload': pickFiles('ctasks'); break;
     case 'cdel': fzAsk('Уже начатые решения сохранятся, задачи можно загрузить из файла снова.', () => { store.set(TK_CKEY, []); TK_CUST = null; render(); toast('Задачи преподавателя убраны'); }, { title: `Убрать задачи преподавателя (${tkCustom().length})?`, yes: 'Убрать', danger: true }); break;

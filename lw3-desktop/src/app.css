@@ -989,3 +989,33 @@ body.full .hp-fab, body.rbscr .hp-fab{padding:12px; bottom:18px; right:18px}
 .hp-nudge{position:fixed; right:22px; bottom:78px; z-index:61; width:290px; padding:13px 14px; border-radius:14px; background:var(--card); border:1px solid var(--line); box-shadow:0 14px 36px rgba(0,0,0,.2); font-size:14px; line-height:1.45; color:var(--tx); animation:hpin .25s ease-out}
 .hp-nudge p{margin:0 0 10px} .hp-nudge .row{gap:8px}
 @keyframes hpin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+/* калькулятор на экране задачи: корпус - текстура, клавиши полупрозрачные поверх рельефа */
+.fz-calc{position:fixed; z-index:70; width:300px; height:450px; padding:22px 18px 12px; display:flex; flex-direction:column; gap:10px; box-sizing:border-box;
+  background:url(img/calc/body-dark.webp) center/100% 100% no-repeat; border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.45); color:#E7EAF0; font-family:var(--ui); user-select:none; animation:hpin .16s ease-out}
+.fz-calc[hidden]{display:none}
+[data-theme="light"] .fz-calc{background-image:url(img/calc/body-light.webp); color:#3A342D; box-shadow:0 18px 44px rgba(60,40,20,.25)}
+.fc-head{display:flex; align-items:center; gap:8px; cursor:grab; min-height:26px; font:600 13px var(--ui); touch-action:none}
+.fc-head.drag{cursor:grabbing}
+.fc-t{display:inline-flex; align-items:center; gap:6px} .fc-t svg{width:16px; height:16px; color:#F07A1F}
+.fc-mode{margin-left:auto; padding:2px 7px; border-radius:6px; font:700 10px var(--ui); letter-spacing:.06em; background:rgba(240,122,31,.16); color:#F07A1F}
+.fc-x{display:grid; place-items:center; width:26px; height:26px; border:0; border-radius:8px; background:transparent; color:inherit; cursor:pointer; opacity:.75}
+.fc-x:hover{opacity:1; background:rgba(127,127,127,.18)} .fc-x svg{width:16px; height:16px}
+.fc-lcd{padding:8px 10px 9px; border-radius:10px; background:rgba(10,16,28,.82); box-shadow:inset 0 2px 6px rgba(0,0,0,.5); display:flex; flex-direction:column; gap:2px; min-width:0}
+[data-theme="light"] .fc-lcd{background:rgba(255,253,248,.9); box-shadow:inset 0 2px 5px rgba(90,70,50,.22)}
+.fc-prev{min-height:15px; font:12px/15px var(--ui); opacity:.6; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fc-in{width:100%; box-sizing:border-box; border:0; outline:0; background:transparent; color:inherit; font:500 16px/22px var(--ui); font-variant-numeric:tabular-nums; text-align:right; padding:0; user-select:text}
+.fc-in::placeholder{color:inherit; opacity:.35}
+.fc-res{font:600 26px/30px var(--ui); font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; user-select:text; cursor:text}
+.fc-res.err{font:600 13px/30px var(--ui); color:#F2766B; white-space:normal; line-height:16px; min-height:30px}
+[data-theme="light"] .fc-res.err{color:#C0392B}
+.fc-keys{flex:1; display:grid; grid-template-columns:repeat(5,1fr); grid-auto-rows:1fr; gap:6px}
+.fc-k{border:1px solid rgba(255,255,255,.08); border-radius:9px; background:rgba(16,24,38,.62); color:inherit; font:600 15px var(--ui); cursor:pointer; padding:0; transition:background .1s, transform .05s}
+.fc-k:hover{background:rgba(40,52,72,.8)} .fc-k:active{transform:translateY(1px)}
+.fc-k.fn{font-size:13px; color:#A9B8CF} .fc-k sup{font-size:9px}
+.fc-k.op{color:#F59A4E} .fc-k.cl{color:#F2766B}
+.fc-k.eq, [data-theme="light"] .fc-k.eq{background:#F07A1F; border-color:#F07A1F; color:#fff} .fc-k.eq:hover{background:#E06A10}
+[data-theme="light"] .fc-k{background:rgba(255,255,255,.62); border-color:rgba(120,95,70,.2); box-shadow:0 1px 1px rgba(90,70,50,.12)}
+[data-theme="light"] .fc-k:hover{background:rgba(255,255,255,.9)}
+[data-theme="light"] .fc-k.fn{color:#4C5E78} [data-theme="light"] .fc-k.op{color:#D5600B} [data-theme="light"] .fc-k.cl{color:#C0392B}
+.fc-note{font-size:11px; text-align:center; opacity:.55}
+.tk-calcb.on{border-color:var(--acc); color:var(--acc)}
