@@ -76,13 +76,13 @@ function repPager() {
   const pages = [...paper.querySelectorAll('.lwp')]; if (pages.length < 2) return;
   const k = LAB + ':' + pages.length; if (REP_PG.k !== k) REP_PG = { k, i: 0 };
   const i = REP_PG.i = Math.max(0, Math.min(pages.length - 1, REP_PG.i));
-  paper.classList.add('paged'); pages.forEach((p, j) => p.classList.toggle('on', j === i));
+  paper.classList.add('paged'); paper.dataset.pg = i;   // страница выбирается через атрибут - переживает обновление шапки отчёта при вводе ФИО
   let bar = paper.querySelector('.rep-pg');
   if (!bar) { bar = document.createElement('div'); bar.className = 'rep-pg'; paper.prepend(bar); }
   bar.innerHTML = `<button class="btn ghost" data-reppg="-1" ${i ? '' : 'disabled'} title="Предыдущая страница (PgUp)">${ic('chevron-left')}</button><span>Страница <b>${i + 1}</b> из ${pages.length}</span>
     <span class="rep-dots">${pages.map((_, j) => `<i class="${j === i ? 'on' : ''}" data-reppgi="${j}"></i>`).join('')}</span><button class="btn ghost" data-reppg="1" ${i < pages.length - 1 ? '' : 'disabled'} title="Следующая страница (PgDn)">${ic('chevron-right')}</button>`;
 }
-function repGo(i) { REP_PG.i = i; repPager(); const p = document.getElementById('d-paper'); if (p) { p.scrollTop = 0; const on = p.querySelector('.lwp.on'); if (on) { on.classList.remove('fz-pgin'); void on.offsetWidth; on.classList.add('fz-pgin'); } } }
+function repGo(i) { REP_PG.i = i; repPager(); const p = document.getElementById('d-paper'); if (p) { p.scrollTop = 0; const on = p.querySelectorAll('.lwp')[REP_PG.i]; if (on) { on.classList.remove('fz-pgin'); void on.offsetWidth; on.classList.add('fz-pgin'); } } }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-reppg],[data-reppgi]'); if (!b) return; repGo(b.dataset.reppgi != null ? +b.dataset.reppgi : REP_PG.i + +b.dataset.reppg); });
 document.addEventListener('keydown', e => { if (!document.getElementById('d-paper') || !/^Page(Up|Down)$/.test(e.key) || e.target.closest('input,textarea')) return; e.preventDefault(); repGo(REP_PG.i + (e.key === 'PageDown' ? 1 : -1)); });
 function fzAfterRender() { fzPageAnim(); repPager(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
@@ -566,7 +566,7 @@ document.addEventListener('click', e => {
 // отчёт: шапка меняется — обновить лист
 document.addEventListener('input', e => {
   const k = e.target.dataset && e.target.dataset.k3; if (!k || !['fio', 'group', 'date'].includes(k)) return;
-  clearTimeout(window.__rep); window.__rep = setTimeout(() => { const html = l3ReportHtml(), p = $('#d-paper'); if (p) p.innerHTML = html; $('#printroot').innerHTML = html; }, 250);
+  clearTimeout(window.__rep); window.__rep = setTimeout(() => { const html = l3ReportHtml(), p = $('#d-paper'); if (p) { p.innerHTML = html; repPager(); } $('#printroot').innerHTML = html; }, 250);
 });
 document.addEventListener('pointerdown', () => sndInit(), { once: false, passive: true });
 
