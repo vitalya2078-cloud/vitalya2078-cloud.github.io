@@ -17,15 +17,40 @@ const store = {
 /* ---------- то, чего ядро ждёт от оболочки ---------- */
 function toast(html, kind = '') { const box = $('#toasts'); while (box.children.length >= 3) box.firstChild.remove(); const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = html; $('#toasts').appendChild(t); setTimeout(() => t.classList.add('out'), 3200); setTimeout(() => t.remove(), 3700); }
 function addXP() { toast(`${ic('award')} Работа защищена. Сохрани файл результата для преподавателя на шаге «Отчёт».`); }
+/* Редко нужные части программы (тренажёр РБМК; практические занятия и кабинет преподавателя) лежат отдельными
+   файлами js/*.js и подгружаются при первом входе в раздел: при запуске браузеру меньше разбирать. */
+const FZ_LAZY = {}, FZ_LAZY_P = {};
+const fzHas = n => !!FZ_LAZY[n];
+let TK = '';     // открытая задача практических занятий (id) или '' - список задач (сами задачи - в js/work.js)
+let TPDF = '';   // чей отчёт сейчас в области печати (для имени PDF)
+function fzChunk(n) {
+  if (FZ_LAZY[n]) return Promise.resolve(true);
+  return FZ_LAZY_P[n] || (FZ_LAZY_P[n] = new Promise(res => {
+    const s = document.createElement('script'); s.src = 'js/' + n + '.js';
+    s.onload = () => { FZ_LAZY[n] = true; res(true); };
+    s.onerror = () => { delete FZ_LAZY_P[n]; s.remove(); res(false); };
+    document.head.appendChild(s);
+  }));
+}
+function fzLoadingHtml(n) { return `<div class="fz-lazy" data-lazy="${n}"><i></i>Загрузка…</div>`; }
+// раздел ещё не загружен: показать «Загрузка…», загрузить и перерисовать (если файл не открылся - сказать об этом)
+function fzWait(n) {
+  if (!document.querySelector(`.fz-lazy[data-lazy="${n}"]`)) ui.main.innerHTML = fzLoadingHtml(n);
+  fzChunk(n).then(ok => { if (ok) render(); else toast('Не удалось открыть раздел: файл программы повреждён. Переустановите программу.', 'bad'); });
+}
+function fzNeed(n, fn) {
+  if (FZ_LAZY[n]) return fn();
+  fzChunk(n).then(ok => { if (ok) render(); else toast('Не удалось открыть раздел: файл программы повреждён. Переустановите программу.', 'bad'); });
+  return fzLoadingHtml(n);
+}
 function render() {
   document.body.classList.remove('full', 'fzapp', 'rbscr');
   if (SCREEN !== 'work' && typeof lnoteHide === 'function') lnoteHide();
-  if (SCREEN === 'lock') return vLock();
-  if (SCREEN === 'teacher') return vTeacher();
+  if (SCREEN === 'lock' || SCREEN === 'teacher') { if (!fzHas('work')) return fzWait('work'); return SCREEN === 'lock' ? vLock() : vTeacher(); }
   if (SCREEN === 'home' || !PROFILE) return vHome();
   if (SCREEN === 'labs') return vApp();
   if (SCREEN === 'test') return vTest();
-  if (SCREEN === 'rbmk') return vRbmk();
+  if (SCREEN === 'rbmk') return fzHas('rbmk') ? vRbmk() : fzWait('rbmk');
   if (PROFILE) qApply(LAB, curLab().load());
   if (LAB !== 3) return vWorkLab();
   vWork();
@@ -355,13 +380,14 @@ const readFile = f => new Promise((ok, no) => { const r = new FileReader(); r.on
 $('#file-in').addEventListener('change', async e => {
   const files = Array.from(e.target.files || []); if (!files.length) return;
   const m = PICKM; PICKM = '';
+  if (m === 'ctasks' || m === 'tbank' || SCREEN === 'teacher') await fzChunk('work');
   if (m === 'ctasks') return tkImportFile(await readFile(files[0]));
   if (m === 'tbank') return tbImportFile(await readFile(files[0]));
   if (SCREEN === 'teacher') return teacherAdd(files);
   continueFrom(await readFile(files[0]));
 });
 function continueFrom(text) {
-  if (/"format"\s*:\s*"fz-tasks"/.test(text.slice(0, 200))) return SCREEN === 'teacher' ? tbImportFile(text) : tkImportFile(text);
+  if (/"format"\s*:\s*"fz-tasks"/.test(text.slice(0, 200))) return fzChunk('work').then(() => SCREEN === 'teacher' ? tbImportFile(text) : tkImportFile(text));
   const r = unpackResult(text);
   if (r.err) return toast(r.err, 'bad');
   if (!r.ok) return toast('Файл изменён вручную — продолжить по нему нельзя.', 'bad');

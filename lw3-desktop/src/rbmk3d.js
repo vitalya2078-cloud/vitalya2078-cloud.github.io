@@ -12,7 +12,7 @@ function r3Supported() {
 }
 function r3Load() {
   if (R3.loading) return R3.loading;
-  R3.loading = (window.THREE ? Promise.resolve() : import('./three/three3d.js')).then(() => { R3.ok = true; }).catch(e => { R3.ok = false; console.warn('3D недоступно', e); });
+  R3.loading = (window.THREE ? Promise.resolve() : import(new URL('three/three3d.js', document.baseURI).href)).then(() => { R3.ok = true; }).catch(e => { R3.ok = false; console.warn('3D недоступно', e); });
   return R3.loading;
 }
 // необязательная текстура: если файла нет, материал остаётся цветным

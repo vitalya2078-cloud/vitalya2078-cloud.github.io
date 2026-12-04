@@ -123,7 +123,6 @@ function tOpen0(i) {
     ${html ? `<div class="paper" style="max-height:none">${html}</div>` : `<p class="mute">Работа не доведена до отчёта: этап — ${esc(row.stage)}. Опытов выполнено: ${row.runs.length} из ${L3.N}.</p>`}`,
     html ? `<button class="btn" data-t="pdf">${ic('file-text')} Сохранить PDF</button><button class="btn line" data-t="print">${ic('printer')} Печать</button>` : '');
 }
-let TPDF = '';
 /* подробности: ответы допуска и защиты, время по шагам, попытки */
 function tDetails(S, n = 3) {
   const LL = LABS[n], dx = S.dx || {}, t = dx.t || {}, keys = LL.steps.map(([k]) => k), NS = keys.length - 1;
@@ -213,8 +212,6 @@ document.addEventListener('click', e => {
 document.addEventListener('dragenter', e => { const z = $('.drop'); if (z && SCREEN === 'teacher') z.classList.add('over'); });
 document.addEventListener('dragleave', e => { const z = $('.drop'); if (z && !e.relatedTarget) z.classList.remove('over'); });
 document.addEventListener('drop', () => { const z = $('.drop'); if (z) z.classList.remove('over'); });
-
-render();
 
 /* ---------- ЛР 1 и ЛР 2 ---------- */
 /* ---------- экзамены (файлы результата из раздела «Тесты») ---------- */

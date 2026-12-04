@@ -5,9 +5,11 @@
    К теме курса — видеоурок video/t<n>.mp4 (если он есть в сборке).
    ===================================================================== */
 let NOTES = null, NOTE = '', NOTE_SEC = '', KATEX = null;
-async function notesLoad() {
-  if (NOTES) return NOTES;
-  try { const r = await fetch('notes/notes.json'); NOTES = await r.json(); } catch (e) { NOTES = { notes: [], err: true }; }
+let NOTES_P = null;
+function notesLoad() { return NOTES ? Promise.resolve(NOTES) : (NOTES_P || (NOTES_P = notesFetch())); }
+async function notesFetch() {
+  let N; try { const r = await fetch('notes/notes.json'); N = await r.json(); } catch (e) { N = { notes: [], err: true }; }
+  NOTES = N;
   NOTES.byId = {}; NOTES.notes.forEach(x => { NOTES.byId[x.id] = x; });
   return NOTES;
 }
@@ -84,7 +86,8 @@ document.addEventListener('click', e => {
     case 'vchap': { const v = $('.fz-board video'); if (v) { v.currentTime = +d.v; v.play().catch(() => {}); v.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } break; }
   }
 });
-notesLoad();
+// конспекты (≈0,8 МБ) нужны поиску и ссылкам «раздел конспекта» - читаем после запуска, когда программа уже на экране
+setTimeout(() => { if (!NOTES) (window.requestIdleCallback || (f => f()))(() => notesLoad(), { timeout: 2000 }); }, 600);
 
 /* конспект работы в выдвижной панели справа: читать теорию, не уходя от установки */
 function lnoteHide() { const el = $('#fz-drw'); if (!el || el.hidden) return; el.hidden = true; document.body.classList.remove('drw'); window.dispatchEvent(new Event('resize')); }
