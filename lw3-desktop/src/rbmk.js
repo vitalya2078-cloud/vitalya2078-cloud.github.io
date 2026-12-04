@@ -83,7 +83,8 @@ function pgRbmk() {
       <span class="rb-shn">${k + 1}</span><span class="rb-sht"><b>${esc(s.t)}</b><small>${s.history ? 'Реконструкция событий по шагам' : esc(s.goal)}</small></span>
       <span class="rb-shg">${done(k) ? `<i class="g-${done(k).g}" title="${done(k).hints ? 'с подсказками' : ''}">${done(k).g}</i>${done(k).hints ? '<small class="rb-hmk">подсказки</small>' : ''}` : open(k) ? ic('chevron-right') : ic('lock')}</span></button>`;
   return pgHead('Тренажёр «Пульт РБМК-1000»', 'Вы - старший инженер управления реактором. Физика считается по-настоящему: нейтроны, ксенон, паровой эффект.') +
-    `<div class="rb-hero"><img src="img/rbmk/cover-main.webp" alt=""><div><b>Пульт РБМК-1000</b><span>Карьера из 7 смен, свободная смена и реконструкция ночи 26 апреля. 2D-пульт, 3D-вид реактора и энергоблока, вкладка «Задача» с рисками.</span></div></div>
+    `<div class="rb-hero"><img src="img/rbmk/cover-main.webp" alt=""><div><b>Пульт РБМК-1000</b><span>Карьера из 7 смен, свободная смена и реконструкция ночи 26 апреля. 2D-пульт, 3D-вид реактора и энергоблока, вкладка «Задача» с рисками.</span>
+      <button class="btn rb-autobtn" data-rb="startauto">${ic('play')} Проиграть сценарий взрыва автоматически</button></div></div>
     <div class="rb-land">
       <section class="fz-tile rb-modes">
         <button class="rb-mode" data-rb="start" data-m="free"><img src="img/rbmk/cover-free.webp" alt="">${ic('atom')}<b>Свободная смена</b><span>Без конца: диспетчер меняет задания, случаются неисправности. Сложность растёт.</span><em>${R.free ? 'Рекорд: ' + Math.floor(R.free / 60) + ' мин ' + (R.free % 60) + ' с' : 'Ещё не играли'}</em></button>
@@ -206,7 +207,7 @@ function rbLoop() {
     const dt = Math.min(0.1, (now - rbLast) / 1000); rbLast = now;
     if (!RBG.paused && RBG.started && !RBG.done) rbTick(dt * RBG.speed);
     if (RBG.crash) rbCrashLoop(dt);
-    rbUpdate(); rbHintLoop(now); if (RBG.view === 'elec' && now - (RBG._elAt || 0) > 120) { RBG._elAt = now; rbElecTick(); } if (RBG.view === '3d' && !rbEpiS) r3Frame(); /* под эпилогом 3D не рисуем */ rbRaf = requestAnimationFrame(f);
+    if (RBG.auto) rbAutoFrame(dt); rbUpdate(); rbHintLoop(now); if (RBG.view === 'elec' && now - (RBG._elAt || 0) > 120) { RBG._elAt = now; rbElecTick(); } if (RBG.view === '3d' && !rbEpiS) r3Frame(); /* под эпилогом 3D не рисуем */ rbRaf = requestAnimationFrame(f);
   };
   rbRaf = requestAnimationFrame(f);
 }
@@ -224,6 +225,7 @@ function rbStep(h) {
   if (G.stuck > 0) S.rodCmd.RR = 0;
   S.rodCmd.AR = 0;
   if (G.btnRod && !(G.stuck > 0 && G.btnRod.g === 'RR') && !(G.btnRod.g === 'AR' && S.ar.on)) { S.rodCmd[G.btnRod.g] = G.btnRod.v * (G.btnRod.g === 'RR' ? 0.0015 : 0.003) * fast; }
+  if (G.auto) { rbKeys = {}; G.btnRod = null; rbAutoStep(h); }
   const before = { az: S.az, ar: S.ar.on, ev: S.ev.length };
   RB.step(S, h); G.t += h; rbElecStep(h);
   for (let i = before.ev; i < S.ev.length; i++) rbLog(S.ev[i].kind, S.ev[i].text);
@@ -326,6 +328,59 @@ function rbChoice() {
     <button class="btn line" data-rb="hchoice" data-v="raise">${ic('trending-up')} Поднимать мощность и продолжить испытание (как в 1986 г.)</button></div></div>`);
 }
 
+/* ---------- автоматическая реконструкция: программа сама повторяет решения смены 1986 г. до взрыва ---------- */
+// управление пульта в это время заблокировано; можно паузу, скорость, виды 2D/3D, звук, выход; результат курсанту не засчитывается
+const RB_AUTO_FREE = ['pause', 'speed', 'snd', 'view', 'scene', 'r3view', 'r3sel', 'r3lbl', 'r3q', 'help', 'exit', 'close', 'again', 'crashskip', 'crashreplay', 'epi', 'chart', 'autostart'];
+const RB_AUTO_CAP = {
+  reduce: ['23:10', 'Энергоблок снижает мощность для испытания выбега турбогенератора. Автоматический регулятор ведёт реактор вниз — к 700–1000 МВт по программе.'],
+  drop: ['00:28', 'При переходе на общий регулятор мощность провалилась почти до нуля. Регламент требует заглушить реактор — но смена решила поднимать мощность.'],
+  raise: ['00:30–01:00', 'Чтобы перебороть ксенон, операторы выводят из зоны всё больше стержней. Мощность удалось поднять лишь до 200 МВт, а запас реактивности (ОЗР) тает.'],
+  pumps: ['01:03–01:07', 'По программе к шести работающим главным циркуляционным насосам подключают ещё два. Вода на входе в каналы почти кипит.'],
+  prot: ['01:20', 'Блокируют защиту по останову двух турбогенераторов, чтобы испытание можно было повторить. Защиты по уровню и давлению в барабанах тоже выведены.'],
+  wait: ['01:20–01:23', 'Смена ждёт начала испытания. ОЗР — около 8 стержней при минимуме 15: почти все стержни у верхнего концевика.'],
+  test: ['01:23:04', 'Испытание начато: закрыты стопорные клапаны турбины. Насосы на выбегающем генераторе замедляются, расход падает, пара в каналах всё больше — а паровой эффект у РБМК положительный.'],
+  az: ['01:23:40', 'Начальник смены командует заглушить реактор. СИУР нажимает АЗ-5. Стержни идут вниз — и первыми в зону входят графитовые вытеснители: концевой эффект.'],
+  boom: ['01:23:44', 'Мощность растёт лавинообразно — в сотни раз выше номинала. Каналы разрушаются, следует паровой взрыв.'],
+};
+function rbAutoNew() { return { st: 'reduce', w: 0, cap: null, did: {} }; }
+function rbAutoCap(k) {
+  const G = RBG, A = G && G.auto; let el = $('#rb-autocap');
+  if (!A || !k) { if (el) el.remove(); if (A) A.cap = null; return; }
+  if (A.cap === k && el) return; A.cap = k; const c = RB_AUTO_CAP[k]; if (!c) return;
+  if (!el) { const r = $('.rb'); if (!r) return; el = document.createElement('div'); el.id = 'rb-autocap'; el.className = 'rb-autocap'; r.appendChild(el); }
+  el.innerHTML = `<span class="rb-tag">${ic('clapperboard')} Автоматическая реконструкция</span><p><b>${c[0]}</b> ${c[1]}</p>`;
+  el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+}
+// держать мощность стержнями (как оператор: по реактивности)
+function rbAutoHold(t, h) {
+  const S = RBG.S, rt = Math.max(-0.15, Math.min(0.12, Math.log(t / Math.max(1e-6, S.P)) * 0.08)), v = Math.max(-0.006, Math.min(0.006, (S.rho - rt) * 0.05)) * h;
+  S.rods.RR = Math.max(0, Math.min(1, S.rods.RR + v)); if (S.rods.RR <= 0 && v < 0) { S.rods.USP = Math.max(0, S.rods.USP + v); if (S.rods.USP <= 0) S.rods.AR = Math.max(0, S.rods.AR + v); }
+}
+// шаг модели (игровое время): действия смены
+function rbAutoStep(h) {
+  const G = RBG, S = G.S, H = G.hist, A = G.auto; if (!H || G.done) return;
+  if (H.step === 'reduce') { rbAutoCap('reduce'); G.speed = 5; S.ar.on = true; S.ar.set = Math.max(0.25, S.ar.set - 0.02 * h); }
+  else if (H.step === 'raise') { rbAutoCap('raise'); G.speed = 10; rbAutoHold(0.065, h); }
+  else if (H.step === 'pumps' || H.step === 'prot') { G.speed = H.step === 'prot' && A.did.prot ? 20 : 4; rbAutoHold(0.065, h); }
+  else if (H.step === 'test') { rbAutoCap('test'); G.speed = 2; }
+  else if (H.step === 'az') { G.speed = 1; }
+}
+// кадр (реальное время): нажатия кнопок с паузами, чтобы было видно, что делает смена
+function rbAutoFrame(dt) {
+  const G = RBG, S = G.S, H = G.hist, A = G.auto; if (!H || G.done || !A) return;
+  if (S.broken) { rbAutoCap(G.crash && G.crash.stage ? null : 'boom'); return; }   // дальше подписи ведёт сама визуализация аварии
+  if (G.paused && !(H.step === 'drop')) return;
+  A.w += dt; const once = (k, delay, f) => { if (!A.did[k] && A.w >= delay) { A.did[k] = true; A.w = 0; f(); } };
+  if (H.step === 'drop' && G.paused) { rbAutoCap('drop'); once('drop', 4.5, () => r3Cmd('hchoice', 'raise')); return; }
+  if (H.step === 'pumps') { rbAutoCap('pumps'); once('p4', 2.5, () => r3Cmd('pump', 3)); once('p8', 1.5, () => r3Cmd('pump', 7)); }
+  if (H.step === 'prot') {
+    if (!A.did.prot) { rbAutoCap('prot'); once('pr1', 2.5, () => rbAutoProt('tg')); once('pr2', 1.2, () => rbAutoProt('level')); once('pr3', 1.2, () => { rbAutoProt('press'); A.did.prot = true; }); }
+    else { rbAutoCap('wait'); if (!rbHistEarly()) once('test', 1.5, () => r3Cmd('htest')); }
+  }
+  if (H.step === 'az') { rbAutoCap('az'); once('cover', 2, () => r3Cmd('cover')); once('az5', 1.6, () => r3Cmd('az')); }
+}
+function rbAutoProt(k) { const b = $('#rb-prot-' + k); if (b) b.click(); }
+
 /* ---------- окна поверх пульта ---------- */
 function rbOverlay(html) { const o = $('#rb-ov'); if (!o) return; o.innerHTML = html; o.hidden = false; }
 function rbOverlayClose() { const o = $('#rb-ov'); if (o) { o.hidden = true; o.innerHTML = ''; } }
@@ -336,7 +391,7 @@ function rbBrief() {
     : `<p>${esc(G.sh.brief)}</p>`;
   rbOverlay(`<div class="rb-dlg"><span class="rb-tag">${G.hist ? 'Историческая реконструкция' : G.mode === 'free' ? 'Свободная смена' : 'Смена ' + (G.k + 1) + ' из 7'}</span><h2>${G.hist ? 'Ночь 25–26 апреля 1986 г.' : G.mode === 'free' ? 'Свободная смена' : esc(G.sh.t)}</h2>${b}
     <div class="rb-keys"><span>${kbd('W')} ${kbd('↑')} вывести РР</span><span>${kbd('S')} ${kbd('↓')} погрузить РР</span><span>${kbd('Shift')} быстрее</span><span>${kbd('A')} ${kbd('D')} УСП</span><span>${kbd('Q')} БРУ-К</span><span>${kbd('Пробел')} пауза</span><span>${kbd('H')} справка</span><span>${kbd('V')} 2D / 3D</span><span>${kbd('T')} задача и риски</span></div>
-    <div class="rb-opts"><button class="btn" data-rb="go" data-primary>${ic('play')} Принять смену ${kbd('Enter')}</button></div></div>`);
+    <div class="rb-opts"><button class="btn" data-rb="go" data-primary>${ic('play')} Принять смену ${kbd('Enter')}</button>${G.hist ? `<button class="btn line" data-rb="autostart">${ic('clapperboard')} Смотреть автоматически, как было в 1986 г.</button>` : ''}</div></div>`);
 }
 function rbHelpHtml() {
   const sec = [['Оперативный запас реактивности (ОЗР)', 'Сколько стержней «в запасе» погружено в зону, в пересчёте на полностью погружённые. Чем меньше ОЗР, тем больше стержней стоит у верхнего концевика. Регламент 1986 г. — не меньше 15 стержней; после аварии — не меньше 43–48.'],
@@ -361,11 +416,12 @@ function rbEnd(kind) {
   let g = kind === 'crash' ? 'X' : RB_GRADE(sc);
   if (G.usedHints && g === 'S') g = 'A';   // с подсказками высшая оценка недоступна
   if (G.sh && G.sh.shutdown && kind !== 'crash') { const okShut = G.shutOzr >= 15 && G.shutP <= 0.4; if (!okShut) g = g === 'S' || g === 'A' ? 'B' : g; }
-  R.shifts++; if (kind === 'crash') R.crashes++;
+  if (G.auto) { G.auto.cap = null; rbAutoCap(null); }
+  if (!G.auto) { R.shifts++; if (kind === 'crash') R.crashes++; }
   if (G.mode === 'free') R.free = Math.max(R.free, Math.round(G.t));
-  if (G.hist) { R.history.played++; if (kind === 'crash') R.history.crash++; else R.history.safe++; }
+  if (G.hist && !G.auto) { R.history.played++; if (kind === 'crash') R.history.crash++; else R.history.safe++; }
   if (G.mode === 'career' && kind !== 'crash' && (G.hist ? kind === 'safe' : true)) { const prev = R.career[G.k]; if (!prev || 'SABCD'.indexOf(g) < 'SABCD'.indexOf(prev.g)) R.career[G.k] = { g, sc, at: new Date().toISOString(), hints: !!G.usedHints }; }
-  rbSave(R);
+  if (!G.auto) rbSave(R);
   const a = RB.analyse(S), hist = G.hist, bk = S.broken ? S.broken.kind : '';
   const reasons = [];
   if (kind === 'crash') {
@@ -437,7 +493,7 @@ function rbUpdate(force) {
   // задание и оценка
   const goal = G.hist ? (RB_HSTEPS[G.hist.step] ? RB_HSTEPS[G.hist.step].task : '') : G.sh && G.sh.shutdown && G.shutAt ? 'Наблюдайте йодную яму (×5, ×20)' : `${RBN(G.target)} ± ${Math.round(G.tol * G.target * 3200)} МВт`;
   set('rb-goal', goal); const pr = $('#rb-prog s'); if (pr) pr.style.width = (G.hist ? 0 : Math.min(100, G.t / ((G.sh && G.sh.dur) || 600) * 100)) + '%';
-  const sc = G.score.devN ? Math.max(0, Math.round(100 - G.score.dev / G.score.devN * 40 - G.score.ozr * 0.4 - G.score.alarm * 1.2)) : null; set('rb-score', sc == null ? '—' : RB_GRADE(sc) + ' · ' + sc);
+  const sc = G.score.devN ? Math.max(0, Math.round(100 - G.score.dev / G.score.devN * 40 - G.score.ozr * 0.4 - G.score.alarm * 1.2)) : null; set('rb-score', G.auto ? 'авто' : sc == null ? '—' : RB_GRADE(sc) + ' · ' + sc);
   set('rb-speed', '×' + G.speed); const ps = $('#rb-pause'); if (ps) ps.classList.toggle('on', G.paused);
   // табло
   const an = $('#rb-ann'); if (an) an.querySelectorAll('span').forEach(s => s.className = G.alarms[s.dataset.a] ? (['az', 'ozr', 'per', 'pw', 'press', 'lvl'].includes(s.dataset.a) ? 'red' : 'amber') : '');
@@ -500,19 +556,24 @@ function rbDraw() {
 }
 
 /* ---------- действия ---------- */
-function rbStart(mode, k) {
-  RBG = rbNew(mode, k == null ? null : +k); RBG.E = rbElecNew(); RBG.started = false; SCREEN = 'rbmk'; rbKeys = {}; render();
+function rbStart(mode, k, auto) {
+  RBG = rbNew(mode, k == null ? null : +k); RBG.E = rbElecNew(); RBG.started = false; SCREEN = 'rbmk'; rbKeys = {};
+  if (auto && RBG.hist) { RBG.auto = rbAutoNew(); RBG.started = true; }
+  render();
 }
 function rbExit() { rbEpiClose(true); r3Hide(); cancelAnimationFrame(rbRaf); rbSnd.sirenOff(); RBG = null; rbKeys = {}; SCREEN = 'labs'; PAGE = 'rbmk'; render(); }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-rb]'); if (!b) return; const d = b.dataset, G = RBG, S = G && G.S;
+  if (G && G.auto && e.isTrusted && !RB_AUTO_FREE.includes(d.rb)) { toast('Идёт автоматическая реконструкция. Управлять можно в обычном режиме «Ночь 25–26 апреля».'); return; }
   switch (d.rb) {
     case 'start': rbStart(d.m, d.k); break;
+    case 'startauto': rbStart('history', null, 1); break;
+    case 'autostart': rbOverlayClose(); RBG.auto = rbAutoNew(); G.started = true; G.paused = false; break;
     case 'help': if (SCREEN === 'rbmk') rbHelp(); else modal(`${ic('book-open')} Как устроен РБМК-1000`, rbHelpHtml()); break;
     case 'exit': rbExit(); break;
     case 'go': G.started = true; G.paused = false; rbOverlayClose(); rbHintNudge(); rbLog('ok', G.hist ? 'Смена принята. 23:10, мощность 1600 МВт.' : 'Смена принята.'); break;
     case 'close': rbOverlayClose(); if (G && !G.done && G.started) G.paused = false; break;
-    case 'again': { const m = G.mode, k = G.k; rbStart(G.hist && m !== 'career' ? 'history' : m, k); break; }
+    case 'again': { const m = G.mode, k = G.k; rbStart(G.hist && m !== 'career' ? 'history' : m, k, G.auto ? 1 : 0); break; }
     case 'pause': if (G.started && !G.done) G.paused = !G.paused; break;
     case 'speed': if (G.hist || (G.sh && G.sh.speed) || G.mode === 'free') { const o = [1, 5, 20]; G.speed = o[(o.indexOf(G.speed) + 1) % o.length]; } else { G.speed = 1; toast('В этой смене ускорение времени недоступно'); } break;
     case 'snd': rbSnd.toggle(); b.innerHTML = ic(rbSnd.on ? 'volume-2' : 'volume-x'); break;
@@ -590,7 +651,7 @@ window.addEventListener('blur', () => { rbKeys = {}; });
 // заевший привод: таймер
 setInterval(() => { if (RBG && RBG.stuck > 0 && !RBG.paused) { RBG.stuck -= 0.5 * RBG.speed; if (RBG.stuck <= 0) { RBG.stuck = 0; RBG.faults.filter(f => f.kind === 'rod').forEach(f => f.fixed = true); rbLog('ok', 'Привод РР снова исправен.'); } } }, 500);
 // для тестов: прогнать игру вперёд без отрисовки
-window.__rb = { hints: () => RBG && rbHintList(RBG), tick: s => { if (RBG && !RBG.paused && RBG.started) rbTick(s); }, get G() { return RBG; }, RB };
+window.__rb = { hints: () => RBG && rbHintList(RBG), tick: s => { if (RBG && !RBG.paused && RBG.started) rbTick(s); }, auto: dt => { if (RBG && RBG.auto) rbAutoFrame(dt); }, get G() { return RBG; }, RB };
 
 /* ---------- авария: пульт «сходит с ума», затем 3D-визуализация по видам разрушения, затем разбор ---------- */
 function rbCrashStart() {

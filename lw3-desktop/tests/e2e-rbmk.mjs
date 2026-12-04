@@ -112,5 +112,21 @@ const R = await rec(); must(R.history.played === 2 && R.history.safe === 1 && R.
 await page.click('#rb-ov [data-rb="exit"]'); await W(300);
 must(await page.evaluate(() => SCREEN === 'labs' && PAGE === 'rbmk'), 'выход из тренажёра не вернул в раздел');
 must(errors.length === 0, 'ошибки на странице: ' + errors.join(' | '));
-console.log('PASS: тренажёр РБМК — раздел, свободная смена (клавиши, АЗ-5 под крышкой), смена 1 → смена 2, «Ночь 26 апреля»: по регламенту — без аварии, как в 1986 г. — разгон и разбор.');
+// 5. автоматическая реконструкция: программа сама доводит до взрыва, ручное управление заблокировано, в статистику не идёт
+const before = await rec();
+await page.click('[data-rb="exit"]').catch(() => {}); await W(300);
+if (!(await page.locator('.rb-autobtn').count())) { await page.click('[data-d="page"][data-v="rbmk"]'); await W(300); }
+await page.click('.rb-autobtn'); await W(300);
+must(await page.evaluate(() => !!(window.__rb.G && window.__rb.G.auto && window.__rb.G.started)), 'автоматическая реконструкция не запустилась');
+must(await page.locator('#rb-autocap').isVisible(), 'нет пояснений автоматической реконструкции');
+const pumpOn = () => page.evaluate(() => window.__rb.G.S.pumps[3].on);
+const p0 = await pumpOn(); await page.click('#rb-pump3'); await W(100); must(await pumpOn() === p0, 'во время автоматической реконструкции курсант может управлять пультом');
+for (let i = 0; i < 4000; i++) {
+  const st = await page.evaluate(() => { for (let k = 0; k < 10; k++) { window.__rb.tick(0.1); window.__rb.auto(0.1); } const G = window.__rb.G; return { b: !!G.S.broken, step: G.hist.step }; });
+  if (st.b) break;
+}
+g = await G(); must(g.broken === 'reactor', 'автоматическая реконструкция не дошла до разгона: ' + JSON.stringify(g));
+await shot('auto');
+const after = await rec(); must(JSON.stringify(after.history) === JSON.stringify(before.history) && after.shifts === before.shifts, 'автоматическая реконструкция попала в статистику курсанта');
+console.log('PASS: тренажёр РБМК — раздел, свободная смена (клавиши, АЗ-5 под крышкой), смена 1 → смена 2, «Ночь 26 апреля»: по регламенту — без аварии, как в 1986 г. — разгон и разбор, автоматическая реконструкция до взрыва.');
 await b.close();

@@ -502,9 +502,9 @@ body.rbscr #app, body.rbscr main{max-width:none}
 .rb-clock, .rb-goal, .rb-score{display:grid; line-height:1.15; padding:2px 12px; border-left:1px solid var(--line)}
 .rb-clock small, .rb-goal small, .rb-score small{color:var(--mute); font-size:11px; text-transform:uppercase; letter-spacing:.04em}
 .rb-clock b{font:700 20px/1.1 ui-monospace, Consolas, monospace}
-.rb-goal{flex:1; min-width:0} .rb-goal b{font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rb-goal{flex:1; min-width:90px; grid-template-columns:minmax(0,1fr); overflow:hidden} .rb-goal b{font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .rb-goal i{display:block; height:4px; border-radius:3px; background:var(--card2); margin-top:3px; overflow:hidden} .rb-goal i s{display:block; height:100%; background:var(--acc); text-decoration:none}
-.rb-score b{font-size:15px}
+.rb-score b{font-size:15px; white-space:nowrap}
 .rb-tbtn{display:flex; gap:6px} .rb-tbtn .btn{padding:6px 9px} .rb-tbtn .btn.on{background:var(--acc-soft); border-color:var(--acc)}
 .rb-ann{display:grid; grid-template-columns:repeat(10,1fr); gap:6px}
 .rb-ann span{padding:5px 4px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--mute); text-align:center; font-size:11.5px; font-weight:700; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -607,6 +607,10 @@ body.rbscr #app, body.rbscr main{max-width:none}
 
 /* тренажёр: картинки */
 .rb-hero{display:flex; gap:18px; align-items:center; margin:-4px 0 18px; padding:12px; border-radius:18px; border:1px solid var(--line); background:var(--card)}
+.rb-hero .rb-autobtn{margin-top:12px; display:inline-flex}
+.rb-autocap{position:absolute; left:10px; bottom:10px; z-index:41; width:min(430px,32%); padding:12px 16px; border-radius:16px; background:rgba(17,20,26,.9); color:#fff; border:1px solid var(--acc); box-shadow:0 14px 40px rgba(0,0,0,.35); pointer-events:none}
+.rb-autocap .rb-tag{display:inline-flex; gap:6px; align-items:center; margin-bottom:6px} .rb-autocap p{margin:0; font-size:13.5px; line-height:1.5} .rb-autocap b{color:#fbbf24; margin-right:6px}
+.rb-autocap.in{animation:rbHintIn .4s ease-out}
 .rb-hero img{width:260px; aspect-ratio:16/10; object-fit:cover; border-radius:12px} .rb-hero b{display:block; font-size:20px; margin-bottom:4px} .rb-hero span{color:var(--mute); line-height:1.5}
 .rb-mode{grid-template-columns:120px 1fr} .rb-mode img{grid-row:1 / span 3; width:120px; aspect-ratio:16/10; object-fit:cover; border-radius:10px; align-self:center} .rb-mode > svg{display:none}
 .rb-pump{grid-template-columns:auto auto 1fr} .rb-pump img{grid-row:1; width:22px; height:22px; object-fit:contain} .rb-pump .fl, .rb-mini{grid-column:1 / -1}
