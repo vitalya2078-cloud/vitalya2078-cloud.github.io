@@ -598,3 +598,9 @@ document.addEventListener('click', e => {
   else fzAsk('Программа перезапустится с прежним интерфейсом. Работы и результаты сохранятся.', () => tauri('patch_rollback').then(() => tauri('app_restart')).catch(er => toast(esc(String(er)), 'bad')),
     { title: 'Вернуть прежнюю версию?', yes: 'Вернуть и перезапустить', danger: true });
 });
+// мышь над пунктом списка - пункт подсвечивается (как стрелками), без прокрутки списка
+document.addEventListener('mouseover', e => {
+  const o = e.target.closest && e.target.closest('#fzs-pop [data-fzsi]'); if (!o || !FZS || o.disabled) return;
+  const i = +o.dataset.fzsi; if (FZS.i === i && o.classList.contains('hi')) return; FZS.i = i;
+  o.parentNode.querySelectorAll('[data-fzsi]').forEach(x => x.classList.toggle('hi', x === o));
+});

@@ -38,8 +38,8 @@ try {
   // по умолчанию — светлая тема; тёмная переключается и запоминается
   must(await page.evaluate(() => document.documentElement.dataset.theme === 'light' && L3_THEME === 'light'), 'по умолчанию не светлая тема');
   await shot(page, 'light');
-  await page.click('.tb [data-d="theme"]'); must(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' && localStorage.getItem('lw3d-theme') === 'dark' && L3_THEME === 'dark'), 'тёмная тема не включилась');
-  await page.click('.tb [data-d="theme"]');
+  await page.click('.tb [data-d="tbum"]'); await page.click('.tb [data-d="theme"]'); must(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' && localStorage.getItem('lw3d-theme') === 'dark' && L3_THEME === 'dark'), 'тёмная тема не включилась');
+  await page.click('.tb [data-d="tbum"]'); await page.click('.tb [data-d="theme"]');
 
   const o = await runLw3(page, {
     log: t => console.log('  ' + t),

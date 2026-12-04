@@ -13,30 +13,25 @@ def esc(s):
 
 
 def inline(s, terms):
-    out, pos = [], 0
-    for m in INLINE.finditer(s):
-        out.append(('t', s[pos:m.start()]))
-        out.append(('m', m.group(1)))
-        pos = m.end()
-    out.append(('t', s[pos:]))
-    res = []
-    for kind, v in out:
-        if kind == 'm':
-            res.append('<span class="tx" data-t="%s">%s</span>' % (html.escape(v.strip(), quote=True), esc(v.strip())))
-            continue
-        v = esc(v)
+    # формулы заменяются метками, разметка (**, __, *) применяется ко всей строке - выделение может охватывать формулу
+    maths = []
 
-        def bold(m):
-            t = re.sub(r'<[^>]+>', '', m.group(1))
-            if t.rstrip('.') in BOX:            # метка врезки «Определение.», «Закон.» — без цвета
-                return '<b class="lb">%s</b>' % m.group(1)
-            terms.append(t)
-            return '<b class="%s">%s</b>' % (bkind(t), m.group(1))
-        v = re.sub(r'\*\*(.+?)\*\*', bold, v)
-        v = re.sub(r'__(.+?)__', r'<span class="wv">\1</span>', v)
-        v = re.sub(r'(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])', r'<i>\1</i>', v)
-        res.append(v)
-    return ''.join(res)
+    def keep(m):
+        v = m.group(1).strip()
+        maths.append('<span class="tx" data-t="%s">%s</span>' % (html.escape(v, quote=True), esc(v)))
+        return '\x00%d\x00' % (len(maths) - 1)
+    v = esc(INLINE.sub(keep, s))
+
+    def bold(m):
+        t = re.sub(r'<[^>]+>|\x00\d+\x00', '', m.group(1)).strip()
+        if t.rstrip('.') in BOX:            # метка врезки «Определение.», «Закон.» — без цвета
+            return '<b class="lb">%s</b>' % m.group(1)
+        terms.append(t)
+        return '<b class="%s">%s</b>' % (bkind(t), m.group(1))
+    v = re.sub(r'\*\*(.+?)\*\*', bold, v)
+    v = re.sub(r'__(.+?)__', r'<span class="wv">\1</span>', v)
+    v = re.sub(r'(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])', r'<i>\1</i>', v)
+    return re.sub(r'\x00(\d+)\x00', lambda m: maths[int(m.group(1))], v)
 
 
 def plain(s):

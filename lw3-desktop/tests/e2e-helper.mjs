@@ -13,14 +13,14 @@ const ask = async q => { if (process.env.DBG) console.log('ASK', q, await page.e
 
 await page.goto(BASE, { waitUntil: 'networkidle' });
 must(await page.evaluate(() => !fzHas('helper') && typeof HP === 'undefined'), 'Помощник загружен при запуске, а должен - при первом открытии');
-must(await page.locator('#hp-fab:visible').count() === 0, 'кнопка Помощника на экране входа');
+must(await page.locator('#hp-fab:visible, [data-hpbtn]:visible').count() === 0, 'кнопка Помощника на экране входа');
 await page.fill('#np-fio', 'Проверкин Пётр Петрович'); await page.fill('#np-group', '103'); await page.fill('#np-pw', '1234'); await page.fill('#np-pw2', '1234');
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(400); await page.keyboard.press('Escape'); await W(400);
-must(await page.locator('#hp-fab:visible').count() === 1, 'нет кнопки Помощника');
+must(await page.locator('[data-hpbtn]:visible').count() === 1 && await page.locator('#hp-fab:visible').count() === 0, 'нет кнопки Помощника в меню (или лишняя угловая)');
 // 1. открытие по Ctrl+Пробел, приветствие с именем
 await page.keyboard.press('Control+Space'); await page.waitForSelector('#hp.on'); await page.waitForSelector('.hp-m.a');
 must(/Пётр|Чем помочь|О чём поговорим|Спрашивайте|на связи/.test(await lastA()), 'нет приветствия');
-must(await page.locator('#hp-fab:visible').count() === 0, 'кнопка видна поверх открытого чата');
+must(await page.locator('#hp-fab:visible').count() === 0 && await page.locator('[data-hpbtn].on').count() === 1, 'кнопка Помощника не отмечена при открытом чате');
 // 2. вопрос с опечаткой - ответ, формулы KaTeX, кнопки
 let a = await ask('чё такое импульс'); must(/масс/.test(a), 'ответ про импульс: ' + a);
 a = await ask('подробнее'); must(/вектор|dp/i.test(a), 'подробнее: ' + a);
@@ -74,7 +74,7 @@ a = await ask('кто выиграл чемпионат по футболу'); m
 a = await ask('как сдать работу'); must(/Сохранить файл для преподавателя/.test(a), 'как сдать работу: ' + a);
 // 5. Esc закрывает, разговор сохраняется
 await page.keyboard.press('Escape'); await W(300); must(await page.locator('#hp.on').count() === 0, 'Esc не закрыл чат');
-const n = await page.locator('.hp-m').count(); await page.click('#hp-fab'); await W(300); must(await page.locator('.hp-m').count() === n, 'разговор пропал после закрытия');
+const n = await page.locator('.hp-m').count(); await page.click('[data-hpbtn]'); await W(300); must(await page.locator('.hp-m').count() === n, 'разговор пропал после закрытия');
 await page.keyboard.press('Escape'); await W(200);
 // 6. набор в чате не управляет работой: в ЛР 1 клавиши работы не срабатывают из поля чата
 await page.click('[data-d="page"][data-v="labs"]'); await W(300); await page.evaluate(() => openLab(1)); await W(500);

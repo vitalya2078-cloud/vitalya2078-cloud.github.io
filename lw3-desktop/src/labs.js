@@ -31,6 +31,7 @@ function vApp() {
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
       ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span></button>`).join('')).join('')}
       <span class="fz-sp"></span>
+      <button class="fz-hpn" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.svg" alt="" draggable="false"><span><b>Помощник</b><small>Ctrl + Пробел</small></span></button>
       <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">
         <div class="fz-umenu" ${UMENU ? '' : 'hidden'}><div class="fz-umh">${ava(p.fio)}<div><b>${esc(p.fio)}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></div></div>
           ${NAVME.map(([k, t, i]) => `<button class="fz-ui ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}">${ic(i)}<span>${t}</span></button>`).join('')}
@@ -204,15 +205,37 @@ function gTop(S, L) {
     <div class="tb-brand"><button class="tb-ic" data-d="labs" title="К списку работ">${ic('chevron-left')}</button>${LOGO}<b>ЛР ${L.no}<small>${esc(L.short)}</small></b></div>
     <nav class="tb-steps${L.steps.length > 7 || L.steps.map(x => x[1]).join('').length > 58 ? ' many' : ''}">${L.steps.map(([, t], i) => { const ok = i < S.max || (i === S.max && fin && S.done), on = i === S.step;
       return `<button data-${L.act}="go" data-v="${i}" class="${on ? 'on' : ''}${ok ? ' ok' : ''}" ${i > S.max ? 'disabled' : ''}><i>${ok && !on ? '✓' : i + 1}</i><span>${t}</span></button>`; }).join('<s></s>')}</nav>
-    <div class="tb-act">${L.steps[S.step][0] === 'proc' ? calcBtn() : ''}
-      <button class="btn line" data-d="lnote" title="Конспект работы рядом с установкой">${ic('notebook-pen')} Конспект</button>
-      <button class="btn line tb-hod" data-d="hod" title="Ход работы (H)">${ic('clipboard-list')} Ход работы ${kbd('H')}</button>
-      <span class="tb-who">${ava(S.fio || PROFILE.fio)}<span>${esc(S.fio || PROFILE.fio)}</span></span>
-      <button class="tb-ic" data-d="save" title="Сохранить файл работы (Ctrl+S)">${ic('file-text')}</button>
-      <button class="tb-ic" data-d="theory" title="Теория и установка">${ic('book-open')}</button>
-      <button class="tb-ic" data-d="theme" title="Тема">${ic('sparkles')}</button>
-    </div></header>`;
+    ${gMe(S.fio || PROFILE.fio)}</header>${gRail({ calc: L.steps[S.step][0] === 'proc' })}`;
 }
+/* правая панель инструментов работы: одна панель с верхней полосой (буквой Г), без разделителей */
+function gRail(o = {}) {
+  const b = (attr, i, t, tip) => `<button class="rl-b" ${attr} title="${tip || t}">${ic(i)}<span>${t}</span></button>`;
+  const calcOn = typeof CALC !== 'undefined' && CALC && CALC.on;
+  return `<aside class="rail" aria-label="Инструменты">
+    ${o.calc ? `<button class="rl-b${calcOn ? ' on' : ''}" data-calc title="Калькулятор (F2)">${ic('calculator')}<span>Калькулятор</span></button>` : ''}
+    ${b('data-d="lnote"', 'notebook-pen', 'Конспект', 'Конспект работы рядом с установкой')}
+    ${b('data-d="hod"', 'clipboard-list', 'Ход работы', 'Ход работы (H)')}
+    ${b(`data-d="${o.help || 'theory'}"`, 'book-open', 'Теория', o.help ? 'Подсказка (F1)' : 'Теория и установка')}
+    ${b('data-d="save"', 'file-text', 'Сохранить', 'Сохранить файл работы (Ctrl+S)')}
+    ${o.sound != null ? b('data-d="sound"', o.sound ? 'volume-2' : 'volume-x', 'Звук') : ''}
+    <span class="rl-sp"></span>
+    ${hpRailBtn()}</aside>`;
+}
+const hpRailBtn = () => `<button class="rl-b rl-hp" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.svg" alt="" draggable="false"><span>Помощник</span></button>`;
+/* аватар в правом верхнем углу: меню с темой и выходом к списку работ */
+function gMe(fio) {
+  return `<div class="tb-me"><button class="tb-meb" data-d="tbum" title="${esc(fio)}" aria-haspopup="true">${ava(fio)}</button>
+    <div class="tb-um" hidden><div class="tb-umh">${ava(fio)}<b>${esc(fio)}</b></div>
+      <button data-d="theme">${ic(isLight() ? 'moon' : 'sun')}<span>${isLight() ? 'Тёмная тема' : 'Светлая тема'}</span></button>
+      <button data-d="labs">${ic('chevron-left')}<span>К списку работ</span></button></div></div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest ? e.target : null; if (!t) return;
+  const m = document.querySelector('.tb-me'); if (!m) return;
+  if (t.closest('[data-d="tbum"]')) { const u = m.querySelector('.tb-um'); u.hidden = !u.hidden; m.classList.toggle('open', !u.hidden); return; }
+  if (!t.closest('.tb-um')) { const u = m.querySelector('.tb-um'); if (u && !u.hidden) { u.hidden = true; m.classList.remove('open'); } }
+});
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const u = document.querySelector('.tb-um:not([hidden])'); if (u) { u.hidden = true; u.parentNode.classList.remove('open'); } });
 function gQuestion(list, S, key, i, act, seed, checked) {
   const [q, a, x] = list[i], opts = lwShuf(i + seed, [a, ...x]), ch = S[key][i];
   return `<div class="qs-n">Вопрос ${i + 1} из ${list.length}</div><h2 class="qs-q">${esc(q)}</h2>

@@ -76,7 +76,7 @@ function noteScroll(id) { const el = document.getElementById(id); if (el) el.scr
 /* после отрисовки раздела: формулы и переход к нужному разделу */
 function fzAfter() {
   if (PAGE !== 'notes' || !NOTE) return;
-  const root = $('.fz-nview'); texRender(root);
+  const root = $('.fz-nview'); texRender(root); setTimeout(() => { if (typeof noteSpy === 'function') noteSpy(); }, 60);
   if (NOTE_SEC) { const s = NOTE_SEC; NOTE_SEC = ''; setTimeout(() => { const el = document.getElementById(s); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('fz-hl'); setTimeout(() => el.classList.remove('fz-hl'), 2200); } }, 30); }
 }
 function openNote(id, sec = '') { PAGE = 'notes'; NOTE = id; NOTE_SEC = sec; SCREEN = 'labs'; nMark(id); notesLoad().then(() => { render(); if (!sec) ui.main.scrollTop = 0; }); }
@@ -115,3 +115,18 @@ document.addEventListener('click', e => {
   b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('[data-ntab]').forEach(g => { const on = g.dataset.ntab === k; g.hidden = !on; if (on) { g.classList.remove('fz-swap'); void g.offsetWidth; g.classList.add('fz-swap'); } });
 });
+/* конспект: в содержании подсвечивается раздел, который сейчас читается; сверху - полоска прочитанного */
+let NSPY = 0;
+function noteSpy() {
+  NSPY = 0; if (PAGE !== 'notes' || !NOTE || SCREEN !== 'labs') return;
+  const tl = [...document.querySelectorAll('.fz-ntoc .fz-tl[data-v]')]; if (!tl.length) return;
+  const top = ui.main.getBoundingClientRect().top + 90; let cur = tl[0];
+  for (const b of tl) { const h = document.getElementById(b.dataset.v); if (h && h.getBoundingClientRect().top <= top) cur = b; else if (h) break; }
+  tl.forEach(b => b.classList.toggle('on', b === cur));
+  const m = ui.main, p = m.scrollHeight > m.clientHeight ? m.scrollTop / (m.scrollHeight - m.clientHeight) : 0;
+  let bar = document.getElementById('fz-nprog');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'fz-nprog'; bar.innerHTML = '<i></i>'; const v = $('.fz-nview'); if (!v) return; v.prepend(bar); }
+  bar.firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0, p)).toFixed(3)})`;
+  const tc = $('.fz-ntoc'); if (tc && cur) { const r = cur.getBoundingClientRect(), rc = tc.getBoundingClientRect(); if (r.top < rc.top + 30 || r.bottom > rc.bottom - 10) tc.scrollTop += r.top - rc.top - rc.height / 3; }
+}
+ui.main.addEventListener('scroll', () => { if (!NSPY) NSPY = requestAnimationFrame(noteSpy); }, { passive: true });

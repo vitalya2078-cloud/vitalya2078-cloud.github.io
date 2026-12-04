@@ -39,8 +39,8 @@ const leCard = (title, body) => `<section class="card"><b class="h">${title}</b>
 /* ---------- экраны шагов ---------- */
 function lePrepView() {
   const S = LES, D = LE[S.n];
-  return D.prep.view(S) + leField(`${D.prep.ctl(S)}<p class="lw-msg" id="lw-msg">${S.prepOk ? 'Подготовка выполнена.' : ''}</p>
-    <button class="btn wide" data-le="prepCheck">${ic('circle-check')} Проверить</button>${S.prepOk ? leNext(`К опыту: ${D.exps[0].tab.toLowerCase()}`) : ''}`);
+  return D.prep.view(S) + leField() + `<section class="card lw-ctlc"><div class="lw-ch"><b class="h">Подготовка установки</b><p class="lw-msg" id="lw-msg">${S.prepOk ? 'Подготовка выполнена.' : ''}</p></div><div class="lw-ctl">${D.prep.ctl(S)}
+    <button class="btn wide" data-le="prepCheck">${ic('circle-check')} Проверить</button>${S.prepOk ? leNext(`К опыту: ${D.exps[0].tab.toLowerCase()}`) : ''}</div></section>`;
 }
 const LECOND = new Set();
 document.addEventListener('toggle', e => { const t = e.target; if (t && t.dataset && t.dataset.lec) { if (t.open) LECOND.add(t.dataset.lec); else LECOND.delete(t.dataset.lec); } }, true);
@@ -52,16 +52,19 @@ function leExpView(id) {
   const rec = full ? '' : `<div class="lw-ctl-row le-rec">${inputs}<button class="btn" data-le="record" data-v="${id}" ${ready ? 'disabled' : ''}>${ic('pencil')} Записать</button></div>`;
   const idx = D.exps.indexOf(E), nextLab = idx < D.exps.length - 1 ? `К опыту: ${D.exps[idx + 1].tab.toLowerCase()}` : 'К обработке';
   const keys = !full && D.live && typeof fzAskUI === 'function' ? `<p class="lw-keys"><kbd>Пробел</kbd> пуск<i></i><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ручки<i></i><kbd>Enter</kbd> записать</p>` : '';   // клавиши - только на компьютере
-  const ctl = (full ? '' : E.ctl(S)) + rec + keys + `<p class="lw-msg" id="lw-msg">${full ? (done ? 'Измерения выполнены.' : '') : esc(ready || E.hint(S, k) || '')}</p>` + (done ? leNext(nextLab) : '');
+  const msg = full ? (done ? 'Измерения выполнены.' : '') : esc(ready || E.hint(S, k) || '');
+  const ctl = (full ? '' : E.ctl(S)) + rec + keys + (done ? leNext(nextLab) : '');
   const rl = i => (E.rowLabel ? E.rowLabel(i) : i + 1);
   const tbl = `<table class="lw-tbl"><tr><th>${E.rowHead || '№'}</th>${E.cols.map(c => `<th>${c.th || c.label}</th>`).join('')}</tr>${Array.from({ length: need }, (_, i) => rows[i]
     ? `<tr><td>${rl(i)}</td>${E.cols.map(c => `<td>${leFix(rows[i][c.k], c.d)}</td>`).join('')}</tr>`
     : `<tr class="${i === k ? 'now' : ''}"><td>${rl(i)}</td>${E.cols.map(() => '<td></td>').join('')}</tr>`).join('')}</table>`;
   const ck = S.n + ':' + id, op = !k || LECOND.has(ck);   // задание опыта: открыто до первой записи, потом свёрнуто в строку (раскрывается по клику)
-  return `<details class="card lw-cond" data-lec="${ck}" ${op ? 'open' : ''}><summary><b class="h">${E.title}</b><span class="lw-condt">${ic('chevron-down')}<em>Задание</em></span></summary><p class="mute small">${E.desc(S)}</p></details>` + leField(ctl)
+  // справа: задание, таблица, под ней - управление опытом (статус - в шапке карточки, ввод и «Записать» в одну строку)
+  return leField() + `<div class="lw-side"><details class="card lw-cond" data-lec="${ck}" ${op ? 'open' : ''}><summary><b class="h">${E.title}</b><span class="lw-condt">${ic('chevron-down')}<em>Задание</em></span></summary><p class="mute small">${E.desc(S)}</p></details>`
+    + `<section class="card lw-tcard"><b class="h">${E.tableTitle || 'Записи'}</b><div class="lw-scroll lw-tscroll">${tbl}</div></section>`
+    + `<section class="card lw-ctlc"><div class="lw-ch"><b class="h">${full ? 'Опыт' : 'Управление опытом'}</b><p class="lw-msg" id="lw-msg">${msg}</p></div><div class="lw-ctl">${ctl}</div></section>`
     + (E.below ? E.below(S) : '')
-    + `<section class="card"><b class="h">${E.tableTitle || 'Записи'}</b><div class="lw-scroll">${tbl}</div></section>`
-    + (full && E.extra ? leCard(E.extra.title, E.extra.view(S) + `<p class="lw-msg" id="lw-msg2"></p>`) : '');
+    + (full && E.extra ? leCard(E.extra.title, E.extra.view(S) + `<p class="lw-msg" id="lw-msg2"></p>`) : '') + '</div>';
 }
 function leOk(D, key, u, o) {
   const e = o[key]; if (!Number.isFinite(u) || !Number.isFinite(e)) return false;
