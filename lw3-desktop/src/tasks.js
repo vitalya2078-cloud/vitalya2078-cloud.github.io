@@ -237,22 +237,30 @@ const tkCap = W => Math.max(2, 5 - (W.hints || 0));
 /* ---------- список задач ---------- */
 function tkStatus(id) { const W = tkWork(id); if (!W) return { t: 'Не начата', c: '' }; if (W.done) return { t: `Решена · «${W.grade}»`, c: 'done g' + W.grade }; return { t: 'В работе', c: 'go' }; }
 const tkSecOf = t => t.custom ? (t.sec ? `${t.sec} · от преподавателя` : 'От преподавателя') : t.sec || '';
-let TKF = 0;                  // фильтр по теме (0 — все)
+let TKF = 1;                  // выбранная тема (0 — все)
+try { const v = +localStorage.getItem('fz-tkf'); if (v >= 0 && v <= TK_TOPICS.length && localStorage.getItem('fz-tkf') !== null) TKF = v; } catch (e) {}
+function tkTopicHtml(tp, solo) {
+  const list = tkTopicList(tp.id), done = list.filter(t => { const W = tkWork(t.id); return W && W.done; });
+  let sec = null; const cards = list.map((t, i) => { const s = tkStatus(t.id), sl = tkSecOf(t), head = sl !== sec && list.some(x => tkSecOf(x) !== sl) ? `<h3 class="tk-sec">${esc(sl || 'Задачи')}</h3>` : ''; sec = sl;
+    return `${head}<button class="tk-card ${s.c}${t.custom ? ' cust' : ''}" data-tk="open" data-v="${esc(t.id)}" title="${esc(t.title)}"><span class="tk-no">${i + 1}</span><span><b>${esc(t.title)}</b><small>${esc(s.t)}${t.custom ? ' · <i>от преподавателя</i>' : ''}</small></span>${ic('chevron-right')}</button>`; }).join('');
+  const exs = tkExList(tp.id), exCards = exs.map(x => `<button class="tk-card ex" data-tk="open" data-v="${x.id}"><span class="tk-no">${ic('book-open-check')}</span><span><b>${esc(x.title)}</b><small>Образец с объяснением</small></span>${ic('chevron-right')}</button>`).join('');
+  return `<section class="tk-topic${solo ? ' solo' : ''}"><div class="tk-th"><div><h2><span class="tk-tn">${tp.id}</span>${esc(tp.t)}</h2><p>${esc(tp.sub)}</p></div><span class="tk-cnt">${done.length} / ${list.length}</span>${tp.note ? `<button class="btn ghost" data-d="note" data-v="${tp.note}">${ic('notebook-pen')} Конспект</button>` : ''}</div>
+    ${exCards ? `<div class="tk-grid tk-exg"><h3 class="tk-sec">Образцы решения</h3>${exCards}</div>` : ''}
+    <div class="tk-grid">${exCards && cards ? '<h3 class="tk-sec">Задачи для самостоятельного решения</h3>' : ''}${cards || '<p class="mute">Задач по этой теме пока нет.</p>'}</div></section>`;
+}
 function pgTasks() {
   if (TK) return tkScreen();
-  const cust = tkCustom().length, topics = TK_TOPICS.filter(tp => !TKF || tp.id === TKF);
+  const cust = tkCustom().length;
   const nAll = TK_TOPICS.reduce((a, tp) => a + tkTopicList(tp.id).length, 0);
-  const chips = `<div class="tk-fbar"><label class="tk-flt">${ic('sliders-horizontal')}<select data-tkf aria-label="Тема"><option value="0" ${TKF ? '' : 'selected'}>Все темы — ${nPl(nAll, 'задача', 'задачи', 'задач')}, ${nPl(TK_EXAMPLES.length, 'образец', 'образца', 'образцов')}</option>${TK_TOPICS.map(tp => `<option value="${tp.id}" ${TKF === tp.id ? 'selected' : ''}>${tp.id}. ${esc(tp.t)} — ${nPl(tkTopicList(tp.id).length, 'задача', 'задачи', 'задач')}</option>`).join('')}</select>${ic('chevron-down')}</label>
-    ${TKF ? `<button class="btn ghost" data-tk="flt" data-v="0">${ic('x')} Показать все темы</button>` : ''}</div>`;
-  return pgHead('Практические занятия', 'Решение задач как в тетради: «Дано», перевод в СИ, «Найти», решение и ответ.',
-    `<button class="btn ghost" data-tk="howto">${ic('keyboard')} Как набирать формулы</button><button class="btn line" data-tk="cload">${ic('upload')} Загрузить задачи преподавателя</button>${cust ? `<button class="btn ghost" data-tk="cdel" title="Убрать загруженные задачи преподавателя">${ic('trash-2')}</button>` : ''}`) + chips +
-    topics.map(tp => { const list = tkTopicList(tp.id), done = list.filter(t => { const W = tkWork(t.id); return W && W.done; });
-      let sec = null; const cards = list.map((t, i) => { const s = tkStatus(t.id), sl = tkSecOf(t), head = sl !== sec && list.some(x => tkSecOf(x) !== sl) ? `<h3 class="tk-sec">${esc(sl || 'Задачи')}</h3>` : ''; sec = sl;
-        return `${head}<button class="tk-card ${s.c}${t.custom ? ' cust' : ''}" data-tk="open" data-v="${esc(t.id)}"><span class="tk-no">${i + 1}</span><span><b>${esc(t.title)}</b><small>${esc(s.t)}${t.custom ? ' · <i>от преподавателя</i>' : ''}</small></span>${ic('chevron-right')}</button>`; }).join('');
-      const exs = tkExList(tp.id), exCards = exs.map(x => `<button class="tk-card ex" data-tk="open" data-v="${x.id}"><span class="tk-no">${ic('book-open-check')}</span><span><b>${esc(x.title)}</b><small>Образец: решение с объяснением</small></span>${ic('chevron-right')}</button>`).join('');
-      return `<section class="tk-topic"><div class="tk-th"><div><h2><span class="tk-tn">${tp.id}</span>${esc(tp.t)}</h2><p>${esc(tp.sub)}</p></div><span class="tk-cnt">${done.length} / ${list.length}</span>${tp.note ? `<button class="btn ghost" data-d="note" data-v="${tp.note}">${ic('notebook-pen')} Конспект</button>` : ''}</div>
-        ${exCards ? `<div class="tk-grid tk-exg"><h3 class="tk-sec">Образцы решения</h3>${exCards}</div>` : ''}
-        <div class="tk-grid">${exCards && cards ? '<h3 class="tk-sec">Задачи для самостоятельного решения</h3>' : ''}${cards || '<p class="mute">Задач по этой теме пока нет.</p>'}</div></section>`; }).join('');
+  const nDone = TK_TOPICS.reduce((a, tp) => a + tkTopicList(tp.id).filter(t => { const W = tkWork(t.id); return W && W.done; }).length, 0);
+  const item = (v, no, t, sub, d, n) => `<button class="tk-ti${TKF === v ? ' on' : ''}${n && d === n ? ' full' : ''}" data-tk="flt" data-v="${v}" title="${esc(t)}"><span class="tk-tn">${no}</span><span class="tk-tt"><b>${esc(t)}</b><small>${sub}</small></span><span class="tk-tp"><i style="width:${n ? Math.round(d / n * 100) : 0}%"></i></span></button>`;
+  const side = `<nav class="tk-tl" aria-label="Темы">${TK_TOPICS.map(tp => { const l = tkTopicList(tp.id), d = l.filter(t => { const W = tkWork(t.id); return W && W.done; }).length;
+      return item(tp.id, tp.id, tp.t, `${d} из ${nPl(l.length, 'задачи', 'задач', 'задач')}${l.some(t => t.custom) ? ' · <i>от преподавателя</i>' : ''}`, d, l.length); }).join('')}
+    ${item(0, ic('layers'), 'Все темы', `${nDone} из ${nPl(nAll, 'задачи', 'задач', 'задач')}, ${nPl(TK_EXAMPLES.length, 'образец', 'образца', 'образцов')}`, nDone, nAll)}</nav>`;
+  const topics = TK_TOPICS.filter(tp => !TKF || tp.id === TKF);
+  return pgHead('Практические занятия', `Задачи как в тетради: «Дано», СИ, «Найти», решение и ответ · решено ${nDone} из ${nAll}`,
+    `<button class="btn ghost" data-tk="howto">${ic('keyboard')} Как набирать формулы</button><button class="btn line" data-tk="cload">${ic('upload')} Загрузить задачи преподавателя</button>${cust ? `<button class="btn ghost" data-tk="cdel" title="Убрать загруженные задачи преподавателя">${ic('trash-2')}</button>` : ''}`) +
+    `<div class="tk-two">${side}<div class="tk-rp fz-swap">${topics.map(tp => tkTopicHtml(tp, !!TKF)).join('')}</div></div>`;
 }
 function tkHowto() {
   const row = (a, b) => `<tr><td><code>${esc(a)}</code></td><td class="tk-hw">${tkTex(b)}</td></tr>`;
@@ -465,7 +473,7 @@ document.addEventListener('click', e => {
     case 'open': TK = d.v; TKMARK = null; PAGE = 'tasks'; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
     case 'back': TK = ''; TKMARK = null; render(); ui.main.scrollTop = 0; break;
     case 'howto': tkHowto(); break;
-    case 'flt': TKF = +d.v; render(); break;
+    case 'flt': TKF = +d.v; try { localStorage.setItem('fz-tkf', TKF); } catch (e) {} render(); break;
     case 'cload': pickFiles('ctasks'); break;
     case 'cdel': fzAsk('Уже начатые решения сохранятся, задачи можно загрузить из файла снова.', () => { store.set(TK_CKEY, []); TK_CUST = null; render(); toast('Задачи преподавателя убраны'); }, { title: `Убрать задачи преподавателя (${tkCustom().length})?`, yes: 'Убрать', danger: true }); break;
     case 'add-given': W.given.push({ s: '', v: '', u: '', sv: '', su: '' }); tkPut(W); tkRender(['gs', W.given.length - 1]); break;

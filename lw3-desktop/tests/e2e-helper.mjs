@@ -63,11 +63,11 @@ a = await ask('что мне сделать сегодня?'); must(/ЛР \d+/.t
 await shot('plan');
 await page.keyboard.press('Escape'); await W(200);
 // 3г. подсказки по месту выключаются в профиле
-await page.evaluate(() => { PAGE = 'profile'; SCREEN = 'labs'; render(); }); await page.waitForSelector('#pf-hp');
+await page.evaluate(() => { PAGE = 'profile'; PTAB = 'set'; SCREEN = 'labs'; render(); }); await page.waitForSelector('#pf-hp');
 await page.uncheck('#pf-hp'); await W(100); must(await page.evaluate(() => !hpHints()), 'подсказки не выключились');
 await page.evaluate(() => openNote('t1')); await page.waitForSelector('.fz-note .katex');
 { const l2 = page.locator('.fz-note .katex .mord.mathnormal').first(); await l2.scrollIntoViewIfNeeded(); const lb = await l2.boundingBox(); await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height * 0.7); } await W(500); must(await page.locator('#hp-card').count() === 0, 'карточка буквы при выключенных подсказках');
-await page.evaluate(() => { PAGE = 'profile'; render(); }); await page.waitForSelector('#pf-hp'); await page.check('#pf-hp'); await W(100);
+await page.evaluate(() => { PAGE = 'profile'; PTAB = 'set'; render(); }); await page.waitForSelector('#pf-hp'); await page.check('#pf-hp'); await W(100);
 await page.keyboard.press('Control+Space'); await page.waitForSelector('#hp.on'); await W(200);
 // 4. не по теме и как сдать работу
 a = await ask('кто выиграл чемпионат по футболу'); must(/конспекту|не моя тема|по физике/.test(a), 'не по теме: ' + a);

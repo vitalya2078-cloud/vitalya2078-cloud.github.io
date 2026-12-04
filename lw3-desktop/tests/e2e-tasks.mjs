@@ -86,6 +86,7 @@ must(!exs.length, 'образцы решения:\n  ' + exs.join('\n  '));
 
 // 3. интерфейс: раздел, задача, ввод с клавиатуры, проверка, подсказка, сдача
 await page.click('[data-d="page"][data-v="tasks"]'); await W(300);
+await page.click('[data-tk="flt"][data-v="0"]'); await W(300);
 must(await page.locator('.tk-card:not(.ex)').count() === all.n && await page.locator('.tk-card.ex').count() === 18, 'не все задачи / образцы в списке');
 await shot('list');
 for (const id of ['x2', 'x8', 'x12', 'x17']) { await page.click(`[data-tk="open"][data-v="${id}"]`); await W(500);
@@ -190,11 +191,11 @@ must((await page.evaluate(t => tkUnpackDefs(t).err || '', JSON.stringify(tfake))
 await page.evaluate(() => { SCREEN = 'labs'; PAGE = 'tasks'; TK = ''; TKF = 0; store.set(TBKEY, []); render(); });
 await page.evaluate(t => continueFrom(t), tfile); await W(300);
 must(await page.locator('.tk-card:not(.ex)').count() === all.n + 1 && await page.locator('.tk-card.cust').count() === 1, 'задача преподавателя не появилась у курсанта');
-await pick('[data-tkf]', '1'); await W(200);
+await page.click('[data-tk="flt"][data-v="1"]'); await W(200);
 must(await page.locator('.tk-topic').count() === 1 && (await page.textContent('.tk-topic')).includes('Законы сохранения · от преподавателя'), 'фильтр по теме / подраздел преподавателя');
-await pick('[data-tkf]', '2'); await W(200);
+await page.click('[data-tk="flt"][data-v="2"]'); await W(200);
 must(await page.locator('.tk-card:not(.ex)').count() === 3 && await page.locator('.tk-card.ex').count() === 2, 'в теме 2 должно быть 3 задачи и 2 образца');
-await pick('[data-tkf]', '0'); await W(200);
+await page.click('[data-tk="flt"][data-v="0"]'); await W(200);
 await shot('list-all');
 await page.click('.tk-card.cust'); await W(500);
 must((await page.textContent('.tk-cond')).includes('кг'), 'в условии нет значений варианта');

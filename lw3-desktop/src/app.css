@@ -1019,3 +1019,179 @@ body.full .hp-fab, body.rbscr .hp-fab{padding:12px; bottom:18px; right:18px}
 [data-theme="light"] .fc-k.fn{color:#4C5E78} [data-theme="light"] .fc-k.op{color:#D5600B} [data-theme="light"] .fc-k.cl{color:#C0392B}
 .fc-note{font-size:11px; text-align:center; opacity:.55}
 .tk-calcb.on{border-color:var(--acc); color:var(--acc)}
+
+/* ===================== Экраны без прокрутки (2.12.0) ===================== */
+/* вкладки страницы: в строке заголовка справа */
+.fz-phx{align-items:center; margin-bottom:18px}
+.fz-pt{display:inline-flex; flex-wrap:nowrap; gap:2px; padding:4px; border-radius:14px; background:var(--card2); border:1px solid var(--line)}
+.fz-pt button{border:0; background:none; padding:8px 14px; border-radius:10px; font:700 13.5px var(--ui); color:var(--mute); cursor:pointer; white-space:nowrap; transition:background-color .18s, color .18s, box-shadow .18s}
+.fz-pt button:hover{color:var(--tx)}
+.fz-pt button.on{background:var(--card); color:var(--tx); box-shadow:0 1px 3px rgba(20,30,60,.12)}
+/* справочник по вкладкам */
+.fz-refx{display:grid; gap:18px; align-items:start} .fz-refx > *{min-width:0}
+.fz-refx.c2{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)} .fz-refx.c3{grid-template-columns:repeat(3, minmax(0,1fr))} .fz-refx.c4{grid-template-columns:repeat(4, minmax(0,1fr))}
+.fz-refx .fz-refc{display:flex; flex-direction:column; gap:18px} .fz-refx .fz-refc > section:last-child{flex:none}
+.fz-refx .fz-tile{padding:18px 20px} .fz-refx .fz-rt div{padding:5px 0; font-size:13.5px}
+.fz-refx .fz-cn div{padding:4px 0}
+.fz-rt3 div{display:grid !important; grid-template-columns:minmax(0,1fr) auto auto; gap:14px} .fz-rt3 div b{min-width:62px; text-align:right}
+.fz-rt3 .th b, .fz-rt3 .th span{font-size:11.5px; color:var(--mute); font-weight:700; text-transform:uppercase; letter-spacing:.04em}
+.fz-greekp .fz-greek{grid-template-columns:repeat(6, minmax(0,1fr)); gap:10px} .fz-greekp .fz-greek div{padding:14px 14px; align-items:center} .fz-greekp .fz-greek i{font-size:30px; width:34px} .fz-greekp .fz-greek span{font-size:15px}
+@media (max-width:1250px){ .fz-refx.c4{grid-template-columns:repeat(2, minmax(0,1fr))} .fz-greekp .fz-greek{grid-template-columns:repeat(4, minmax(0,1fr))} }
+/* шапка страниц компактнее: больше места содержимому */
+.fz-page{padding-top:26px; padding-bottom:26px}
+.fz-ph{margin-bottom:18px} .fz-ph h1{font-size:26px} .fz-ph p{margin-top:4px}
+/* лабораторные: плитки + выбранная работа */
+.fz-labsx{display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,360px); gap:20px; align-items:start}
+.fz-ltg{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:12px}
+.fz-lt{display:flex; flex-direction:column; padding:0; border:1px solid var(--line); border-radius:16px; background:var(--card); overflow:hidden; text-align:left; cursor:pointer; color:var(--tx); font:inherit; transition:border-color .18s, box-shadow .18s, transform .18s}
+.fz-lt:hover, .fz-lt.sel{border-color:var(--acc); box-shadow:0 6px 18px rgba(20,30,60,.10)}
+.fz-lt:hover{transform:translateY(-2px)}
+.fz-ltc{position:relative; display:block; aspect-ratio:16/9; background:linear-gradient(135deg, var(--card2), var(--bg2)); overflow:hidden}
+.fz-ltc img{width:100%; height:100%; object-fit:cover; display:block} .fz-ltc.nocov img{display:none}
+.fz-ltc .fz-ok{width:22px; height:22px; right:6px; top:6px} .fz-ltc .fz-ok .ic{width:14px; height:14px}
+.fz-ltb{display:flex; flex-direction:column; gap:3px; padding:8px 10px 10px; flex:1}
+.fz-ltb .fz-n{font-size:10.5px} .fz-lt.done .fz-n{color:var(--ok)}
+.fz-ltb b{font-size:12.5px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; min-height:3.75em}
+.fz-ltb .fz-bar{height:4px; margin-top:4px}
+.fz-lt.done .fz-bar i{background:var(--ok)}
+.fz-lsel{position:sticky; top:0; border:1px solid var(--line); border-radius:20px; background:var(--card); overflow:hidden; display:flex; flex-direction:column}
+.fz-lsc{position:relative; display:block; aspect-ratio:16/10; background:linear-gradient(135deg, var(--card2), var(--bg2)); overflow:hidden}
+.fz-lsc img{width:100%; height:100%; object-fit:cover; display:block} .fz-lsc.nocov img{display:none}
+.fz-lsb{display:flex; flex-direction:column; gap:8px; padding:16px 20px 20px}
+.fz-lsb h2{margin:0; font-size:19px; line-height:1.25}
+.fz-lsa{margin:0; font-size:13.5px; color:var(--tx2); line-height:1.45; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
+.fz-lss{display:grid; gap:6px; font-size:13px; color:var(--mute); margin-top:2px} .fz-lss.done{color:var(--ok)} .fz-lss.done .fz-bar i{background:var(--ok)}
+.fz-lres{margin:0; font-size:13px; font-weight:700; color:var(--ok)}
+.fz-lsx{display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:6px}
+.fz-swap{animation:fzswap .22s ease-out}
+@keyframes fzswap{from{opacity:.35; transform:translateY(4px)} to{opacity:1; transform:none}}
+@media (max-width:1100px){ .fz-labsx{grid-template-columns:1fr} .fz-lsel{display:none} }
+@media (min-width:1600px){ .fz-ltc{aspect-ratio:16/10} .fz-ltb{padding:10px 12px 12px} .fz-ltb b{font-size:13.5px; -webkit-line-clamp:2; min-height:2.5em} }
+/* практические занятия: темы слева, задачи справа */
+.tk-two{display:grid; grid-template-columns:minmax(220px,250px) minmax(0,1fr); gap:16px; align-items:start}
+.tk-tl{display:flex; flex-direction:column; gap:4px; position:sticky; top:12px; padding:8px; border:1px solid var(--line); border-radius:var(--r); background:var(--card)}
+.tk-ti{display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto; column-gap:10px; align-items:center; padding:7px 10px; border:0; border-radius:10px; background:transparent; color:var(--tx); font:inherit; text-align:left; cursor:pointer; transition:background .16s ease, color .16s ease}
+.tk-ti .tk-tn{grid-row:1/3; margin:0; min-width:26px; height:26px; font-size:13px; transition:background .16s ease, color .16s ease}
+.tk-ti .tk-tn .ic{width:15px; height:15px}
+.tk-tt{min-width:0} .tk-tt b{display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .tk-tt small{display:block; font-size:11.5px; color:var(--mute)} .tk-tt small i{font-style:normal; color:var(--acc)}
+.tk-tp{grid-column:2; height:3px; margin-top:4px; border-radius:2px; background:var(--line); overflow:hidden} .tk-tp i{display:block; height:100%; background:var(--acc); border-radius:2px; transition:width .3s ease}
+.tk-ti.full .tk-tp i{background:var(--ok)}
+.tk-ti:hover{background:var(--hover)}
+.tk-ti.on{background:var(--acc-soft)} .tk-ti.on .tk-tn{background:var(--acc); color:#fff} .tk-ti.on .tk-tt b{color:var(--acc)}
+.tk-ti:last-child{margin-top:4px}
+.tk-rp{min-width:0} .tk-rp .tk-topic:first-child{margin-top:0}
+.tk-topic.solo .tk-th{padding:14px 16px; border:1px solid var(--line); border-radius:var(--r); background:var(--card)}
+.tk-rp .tk-grid{grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px}
+.tk-rp .tk-card{padding:9px 12px; gap:10px; transition:border-color .16s ease, background .16s ease, transform .16s ease} .tk-rp .tk-card:hover{transform:translateY(-1px)}
+.tk-rp .tk-card b{font-size:13.5px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden} .tk-rp .tk-card small{font-size:12px}
+.tk-rp .tk-no{width:28px; height:28px; font-size:13px} .tk-rp .tk-card>.ic:last-child{display:none} .tk-rp .tk-card small{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+@media (min-width:1600px){ .tk-rp .tk-card>.ic:last-child{display:block} .tk-two{grid-template-columns:280px minmax(0,1fr)} }
+.tk-topic.solo .tk-th{padding:12px 16px} .tk-topic.solo .tk-th h2{font-size:18px} .tk-topic.solo .tk-th p{font-size:13px}
+.tk-ti{padding:5px 10px} .tk-tl{gap:2px; padding:6px}
+@media (max-width:1250px){ .tk-rp .tk-grid{grid-template-columns:repeat(2, minmax(0,1fr))} }
+.tk-rp .tk-sec{margin:12px 0 4px}
+@media (max-width:1000px){ .tk-two{grid-template-columns:1fr} .tk-tl{position:static} }
+/* тесты: темы слева, экзамен и подготовка справа */
+.fz-testsx{display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,380px); gap:18px; align-items:start}
+.fz-testsx .fz-h{margin-top:0}
+.fz-testsx .fz-topics{gap:6px}
+.fz-testsx .fz-topic{grid-template-columns:34px minmax(0,1fr) auto auto; gap:12px; padding:8px 10px 8px 12px; border-radius:14px; transition:border-color .16s ease, background .16s ease}
+.fz-testsx .fz-topic:hover{border-color:var(--acc-l45, var(--acc))}
+.fz-testsx .fz-tn{width:34px; height:34px; border-radius:10px; font-size:15px}
+.fz-testsx .fz-tt b{font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .fz-testsx .fz-tt small{margin:1px 0 4px; font-size:12px}
+.fz-testsx .fz-tb{flex-wrap:nowrap; gap:6px} .fz-testsx .fz-tb .btn{padding:7px 12px; min-height:0; font-size:13.5px}
+.fz-testsx .fz-ib{padding:7px 9px !important}
+.fz-testsx .fz-best.none{display:none}
+.fz-tnote{margin:8px 2px 0}
+.fz-tside{display:flex; flex-direction:column; gap:12px; position:sticky; top:12px}
+.fz-tside .fz-final{flex-direction:column; align-items:stretch; gap:10px; padding:16px 18px; border-radius:var(--r)}
+.fz-tside .fz-final b{font-size:18px} .fz-tside .fz-final p{font-size:13px; margin:0}
+.fz-tside .fz-study{grid-template-columns:1fr; gap:12px; margin:0}
+.fz-tside .fz-stc{padding:14px 16px; border-radius:var(--r)} .fz-tside .fz-stc h3{font-size:15.5px} .fz-tside .fz-stc p{font-size:13px; margin-bottom:10px}
+.fz-tside .fz-stl .btn{padding:5px 9px; font-size:12.5px}
+@media (max-width:1100px){ .fz-testsx{grid-template-columns:1fr} .fz-tside{position:static} }
+.fz-testsx .fz-topic{padding:6px 10px 6px 12px} .fz-testsx .fz-tb .btn{padding:5px 11px; height:34px}
+.fz-testsx .fz-tt .fz-bar{height:4px} .fz-testsx .fz-tt small{margin:0 0 3px}
+.fz-tside .fz-final .btn.big{padding:10px 16px; min-height:0; font-size:14.5px}
+.fz-tside .fz-stc .btn{min-height:0; padding:7px 14px}
+/* конспекты: вкладки темы / работы */
+.fz-pt small{font-weight:600; opacity:.6; margin-left:4px}
+.fz-ngt{grid-template-columns:repeat(3, minmax(0,1fr))}
+.fz-ngl{grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px}
+.fz-ngl .fz-ncard{padding:10px 12px; gap:12px; border-radius:var(--r)}
+.fz-ngl .fz-ncard img{width:76px; height:52px}
+.fz-ngl .fz-nct b{font-size:13.5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.fz-ngrid[hidden]{display:none}
+@media (min-width:1600px){ .fz-ngl{grid-template-columns:repeat(4, minmax(0,1fr))} }
+@media (max-width:1100px){ .fz-ngt,.fz-ngl{grid-template-columns:repeat(2, minmax(0,1fr))} }
+/* профиль: вкладки «Успехи» / «Настройки» */
+.fz-pt .ic{width:15px; height:15px; vertical-align:-3px; margin-right:2px}
+.fz-profx{gap:14px}
+.fz-ptop2{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:14px; align-items:stretch}
+.fz-profx .fz-tile{padding:16px 18px; border-radius:var(--r)}
+.fz-profx .fz-pid{gap:16px} .fz-profx .fz-pid h2{font-size:20px}
+.fz-profx .fz-pstats{gap:10px}
+.fz-profx .fz-pst{padding:12px 14px; border-radius:var(--r)} .fz-profx .fz-pst b{font-size:24px; margin-top:4px}
+.fz-profx .fz-pgrid{gap:14px} .fz-profx .fz-pcol{gap:14px}
+.fz-profx .fz-tile h2{font-size:16px; margin:0 0 4px} .fz-profx .fz-pwide>p{margin:0 0 6px; font-size:13px}
+.fz-profx .fz-ptops{gap:0} .fz-profx .fz-ptop{padding:4px; gap:10px} .fz-profx .fz-ptop .fz-tn{width:30px; height:30px; font-size:14px} .fz-profx .fz-ptop b{font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block}
+.fz-profx .fz-plabs{grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px} .fz-profx .fz-plab{padding:7px 2px; border-radius:10px} .fz-profx .fz-plab small{font-size:10.5px}
+.fz-profx .fz-pact{padding:6px 0}
+.fz-pcx{grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px} .fz-pccol{display:grid; gap:14px; align-content:start}
+.fz-pcx .fz-tile{padding:18px 20px; border-radius:var(--r)} .fz-pcx .fz-tile h2{font-size:17px; margin:0 0 8px}
+@media (max-width:1200px){ .fz-ptop2,.fz-pcx{grid-template-columns:1fr} }
+/* о программе: две колонки */
+.fz-about{max-width:none; gap:12px}
+.fz-ab-head svg, .fz-ab-head img{width:64px; height:64px}
+.fz-ab-head h1{font-size:28px} 
+.fz-ab-cols{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:18px; align-items:start}
+.fz-ab-cols .fz-h{margin:14px 2px 8px} .fz-ab-r .fz-h{margin-top:0}
+.fz-ab-cols .fz-ab-card{padding:14px 16px; border-radius:var(--r); font-size:13.5px; line-height:1.5}
+.fz-ab-cols .fz-ab-how{grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px}
+.fz-ab-cols .fz-ab-how > div{padding:12px 14px; border-radius:var(--r)}
+.fz-ab-cols .fz-ab-how span{width:24px; height:24px; font-size:12px; margin-bottom:4px; float:left; margin-right:8px} .fz-ab-cols .fz-ab-how b{line-height:24px; font-size:14px} .fz-ab-cols .fz-ab-how p{clear:both; font-size:12.5px; padding-top:4px}
+.fz-ab-cols .fz-ab-can{gap:10px}
+.fz-ab-cols .fz-ab-can .fz-ab-card{padding:12px 14px 12px 50px} .fz-ab-cols .fz-ab-can .ic{left:16px; top:13px; width:22px; height:22px} .fz-ab-cols .fz-ab-can b{font-size:14.5px} .fz-ab-cols .fz-ab-can p{font-size:12.5px; line-height:1.45}
+.fz-ab-foot{padding-top:10px; gap:4px}
+.fz-ab-foot .fz-copy{padding-top:10px; font-size:12.5px}
+.fz-ab-foot p{margin:0}
+@media (max-width:1200px){ .fz-ab-cols{grid-template-columns:1fr} }
+.fz-ab-cols .fz-ab-how{grid-template-columns:1fr} .fz-ab-cols .fz-ab-how > div{display:flex; gap:10px; align-items:center; padding:9px 14px} .fz-ab-cols .fz-ab-how span{float:none; margin:0; flex:none} .fz-ab-cols .fz-ab-how b{min-width:92px} .fz-ab-cols .fz-ab-how p{clear:none; padding:0; margin:0}
+.fz-ab-head{gap:16px} .fz-ab-head svg, .fz-ab-head img{width:56px; height:56px} .fz-ab-head h1{font-size:26px; margin:0}
+.fz-ab-l .fz-ab-foot{margin-top:12px; padding:0; justify-items:start; text-align:left} .fz-ab-l .fz-ab-foot .fz-copy{border-top:0; padding-top:0}
+.fz-ab-r .fz-ab-how{grid-template-columns:repeat(4, minmax(0,1fr))} .fz-ab-r .fz-ab-how > div{display:block; padding:10px 12px} .fz-ab-r .fz-ab-how span{float:left; margin-right:8px} .fz-ab-r .fz-ab-how b{min-width:0} .fz-ab-r .fz-ab-how p{clear:both; padding-top:4px}
+.fz-ab-l .fz-ab-foot p, .fz-ab-l .fz-ab-foot .fz-copy{text-align:left} .fz-ab-l .fz-ab-links{display:flex; flex-wrap:wrap; gap:4px 16px; justify-content:flex-start} .fz-ab-l .fz-ab-links .fz-devs{padding:2px 0; text-align:left}
+.fz-ab-r .fz-ab-how > div{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; column-gap:8px} .fz-ab-r .fz-ab-how span{float:none; margin:0} .fz-ab-r .fz-ab-how b{font-size:13.5px; line-height:1.2; overflow:hidden; text-overflow:ellipsis} .fz-ab-r .fz-ab-how p{grid-column:1/-1}
+/* главная: одна сетка без прокрутки */
+@media (min-width:1101px){
+  .fz-mainx{display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,380px); grid-template-areas:"next prog" "lh wq" "labs wq" "rp wq"; grid-template-rows:auto auto auto 1fr; gap:0 16px; align-items:start}
+  .fz-mainx .fz-hero, .fz-mainx .fz-widgets{display:contents}
+  .fz-mainx .fz-hero>section:nth-child(1){grid-area:next} .fz-mainx .fz-hero>section:nth-child(2){grid-area:prog; align-self:stretch}
+  .fz-mainx>.fz-h{grid-area:lh; margin:14px 2px 8px} .fz-mainx .fz-mlabs{grid-area:labs; grid-template-columns:repeat(7, minmax(0,1fr)); gap:8px}
+  .fz-mainx .fz-widgets>:nth-child(1){grid-area:wq; margin-top:14px} .fz-mainx .fz-widgets>:nth-child(2){grid-area:rp; margin-top:14px}
+  .fz-mainx .fz-tile{padding:16px 18px; border-radius:var(--r)}
+  .fz-mainx .fz-cont{grid-template-columns:130px minmax(0,1fr); gap:16px} .fz-mainx .fz-cont h2{font-size:18px; margin:2px 0} .fz-mainx .fz-cont p{margin:2px 0 10px}
+  .fz-mainx .fz-ml{border-radius:12px} .fz-mainx .fz-ml img{aspect-ratio:16/8} .fz-mainx .fz-ml span{padding:5px 8px 6px; display:flex; align-items:baseline; justify-content:space-between; gap:4px} .fz-mainx .fz-ml b{font-size:12.5px; white-space:nowrap} .fz-mainx .fz-ml small{font-size:0} .fz-mainx .fz-ml small::before{content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--line)} .fz-mainx .fz-ml.go small::before{background:var(--acc)} .fz-mainx .fz-ml.done small::before{background:var(--ok)}
+  .fz-mainx .fz-ml{transition:border-color .16s ease, transform .16s ease} .fz-mainx .fz-ml:hover{transform:translateY(-2px)}
+  .fz-mainx .fz-stats{grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px}
+  .fz-mainx .fz-wqo{grid-template-columns:1fr; gap:6px} .fz-mainx .fz-wqo button{padding:8px 12px} .fz-mainx .fz-wqt{font-size:14.5px !important}
+}
+/* мои результаты: вкладки */
+.fz-resl1 .fz-tbl td{padding:7px 14px} .fz-resl1 .fz-tbl th{padding:8px 14px} .fz-resl1 .fz-tbl .btn{padding:4px 12px; min-height:0}
+.fz-resx:not(.fz-resl1){display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"sum list" "chart list"; gap:14px 18px; align-items:start}
+.fz-resx .fz-rsum{grid-area:sum; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin:0} .fz-resx .fz-rsum .fz-pst{padding:10px 14px; border-radius:var(--r)} .fz-resx .fz-rsum .fz-pst b{font-size:22px; margin-top:2px}
+.fz-resx .fz-chart{grid-area:chart; margin:0; padding:14px 16px; border-radius:var(--r)} .fz-resx .fz-cb{grid-template-columns:minmax(0,170px) minmax(0,1fr) 34px 40px; padding:3px 4px; font-size:13px}
+.fz-resx .fz-resl{grid-area:list; max-height:calc(100vh - 180px); overflow:auto; border-radius:var(--r)}
+.fz-resx .fz-resl:only-child{grid-column:1/-1}
+@media (max-width:1100px){ .fz-resx:not(.fz-resl1){grid-template-columns:1fr; grid-template-areas:"sum" "chart" "list"} .fz-resx .fz-resl{max-height:none} }
+.fz-resx:not(.fz-resl1){grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+.fz-resl td{padding:7px 10px; font-size:13px} .fz-resl th{padding:8px 10px} .fz-resl td:nth-child(1), .fz-resl td:nth-child(3), .fz-resl td:last-child{white-space:nowrap} .fz-resl .btn{padding:4px 10px; min-height:0; font-size:12.5px}
+.fz-resx .fz-chart>p{margin:0 0 6px; font-size:12.5px}
+/* РБМК: стартовый экран без прокрутки */
+.rb-hero{padding:10px; margin:-4px 0 14px; border-radius:var(--r)} .rb-hero img{width:170px} .rb-hero b{font-size:18px} .rb-hero span{font-size:13.5px} .rb-hero .rb-autobtn{margin-top:8px}
+.rb-land{gap:14px} .rb-land>.fz-tile{padding:14px 16px; border-radius:var(--r)}
+.rb-modes{gap:8px} .rb-mode{padding:10px 12px; grid-template-columns:96px 1fr; row-gap:2px; border-radius:14px} .rb-mode img{width:96px} .rb-mode b{font-size:15px} .rb-mode span{font-size:12.5px; line-height:1.4}
+.rb-land h2{font-size:17px; margin:0 0 2px} .rb-land h2+p{font-size:13px; margin:0}
+.rb-shifts{gap:5px; margin-top:8px} .rb-shc{padding:6px 12px; gap:12px}
+.rb-hero span{display:block} .rb-hero img{width:150px} .rb-shc{padding:4px 12px} .rb-shc .rb-shn{width:30px; height:30px}
+.rb-hero{margin-bottom:12px} .rb-shifts{gap:4px} .rb-land h2+p{margin-bottom:2px}

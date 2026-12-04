@@ -124,7 +124,7 @@ function tTimer() {
 const topicName = t => (typeof studyTopicName === 'function' && studyTopicName(t)) || (t === 'final' ? 'Итоговый экзамен (все темы)' : `Тема ${t}. ${BANK ? BANK.topics[t - 1].title : TOPIC_SHORT[t]}`);
 
 /* ---------- экраны тестов (общие блоки) ---------- */
-function testsHome() {
+function testsHome(parts) {
   if (!BANK) { bankLoad().then(() => { if (SCREEN === 'labs' && (typeof PAGE === 'undefined' || PAGE === 'tests')) render(); }); return `<p class="mute">${BANK_ERR || 'Загрузка банка вопросов…'}</p>`; }
   const T = tsLoad(), best = t => T.att.filter(a => a.topic === t).reduce((m, a) => (m && m.score >= a.score ? m : a), null);
   const fin = best('final');
@@ -136,6 +136,7 @@ function testsHome() {
         <span class="fz-bar"><i style="width:${Math.round(solved / Math.max(1, q.length) * 100)}%"></i></span></div>
       ${b ? `<span class="fz-best g${b.grade}" title="Лучший экзамен">${b.score} · «${b.grade}»</span>` : '<span class="fz-best none"></span>'}
       <div class="fz-tb"><button class="btn line" data-fz="self" data-v="${t}">${ic('book-open')} Самопроверка</button>${wrong ? `<button class="btn ghost" data-fz="selfw" data-v="${t}">${ic('rotate-ccw')} Ошибки (${wrong})</button>` : ''}<button class="btn" data-fz="exam" data-v="${t}">${ic('timer')} Экзамен</button></div></div>`; }).join('');
+  if (parts) return { head, study: typeof studyBlock === 'function' ? studyBlock() : '', rows };
   return head + (typeof studyBlock === 'function' ? studyBlock() : '') + `<p class="fz-h">Темы курса</p><div class="fz-topics">${rows}</div>
     <p class="mute small">Экзамен по теме — ${EXAM_N} вопросов из банка темы (100–160), при каждом запуске разные. Шкала: до 60 баллов — «2», 60–74 — «3», 75–89 — «4», 90–100 — «5». Самопроверка — без ограничения времени, с разбором каждого ответа.</p>`;
 }

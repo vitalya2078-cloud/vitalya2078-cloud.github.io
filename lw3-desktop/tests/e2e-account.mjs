@@ -55,6 +55,7 @@ must(await keysOf('Второй Иван Иванович') >= 0, 'постра�
 const secId = await page.evaluate(() => profiles().find(p => p.fio.startsWith('Второй')).id);
 await page.click(`[data-d="acc"][data-v="${secId}"]`); await W(150); await page.fill('#au-pw', '2222'); await page.click('[data-d="login"]'); await W(500); await page.keyboard.press('Escape'); await W(200);
 await um('[data-d="page"][data-v="profile"]'); await W(300);
+await page.click('[data-d="ptab"][data-v="set"]'); await W(200);
 must(await page.locator('.fz-dangert [data-d="acc-del"]').count() === 1, 'в настройках профиля нет карточки удаления');
 await page.locator('.fz-dangert').scrollIntoViewIfNeeded(); if (SHOTS) await page.screenshot({ path: SHOTS + '/acc-profile.png' });
 await page.click('.fz-dangert [data-d="acc-del"]'); await W(200); await page.fill('#del-pw', '1'); await page.click('[data-d="acc-del-ok"]'); await W(200);

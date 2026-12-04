@@ -235,18 +235,33 @@ const REF = [
 ];
 const PREF = [['гига', 'Г', '10⁹'], ['мега', 'М', '10⁶'], ['кило', 'к', '10³'], ['санти', 'с', '10⁻²'], ['милли', 'м', '10⁻³'], ['микро', 'мк', '10⁻⁶'], ['нано', 'н', '10⁻⁹'], ['пико', 'п', '10⁻¹²']];
 const GREEK = 'α альфа,β бета,γ гамма,δ дельта,ε эпсилон,ζ дзета,η эта,θ тета,κ каппа,λ лямбда,μ мю,ν ню,π пи,ρ ро,σ сигма,τ тау,φ фи,χ хи,ψ пси,ω омега,Δ дельта,Σ сигма,Φ фи,Ω омега'.split(',');
+// атом и ядро: массы частиц, периоды полураспада, дозиметрия (раздел 9, ЛР 9-14)
+const PART = [['Протон, mₚ', '1,00728', '938,3'], ['Нейтрон, mₙ', '1,00866', '939,6'], ['Электрон, mₑ', '0,000549', '0,511'], ['Атом водорода ¹H', '1,00783', '938,8'], ['α-частица', '4,00151', '3727'], ['Атом гелия ⁴He', '4,00260', '3728']];
+const HALF = [['Уран-238', '4,47·10⁹ лет'], ['Уран-235', '7,04·10⁸ лет'], ['Плутоний-239', '24 100 лет'], ['Углерод-14', '5730 лет'], ['Радий-226', '1600 лет'], ['Цезий-137', '30,2 года'], ['Стронций-90', '28,8 года'], ['Кобальт-60', '5,27 года'], ['Иод-131', '8,02 сут'], ['Радон-222', '3,82 сут'], ['Иод-135', '6,6 ч'], ['Ксенон-135', '9,1 ч']];
+const DOSE = [['Активность: 1 Бк', '1 распад/с'], ['1 Ки (кюри)', '3,7·10¹⁰ Бк'], ['Поглощённая доза: 1 Гр', '1 Дж/кг'], ['1 рад', '0,01 Гр'], ['Эквивалентная доза: 1 Зв', 'Гр × W'], ['1 бэр', '0,01 Зв'], ['Экспозиционная доза: 1 Р', '2,58·10⁻⁴ Кл/кг'], ['W: β, γ / нейтроны / α', '1 / 5-20 / 20'], ['Естественный фон', '0,1-0,2 мкЗв/ч'], ['Предел: население', '1 мЗв/год'], ['Предел: персонал', '20 мЗв/год']];
+const NUCE = [['1 а.е.м.', '1,6605·10⁻²⁷ кг = 931,5 МэВ'], ['1 эВ', '1,602·10⁻¹⁹ Дж'], ['Деление ²³⁵U', '≈ 200 МэВ'], ['Связь на нуклон, max', '≈ 8,8 МэВ (⁵⁶Fe)']];
+const REFTABS = [['base', 'Постоянные'], ['mat', 'Вещества'], ['nuc', 'Атом и ядро'], ['greek', 'Греческие буквы']];
+let REFT = 'base';
+try { REFT = localStorage.getItem('fz-reft') || 'base'; } catch (e) { /* без хранилища - первая вкладка */ }
 function pgRef() {
-  const tbl = ([t, u, rows, note]) => `<section class="fz-tile fz-w"><div class="fz-wh"><h2>${ic('layers')} ${t}</h2>${u ? `<span class="fz-wtag">${u}</span>` : ''}</div>
-    <div class="fz-rt">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>${note ? `<p class="fz-rn">${note}</p>` : ''}</section>`;
-  return pgHead('Справочник', 'Постоянные, перевод единиц и табличные значения.') +
-    (() => {
-      const pref = `<section class="fz-tile fz-w"><div class="fz-wh"><h2>${ic('sigma')} Приставки СИ</h2></div><div class="fz-rt">${PREF.map(([a, b, c]) => `<div><span>${a} (${b})</span><b>${c}</b></div>`).join('')}</div></section>`;
-      const greek = `<section class="fz-tile fz-w"><div class="fz-wh"><h2>${ic('sigma')} Греческие буквы</h2></div><div class="fz-greek">${GREEK.map(g => { const [l, n] = g.split(' '); return `<div><i>${l}</i><span>${n}</span></div>`; }).join('')}</div></section>`;
-      const [dens, rho, heat, refr] = REF.map(tbl);
-      // три колонки одной высоты: последний блок колонки растягивается до низа
-      return `<div class="fz-refg">${[[ucHtml(), cnHtml(), refr], [dens, rho, pref], [heat, greek]].map(c => `<div class="fz-refc">${c.join('')}</div>`).join('')}</div>`;
-    })();
+  if (!REFTABS.some(t => t[0] === REFT)) REFT = 'base';
+  const head = (i, t, u) => `<div class="fz-wh"><h2>${ic(i)} ${t}</h2>${u ? `<span class="fz-wtag">${u}</span>` : ''}</div>`;
+  const rows = r => `<div class="fz-rt">${r.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
+  const tbl = ([t, u, r, note]) => `<section class="fz-tile fz-w">${head('layers', t, u)}${rows(r)}${note ? `<p class="fz-rn">${note}</p>` : ''}</section>`;
+  const tabs = `<div class="fz-pt" role="tablist">${REFTABS.map(([k, t]) => `<button role="tab" class="${k === REFT ? 'on' : ''}" data-d="reft" data-v="${k}">${t}</button>`).join('')}</div>`;
+  const pref = `<section class="fz-tile fz-w">${head('sigma', 'Приставки СИ')}${rows(PREF.map(([a, b, c]) => [a + ' (' + b + ')', c]))}</section>`;
+  let body;
+  if (REFT === 'mat') body = `<div class="fz-refx c4">${REF.map(tbl).join('')}</div>`;
+  else if (REFT === 'nuc') body = `<div class="fz-refx c3">
+      <div class="fz-refc"><section class="fz-tile fz-w">${head('atom', 'Массы частиц')}<div class="fz-rt fz-rt3"><div class="th"><span></span><b>а.е.м.</b><b>МэВ</b></div>${PART.map(([a, b, c]) => `<div><span>${a}</span><b>${b}</b><b>${c}</b></div>`).join('')}</div></section>
+        <section class="fz-tile fz-w">${head('zap', 'Энергии')}${rows(NUCE)}</section></div>
+      <section class="fz-tile fz-w">${head('timer', 'Периоды полураспада')}${rows(HALF)}</section>
+      <section class="fz-tile fz-w">${head('radiation', 'Дозиметрия')}${rows(DOSE)}<p class="fz-rn">W - коэффициент качества излучения. Пределы - по нормам радиационной безопасности.</p></section></div>`;
+  else if (REFT === 'greek') body = `<section class="fz-tile fz-w fz-greekp"><div class="fz-greek">${GREEK.map(g => { const [l, n] = g.split(' '); return `<div><i>${l}</i><span>${n}</span></div>`; }).join('')}</div></section>`;
+  else body = `<div class="fz-refx c2"><div class="fz-refc">${ucHtml()}${pref}</div>${cnHtml()}</div>`;
+  return `<div class="fz-ph fz-phx"><div><h1>Справочник</h1></div>${tabs}</div>` + body;
 }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-d="reft"]'); if (!b) return; REFT = b.dataset.v; try { localStorage.setItem('fz-reft', REFT); } catch (er) { /* не запомнится */ } render(); });
 
 /* ---------- калькулятор: кнопка и F2 там, где считают руками (окно - js/calc.js, грузится при первом открытии) ---------- */
 function calcHere() {

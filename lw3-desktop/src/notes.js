@@ -48,9 +48,12 @@ function pgNotes() {
       <span class="fz-nct"><small>${nKind(x)}</small><b>${esc(x.title)}</b>
       <span class="fz-ntags"><i>${ic('clock')} ${nMin(x)} мин</i>${x.video ? `<i>${ic('video')} Видеоурок</i>` : ''}${R[x.id] ? `<i class="ok">${ic('check')} Прочитано</i>` : ''}</span></span></button>`;
   if (!NOTES.notes.length) return pgHead('Конспекты') + '<p class="mute">Конспекты не найдены.</p>';
-  return pgHead('Конспекты', 'Теория по 9 темам и 14 работам, к каждой теме - видеоурок.') +
-    `<p class="fz-h">Темы курса</p><div class="fz-ngrid">${list('topic').map(card).join('')}</div>
-     <p class="fz-h">Лабораторные работы</p><div class="fz-ngrid">${list('lab').map(card).join('')}</div>`;
+  let tab = 'topic'; try { tab = localStorage.getItem('fz-ntab') === 'lab' ? 'lab' : 'topic'; } catch (e) {}
+  const T = list('topic'), L = list('lab'), rd = a => a.filter(x => R[x.id]).length;
+  const tb = (k, t, a) => `<button class="${tab === k ? 'on' : ''}" data-d="ntab" data-v="${k}">${t} <small>${rd(a)}/${a.length}</small></button>`;
+  return `<div class="fz-ph fz-phx"><div><h1>Конспекты</h1><p>Теория по ${T.length} темам и ${L.length} работам, к каждой теме - видеоурок.</p></div><div class="fz-pt">${tb('topic', 'Темы курса', T)}${tb('lab', 'Лабораторные работы', L)}</div></div>` +
+    `<div class="fz-ngrid fz-ngt" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${T.map(card).join('')}</div>
+     <div class="fz-ngrid fz-ngl" data-ntab="lab"${tab === 'lab' ? '' : ' hidden'}>${L.map(card).join('')}</div>`;
 }
 function noteView(x) {
   const all = NOTES.notes, i = all.indexOf(x), prev = all[i - 1], next = all[i + 1];
@@ -105,3 +108,10 @@ document.addEventListener('click', e => {
   e.stopImmediatePropagation(); b.dataset.d === 'lnote' ? lnoteToggle() : lnoteHide();
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fz-drw') && !$('#fz-drw').hidden && $('#modal').hidden) { e.stopImmediatePropagation(); lnoteHide(); } }, true);
+
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-d="ntab"]'); if (!b) return; const k = b.dataset.v;
+  try { localStorage.setItem('fz-ntab', k); } catch (er) {}
+  b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-ntab]').forEach(g => { const on = g.dataset.ntab === k; g.hidden = !on; if (on) { g.classList.remove('fz-swap'); void g.offsetWidth; g.classList.add('fz-swap'); } });
+});
