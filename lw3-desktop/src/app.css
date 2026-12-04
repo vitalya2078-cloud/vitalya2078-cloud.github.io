@@ -923,3 +923,20 @@ math-field.tk-mf{display:block; width:100%; min-height:34px; padding:2px 6px; fo
   --caret-color:var(--pen); --selection-background-color:rgba(31,58,147,.18); --contains-highlight-background-color:rgba(31,58,147,.06); --placeholder-color:#8A93A6; --primary-color:var(--pen); --smart-fence-color:#8A93A6}
 math-field.tk-mf:focus-within{background:rgba(31,58,147,.05); box-shadow:inset 0 -2px 0 var(--pen)}
 math-field.tk-mf::part(virtual-keyboard-toggle), math-field.tk-mf::part(menu-toggle){display:none}
+/* учёба: работа над ошибками, подготовка к защите, раздел конспекта к вопросу */
+.fz-study{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px}
+.fz-stc{padding:18px 20px; border-radius:18px; background:var(--card); border:1px solid var(--line)}
+.fz-stc h3{margin:0 0 6px; font-size:17px} .fz-stc h3 .ic{width:19px; height:19px; color:var(--acc); vertical-align:-3px; margin-right:4px}
+.fz-stc p{margin:0 0 12px; color:var(--mute); font-size:14px; line-height:1.45}
+.fz-stl{display:flex; flex-wrap:wrap; gap:6px} .fz-stl .btn{padding:6px 11px; min-height:0}
+.fz-tonote{margin-top:10px}
+@media (max-width:900px){ .fz-study{grid-template-columns:1fr} }
+/* кабинет: сроки и сводка по классу */
+.tdue{display:inline-flex; gap:8px; align-items:center; margin:6px 0 8px; font-size:14px; color:var(--tx2)} .tdue .ic{width:16px; height:16px; color:var(--acc)}
+.tdue input{font:inherit; padding:5px 8px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--tx)}
+.tj-c.late{box-shadow:inset 0 0 0 2px var(--bad)}
+.tsm-row{display:flex; gap:12px; align-items:center; padding:9px 4px; border-top:1px solid var(--line)} .tsm-row > span:nth-child(2){flex:1; min-width:0} .tsm-row b{display:block} .tsm-row small{color:var(--mute)}
+.tsm-ch{display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end} .tsm-ch i{font-style:normal; font-size:12.5px; font-weight:600; padding:3px 8px; border-radius:8px; background:var(--card2); border:1px solid var(--line)}
+.tsm-ch i.late{color:var(--bad); border-color:var(--bad)}
+.tsm-bar{display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:8px 0; border-top:1px solid var(--line)} .tsm-bar > span:first-child{font-size:14px} .tsm-bar .fz-bar{grid-column:1 / -1} .tsm-bar small{grid-column:1 / -1; color:var(--mute); font-size:12px}
+.tsm-bar b.bad{color:var(--bad)} .tsm-bar b.warn{color:var(--warn, #d97706)} .tsm-bar b.ok{color:var(--ok)}

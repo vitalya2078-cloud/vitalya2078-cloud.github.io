@@ -128,6 +128,14 @@ static std::vector<std::string> patch_dirs() {
   if (!p.empty()) d.push_back(p + "\\Fizpraktikum\\ui");
   d.push_back(local_appdata() + "\\Fizpraktikum\\ui"); return d;
 }
+static std::string b64_decode(const std::string& in) {
+  std::string out; int v = 0, bits = 0;
+  for (unsigned char c : in) {
+    int d = c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : c == '+' ? 62 : c == '/' ? 63 : -1;
+    if (d < 0) continue; v = (v << 6) | d; bits += 6; if (bits >= 8) { bits -= 8; out += (char)((v >> bits) & 0xFF); }
+  }
+  return out;
+}
 static bool read_bin(const std::string& path, std::vector<unsigned char>& out, size_t limit = 400u << 20) {
   std::string t; if (!read_file(path, t, limit)) return false; out.assign(t.begin(), t.end()); return true;
 }
@@ -371,7 +379,8 @@ static void run(const Req& q) {
   } else if (c == "save_file") {
     std::string path;
     if (!pick_save(a["name"].text(), a["ext"].text("txt"), a["label"].text("Файл"), path)) { reply(q.id, true, Json()); return; }
-    if (!write_file(path, a["contents"].text())) { fail(q.id, path + ": не удалось записать файл"); return; }
+    std::string body = a["contents"].text(); if (a["b64"].t == Json::Bool && a["b64"].b) body = b64_decode(body);   // двоичный файл (xlsx) приходит в base64
+    if (!write_file(path, body)) { fail(q.id, path + ": не удалось записать файл"); return; }
     reply(q.id, true, Json::str(path));
   } else if (c == "save_pdf") {
     std::string path;
@@ -390,7 +399,8 @@ static void run(const Req& q) {
   } else if (c == "write_lw3") {
     std::string name = a["name"].text(), path = a["dir"].text() + "\\" + name;
     if (!safe_lw3_name(name)) { fail(q.id, "недопустимое имя файла"); return; }
-    if (!write_file(path, a["contents"].text())) { fail(q.id, path + ": не удалось записать файл"); return; }
+    std::string body = a["contents"].text(); if (a["b64"].t == Json::Bool && a["b64"].b) body = b64_decode(body);   // двоичный файл (xlsx) приходит в base64
+    if (!write_file(path, body)) { fail(q.id, path + ": не удалось записать файл"); return; }
     reply(q.id, true, Json::str(path));
   } else if (c == "read_lw3_dir") {
     std::string dir = a["dir"].text(); Json out = Json::arr();
@@ -449,7 +459,7 @@ static void run(const Req& q) {
   } else if (c == "app_restart") {
     reply(q.id, true, Json()); restart_app();
   } else if (c == "app_info") {
-    Json j = Json::obj(); j.o["version"] = Json::str(g_ui_ver); j.o["base"] = Json::str(FZ_VERSION); j.o["host"] = Json::str("win32");
+    Json j = Json::obj(); j.o["version"] = Json::str(g_ui_ver); j.o["base"] = Json::str(FZ_VERSION); j.o["host"] = Json::str("win32"); j.o["features"] = Json::arr(); j.o["features"].a.push_back(Json::str("b64"));
     reply(q.id, true, j);
   } else {
     fail(q.id, "неизвестная команда: " + c);

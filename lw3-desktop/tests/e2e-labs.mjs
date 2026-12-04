@@ -152,7 +152,8 @@ await page.click('[data-d="page"][data-v="tests"]'); await page.waitForSelector(
 must(await page.locator('.fz-topic').count() === 9, 'в тестах не 9 тем');
 await page.click('[data-fz="self"][data-v="4"]'); await page.waitForSelector('.fz-opt');
 for (let i = 0; i < 3; i++) { const a = await E(() => tCur().a); await clickOpt(a); must(await page.locator('.fz-verdict.ok').count() === 1, 'самопроверка: верный ответ не засчитан'); await page.click('[data-fz="next"]'); }
-{ const q = await E(() => ({ a: tCur().a, x: tCur().x[0] })); await clickOpt(q.x); must(await page.locator('.fz-verdict.bad').count() === 1, 'самопроверка: неверный ответ не отмечен'); }
+{ const q = await E(() => ({ a: tCur().a, x: tCur().x[0] })); await clickOpt(q.x); must(await page.locator('.fz-verdict.bad').count() === 1, 'самопроверка: неверный ответ не отмечен');
+  await page.waitForFunction(() => NOTES && !NOTES.err); await E(() => render()); must(await page.locator('.fz-tonote').count() === 1 && /^t4/.test(await page.locator('.fz-tonote').getAttribute('data-s') || 't4'), 'самопроверка: нет ссылки на раздел конспекта'); }
 await page.click('[data-fz="quit"]'); await page.waitForSelector('.fz-res'); await page.click('[data-fz="back"]');
 must(await page.locator('[data-fz="selfw"][data-v="4"]').count() === 1, 'нет режима «Ошибки» после неверного ответа');
 await page.click('[data-fz="exam"][data-v="2"]'); await page.waitForSelector('#fz-timer'); await shot(page, 'exam');
@@ -165,7 +166,20 @@ await page.waitForSelector('.fz-res'); await shot(page, 'exam-result');
 const ex = await E(() => tsLoad().att[0]); must(ex.n === 30 && ex.right === 22 && ex.score === 73 && ex.grade === 3, `экзамен: неверный подсчёт (${ex.right} верно, ${ex.score} баллов, «${ex.grade}»)`);
 const [dlx] = await Promise.all([page.waitForEvent('download'), page.click('[data-fz="examfile"]')]); const fx = path.join(SHOTS || '/tmp', 'exam.lw3'); await dlx.saveAs(fx);
 must(JSON.parse(fs.readFileSync(fx, 'utf8')).kind === 'exam', 'файл экзамена неверный');
-await page.click('[data-fz="back"]'); await um('[data-d="page"][data-v="results"]'); must((await page.locator('.fz-tbl').nth(1).innerText()).includes("73"), 'экзамен не попал в «Мои результаты»');
+// разбор ошибок экзамена: у каждого неверного вопроса — раздел конспекта; ошибки экзамена — в «Работу над ошибками»
+must(await page.locator('.fz-rev .fz-tonote').count() === 8, 'разбор экзамена: не у всех ошибок есть раздел конспекта');
+const sec = await page.locator('.fz-rev .fz-tonote').first().getAttribute('data-s'); await page.locator('.fz-rev .fz-tonote').first().click(); await W(300);
+must(await E(s => PAGE === 'notes' && NOTE === 't2' && (!s || !!document.getElementById(s)), sec), 'переход к разделу конспекта не сработал');
+await um('[data-d="page"][data-v="tests"]'); await page.waitForSelector('.fz-study');
+must(await E(() => stWrongIds().filter(id => id.startsWith('2.')).length === 8), 'ошибки экзамена не попали в работу над ошибками');
+await page.click('[data-fz="selfall"]'); await page.waitForSelector('.fz-opt'); must(await E(() => TQ.topic === 'all' && TQ.ids.length >= 9), 'работа над ошибками по всем темам не началась');
+await page.click('[data-fz="quit"]'); await W(150);
+// подготовка к защите: 10 контрольных вопросов работы с разбором
+await um('[data-d="page"][data-v="tests"]'); await page.click('[data-fz="selfd"][data-v="5"]'); await page.waitForSelector('.fz-opt');
+must(await E(() => TQ.ids.length === 10 && TQ.ids.every(id => id.startsWith('D5.'))), 'подготовка к защите: не 10 вопросов ЛР 5');
+{ const a = await E(() => tCur().a); await clickOpt(a); must(await page.locator('.fz-verdict.ok').count() === 1, 'подготовка к защите: верный ответ не засчитан'); }
+await shot(page, 'defense-practice'); await page.click('[data-fz="quit"]'); await page.waitForSelector('.fz-res'); await page.click('[data-fz="back"]');
+await um('[data-d="page"][data-v="results"]'); must((await page.locator('.fz-tbl').nth(1).innerText()).includes("73"), 'экзамен не попал в «Мои результаты»');
 
 // преподаватель: вкладки ЛР, экзамены, подлинность, отчёт; сброс пароля курсанта
 await um('[data-d="home"]'); await page.click('[data-d="acc"]'); await page.fill('#au-pw', '0000'); await page.click('[data-d="login"]');
@@ -192,6 +206,15 @@ await page.click('[data-t="tlab"][data-v="journal"]'); await W(150); must(await 
 await page.fill('.tj-note >> nth=0', 'Молодец'); await page.press('.tj-note >> nth=0', 'Tab'); await W(150);
 must(await E(() => Object.values(store.get('lw3d-tnotes', {})).includes('Молодец')), 'преподаватель: комментарий не сохранился');
 const [jcsv] = await Promise.all([page.waitForEvent('download'), page.click('[data-t="jcsv"]')]); must(fs.readFileSync(await jcsv.path(), 'utf8').includes('Молодец'), 'преподаватель: журнал в CSV без комментария');
+// сроки, сводка по классу, весь журнал в .xlsx
+await E(() => store.set('lw3d-tdue', { 9: '2020-01-01', 1: '2099-01-01' })); await page.click('[data-t="tlab"][data-v="journal"]'); await W(150);
+must(await page.locator('table.tj .tj-c.late').count() >= 1, 'журнал: просроченная работа не подсвечена');
+await page.click('[data-t="tlab"][data-v="summary"]'); await W(150); await shot(page, 'teacher-summary');
+must(await page.locator('.tsm-row').count() >= 1 && await page.locator('.tsm-ch i.late').count() >= 1 && await page.locator('.tsm-bar').count() >= 1, 'сводка по классу: нет долгов или слабых тем');
+const [xl] = await Promise.all([page.waitForEvent('download'), page.click('[data-t="xlsx"]')]); const xb = fs.readFileSync(await xl.path());
+must(xb[0] === 0x50 && xb[1] === 0x4b && xb.includes('xl/workbook.xml') && xb.includes('ЛР 5') && xb.includes('Экзамены'), 'журнал .xlsx неверный');
+if (SHOTS) fs.writeFileSync(path.join(SHOTS, 'journal.xlsx'), xb);
+await page.click('[data-t="tlab"][data-v="home"]'); await W(150); await page.click('.th-lab[data-v="1"]'); await W(150); must(await page.locator('input[data-tdue="1"]').inputValue() === '2099-01-01', 'срок сдачи не показан');
 await page.click('[data-t="tlab"][data-v="files"]'); await W(150); must(await page.locator('.th-files button').count() >= 8, 'преподаватель: раздел файлов пуст');
 if (errors.length) throw new Error('ошибки в браузере: ' + errors.join(' | '));
 console.log('PASS: Физпрактикум — выбор работы, ЛР 1, 2, 4–8 целиком, тесты (самопроверка, экзамен с таймером), учётные записи с паролем: допуск, подготовка, опыты, обработка, защита, сводка, отчёт, файл работы, продолжение из файла, режим преподавателя по работам.');
