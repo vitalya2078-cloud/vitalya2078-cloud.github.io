@@ -14,7 +14,7 @@ function hpPanel() {
   let p = document.getElementById('hp');
   if (p) return p;
   p = document.createElement('aside'); p.id = 'hp'; p.className = 'hp'; p.setAttribute('aria-label', 'Помощник');
-  p.innerHTML = `<header class="hp-h"><span class="hp-av">${ic('message-circle')}</span><div><b>Помощник</b><small id="hp-where"></small></div><div class="sp"></div>
+  p.innerHTML = `<header class="hp-h"><span class="hp-av" id="hp-av">${hpMascot('idle', 40)}</span><div><b>Помощник</b><small id="hp-where"></small></div><div class="sp"></div>
       <button class="hp-ib" data-hp="clear" title="Начать разговор заново">${ic('trash-2')}</button><button class="hp-ib" data-hp="close" title="Закрыть (Esc)">${ic('x')}</button></header>
     <div class="hp-log" id="hp-log" aria-live="polite"></div>
     <form class="hp-in" id="hp-form" autocomplete="off"><textarea id="hp-q" rows="1" maxlength="600" placeholder="Ваш вопрос…"></textarea><button class="hp-send" title="Отправить (Enter)">${ic('send')}</button></form>`;
@@ -67,14 +67,16 @@ function hpHello() {
 function hpSend(text, shown) {
   const t = String(text || '').trim(); const q = document.getElementById('hp-q');
   if (!t || HPBUSY) return; if (q && !shown) { q.value = ''; q.style.height = 'auto'; }
-  hpAdd('u', shown || t); HPBUSY = true;
+  hpAdd('u', shown || t); HPBUSY = true; hpMood('think');
   hpData().then(ok => {
     HPBUSY = false; if (!ok) return;
     hpWhere(); let r;
     try { r = HP.answer(t, hpCtxFull()); } catch (e) { console.warn('Помощник', e); r = { b: [{ p: 'Что-то пошло не так с этим вопросом. Попробуйте сформулировать иначе.' }], chips: [], links: [] }; }
-    setTimeout(() => hpAdd('a', r), 120 + Math.min(500, JSON.stringify(r.b).length));   // «думает» - чуть дольше над длинным ответом
+    setTimeout(() => { hpAdd('a', r); const f = String((r.b[0] || {}).p || ''); hpMood(/^(\*\*)?(Верно|Правильно|Точно|Отлично|Да,)/.test(f) ? 'joy' : r.chips && r.chips.length ? 'tip' : 'idle', 4500); }, 120 + Math.min(500, JSON.stringify(r.b).length));   // «думает» - чуть дольше над длинным ответом
   });
 }
+let HPMOOD_T = 0;
+function hpMood(st, back) { const el = document.getElementById('hp-av'); if (!el) return; el.innerHTML = hpMascot(st, 40); el.className = 'hp-av m-' + st; clearTimeout(HPMOOD_T); if (back) HPMOOD_T = setTimeout(() => hpMood('idle'), back); }
 function hpAdd(who, m) { HPLOG.push({ w: who, m, at: Date.now() }); if (HPLOG.length > 60) HPLOG.splice(0, HPLOG.length - 60); hpSave(); hpDraw(); }
 function hpSave() { try { store.set(hpKey(), HPLOG.slice(-30)); } catch (e) { /* место кончилось - разговор просто не сохранится */ } }
 function hpTex(s) {   // текст ответа: **жирный**, $формула$ (KaTeX, если уже загружен; иначе как есть)

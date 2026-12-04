@@ -69,7 +69,23 @@ function fzPageAnim() {
   const el = document.querySelector('.fz-page') || document.querySelector('body.full #main > .pg, body.full #main > .slab, body.full #main > div:not(.rail):not(.tb)') || ui.main.firstElementChild;
   if (!el) return; el.classList.remove('fz-pgin'); void el.offsetWidth; el.classList.add('fz-pgin');
 }
-function fzAfterRender() { fzPageAnim(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
+/* Отчёт на экране - постранично («Страница 1 из 4»), как бланк; печать и PDF берут все страницы из #printroot */
+let REP_PG = { k: '', i: 0 };
+function repPager() {
+  const paper = document.getElementById('d-paper'); if (!paper) return;
+  const pages = [...paper.querySelectorAll('.lwp')]; if (pages.length < 2) return;
+  const k = LAB + ':' + pages.length; if (REP_PG.k !== k) REP_PG = { k, i: 0 };
+  const i = REP_PG.i = Math.max(0, Math.min(pages.length - 1, REP_PG.i));
+  paper.classList.add('paged'); pages.forEach((p, j) => p.classList.toggle('on', j === i));
+  let bar = paper.querySelector('.rep-pg');
+  if (!bar) { bar = document.createElement('div'); bar.className = 'rep-pg'; paper.prepend(bar); }
+  bar.innerHTML = `<button class="btn ghost" data-reppg="-1" ${i ? '' : 'disabled'} title="Предыдущая страница (PgUp)">${ic('chevron-left')}</button><span>Страница <b>${i + 1}</b> из ${pages.length}</span>
+    <span class="rep-dots">${pages.map((_, j) => `<i class="${j === i ? 'on' : ''}" data-reppgi="${j}"></i>`).join('')}</span><button class="btn ghost" data-reppg="1" ${i < pages.length - 1 ? '' : 'disabled'} title="Следующая страница (PgDn)">${ic('chevron-right')}</button>`;
+}
+function repGo(i) { REP_PG.i = i; repPager(); const p = document.getElementById('d-paper'); if (p) { p.scrollTop = 0; const on = p.querySelector('.lwp.on'); if (on) { on.classList.remove('fz-pgin'); void on.offsetWidth; on.classList.add('fz-pgin'); } } }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-reppg],[data-reppgi]'); if (!b) return; repGo(b.dataset.reppgi != null ? +b.dataset.reppgi : REP_PG.i + +b.dataset.reppg); });
+document.addEventListener('keydown', e => { if (!document.getElementById('d-paper') || !/^Page(Up|Down)$/.test(e.key) || e.target.closest('input,textarea')) return; e.preventDefault(); repGo(REP_PG.i + (e.key === 'PageDown' ? 1 : -1)); });
+function fzAfterRender() { fzPageAnim(); repPager(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
 /* Свои выпадающие списки в стиле программы. Системный <select> остаётся источником значения (скрыт):
    выбор пункта ставит его value и посылает input/change - прежние обработчики работают без изменений. */
 let FZS = null;   // открытый список: { sel, btn, i }

@@ -240,7 +240,8 @@ const PART = [['Протон, mₚ', '1,00728', '938,3'], ['Нейтрон, mₙ
 const HALF = [['Уран-238', '4,47·10⁹ лет'], ['Уран-235', '7,04·10⁸ лет'], ['Плутоний-239', '24 100 лет'], ['Углерод-14', '5730 лет'], ['Радий-226', '1600 лет'], ['Цезий-137', '30,2 года'], ['Стронций-90', '28,8 года'], ['Кобальт-60', '5,27 года'], ['Иод-131', '8,02 сут'], ['Радон-222', '3,82 сут'], ['Иод-135', '6,6 ч'], ['Ксенон-135', '9,1 ч']];
 const DOSE = [['Активность: 1 Бк', '1 распад/с'], ['1 Ки (кюри)', '3,7·10¹⁰ Бк'], ['Поглощённая доза: 1 Гр', '1 Дж/кг'], ['1 рад', '0,01 Гр'], ['Эквивалентная доза: 1 Зв', 'Гр × W'], ['1 бэр', '0,01 Зв'], ['Экспозиционная доза: 1 Р', '2,58·10⁻⁴ Кл/кг'], ['W: β, γ / нейтроны / α', '1 / 5-20 / 20'], ['Естественный фон', '0,1-0,2 мкЗв/ч'], ['Предел: население', '1 мЗв/год'], ['Предел: персонал', '20 мЗв/год']];
 const NUCE = [['1 а.е.м.', '1,6605·10⁻²⁷ кг = 931,5 МэВ'], ['1 эВ', '1,602·10⁻¹⁹ Дж'], ['Деление ²³⁵U', '≈ 200 МэВ'], ['Связь на нуклон, max', '≈ 8,8 МэВ (⁵⁶Fe)']];
-const REFTABS = [['base', 'Постоянные'], ['mat', 'Вещества'], ['nuc', 'Атом и ядро'], ['greek', 'Греческие буквы']];
+const REFTABS = [['base', 'Постоянные и единицы', 'sigma', 'Перевод единиц, приставки СИ, мировые постоянные'], ['mat', 'Свойства веществ', 'layers', 'Плотность, теплоёмкость, сопротивление'],
+  ['nuc', 'Атом и ядро', 'atom', 'Массы частиц, полураспад, дозиметрия'], ['greek', 'Греческие буквы', '', 'Как читаются обозначения в формулах']];
 let REFT = 'base';
 try { REFT = localStorage.getItem('fz-reft') || 'base'; } catch (e) { /* без хранилища - первая вкладка */ }
 function pgRef() {
@@ -248,7 +249,7 @@ function pgRef() {
   const head = (i, t, u) => `<div class="fz-wh"><h2>${ic(i)} ${t}</h2>${u ? `<span class="fz-wtag">${u}</span>` : ''}</div>`;
   const rows = r => `<div class="fz-rt">${r.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
   const tbl = ([t, u, r, note]) => `<section class="fz-tile fz-w">${head('layers', t, u)}${rows(r)}${note ? `<p class="fz-rn">${note}</p>` : ''}</section>`;
-  const tabs = `<div class="fz-pt" role="tablist">${REFTABS.map(([k, t]) => `<button role="tab" class="${k === REFT ? 'on' : ''}" data-d="reft" data-v="${k}">${t}</button>`).join('')}</div>`;
+  const nav = `<nav class="tk-tl fz-refnav" aria-label="Разделы справочника">${REFTABS.map(([k, t, i, sub]) => `<button class="tk-ti${k === REFT ? ' on' : ''}" data-d="reft" data-v="${k}" title="${t}"><span class="tk-tn">${i ? ic(i) : '<i class="fz-gl">α</i>'}</span><span class="tk-tt"><b>${t}</b><small>${sub}</small></span></button>`).join('')}</nav>`;
   const pref = `<section class="fz-tile fz-w">${head('sigma', 'Приставки СИ')}${rows(PREF.map(([a, b, c]) => [a + ' (' + b + ')', c]))}</section>`;
   let body;
   if (REFT === 'mat') body = `<div class="fz-refx c4">${REF.map(tbl).join('')}</div>`;
@@ -259,7 +260,7 @@ function pgRef() {
       <section class="fz-tile fz-w">${head('radiation', 'Дозиметрия')}${rows(DOSE)}<p class="fz-rn">W - коэффициент качества излучения. Пределы - по нормам радиационной безопасности.</p></section></div>`;
   else if (REFT === 'greek') body = `<section class="fz-tile fz-w fz-greekp"><div class="fz-greek">${GREEK.map(g => { const [l, n] = g.split(' '); return `<div><i>${l}</i><span>${n}</span></div>`; }).join('')}</div></section>`;
   else body = `<div class="fz-refx c2"><div class="fz-refc">${ucHtml()}${pref}</div>${cnHtml()}</div>`;
-  return `<div class="fz-ph fz-phx"><div><h1>Справочник</h1></div>${tabs}</div>` + body;
+  return pgHead('Справочник', 'Постоянные, единицы и табличные значения для лабораторных работ и задач') + `<div class="tk-two fz-refw">${nav}<div class="fz-refp fz-swap">${body}</div></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-d="reft"]'); if (!b) return; REFT = b.dataset.v; try { localStorage.setItem('fz-reft', REFT); } catch (er) { /* не запомнится */ } render(); });
 

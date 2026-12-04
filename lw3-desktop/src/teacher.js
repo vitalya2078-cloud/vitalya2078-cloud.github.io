@@ -123,6 +123,20 @@ function tOpen0(i) {
     ${html ? `<div class="paper" style="max-height:none">${html}</div>` : `<p class="mute">Работа не доведена до отчёта: этап — ${esc(row.stage)}. Опытов выполнено: ${row.runs.length} из ${L3.N}.</p>`}`,
     html ? `<button class="btn" data-t="pdf">${ic('file-text')} Сохранить PDF</button><button class="btn line" data-t="print">${ic('printer')} Печать</button>` : '');
 }
+/* Помощник преподавателю (место 12): на что обратить внимание при защите - по ошибкам курсанта в этой работе */
+function tDefense(S, n, dx, wrongAdmit, wrongCq) {
+  const tips = [], pk = dx.pk || {};
+  if (wrongAdmit.length) tips.push(`На допуске ошибся в ${nPl(wrongAdmit.length, 'вопросе', 'вопросах', 'вопросах')}: спросите заново - «${esc(wrongAdmit[0])}»${wrongAdmit[1] ? ` и «${esc(wrongAdmit[1])}»` : ''}.`);
+  if (dx.fails && dx.fails.admit >= 2) tips.push(`Допуск сдан с ${dx.admitTries || dx.fails.admit + 1}-й попытки - проверьте, понимает ли цель работы и порядок измерений, а не запомнил ответы.`);
+  const pkn = Object.entries(pk).sort((x, y) => y[1] - x[1]);
+  if (pkn.length) tips.push(`Ошибки в обработке: ${pkn.slice(0, 3).map(([k, c]) => `${esc(PK_NAME[k] || k)} (${c})`).join(', ')}. Попросите вывести расчётную формулу и показать подстановку с единицами.`);
+  if ((dx.procTries || 0) >= 3) tips.push('Таблицы обработки проверял много раз - мог подбирать числа. Попросите пересчитать одну строку при Вас.');
+  if (wrongCq.length) tips.push(`На защите в программе ошибся: «${esc(wrongCq[0])}» - задайте похожий вопрос своими словами.`);
+  const t = dx.t || {}, a0 = t.admit ? new Date(t.admit).getTime() : NaN, end = dx.finished ? new Date(dx.finished).getTime() : NaN;
+  if (Number.isFinite(a0) && Number.isFinite(end) && end - a0 < 15 * 60000) tips.push('Вся работа заняла меньше 15 минут - уточните, проводил ли опыты сам: спросите, какие показания приборов получились.');
+  if (!tips.length) tips.push('Ошибок почти не было. Спросите вывод главной формулы и как оценить погрешность - этого достаточно.');
+  return `<div class="tdef">${typeof hpMascot === 'function' ? hpMascot('tip', 34) : ic('lightbulb')}<div><b>На что обратить внимание при защите</b><ul>${tips.map(x => `<li>${x}</li>`).join('')}</ul></div></div>`;
+}
 /* подробности: ответы допуска и защиты, время по шагам, попытки */
 function tDetails(S, n = 3) {
   const LL = LABS[n], dx = S.dx || {}, t = dx.t || {}, keys = LL.steps.map(([k]) => k), NS = keys.length - 1;
@@ -131,7 +145,9 @@ function tDetails(S, n = 3) {
   const times = keys.slice(0, NS).map((k, i) => `<span class="pill">${LL.steps[i][1]}: ${dur((i < NS - 1 ? at(keys[i + 1]) : end) - at(k))}</span>`).join(' ');
   const qa = (list, ans) => list.map(([q, a], i) => `<li class="${ans && qEq(ans[i], a) ? 'ok' : 'bad'}">${ans && qEq(ans[i], a) ? '✓' : '✗'} ${esc(q)}${ans && ans[i] && !qEq(ans[i], a) ? `<small>ответ: ${esc(ans[i])}</small>` : ''}</li>`).join('');
   const pk = dx.pk || {}, pkTxt = Object.keys(pk).length ? Object.entries(pk).map(([k, n]) => `${PK_NAME[k] || k} — ${n}`).join(', ') : 'нет';
-  return `<section class="tdet"><div class="tdet-row">${times}<span class="pill">всего: ${dur(end - at('admit'))}</span></div>
+  const wl = (list, ans) => ans ? list.filter(([q, a], i) => ans[i] != null && !qEq(ans[i], a)).map(([q]) => q) : [];
+  let wa = [], wc = []; try { wa = wl(S.admitSet ? qList(n, Object.assign({}, S), 'admit') : QORIG[n].admit, S.admit); wc = wl(S.cqSet ? qList(n, Object.assign({}, S), 'cq') : QORIG[n].cq, S.cq); } catch (e) { /* старый файл */ }
+  return `<section class="tdet">${tDefense(S, n, dx, wa, wc)}<div class="tdet-row">${times}<span class="pill">всего: ${dur(end - at('admit'))}</span></div>
     <div class="tdet-row mute small">Попытки: допуск — ${dx.admitTries || 0}${dx.fails && dx.fails.admit ? ` (неудачных — ${dx.fails.admit})` : ''}, обработка — ${dx.procTries || 0}, защита — ${dx.cqTries || 0}${dx.fails && dx.fails.cq ? ` (неудачных — ${dx.fails.cq})` : ''}. Ошибки в ячейках обработки: ${esc(pkTxt)}.</div>
     <div class="grid2 even"><div><b>Допуск</b><ul class="tqa">${qa(S.admitSet ? qList(n, Object.assign({}, S), 'admit') : QORIG[n].admit, S.admit)}</ul></div><div><b>Защита</b><ul class="tqa">${S.cqOk || Object.keys(S.cq || {}).length ? qa(S.cqSet ? qList(n, Object.assign({}, S), 'cq') : QORIG[n].cq, S.cq) : '<li class="mute">ещё не проходил</li>'}</ul></div></div></section>`;
 }

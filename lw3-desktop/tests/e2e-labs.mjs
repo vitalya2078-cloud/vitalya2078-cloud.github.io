@@ -189,7 +189,7 @@ await um('[data-d="page"][data-v="tests"]'); await page.click('[data-fz="selfd"]
 must(await E(() => TQ.ids.length === 10 && TQ.ids.every(id => id.startsWith('D5.'))), 'подготовка к защите: не 10 вопросов ЛР 5');
 { const a = await E(() => tCur().a); await clickOpt(a); must(await page.locator('.fz-verdict.ok').count() === 1, 'подготовка к защите: верный ответ не засчитан'); }
 await shot(page, 'defense-practice'); await page.click('[data-fz="quit"]'); await page.waitForSelector('.fz-res'); await page.click('[data-fz="back"]');
-await um('[data-d="page"][data-v="results"]'); must((await page.locator('.fz-tbl').nth(1).innerText()).includes("73"), 'экзамен не попал в «Мои результаты»');
+await um('[data-d="page"][data-v="results"]'); await page.click('[data-d="rtab"][data-v="ex"]'); await W(200); must((await page.locator('.fz-page').innerText()).includes("73"), 'экзамен не попал в «Мои результаты»');
 
 // преподаватель: вкладки ЛР, экзамены, подлинность, отчёт; сброс пароля курсанта
 await um('[data-d="home"]'); await page.click('[data-d="acc"]'); await page.fill('#au-pw', '0000'); await page.click('[data-d="login"]');

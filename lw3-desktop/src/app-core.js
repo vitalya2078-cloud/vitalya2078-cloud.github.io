@@ -162,7 +162,7 @@ function testScreen() {
       <span class="fz-cnt">Вопрос ${TQ.i + 1} из ${n}${self ? ` · верно ${solved}` : ''}</span></div>
     <div class="fz-prog"><i style="width:${Math.round(TQ.i / n * 100)}%"></i></div>`;
   const timer = self ? '' : `<div class="fz-timerbox"><span>${ic('timer')} На этот вопрос: <b id="fz-timer">${q.time}:00</b> из ${q.time} мин</span><span class="fz-tb2"><i id="fz-tbar"></i></span></div>`;
-  const after = self && a ? `<div class="fz-verdict ${a.ok ? 'ok' : 'bad'}">${a.ok ? `${ic('circle-check')} Верно` : `${ic('circle-x')} Неверно. Правильный ответ: <b>${esc(q.a)}</b>`}</div>${explainHtml(q)}${!a.ok && typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}
+  const after = self && a ? `<div class="fz-verdict ${a.ok ? 'ok' : 'bad'}">${a.ok ? `${ic('circle-check')} Верно` : `${ic('circle-x')} Неверно. Правильный ответ: <b>${esc(q.a)}</b>`}</div>${explainHtml(q)}${!a.ok && typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${!a.ok && typeof hpBtn === 'function' ? hpBtn(`Объясните вопрос теста: «${String(q.t || '').replace(/<[^>]+>/g, '').slice(0, 200)}». Верный ответ: «${String(q.a).slice(0, 120)}». Почему именно так?`, 'Почему верный ответ такой?', 'Почему так?') : ''}
       <button class="btn big fz-next" data-fz="next" data-primary>${TQ.i >= n - 1 ? 'Завершить' : 'Следующий вопрос'} ${ic('chevron-right')}</button>` : '';
   return top + `<div class="fz-qwrap">${timer}<div class="fz-qcard"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}<div class="fz-opts">${opts}</div>${after}</div>
     ${self ? '' : '<p class="mute small center">Ответ засчитывается сразу после выбора варианта. Вернуться к предыдущему вопросу нельзя.</p>'}</div>`;

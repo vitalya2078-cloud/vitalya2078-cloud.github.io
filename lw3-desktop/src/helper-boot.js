@@ -5,7 +5,10 @@
 // где сейчас курсант: для ответов «вернёмся к …», подсказок по месту и запрета на экзамене, допуске и защите
 function hpCtx() {
   const c = { name: PROFILE && PROFILE.fio && String(PROFILE.fio).split(/\s+/)[1] ? ', ' + String(PROFILE.fio).split(/\s+/).slice(1, 3).join(' ') : '', where: 'курсу', whereN: '' };
-  if (SCREEN === 'test' && !(typeof TQ !== 'undefined' && TQ && TQ.result)) { c.locked = true; c.where = 'тестам'; }
+  // экзамен - молчит; самопроверка - только после ответа на текущий вопрос (разбор ошибки, место 7)
+  const selfAns = typeof TQ !== 'undefined' && TQ && TQ.kind === 'self' && !TQ.result && TQ.ans && TQ.ids && TQ.ans[TQ.ids[TQ.i]];
+  if (SCREEN === 'test' && !(typeof TQ !== 'undefined' && TQ && TQ.result) && !selfAns) { c.locked = true; c.where = 'тестам'; }
+  else if (SCREEN === 'test' && selfAns) { c.where = 'разбору вопроса'; c.whereN = 'Разбор вопроса самопроверки'; }
   else if (SCREEN === 'test') { c.where = 'разбору теста'; c.whereN = 'Разбор теста'; }
   else if (SCREEN === 'work' && typeof curLab === 'function') {
     try { const L = curLab(), S = L.S(); const st = S && L.steps[S.step][0]; c.lab = LAB; c.step = st; c.note = 'l' + LAB; c.where = 'ЛР ' + LAB; c.whereN = 'ЛР ' + LAB + (st ? ', шаг «' + ((L.steps[S.step] || [])[1] || st) + '»' : '');
@@ -46,7 +49,13 @@ window.addEventListener('keydown', e => {
 
 /* ---------- подсказки по месту ---------- */
 // кнопка «Спросить Помощника» в разборе теста, на защите после ответа и т. п.: q - вопрос для Помощника, shown - что видно в чате
-function hpBtn(q, shown, t) { return hpHints() && hpOn() ? `<button class="btn ghost fz-hpask" data-hpq="${esc(q)}" data-hps="${esc(shown || '')}">${ic('message-circle')} ${esc(t || 'Спросить Помощника')}</button>` : ''; }
+// маскот «Штурманёнок»: состояния idle (обычный), think (думает), tip (подсказывает), joy (радуется). Рисунки - img/hp/mascot[-состояние].svg
+function hpMascot(st, px) { return `<img class="hp-masc" src="img/hp/mascot${st && st !== 'idle' ? '-' + st : ''}.svg" width="${px || 32}" height="${px || 32}" alt="" draggable="false">`; }
+// сообщение Помощника без вопроса (разбор смены РБМК и т. п.): открыть чат и сказать
+function hpSay(blocks, chips, shown) {
+  fzChunk('helper').then(ok => { if (!ok || !window.hpShow) return; hpShow(); hpData().then(() => { if (shown) hpAdd('u', shown); hpAdd('a', { b: blocks, chips: chips || [], links: [] }); }); });
+}
+function hpBtn(q, shown, t) { return hpHints() && hpOn() ? `<button class="btn ghost fz-hpask" data-hpq="${esc(q)}" data-hps="${esc(shown || '')}">${hpMascot('tip', 22)} ${esc(t || 'Спросить Помощника')}</button>` : ''; }
 // буква в формуле конспекта: основа и нижний индекс (v_0, H_кат); степень (v²) отбрасываем
 function hpSymAt(el) {
   const base = (el.textContent || '').trim(); if (!/^[A-Za-zα-ωΑ-Ωℰ]$/.test(base)) return null;
@@ -104,7 +113,7 @@ function hpNudge(c) {
   let n = document.getElementById('hp-nudge');
   if (!c) { if (n) n.remove(); return; }
   if (!n) { n = document.createElement('div'); n.id = 'hp-nudge'; n.className = 'hp-nudge'; document.body.appendChild(n); }
-  n.innerHTML = `<p>Застряли на шаге «${esc(c.whereN.replace(/^ЛР \d+, шаг «|»$/g, ''))}»? Подскажу, что делать дальше.</p><div class="row"><button class="btn" data-hpq="${esc('лр ' + c.lab)}" data-hps="${esc('Что делать дальше в ЛР ' + c.lab + '?')}">Подскажите</button><button class="btn ghost" data-hpnx>Не надо</button></div>`;
+  n.innerHTML = `${hpMascot('think', 44)}<p>Застряли на шаге «${esc(c.whereN.replace(/^ЛР \d+, шаг «|»$/g, ''))}»? Подскажу, что делать дальше.</p><div class="row"><button class="btn" data-hpq="${esc('лр ' + c.lab)}" data-hps="${esc('Что делать дальше в ЛР ' + c.lab + '?')}">Подскажите</button><button class="btn ghost" data-hpnx>Не надо</button></div>`;
 }
 document.addEventListener('click', e => { if (e.target.closest && (e.target.closest('[data-hpnx]') || e.target.closest('#hp-nudge [data-hpq]'))) hpNudge(null); });
 setInterval(hpIdleTick, 15000);

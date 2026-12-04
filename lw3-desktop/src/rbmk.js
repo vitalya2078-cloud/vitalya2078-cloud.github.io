@@ -449,7 +449,8 @@ function rbEnd(kind) {
     <div class="rb-post"><b>Последние минуты: мощность и составляющие реактивности</b>${chart}<div class="rb-pleg"><span class="c-p">мощность</span><span class="c-tip">концевой эффект</span><span class="c-void">пар</span><span class="c-dop">Доплер</span><span class="c-rods">стержни</span></div></div>
     <div class="rb-res"><div><small>Время смены</small><b>${Math.floor(G.t / 60)}:${String(Math.floor(G.t % 60)).padStart(2, '0')}</b></div><div><small>Срабатываний АЗ-5</small><b>${G.score.az}</b></div><div><small>ОЗР < 15</small><b>${Math.round(G.score.ozr)} с</b></div><div><small>Оценка</small><b class="g-${g}">${g === 'X' ? '—' : g}</b>${G.usedHints ? '<em class="rb-hmk">с подсказками</em>' : ''}</div></div>
     ${kind === 'crash' ? `<p class="mute small">Как надо было: держать ОЗР не меньше 15 стержней, не работать на мощности ниже 700 МВт, не блокировать защиты; при провале мощности — заглушить реактор и ждать распада ксенона.</p>` : ''}
-    <div class="rb-opts"><button class="btn" data-rb="again" data-primary>${ic('rotate-ccw')} Ещё раз ${kbd('Enter')}</button><button class="btn line" data-rb="exit">${ic('chevron-left')} К выбору режима</button>${kind === 'crash' && bk === 'reactor' ? `<button class="btn line" data-rb="epi">${ic('history')} Как это было в 1986 году</button>` : ''}${kind === 'crash' && r3Supported() ? `<button class="btn line" data-rb="crashreplay">${ic('box')} Посмотреть аварию ещё раз</button>` : ''}${kind === 'crash' ? `<button class="btn line" data-rb="help">${ic('book-open')} Справка по физике</button>` : ''}</div></div>`);
+    <div class="rb-opts"><button class="btn" data-rb="again" data-primary>${ic('rotate-ccw')} Ещё раз ${kbd('Enter')}</button><button class="btn line" data-rb="exit">${ic('chevron-left')} К выбору режима</button>${!G.auto && typeof hpSay === 'function' && typeof hpOn === 'function' && hpOn() ? `<button class="btn line" data-rbdeb="1">${ic('message-circle')} Разбор со старшим инженером</button>` : ''}${kind === 'crash' && bk === 'reactor' ? `<button class="btn line" data-rb="epi">${ic('history')} Как это было в 1986 году</button>` : ''}${kind === 'crash' && r3Supported() ? `<button class="btn line" data-rb="crashreplay">${ic('box')} Посмотреть аварию ещё раз</button>` : ''}${kind === 'crash' ? `<button class="btn line" data-rb="help">${ic('book-open')} Справка по физике</button>` : ''}</div></div>`);
+  G.debrief = () => rbDebrief(kind, a, reasons, g);
   G.endHtml = $('#rb-ov') ? $('#rb-ov').innerHTML : ''; $('.rb') && $('.rb').classList.remove('rb-crashing', 'rb-lost'); $('#rb-crashbar') && ($('#rb-crashbar').hidden = true); rbHintShow(null);
   rbPostChart();
 }
@@ -701,11 +702,30 @@ function rbHintLoop(now) {
   G.usedHints = true; const mute = G.hintMute || {};
   rbHintShow(rbHintList(G).find(h => !(mute[h.id] > G.t)) || null);
 }
+// живая подсказка -> вопрос старшему инженеру смены (Помощник): тема по виду подсказки
+function rbHintQ(id) { id = String(id).replace(/\d+$/, ''); return ({ az: 'аз-5', per: 'период разгона', fc: 'период разгона', ozr: 'что такое озр', stuck: 'стержни рр', pup: 'барабан-сепаратор', llo: 'уровень в барабанах', cav: 'гцн', xe: 'йодная яма' })[id] || 'реактивность'; }
+// конец смены: разбор старшего инженера в чате Помощника
+function rbDebrief(kind, a, reasons, g) {
+  const G = RBG, plain = x => String(x).replace(/<[^>]+>/g, ''), good = [], bad = [];
+  if (G.score.az === 0 && kind !== 'crash') good.push('Ни одного срабатывания АЗ-5 - реактор вёл ровно.');
+  if (G.score.ozr < 5) good.push('ОЗР не опускался ниже 15 стержней - запас для защиты был всегда.'); else bad.push(`ОЗР был меньше 15 стержней около ${Math.round(G.score.ozr)} с. На настоящем блоке в это время реактор полагалось глушить.`);
+  if (G.score.alarm > 3) bad.push(`Сигнализация горела ${Math.round(G.score.alarm)} с - на сигнал нужно отвечать сразу: квитировать и устранять причину.`);
+  if (kind === 'az') bad.push('Смену закончила аварийная защита. Разберите, что к ней привело, - обычно это быстрый подъём мощности (малый период разгона).');
+  if (G.usedHints) good.push('Вы пользовались подсказками - это правильно, пока учитесь. Следующую смену попробуйте без них.');
+  const b = [{ p: `**Разбор смены.** Оценка: ${g === 'X' ? 'авария' : g}.` }];
+  if (good.length) b.push({ p: '**Хорошо:** ' + good.join(' ') });
+  if (bad.length) b.push({ p: '**Опасно:** ' + bad.join(' ') });
+  if (kind === 'crash') b.push({ p: '**Почему авария:** ' + reasons.map(plain).join(' ') });
+  b.push({ p: 'Спросите, если что-то непонятно, - разберём по физике.' });
+  const chips = kind === 'crash' ? [{ t: 'Концевой эффект', q: 'концевой эффект' }, { t: 'Паровой коэффициент', q: 'паровой коэффициент' }, { t: 'Почему взорвался реактор?', q: 'причины аварии' }]
+    : [{ t: 'Что такое ОЗР?', q: 'что такое озр' }, { t: 'Период разгона', q: 'период разгона' }, { t: 'Йодная яма', q: 'йодная яма' }];
+  if (typeof hpSay === 'function') hpSay(b, chips, 'Разбор смены');
+}
 function rbHintShow(h) {
   const el = $('#rb-hint'); document.querySelectorAll('.rb-hl').forEach(x => x.classList.remove('rb-hl')); if (typeof R3 !== 'undefined') R3.hint = null;
   if (!el) return; if (!h) { el.hidden = true; el.dataset.k = ''; return; }
   const key = h.id + '|' + h.what + '|' + h.act;
-  if (el.dataset.k !== key) { el.dataset.k = key; el.className = 'rb-hint ' + (h.pr <= 3 ? 'bad' : ''); el.innerHTML = `<div class="rb-hic">${ic(h.pr <= 3 ? 'triangle-alert' : 'lightbulb')}</div><div class="rb-hb"><b>${h.what}</b><p>${h.act}</p><small>${h.why}</small><div class="rb-hbtns"><button class="btn line" data-rb="hintok" data-v="${h.id}">Понятно</button><button class="fz-lnk" data-rb="hintmute" data-v="${h.id}">Больше не показывать</button></div></div>`; }
+  if (el.dataset.k !== key) { el.dataset.k = key; el.className = 'rb-hint ' + (h.pr <= 3 ? 'bad' : ''); el.innerHTML = `<div class="rb-hic">${ic(h.pr <= 3 ? 'triangle-alert' : 'lightbulb')}</div><div class="rb-hb"><b>${h.what}</b><p>${h.act}</p><small>${h.why}</small><div class="rb-hbtns"><button class="btn line" data-rb="hintok" data-v="${h.id}">Понятно</button><button class="fz-lnk" data-rb="hintmute" data-v="${h.id}">Больше не показывать</button>${typeof hpBtn === 'function' ? hpBtn(rbHintQ(h.id), 'Почему: ' + String(h.what).replace(/<[^>]+>/g, ''), 'Почему?') : ''}</div></div>`; }
   el.hidden = false;
   if (h.sel && RBG.view === '2d') document.querySelectorAll('.rb-grid ' + h.sel).forEach(t => t.classList.add('rb-hl'));
   if (h.sel && RBG.view === '3d') document.querySelectorAll('.rb-3dhud ' + h.sel).forEach(t => t.classList.add('rb-hl'));
@@ -941,3 +961,5 @@ document.addEventListener('mousemove', e => {
   if (v < 0.75) RB_KEYS.lx.forEach((x, j) => { const d = Math.abs(x / 2172 - 0.03 - u); if (d < best) { best = d; k = j; } });
   const t = k < 0 ? '' : RB_KEYN(k) + (rbKeyState(k) ? (k % 4 > 1 ? ': от ТГ' : ': включено') : (k % 4 > 1 ? ': от резерва' : ': отключено')); if (cv.title !== t) cv.title = t; cv.style.cursor = k < 0 ? '' : 'pointer';
 });
+
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-rbdeb]') && RBG && RBG.debrief) RBG.debrief(); });
