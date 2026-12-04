@@ -57,7 +57,7 @@ function render() {
 }
 /* После каждой отрисовки: этапы работы в шапке, которые не помещаются по ширине, показываются цифрами (подпись остаётся у текущего). */
 function fzFitSteps() { document.querySelectorAll('.tb-steps').forEach(n => { n.classList.remove('fit'); if (n.scrollWidth > n.clientWidth + 1) n.classList.add('fit'); }); }
-function fzAfterRender() { fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); }
+function fzAfterRender() { fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
 /* Свои выпадающие списки в стиле программы. Системный <select> остаётся источником значения (скрыт):
    выбор пункта ставит его value и посылает input/change - прежние обработчики работают без изменений. */
 let FZS = null;   // открытый список: { sel, btn, i }

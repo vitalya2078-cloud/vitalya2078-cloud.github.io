@@ -70,7 +70,8 @@ def teacher_pw():
 
 # редко нужные части - отдельными файлами dist/js/<имя>.js, подгружаются при первом входе в раздел (fzChunk в desktop.js)
 LAZY = {'rbmk': ('rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js'),
-        'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'teacher.js')}
+        'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'teacher.js'),
+        'helper': ('helper-core.js', 'helper-ui.js')}
 LAZY_OF = {f: k for k, fs in LAZY.items() for f in fs}
 
 js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const TEACHER_PW = %s;' % json.dumps(teacher_pw()), 'const EULA_TXT = %s;' % json.dumps(open(os.path.join(D, 'src-tauri', 'license.txt'), encoding='utf-8-sig').read(), ensure_ascii=False), 'const LAB_BG = %s;' % json.dumps(bg_cfg(bg, 'lab-bg.json'), ensure_ascii=False),
@@ -78,7 +79,7 @@ js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const TEACHER_PW =
                 'const LAB_BG2 = %s;' % json.dumps(bg_cfg('lab-bg2.webp', 'lab-bg2.json'), ensure_ascii=False),
                 'const RB3D_TEX = %s;' % json.dumps(sorted(f[:-5] for f in os.listdir(os.path.join(D, 'assets', 'rbmk3d')) if f.endswith('.webp')) if os.path.isdir(os.path.join(D, 'assets', 'rbmk3d')) else []),
                 'const LAB_BG2_LIGHT = %s;' % json.dumps(bg_cfg('lab-bg2-light.webp', 'lab-bg2-light.json'), ensure_ascii=False), helpers, icons, rd(os.path.join(D, 'src', 'icons-x.js')), core] +
-               [(rd(os.path.join(D, 'src', f)) if f not in LAZY_OF else '') for f in ('sha256.js', 'result.js', 'hints.js', 'summary-core.js', 'desktop.js', 'layout2.js', 'hod.js', 'extras.js', 'summary.js', 'labs-core.js', 'labs-e.js', 'le4.js', 'le5.js', 'le6.js', 'le7.js', 'le8.js', 'le-nuc.js', 'le9.js', 'le10.js', 'le11.js', 'le12.js', 'le13.js', 'le14.js', 'app-core.js', 'qpool.js', 'labs.js', 'rbmk-core.js', 'rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'notes.js', 'tasks-math.js', 'tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'widgets.js', 'about-win.js', 'teacher.js', 'guard.js', 'study.js', 'license-ui.js')] + ['render();'])
+               [(rd(os.path.join(D, 'src', f)) if f not in LAZY_OF else '') for f in ('sha256.js', 'result.js', 'hints.js', 'summary-core.js', 'desktop.js', 'layout2.js', 'hod.js', 'extras.js', 'summary.js', 'labs-core.js', 'labs-e.js', 'le4.js', 'le5.js', 'le6.js', 'le7.js', 'le8.js', 'le-nuc.js', 'le9.js', 'le10.js', 'le11.js', 'le12.js', 'le13.js', 'le14.js', 'app-core.js', 'qpool.js', 'labs.js', 'rbmk-core.js', 'rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'notes.js', 'tasks-math.js', 'tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'widgets.js', 'about-win.js', 'teacher.js', 'guard.js', 'study.js', 'license-ui.js', 'helper-boot.js', 'helper-core.js', 'helper-ui.js')] + ['render();'])
 html = rd(os.path.join(D, 'src', 'shell.html')).replace('/*{{REPORT_CSS}}*/', report_css + '\n' + rd(os.path.join(D, 'src', 'app.css'))).replace('{{JS}}', js.replace('</script', '<\\/script'))
 assert not re.search(r'\{\{[A-Z_]+\}\}', html), 'остались незаполненные метки'
 # тексты Windows-версии: обращение на «Вы», дефис вместо длинного тире (исходники общие с сайтом и телефоном не меняются)
@@ -99,7 +100,8 @@ if os.path.exists(DIST):
 os.makedirs(os.path.join(DIST, 'js'))
 for k, fs in LAZY.items():
     with open(os.path.join(DIST, 'js', k + '.js'), 'w', encoding='utf-8') as fh:
-        fh.write(textfix.fix('\n'.join(rd(os.path.join(D, 'src', f)) for f in fs)))
+        src = '\n'.join(rd(os.path.join(D, 'src', f)) for f in fs)
+        fh.write(src if k == 'helper' else textfix.fix(src))   # Помощник понимает речь курсанта «на ты» - его шаблоны не трогаем (свои тексты он и так пишет на «Вы»)
 os.makedirs(os.path.join(DIST, 'fonts'))
 for w in ('400', '600', '700'):
     shutil.copy2(os.path.join(OLD, 'g%s.woff2' % w), os.path.join(DIST, 'fonts', 'golos-%s.woff2' % w))
@@ -115,6 +117,11 @@ for f in (bg, bgl, 'lab-bg2.webp', 'lab-bg2-light.webp'):
 sys.path.insert(0, D)
 import notes_md
 os.makedirs(os.path.join(DIST, 'notes'), exist_ok=True)
+# карта знаний Помощника (helper/*.txt → dist/helper/kb.json; ошибки в записях останавливают сборку)
+import helper_kb
+os.makedirs(os.path.join(DIST, 'helper'), exist_ok=True)
+with open(os.path.join(DIST, 'helper', 'kb.json'), 'w', encoding='utf-8') as fh:
+    fh.write(textfix.fix(json.dumps(helper_kb.build(os.path.join(D, 'helper'), os.path.join(D, 'notes')), ensure_ascii=False, separators=(',', ':'))))
 with open(os.path.join(DIST, 'notes', 'notes.json'), 'w', encoding='utf-8') as fh:
     NOTES = notes_md.build(os.path.join(D, 'notes'))
     CH = json.load(open(os.path.join(D, 'assets', 'video', 'chapters.json'), encoding='utf-8')) if os.path.exists(os.path.join(D, 'assets', 'video', 'chapters.json')) else {}

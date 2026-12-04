@@ -1,0 +1,438 @@
+/* =====================================================================
+   «Физпрактикум» - Помощник: ядро без окна (работает и в программе, и в тестах node).
+   Полностью свой и автономный: без интернета и без нейросетей. Понимает русский текст
+   (формы слов, опечатки, латиница вместо кириллицы, разговорные слова), находит в карте знаний
+   величины, законы, термины, работы, вопросы о программе и отвечает живой речью на «Вы».
+   Карта знаний - dist/helper/kb.json (собирает helper_kb.py из helper/*.txt).
+   ===================================================================== */
+const HP = (() => {
+  /* ---------- текст: нормализация, раскладка, основа слова ---------- */
+  const LAT = 'qwertyuiop[]asdfghjkl;\'zxcvbnm,.`', CYR = 'йцукенгшщзхъфывапролджэячсмитьбюё';
+  const fixLayout = s => {   // «xnj nfrjt cbkf» → «что такое сила» (если латиница не похожа на обозначения)
+    const w = s.split(/\s+/).filter(Boolean);
+    if (w.length < 2 || /[а-яё]/i.test(s)) return s;
+    const lat = w.filter(x => /^[a-z;\[\]',.`]{3,}$/i.test(x)).length; if (lat < Math.max(2, w.length * 0.6)) return s;
+    return s.toLowerCase().split('').map(ch => { const i = LAT.indexOf(ch); return i >= 0 ? CYR[i] : ch; }).join('');
+  };
+  const norm = s => fixLayout(String(s || '')).toLowerCase().replace(/ё/g, 'е').replace(/[«»"“”„]/g, ' ').replace(/[–—]/g, '-');
+  // основа слова: Snowball для русского (Портер), без внешних библиотек
+  const RVRE = /^(.*?[аеиоуыэюя])(.*)$/;
+  const PG1 = /([ая])(в|вши|вшись)$/, PG2 = /(ив|ивши|ившись|ыв|ывши|ывшись)$/, REFL = /(ся|сь)$/;
+  const ADJ = /(ее|ие|ые|ое|ими|ыми|ей|ий|ый|ой|ем|им|ым|ом|его|ого|ему|ому|их|ых|ую|юю|ая|яя|ою|ею)$/;
+  const PART1 = /([ая])(ем|нн|вш|ющ|щ)$/, PART2 = /(ивш|ывш|ующ)$/;
+  const VERB1 = /([ая])(ла|на|ете|йте|ли|й|л|ем|н|ло|но|ет|ют|ны|ть|ешь|нно)$/;
+  const VERB2 = /(ила|ыла|ена|ейте|уйте|ите|или|ыли|ей|уй|ил|ыл|им|ым|ен|ило|ыло|ено|ят|ует|уют|ит|ыт|ены|ить|ыть|ишь|ую|ю)$/;
+  const NOUN = /(а|ев|ов|ие|ье|е|иями|ями|ами|еи|ии|и|ией|ей|ой|ий|й|иям|ям|ием|ем|ам|ом|о|у|ах|иях|ях|ы|ь|ию|ью|ю|ия|ья|я)$/;
+  const DER = /ость?$/, SUP = /(ейше|ейш)$/;
+  const STEMC = new Map();
+  function stem(w) {
+    if (w.length < 3 || !/[а-я]/.test(w)) return w;
+    const c = STEMC.get(w); if (c) return c;
+    const m = RVRE.exec(w); if (!m) return w;
+    const pre = m[1]; let rv = m[2], t;
+    if ((t = rv.replace(PG1, '$1')) !== rv || (t = rv.replace(PG2, '')) !== rv) rv = t;
+    else {
+      rv = rv.replace(REFL, '');
+      if ((t = rv.replace(ADJ, '')) !== rv) { rv = t; if ((t = rv.replace(PART1, '$1')) !== rv || (t = rv.replace(PART2, '')) !== rv) rv = t; }
+      else if ((t = rv.replace(VERB1, '$1')) !== rv || (t = rv.replace(VERB2, '')) !== rv) rv = t;
+      else rv = rv.replace(NOUN, '');
+    }
+    rv = rv.replace(/и$/, '');
+    // R2 для словообразовательного окончания: упрощённо - если основа достаточно длинная
+    if (rv.length > 4) rv = rv.replace(DER, '');
+    if (/нн$/.test(rv)) rv = rv.slice(0, -1); else if ((t = rv.replace(SUP, '')) !== rv) { rv = t; if (/нн$/.test(rv)) rv = rv.slice(0, -1); } else rv = rv.replace(/ь$/, '');
+    const r = pre + rv; STEMC.set(w, r); return r;
+  }
+  // греческие буквы словами → обозначение
+  const GREEK = { альфа: 'α', бета: 'β', гамма: 'γ', дельта: 'Δ', эпсилон: 'ε', дзета: 'ζ', эта: 'η', тета: 'θ', каппа: 'κ', лямбда: 'λ', лямбду: 'λ', мю: 'μ', ню: 'ν', кси: 'ξ', пи: 'π', ро: 'ρ', сигма: 'σ', тау: 'τ', фи: 'φ', хи: 'χ', пси: 'ψ', омега: 'ω', омегу: 'ω', омеги: 'ω', лямбды: 'λ', эпсилона: 'ε', сигмы: 'σ' };
+  const words = s => norm(s).match(/[a-zа-я0-9α-ωΔΦΨΩΛ]+(?:_[a-zа-я0-9]+)?/gi) || [];
+
+  /* ---------- карта знаний: загрузка и указатели ---------- */
+  let KB = null, NOTES = null, BANK = null;
+  const IX = { alias: new Map(), sym: new Map(), vocab: new Map(), raw: new Map(), byId: new Map(), secs: [], df: new Map() };
+  const key = ws => ws.map(stem).join(' ');
+  function addAlias(name, ent, w = 1) {
+    const ws = words(name); if (!ws.length) return;
+    const k = key(ws); const a = IX.alias.get(k) || []; if (!a.some(x => x.e === ent)) a.push({ e: ent, w, n: ws.length }); IX.alias.set(k, a);
+    ws.forEach(x => { const s = stem(x); IX.vocab.set(s, (IX.vocab.get(s) || 0) + 3); if (x.length > 3 && /[а-я]/.test(x)) IX.raw.set(x, s); });
+  }
+  function load(kb, notes, bank) {
+    KB = kb; NOTES = notes || NOTES; BANK = bank || BANK;
+    IX.alias.clear(); IX.raw.clear(); FZC.clear(); IX.sym.clear(); IX.byId.clear(); IX.vocab.clear(); IX.secs = []; IX.df.clear();
+    for (const kind of ['q', 'law', 'term', 'how', 'lab', 'rb', 'topic']) for (const e of (KB[kind] || [])) {
+      e.kind = kind; IX.byId.set(e.id, e);
+      (e.n || []).forEach((n, i) => addAlias(n, e, i ? 0.9 : 1));
+      (e.sym || []).forEach(s => { const a = IX.sym.get(s) || []; a.push(e); IX.sym.set(s, a); });
+      // формула словами из букв: «I=U/R», «F = m*a»
+      if (kind === 'law' && e.e && words(e.e).length >= 3) addAlias(e.e, e, 0.9);
+    }
+    Object.entries(KB.syn || {}).forEach(([w, c]) => IX.vocab.set(stem(norm(w)), 1));
+    if (NOTES) indexNotes(NOTES);
+  }
+  // разделы конспектов - запасной поиск (BM25 по основам слов), когда в карте ответа нет
+  function indexNotes(N) {
+    IX.secs = [];
+    (N.notes || []).forEach(n => (n.idx || []).forEach(x => {
+      const ws = words(x.h + ' ' + x.t).map(stem).filter(s => s.length > 2 && !STOP.has(s));
+      const tf = new Map(); ws.forEach(s => tf.set(s, (tf.get(s) || 0) + 1));
+      IX.secs.push({ note: n.id, s: x.s, h: x.h, t: x.t, tf, len: ws.length, title: n.title });
+      new Set(ws).forEach(s => { IX.df.set(s, (IX.df.get(s) || 0) + 1); IX.vocab.set(s, (IX.vocab.get(s) || 0) + 1); });
+    }));
+    IX.avg = IX.secs.reduce((a, x) => a + x.len, 0) / Math.max(1, IX.secs.length);
+  }
+  const STOP = new Set(['что', 'как', 'так', 'это', 'для', 'при', 'или', 'его', 'она', 'они', 'оно', 'был', 'быт', 'есть', 'тако', 'котор', 'чем', 'тем', 'все', 'вся', 'всё', 'где', 'когд', 'почему', 'зачем', 'можн', 'нужн', 'над', 'под', 'про', 'без', 'мен', 'мне', 'вам', 'вы', 'ты', 'мы', 'на', 'по', 'из', 'за', 'от', 'до', 'не', 'же', 'ли', 'бы', 'то', 'и', 'а', 'в', 'с', 'к', 'у', 'о', 'об', 'объясн', 'расскаж', 'скаж', 'подскаж', 'пожалуйст', 'плиз', 'пж', 'такое', 'тако', 'значит', 'означа', 'чтот', 'вообщ', 'ещ', 'еще', 'очен', 'прост', 'вот', 'там', 'тут', 'этот', 'эт', 'эта', 'эти', 'этих', 'какой', 'как', 'кака', 'каки', 'чему', 'чем', 'чег', 'зна', 'хоч', 'хот', 'понима', 'понял', 'поня']);
+  function searchNotes(q, ctx, k = 3) {
+    const ws = [...new Set(words(q).map(stem).map(fuzzy).filter(s => s.length > 2 && !STOP.has(s)))];
+    if (!ws.length || !IX.secs.length) return [];
+    const N = IX.secs.length, k1 = 1.4, b = 0.7;
+    const res = IX.secs.map(x => {
+      let sc = 0; ws.forEach(w => { const f = x.tf.get(w); if (!f) return; const idf = Math.log(1 + (N - (IX.df.get(w) || 0) + 0.5) / ((IX.df.get(w) || 0) + 0.5)); sc += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * x.len / IX.avg)); });
+      if (ctx && ctx.note && x.note === ctx.note) sc *= 1.25; return { x, sc };
+    }).filter(r => r.sc > 0).sort((a, b) => b.sc - a.sc);
+    return res.slice(0, k).map(r => ({ ...r.x, sc: r.sc, need: ws.length }));
+  }
+  // опечатки: незнакомую основу заменяем ближайшей знакомой (расстояние Дамерау-Левенштейна 1-2)
+  function dl(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    const d = []; for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) { let best = 99; for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1; let v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
+      d[i][j] = v; if (v < best) best = v; } if (best > max) return max + 1; }
+    return d[a.length][b.length];
+  }
+  const FZC = new Map();
+  function fuzzy(s) {
+    if (s.length < 4 || IX.vocab.has(s) || !/[а-я]/.test(s) || STOP.has(s)) return s;
+    if (FZC.has(s)) return FZC.get(s);
+    const max = s.length < 8 ? 1 : 2; let best = s, bd = max + 1, bf = 0;
+    for (const [v, f] of IX.vocab) { if (v.length < 3 || Math.abs(v.length - s.length) > max) continue; const d = dl(s, v, max); if (d <= max && (d < bd || (d === bd && f > bf))) { bd = d; best = v; bf = f; } }
+    FZC.set(s, best); return best;
+  }
+
+  // слово с опечаткой: основа может не совпасть ни с чем («ёмкасть» → «емкаст»), сравним всё слово с известными словами
+  function fixWord(w) {
+    const s = stem(w); if (IX.vocab.has(s) || w.length < 5 || !/[а-я]/.test(w) || STOP.has(s)) return fuzzy(s);
+    const k = '#' + w; if (FZC.has(k)) return FZC.get(k);
+    const max = w.length < 8 ? 1 : 2; let best = null, bd = max + 1;
+    for (const [r, rs] of IX.raw) { if (Math.abs(r.length - w.length) > max) continue; const d = dl(w, r, max); if (d < bd) { bd = d; best = rs; } }
+    const out = best || fuzzy(s); FZC.set(k, out); return out;
+  }
+
+  /* ---------- что спрашивают: тип вопроса ---------- */
+  // \b и \w в JavaScript не знают кириллицу - свои границы слова
+  const WC = '[а-яёa-z0-9_]', WB = `(?:(?<!${WC})(?=${WC})|(?<=${WC})(?!${WC}))`;
+  const cy = re => new RegExp(re.source.replace(/\\b/g, WB).replace(/\\w/g, WC), re.flags);
+  const IN = [
+    ['greet', /^(привет\w*|здравств\w*|здраст\w*|добр\w* (день|утро|вечер|ночи)|здравия желаю|хай|салют|доброго времени)\b/],
+    ['thanks', /(спасиб|благодар|сенкс|пасиб|спс\b)/],
+    ['bye', /^(пока|до свидания|до встречи|всего доброго|бывай)\b/],
+    ['who', /(\bкто ты\b|\bты кто\b|\bкто вы\b|\bвы кто\b|что ты умеешь|что вы умеете|что ты можешь|что вы можете|как тобой пользоваться|как с тобой|чем (ты|вы) можете помочь|ты бот|вы бот|ты робот|ты нейросеть|ты ии|ты чатгпт|ты gpt)/],
+    ['mood', /(не понимаю|ничего не понял|ничего не понятно|не догоняю|не врубаюсь|туплю|сложно|трудно|тяжело|надоел|устал|бесит|достал|не получается|запутал|я тупой|я глупый|сдаюсь|скучно|не хочу учить)/],
+    ['simpler', /(проще|попроще|на пальцах|для чайника|простыми словами|понятнее|по-человечески|по человечески|без формул)/],
+    ['deeper', /(подробнее|подробней|глубже|детальнее|поподробнее|больше деталей|а дальше|продолж|еще расскажи|ещ[её] подробн|как в конспекте|строже)/],
+    ['example', /(пример|например|из жизни|в жизни|на практике|где (это )?встречается|где применяется|где используется|на корабле|на флоте|в море)/],
+    ['whatif', /(а если|что будет,? если|что если|что произойдет,? если|если (увеличить|уменьшить|удвоить|утроить|увеличит|уменьшит)|вдвое|втрое|в \d+ раз|на луне|в воде|в вакууме|без трения|без сопротивления)/],
+    ['derive', /(вывод\w* формул|вывести|выводится|как вывест|откуда (берется|взялась|взялся|получается|формула)|как получ\w+ формул|доказа)/],
+    ['express', /(вырази|выразить|выражается|как найти \S+ из|найти \S+ из формулы)/],
+    ['convert', /(переведи|перевести|перевод|сколько (будет )?\S+ в \S+|в си\b|в систему си)/],
+    ['unit', /(единиц|в ч[её]м измеря|чем измеря|размерност|в каких единицах)/],
+    ['formula', /(формул|как (найти|посчитать|вычислить|рассчитать|определить|узнать|считать)|чему равн|как считается|по какой)/],
+    ['why', /(почему|зачем|отчего|с чего бы|с какой стати|в ч[её]м причина|из-за чего|как так)/],
+    ['define', /(что так\w*|что значит|что означает|что обозначает|что за\b|ч[её] за\b|это что|определени|означает|кто так\w*|расскажи (про|о|об)|объясни\w*|что это|понятие)/],
+    ['check', /(провер(ь|ьте) меня|спроси(те)? меня|задай(те)? (мне )?вопрос|потренируй|погоняй|проэкзаменуй|проверочн|хочу проверить себя|тест меня|экзаменуй)/],
+    ['plan', /(что (мне )?(делать|повторить|дальше|сегодня)|с чего начать|план на сегодня|что осталось|какие долги)/],
+    ['yes', /^(да|ага|угу|давай\w*|хочу|конечно|ок|окей|можно|go|поехали|давайте|разумеется|ну да|естественно)\b/],
+    ['no', /^(нет|не надо|не хочу|неа|не нужно|потом|не сейчас|в другой раз)\b/],
+  ];
+  IN.forEach(x => { x[1] = cy(x[1]); });
+  function intents(t) { const s = norm(t).trim(); return IN.filter(([, re]) => re.test(s)).map(([k]) => k); }
+
+  /* ---------- что упомянули: величины, законы, термины, обозначения ---------- */
+  function entities(text, ctx) {
+    const raw = norm(text).replace(/(^|\s)(полу|само|электро|магнито|термо|радио|фото|гидро|микро|макро)\s+(?=[а-я])/g, '$1$2'), ws = words(raw), st = ws.map(w => GREEK[w] ? w : fixWord(w));
+    const found = [], labw = /(^|[^а-я])(лаб|лр|работ)/.test(raw);
+    for (let n = Math.min(5, st.length); n >= 1; n--) for (let i = 0; i + n <= st.length; i++) {
+      const a = IX.alias.get(st.slice(i, i + n).join(' ')); if (!a) continue;
+      a.forEach(x => found.push({ e: x.e, sc: n * 2 * x.w + (x.e.kind === 'law' && n > 1 ? 1 : 0) + (x.e.kind === 'lab' && labw ? 1 : 0), at: i, n }));
+    }
+    // обозначения: «буква g», «что такое λ», «лямбда», одиночные латинские буквы в вопросе
+    const syms = [];
+    String(text).replace(/(?:^|[\s(«"'])([a-zA-Zα-ωΔΦΨΩΛ])(?:_?\{?([a-zA-Zа-яА-Я0-9]+)\}?)?(?=$|[\s?,.!)»"':])/g, (m, s, sub) => { syms.push(sub ? s + '_' + sub : s); return m; });
+    ws.forEach(w => { if (GREEK[w]) syms.push(GREEK[w]); });
+    syms.forEach(s => {
+      const c = symCands(s, ctx); c.forEach((e, k) => found.push({ e, sc: 3 - k * 0.5, sym: s, amb: c.length > 1 ? c : null }));
+    });
+    // лучшие, без пересечений
+    found.sort((a, b) => b.sc - a.sc);
+    const out = [], used = new Set();
+    for (const f of found) { if (out.some(o => o.e === f.e)) continue; if (f.at != null) { let clash = false; for (let k = f.at; k < f.at + f.n; k++) if (used.has(k)) clash = true; if (clash && f.n === 1) continue; for (let k = f.at; k < f.at + f.n; k++) used.add(k); } out.push(f); }
+    return out;
+  }
+  // буква → величины; одинаковые буквы различаем по теме (T - период / температура)
+  function symCands(s, ctx) {
+    const pool = (IX.sym.get(s) || []).filter(e => e.kind === 'q');
+    const topic = ctx && (ctx.note || (ctx.lab ? 'l' + ctx.lab : ctx.topic ? 't' + ctx.topic : ''));
+    const map = topic && KB.syms && KB.syms[topic];
+    if (map && map[s]) { const e = IX.byId.get(map[s]); if (e) return [e]; }
+    if (pool.length < 2) return pool;
+    if (topic) { const own = pool.filter(e => (e.t || []).includes(topic)); if (own.length === 1) return own; if (own.length) return own; }
+    return pool;
+  }
+
+  /* ---------- формулы: «а если удвоить», «выразить» ---------- */
+  // выражение в простом виде: F = m*a, T = 2*pi*sqrt(l/g), E = m*v^2/2
+  function parseExpr(src) {
+    const t = src.replace(/\s+/g, '').match(/\d+(?:\.\d+)?(?:e-?\d+)?|[A-Za-zα-ωΔ][A-Za-z0-9_α-ω]*|[-+*/^()]/g) || []; let i = 0;
+    const peek = () => t[i], take = () => t[i++];
+    function prim() { const x = take(); if (x === '(') { const e = add(); take(); return e; } if (x === '-') return { op: 'neg', a: prim() };
+      if (/^\d/.test(x)) return { num: +x }; if (peek() === '(') { take(); const a = add(); take(); return { fn: x, a }; } return { v: x }; }
+    function pow() { let a = prim(); while (peek() === '^') { take(); a = { op: '^', a, b: prim() }; } return a; }
+    function mul() { let a = pow(); while (peek() === '*' || peek() === '/') { const o = take(); a = { op: o, a, b: pow() }; } return a; }
+    function add() { let a = mul(); while (peek() === '+' || peek() === '-') { const o = take(); a = { op: o, a, b: mul() }; } return a; }
+    return add();
+  }
+  const CONST = { pi: Math.PI, π: Math.PI, e_: Math.E };
+  function ev(n, env) {
+    if (n.num != null) return n.num; if (n.v) return n.v in env ? env[n.v] : (CONST[n.v] != null ? CONST[n.v] : 1);
+    if (n.fn) { const a = ev(n.a, env); return ({ sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tg: Math.tan, tan: Math.tan, ln: Math.log, exp: Math.exp, lg: Math.log10, abs: Math.abs })[n.fn](a); }
+    if (n.op === 'neg') return -ev(n.a, env);
+    const a = ev(n.a, env), b = ev(n.b, env);
+    return n.op === '+' ? a + b : n.op === '-' ? a - b : n.op === '*' ? a * b : n.op === '/' ? a / b : Math.pow(a, b);
+  }
+  const vars = (n, s = new Set()) => { if (n.v && !(n.v in CONST)) s.add(n.v); ['a', 'b'].forEach(k => n[k] && vars(n[k], s)); return s; };
+  // во сколько раз изменится левая часть, если переменную x умножить на k (числом, на случайных значениях остальных)
+  function scale(law, x, k) {
+    const [lhs, rhs] = law.e.split('='); const ast = parseExpr(rhs); const vs = [...vars(ast)];
+    if (!vs.includes(x)) return null;
+    const rs = []; for (let r = 0; r < 4; r++) { const env = {}; vs.forEach(v => { env[v] = 0.5 + ((r * 7 + v.charCodeAt(0) * 13) % 17) / 7; }); const f0 = ev(ast, env); env[x] *= k; const f1 = ev(ast, env); rs.push(f1 / f0); }
+    const exact = rs.every(v => Math.abs(v - rs[0]) < 1e-9 * Math.max(1, Math.abs(rs[0])));
+    return { lhs: lhs.trim(), ratio: rs[0], exact };
+  }
+  // степень, с которой x входит в одночлен (для «выразить»)
+  function power(law, x) {
+    const r1 = scale(law, x, 2), r2 = scale(law, x, 3); if (!r1 || !r1.exact) return null;
+    const p = Math.log(r1.ratio) / Math.log(2); if (Math.abs(Math.log(r2.ratio) / Math.log(3) - p) > 1e-9) return null;
+    return Math.round(p * 1000) / 1000;
+  }
+
+  /* ---------- перевод единиц ---------- */
+  const UN = {   // множитель к СИ
+    'м': [1, 'L'], 'км': [1e3, 'L'], 'см': [1e-2, 'L'], 'мм': [1e-3, 'L'], 'мкм': [1e-6, 'L'], 'нм': [1e-9, 'L'], 'миля': [1852, 'L'], 'мили': [1852, 'L'], 'миль': [1852, 'L'], 'кабельтов': [185.2, 'L'],
+    'с': [1, 'T'], 'мин': [60, 'T'], 'ч': [3600, 'T'], 'час': [3600, 'T'], 'мс': [1e-3, 'T'], 'мкс': [1e-6, 'T'], 'сут': [86400, 'T'],
+    'кг': [1, 'M'], 'г': [1e-3, 'M'], 'т': [1e3, 'M'], 'мг': [1e-6, 'M'],
+    'м/с': [1, 'V'], 'км/ч': [1 / 3.6, 'V'], 'узел': [1852 / 3600, 'V'], 'узла': [1852 / 3600, 'V'], 'узлов': [1852 / 3600, 'V'], 'уз': [1852 / 3600, 'V'], 'см/с': [1e-2, 'V'],
+    'па': [1, 'P'], 'кпа': [1e3, 'P'], 'мпа': [1e6, 'P'], 'атм': [101325, 'P'], 'бар': [1e5, 'P'], 'мм рт ст': [133.322, 'P'], 'ммртст': [133.322, 'P'],
+    'дж': [1, 'E'], 'кдж': [1e3, 'E'], 'мдж': [1e6, 'E'], 'эв': [1.602176634e-19, 'E'], 'кэв': [1.602176634e-16, 'E'], 'мэв': [1.602176634e-13, 'E'], 'кал': [4.1868, 'E'], 'ккал': [4186.8, 'E'], 'квт*ч': [3.6e6, 'E'], 'квтч': [3.6e6, 'E'],
+    'вт': [1, 'W'], 'квт': [1e3, 'W'], 'мвт': [1e6, 'W'], 'л.с.': [735.5, 'W'], 'лс': [735.5, 'W'],
+    'л': [1e-3, 'Vol'], 'мл': [1e-6, 'Vol'], 'м3': [1, 'Vol'], 'см3': [1e-6, 'Vol'], 'дм3': [1e-3, 'Vol'],
+    'н': [1, 'F'], 'кн': [1e3, 'F'], 'мн': [1e6, 'F'], 'кгс': [9.80665, 'F'],
+    'гц': [1, 'f'], 'кгц': [1e3, 'f'], 'мгц': [1e6, 'f'], 'об/мин': [1 / 60, 'f'], 'об/с': [1, 'f'],
+    'мка': [1e-6, 'I'], 'ма': [1e-3, 'I'], 'а': [1, 'I'], 'ка': [1e3, 'I'],
+    'мв': [1e-3, 'U'], 'в': [1, 'U'], 'кв': [1e3, 'U'],
+    'ом': [1, 'R'], 'ком': [1e3, 'R'], 'мом': [1e6, 'R'],
+    'пф': [1e-12, 'C'], 'нф': [1e-9, 'C'], 'мкф': [1e-6, 'C'], 'ф': [1, 'C'],
+    'кл': [1, 'Q'], 'мкл': [1e-6, 'Q'], 'нкл': [1e-9, 'Q'], 'а*ч': [3600, 'Q'], 'ач': [3600, 'Q'],
+    'тл': [1, 'B'], 'мтл': [1e-3, 'B'], 'гс': [1e-4, 'B'],
+    'бк': [1, 'A'], 'ки': [3.7e10, 'A'], 'зв': [1, 'D'], 'мзв': [1e-3, 'D'], 'мкзв': [1e-6, 'D'], 'бэр': [1e-2, 'D'], 'гр': [1, 'Dg'], 'рад': [1e-2, 'Dg'],
+  };
+  // как писать единицы в ответе (в вопросе всё строчными)
+  const UPR = { 'па': 'Па', 'кпа': 'кПа', 'мпа': 'МПа', 'дж': 'Дж', 'кдж': 'кДж', 'мдж': 'МДж', 'эв': 'эВ', 'кэв': 'кэВ', 'мэв': 'МэВ', 'квт*ч': 'кВт·ч', 'квтч': 'кВт·ч', 'вт': 'Вт', 'квт': 'кВт', 'мвт': 'МВт', 'н': 'Н', 'кн': 'кН', 'мн': 'МН', 'гц': 'Гц', 'кгц': 'кГц', 'мгц': 'МГц',
+    'мка': 'мкА', 'ма': 'мА', 'а': 'А', 'ка': 'кА', 'мв': 'мВ', 'в': 'В', 'кв': 'кВ', 'ом': 'Ом', 'ком': 'кОм', 'мом': 'МОм', 'пф': 'пФ', 'нф': 'нФ', 'мкф': 'мкФ', 'ф': 'Ф', 'кл': 'Кл', 'мкл': 'мкКл', 'нкл': 'нКл', 'а*ч': 'А·ч', 'ач': 'А·ч',
+    'тл': 'Тл', 'мтл': 'мТл', 'гс': 'Гс', 'бк': 'Бк', 'ки': 'Ки', 'зв': 'Зв', 'мзв': 'мЗв', 'мкзв': 'мкЗв', 'гр': 'Гр', 'м3': 'м³', 'см3': 'см³', 'дм3': 'дм³', 'атм': 'атм', 'мм рт ст': 'мм рт. ст.', 'ммртст': 'мм рт. ст.' };
+  const up = u => UPR[u] || u;
+  const TEMP = { 'k': 'K', 'к': 'K', '°c': 'C', 'c': 'C', 'с°': 'C', 'градус': 'C', 'градусов': 'C', 'градуса': 'C', '°f': 'F', 'f': 'F', 'фаренгейт': 'F' };
+  function convert(text) {
+    const s = norm(text).replace(/,/g, '.').replace(/\bм\s*\/\s*с\b/g, 'м/с').replace(/\bкм\s*\/\s*ч\b/g, 'км/ч').replace(/кв\.?\s*\*?\s*ч|квт\s*ч/g, 'квт*ч').replace(/мм\.?\s*рт\.?\s*ст\.?/g, 'мм рт ст').replace(/м\s*³|м\^?3/g, 'м3').replace(/см\s*³|см\^?3/g, 'см3');
+    const m = s.match(/(-?\d+(?:\.\d+)?(?:e-?\d+)?)\s*([a-zа-я°/.*0-9 ]+?)\s+(?:в|во|на)\s+([a-zа-я°/.*0-9 ]+?)\s*\??$/) || s.match(/(-?\d+(?:\.\d+)?)\s*([a-zа-я°/.*0-9 ]+?)\s+(?:это сколько|сколько)\s+([a-zа-я°/.*0-9 ]+?)\s*\??$/);
+    if (!m) return null;
+    const v = +m[1], a = m[2].trim(), b = m[3].trim().replace(/^си$/, '');
+    const ta = TEMP[a], tb = TEMP[b];
+    if (ta && (tb || !b)) { const C = ta === 'K' ? v - 273.15 : ta === 'F' ? (v - 32) * 5 / 9 : v; const to = tb || 'K'; const r = to === 'K' ? C + 273.15 : to === 'F' ? C * 9 / 5 + 32 : C; return { v, a, b: to === 'K' ? 'К' : to === 'F' ? '°F' : '°C', r }; }
+    const A = UN[a]; if (!A) return { bad: a };
+    if (!b) { const si = { L: 'м', T: 'с', M: 'кг', V: 'м/с', P: 'Па', E: 'Дж', W: 'Вт', Vol: 'м³', F: 'Н', f: 'Гц', I: 'А', U: 'В', R: 'Ом', C: 'Ф', Q: 'Кл', B: 'Тл', A: 'Бк', D: 'Зв', Dg: 'Гр' }[A[1]]; return { v, a, b: si, r: v * A[0] }; }
+    const B = UN[b]; if (!B) return { bad: b }; if (A[1] !== B[1]) return { mism: [a, b] };
+    return { v, a, b, r: v * A[0] / B[0] };
+  }
+  const fmt = x => { if (!isFinite(x)) return String(x); const a = Math.abs(x); let s; if (a !== 0 && (a >= 1e6 || a < 1e-3)) { const e = Math.floor(Math.log10(a)); s = (x / Math.pow(10, e)).toPrecision(4).replace(/\.?0+$/, '') + ' · 10^' + e; } else s = String(+x.toPrecision(5)); return s.replace('.', ','); };
+
+  /* ---------- живая речь: варианты фраз без повторов ---------- */
+  const said = [];
+  function say(pool, vars) {
+    const P = Array.isArray(pool) ? pool : ((KB && KB.ph && KB.ph[pool]) || [pool]);
+    const fresh = P.filter(p => !said.includes(p)); const pick = (fresh.length ? fresh : P)[Math.floor(Math.random() * (fresh.length || P.length))];
+    said.push(pick); if (said.length > 40) said.shift();
+    return String(pick).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : ''));
+  }
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const nm = e => (e.n && e.n[0]) || e.id;
+
+  /* ---------- память разговора ---------- */
+  const M = { ent: null, level: 1, last: null, check: null, offer: null, hist: [], whatif: null };
+  function reset() { M.ent = null; M.level = 1; M.last = null; M.check = null; M.offer = null; M.hist = []; }
+
+  /* ---------- ответы ---------- */
+  // ответ - список блоков: { p: 'текст с $формулами$' }, { f: 'TeX' }, chips: [{ t, q }], links: [{ note, s, h }]
+  function R() { return { b: [], chips: [], links: [] }; }
+  const P = (r, s) => { if (s) r.b.push({ p: s }); return r; };
+  const F = (r, s) => { if (s) r.b.push({ f: s }); return r; };
+  function chipsFor(r, e) {
+    const c = [];
+    if (e.kind === 'q' || e.kind === 'term') { if ((M.level || 1) < 3 && (e.d || [])[M.level]) c.push({ t: 'Подробнее', q: 'подробнее' }); if ((M.level || 1) > 1) c.push({ t: 'Проще', q: 'проще' }); }
+    if (e.kind === 'q' && lawsWith(e).length) c.push({ t: 'Формулы', q: 'формулы ' + nm(e) });
+    if ((e.ex || []).length || (e.navy || []).length) c.push({ t: 'Пример', q: 'пример' });
+    if (e.kind === 'law' && (e.der || []).length) c.push({ t: 'Вывод', q: 'как вывести' });
+    if (e.kind === 'law' && e.e) c.push({ t: 'А если…', q: 'а если' });
+    if (checksFor(e).length) c.push({ t: 'Проверить себя', q: 'проверь меня' });
+    if (e.sec) r.links.push({ note: e.sec.split('-')[0], s: e.sec, h: 'Раздел конспекта' });
+    r.chips = c.slice(0, 4); return r;
+  }
+  const lawsWith = q => (KB.law || []).filter(l => Object.values(l.v || {}).includes(q.id));
+  function defText(e, lvl) { const d = e.d || []; return d[Math.min(lvl, d.length) - 1] || d[0] || ''; }
+  function explain(e, lvl, intro) {
+    M.ent = e; M.level = lvl; const r = R();
+    const head = intro !== false ? say('intro', { x: nm(e) }) : '';
+    if (e.kind === 'q') {
+      P(r, (head ? head + ' ' : '') + defText(e, lvl));
+      if (lvl >= 2 && e.u) P(r, say('unit', { x: nm(e), u: e.u }));
+      if (lvl >= 2 && (e.dep || []).length) P(r, 'От чего зависит: ' + e.dep.map(id => { const d = IX.byId.get(id); return d ? nm(d) : id; }).join(', ') + '.');
+    } else if (e.kind === 'law') {
+      P(r, (head ? head + ' ' : '') + defText(e, lvl)); if (e.f) F(r, e.f);
+      if (lvl >= 2 && e.v) P(r, 'Здесь ' + Object.entries(e.v).map(([s, id]) => { const q = IX.byId.get(id); return `$${s}$ - ${q ? (q.n[0] + (q.u ? ', ' + q.u : '')) : id}`; }).join('; ') + '.');
+      if (lvl >= 2 && e.use) P(r, 'Когда применять: ' + e.use);
+      if (lvl >= 3 && e.no) P(r, 'Когда нельзя: ' + e.no);
+    } else P(r, (head ? head + ' ' : '') + defText(e, lvl));
+    if (lvl === 1 && Math.random() < 0.5) P(r, say('offer'));
+    return chipsFor(r, e);
+  }
+  function checksFor(e) {
+    const own = (e.chk || []).map(c => ({ q: c[0], a: c[1], r: c[2] }));
+    if (own.length || !BANK || !e.n) return own;
+    // вопросы банка, где встречается название (самопроверка по понятию)
+    const k = stem(words(e.n[0])[0] || ''); if (k.length < 4) return own;
+    return (BANK.q || []).filter(q => !q.p || !q.p.length).filter(q => words(q.t).some(w => stem(w) === k)).slice(0, 30).map(q => ({ bank: q }));
+  }
+  function askCheck(e) {
+    const cs = checksFor(e); if (!cs.length) return null;
+    const c = cs[Math.floor(Math.random() * cs.length)]; const r = R();
+    if (c.bank) {
+      const opts = [c.bank.a, ...c.bank.x].map((s, i) => ({ s, k: Math.random() })).sort((a, b) => a.k - b.k).map(x => x.s);
+      M.check = { bank: c.bank, opts }; P(r, say('askq')); P(r, c.bank.t); r.chips = opts.slice(0, 4).map((s, i) => ({ t: (i + 1) + ') ' + (s.length > 60 ? s.slice(0, 57) + '…' : s), q: String(i + 1) })); return r;
+    }
+    M.check = c; P(r, say('askq')); P(r, c.q); return r;
+  }
+  function gradeCheck(t) {
+    const c = M.check; M.check = null; const r = R(); const s = norm(t).trim();
+    if (c.bank) {
+      const n = parseInt(s, 10); let pick = n >= 1 && n <= c.opts.length ? c.opts[n - 1] : null;
+      if (!pick) { const sc = c.opts.map(o => overlap(o, s)); const i = sc.indexOf(Math.max(...sc)); if (sc[i] > 0.4) pick = c.opts[i]; }
+      if (!pick) { P(r, 'Не разобрал, какой вариант Вы выбрали. Правильный ответ: ' + c.bank.a + '.'); }
+      else if (pick === c.bank.a) P(r, say('right') + (c.bank.e && c.bank.e.r ? ' ' + c.bank.e.r : ''));
+      else P(r, say('wrong', { a: c.bank.a }) + (c.bank.e && c.bank.e.r ? ' ' + c.bank.e.r : ''));
+    } else {
+      const keys = (c.a || '').split(';').map(x => x.trim()).filter(Boolean); const ok = keys.some(k => overlap(k, s) > 0.6 || norm(s).includes(norm(k)));
+      P(r, ok ? say('right') + (c.r ? ' ' + c.r : '') : say('wrong', { a: keys[0] }) + (c.r ? ' ' + c.r : ''));
+    }
+    r.chips = [{ t: 'Ещё вопрос', q: 'проверь меня' }, ...(M.ent ? [{ t: 'Объясни ещё раз', q: 'проще' }] : [])];
+    return r;
+  }
+  function overlap(a, b) { const A = new Set(words(a).map(stem).filter(x => x.length > 2)), B = new Set(words(b).map(stem).filter(x => x.length > 2)); if (!A.size) return 0; let k = 0; A.forEach(x => { if (B.has(x)) k++; }); return k / A.size; }
+
+  function whatIf(t, law) {
+    const s = norm(t); const r = R();
+    let k = /вдвое|в 2 раза|удво/.test(s) ? 2 : /втрое|в 3 раза|утро/.test(s) ? 3 : (s.match(/в (\d+(?:[.,]\d+)?) раз/) || [])[1];
+    k = k ? parseFloat(String(k).replace(',', '.')) : 2; if (/уменьш|меньше|короче|ниже|сократ|слабее/.test(s)) k = 1 / k;
+    // какую величину меняют: обозначение или название из формулы
+    const es = entities(t, {}).map(x => x.e).filter(e => e.kind === 'q'); let x = null;
+    for (const [sym, id] of Object.entries(law.v || {})) if (es.some(e => e.id === id)) { x = sym; break; }
+    if (!x) { P(r, 'Какую величину меняем? Например: «а если ' + Object.keys(law.v || {}).filter(v => v !== law.e.split('=')[0].trim()).slice(0, 2).map(v => 'увеличить ' + v + ' вдвое').join('» или «') + '».'); return r; }
+    const sc = scale(law, x, k); if (!sc) { P(r, `В формулу ${nm(law)} величина $${x}$ не входит - от неё ${sc ? '' : 'результат'} не зависит.`); return r; }
+    const q = IX.byId.get(law.v[sc.lhs]); const rn = sc.ratio;
+    const how = Math.abs(rn - 1) < 1e-9 ? 'не изменится' : rn > 1 ? `увеличится в ${fmt(rn)} раза` : `уменьшится в ${fmt(1 / rn)} раза`;
+    P(r, `Если ${k > 1 ? 'увеличить' : 'уменьшить'} $${x}$ в ${fmt(k > 1 ? k : 1 / k)} раза, то $${sc.lhs}$${q ? ' (' + q.n[0] + ')' : ''} ${how}${sc.exact ? '' : ' (примерно - зависимость не степенная)'}.`);
+    const p = power(law, x); if (p != null && p !== 1 && p !== 0) P(r, `Почему так: по формуле $${law.f || law.e}$ величина $${sc.lhs}$ пропорциональна $${x}^{${fmt(p)}}$, а ${fmt(k > 1 ? k : 1 / k)}^{${fmt(p)}} = ${fmt(Math.pow(k > 1 ? k : 1 / k, Math.abs(p)))}.`.replace(/\^\{([^}]*)\} =/, '^$1 ='));
+    if (law.wf) P(r, law.wf);
+    r.chips = [{ t: 'Ещё «а если»', q: 'а если уменьшить вдвое' }, { t: 'Вывод формулы', q: 'как вывести' }];
+    return r;
+  }
+  function express(t, law) {
+    const r = R(); const s = norm(t);
+    const target = Object.keys(law.v || {}).find(v => new RegExp('(выраз\\w*|найти)\\s+' + v.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&') + '\\b', 'i').test(t)) || (entities(t, {}).map(x => x.e).filter(e => e.kind === 'q').map(e => Object.keys(law.v).find(k => law.v[k] === e.id)).find(Boolean));
+    if (!target) { P(r, 'Какую величину выразить? Например: «выразить ' + Object.keys(law.v || {})[1] + '».'); return r; }
+    if ((law.ex2 || {})[target]) { P(r, 'Выражаем $' + target + '$ по шагам:'); law.ex2[target].forEach(st => F(r, st)); P(r, say('selfcheck')); return r; }
+    const p = power(law, target);
+    if (p == null) { P(r, 'Здесь $' + target + '$ входит не простым множителем, поэтому выражать нужно аккуратно, переносом слагаемых. Попробуйте сами: перенесите всё, что без $' + target + '$, в другую часть, а потом разделите. Я проверю результат.'); return r; }
+    P(r, `В формуле $${law.f || law.e}$ величина $${target}$ стоит в степени ${fmt(p)}. Значит:`);
+    P(r, p === 1 ? `1) Разделите обе части на всё, что умножается на $${target}$. 2) Что было в знаменателе - перейдёт в числитель другой части.` : p === -1 ? `1) Умножьте обе части на $${target}$ - он уйдёт из знаменателя. 2) Разделите на левую часть.` : p === 2 ? `1) Оставьте $${target}^2$ одну: разделите на остальные множители. 2) Извлеките квадратный корень.` : p === 0.5 ? `1) Уберите всё, кроме корня. 2) Возведите обе части в квадрат. 3) Оставьте $${target}$ одну.` : `1) Оставьте множитель с $${target}$ один. 2) Возведите обе части в степень ${fmt(1 / p)}.`);
+    P(r, say('selfcheck')); return r;
+  }
+
+  // главный вход: текст курсанта + где он сейчас → ответ
+  function answer(text, ctx = {}) {
+    const t = String(text || '').trim(); const r0 = R();
+    if (!KB) return P(r0, 'Минутку, загружаю свои записи…');
+    if (ctx.locked) return P(r0, say('locked'));
+    if (!t) return P(r0, say('empty'));
+    M.hist.push(t); if (M.hist.length > 20) M.hist.shift();
+    const it = intents(t); const has = k => it.includes(k);
+    // ждём ответ на проверочный вопрос
+    if (M.check && !has('no') && !has('check')) { if (/^(не знаю|хз|без понятия|сдаюсь|подскажи)/.test(norm(t))) { const c = M.check; M.check = null; return P(R(), say('giveup') + ' ' + (c.bank ? 'Правильный ответ: ' + c.bank.a + '. ' + ((c.bank.e || {}).r || '') : 'Правильно: ' + (c.a || '').split(';')[0] + '. ' + (c.r || ''))); } return gradeCheck(t); }
+    // согласие на предложение
+    if (has('yes') && t.length < 25 && M.offer) { const o = M.offer; M.offer = null; return answer(o, ctx); }
+    if (has('no') && t.length < 25) { M.check = null; M.offer = null; return P(R(), say('ok_no')); }
+    if (has('greet') && t.length < 40) { const r = P(R(), say('greet', { name: ctx.name || '' })); if (ctx.whereN) P(r, say('ctxoffer', { w: ctx.whereN })); return r; }
+    if (has('thanks') && t.length < 40) return P(R(), say('thanks'));
+    if (has('bye') && t.length < 30) return P(R(), say('bye'));
+    if (has('who')) { const r = P(R(), say('who')); r.chips = [{ t: 'Что такое импульс?', q: 'что такое импульс' }, { t: 'Как сдать работу?', q: 'как сдать работу' }, { t: 'Проверь меня', q: 'проверь меня' }]; return r; }
+    // переводы единиц и числа
+    if (has('convert') || /\d\s*[a-zа-я°]+\s+(в|во)\s+[a-zа-я°]/i.test(norm(t))) { const c = convert(t); if (c && c.r != null) return P(R(), `${fmt(c.v)} ${up(c.a)} = ${fmt(c.r)} ${up(c.b)}.` + (Math.random() < 0.5 ? ' ' + say('convtip') : '')); if (c && c.mism) return P(R(), `«${c.mism[0]}» и «${c.mism[1]}» - единицы разных величин, их друг в друга не переводят.`); }
+    const ents = entities(t, ctx);
+    // буква из формулы, о которой сейчас говорим: «выразить m» после второго закона Ньютона - это масса
+    if (ents[0] && ents[0].amb && M.ent && M.ent.kind === 'law' && M.ent.v) { const v = M.ent.v[ents[0].sym] || M.ent.v[ents[0].sym.replace('_', '')]; const e = v && IX.byId.get(v); if (e) ents[0] = { e, sym: ents[0].sym }; }
+    const top = ents[0] && ents[0].e;
+    // неоднозначная буква: T - период или температура?
+    if (ents[0] && ents[0].amb && !ents.some(x => !x.sym)) { const r = P(R(), `Буквой $${ents[0].sym}$ обозначают разное. Вы о чём?`); r.chips = ents[0].amb.slice(0, 4).map(e => ({ t: nm(e), q: 'что такое ' + nm(e) })); return r; }
+    // «проще / подробнее / пример / почему / а если» - о том, о чём говорили
+    const cur = top || M.ent;
+    if (has('check')) { const e = cur || null; const q = e ? askCheck(e) : null; if (q) return q; const r = P(R(), 'По какой теме Вас проверить?'); r.chips = (KB.topic || []).slice(0, 4).map(x => ({ t: nm(x), q: 'проверь меня ' + nm(x) })); return r; }
+    if (has('simpler') && cur) return explain(cur, Math.max(1, (cur === M.ent ? M.level : 2) - 1), false);
+    if (has('deeper') && cur && !top) return explain(cur, Math.min(3, (M.level || 1) + 1), false);
+    if (has('example') && cur) { const ex = [...(cur.ex || []), ...(cur.navy || [])]; if (ex.length) { M.ent = cur; const r = P(R(), say('exintro') + ' ' + ex[Math.floor(Math.random() * ex.length)]); return chipsFor(r, cur); } }
+    const law = (top && top.kind === 'law' && top) || (M.ent && M.ent.kind === 'law' && M.ent) || (top && top.kind === 'q' && lawsWith(top)[0]) || null;
+    if (has('whatif') && law && law.e) { M.ent = law; return whatIf(t, law); }
+    if (has('express') && law && law.e) { M.ent = law; return express(t, law); }
+    if (has('derive') && law) { M.ent = law; const r = R(); if ((law.der || []).length) { P(r, say('derintro', { x: nm(law) })); law.der.forEach((d, i) => P(r, (i + 1) + '. ' + d)); } else P(r, 'Вывод этой формулы в курсе не разбирают - её принимают как закон, установленный опытом.' + (law.why ? ' ' + law.why[0] : '')); return chipsFor(r, law); }
+    if (has('why') && cur && (cur.why || []).length) { M.ent = cur; const r = P(R(), cur.why[Math.min((M.whyDepth = (M.ent === cur ? (M.whyDepth || 0) : 0)), cur.why.length - 1)]); M.whyDepth++; if (M.whyDepth < cur.why.length) r.chips = [{ t: 'А почему?', q: 'почему' }]; return r; }
+    if (has('unit') && top && top.kind === 'q') { M.ent = top; const r = P(R(), say('unit', { x: nm(top), u: top.u || 'безразмерная величина' })); if (top.ud) P(r, top.ud); return chipsFor(r, top); }
+    if (has('formula') && top && top.kind === 'q') { const ls = lawsWith(top); M.ent = top; if (ls.length) { const r = P(R(), say('formintro', { x: nm(top) })); ls.slice(0, 4).forEach(l => { P(r, '**' + cap(nm(l)) + '**'); F(r, l.f); }); r.chips = ls.slice(0, 3).map(l => ({ t: nm(l), q: 'что такое ' + nm(l) })); return r; } }
+    if (top && (top.kind === 'how' || top.kind === 'lab' || top.kind === 'rb' || top.kind === 'topic')) { M.ent = top; const r = P(R(), defText(top, 1)); (top.more || []).forEach(m => P(r, m)); if (top.go) r.go = top.go; return chipsFor(r, top); }
+    if (top) return explain(top, has('deeper') ? 2 : (has('simpler') ? 1 : 1));
+    if (has('mood')) { const r = P(R(), say('mood')); if (M.ent) r.chips = [{ t: 'Объясни проще', q: 'проще' }, { t: 'Пример из жизни', q: 'пример' }]; return r; }
+    if ((has('simpler') || has('deeper') || has('why') || has('example')) && !cur) return P(R(), 'Подскажите, о чём именно - о какой величине, законе или шаге работы?');
+    // запасной путь: поиск по конспектам
+    const hits = searchNotes(t, ctx);
+    if (hits.length && hits[0].sc > 2.5) {
+      const h = hits[0]; const r = P(R(), say('found', { h: h.h, n: h.title }));
+      P(r, snippet(h.t, t)); r.links = hits.filter(x => x.sc > hits[0].sc * 0.6).map(x => ({ note: x.note, s: x.s, h: x.h })); return r;
+    }
+    if (physicsish(t)) return P(R(), say('unknown'));
+    return P(R(), say('offtopic', { w: ctx.where || 'работе' }));
+  }
+  function snippet(txt, q) {
+    const qs = new Set(words(q).map(stem).filter(x => x.length > 2 && !STOP.has(x)));
+    const ss = txt.split(/(?<=[.!?])\s+/); let best = 0, bi = 0;
+    ss.forEach((s, i) => { const k = words(s).map(stem).filter(x => qs.has(x)).length; if (k > best) { best = k; bi = i; } });
+    return ss.slice(bi, bi + 2).join(' ').slice(0, 420);
+  }
+  function physicsish(t) { const ws = words(t).map(stem).filter(x => x.length > 2 && !STOP.has(x)); return ws.some(w => (IX.df.get(w) || 0) >= 2); }
+
+  // карточка буквы формулы (нажатие на букву в конспекте): смысл, единица, где встречается
+  function symbolCard(sym, note) {
+    const ctx = { note }; const c = symCands(sym, ctx); if (!c.length) return null;
+    const e = c[0]; return { e, name: nm(e), u: e.u || '', d: defText(e, 1), laws: lawsWith(e).slice(0, 3).map(l => ({ n: nm(l), f: l.f })), amb: c.length > 1 ? c.map(nm) : null };
+  }
+
+  return { load, answer, intents, entities, stem, norm, words, fuzzy, convert, scale, power, parseExpr, symbolCard, searchNotes, reset, mem: M, fixLayout, get kb() { return KB; } };
+})();
+if (typeof module !== 'undefined') module.exports = HP;
