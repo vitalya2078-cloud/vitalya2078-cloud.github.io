@@ -1,6 +1,6 @@
-/* ---------- Калькулятор на экране задачи ----------
-   Отдельное окно: курсант сам набирает выражение и сам переносит число на лист.
-   В задачу ничего не вставляется и не считается само. Разбор выражения - свой (без eval). */
+/* ---------- Калькулятор: экран задачи и «Обработка» в лабораторных (отдельный файл js/calc.js) ----------
+   Отдельное окно: курсант сам набирает выражение и сам переносит число на лист или в таблицу.
+   Никуда ничего не вставляется и не считается само. Разбор выражения - свой (без eval). */
 const CALC_KEY = 'fz-calc';
 let CALC = null;   // { el, inp, res, prev, deg, ans, fresh, h, hi, on }
 
@@ -224,22 +224,18 @@ function calcPlace(x, y) {
   x = Math.max(4, Math.min(window.innerWidth - w - 4, x)); y = Math.max(4, Math.min(window.innerHeight - hh - 4, y));
   el.style.left = x + 'px'; el.style.top = y + 'px'; CALC.x = x; CALC.y = y;
 }
-function calcHere() { return PAGE === 'tasks' && !!TK && !!PROFILE && SCREEN === 'labs'; }
 function calcShow(on) {
   if (!CALC) calcBuild();
   CALC.on = on; calcSync();
   if (on) { calcPlace(CALC.x, CALC.y); CALC.inp.focus(); CALC.inp.select(); }
-  document.querySelectorAll('[data-tk="calc"]').forEach(b => b.classList.toggle('on', on));
+  document.querySelectorAll('[data-calc]').forEach(b => b.classList.toggle('on', on));
 }
-function calcSync() {   // окно живёт только на экране задачи; вернулись к задаче - оно снова на месте
+function calcSync() {   // окно живёт только там, где считают (calcHere); вернулись - оно снова на месте
   if (!CALC) return;
   const vis = CALC.on && calcHere();
   if (CALC.el.hidden === !vis) return;
   CALC.el.hidden = !vis; if (vis) calcPlace(CALC.x, CALC.y);
 }
 const _calcRender = render;
-render = function () { _calcRender.apply(this, arguments); calcSync(); if (CALC) document.querySelectorAll('[data-tk="calc"]').forEach(b => b.classList.toggle('on', CALC.on)); };
+render = function () { _calcRender.apply(this, arguments); calcSync(); if (CALC) document.querySelectorAll('[data-calc]').forEach(b => b.classList.toggle('on', CALC.on)); };
 window.addEventListener('resize', () => { if (CALC && !CALC.el.hidden) calcPlace(CALC.x, CALC.y); });
-document.addEventListener('keydown', e => {
-  if (e.key === 'F2' && calcHere()) { e.preventDefault(); calcShow(!(CALC && CALC.on)); }
-});

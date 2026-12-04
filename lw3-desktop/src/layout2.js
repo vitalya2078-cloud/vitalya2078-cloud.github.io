@@ -11,7 +11,7 @@ function topbar(S) {
     <div class="tb-brand"><button class="tb-ic" data-d="labs" title="К списку работ">${ic('chevron-left')}</button>${LOGO}<b>ЛР 3<small>Показатель адиабаты</small></b></div>
     <nav class="tb-steps">${L3.steps.map(([, t], i) => { const ok = i < S.max || (i === S.max && fin && S.done), on = i === S.step;
       return `<button data-l3="go" data-v="${i}" class="${on ? 'on' : ''}${ok ? ' ok' : ''}" ${i > S.max ? 'disabled' : ''}><i>${ok && !on ? '✓' : i + 1}</i><span>${t}</span></button>`; }).join('<s></s>')}</nav>
-    <div class="tb-act">
+    <div class="tb-act">${L3.steps[S.step][0] === 'proc' ? calcBtn() : ''}
       <button class="btn line" data-d="lnote" title="Конспект работы рядом с установкой">${ic('notebook-pen')} Конспект</button>
       <button class="btn line tb-hod" data-d="hod" title="Ход работы (H)">${ic('clipboard-list')} Ход работы ${kbd('H')}</button>
       <span class="tb-who">${ava(S.fio || PROFILE.fio)}<span>${esc(S.fio || PROFILE.fio)}</span></span>

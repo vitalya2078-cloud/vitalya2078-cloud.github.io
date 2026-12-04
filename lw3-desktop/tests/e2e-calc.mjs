@@ -22,7 +22,7 @@ await page.click('[data-tk="open"][data-v="f1"]'); await W(700);
 const sheet0 = await page.evaluate(() => JSON.stringify(tkWork(TK)));
 
 // 1. кнопка открывает окно, фокус в строке ввода
-await page.click('[data-tk="calc"]'); await W(250);
+await page.click('[data-calc]'); await W(250);
 must(await page.isVisible('#fz-calc'), 'окно калькулятора не открылось');
 must(await page.evaluate(() => document.activeElement === document.querySelector('.fc-in')), 'фокус не в строке калькулятора');
 const bg = await page.$eval('#fz-calc', e => getComputedStyle(e).backgroundImage);
@@ -78,7 +78,7 @@ must(await page.locator('.tk-sheet').count() === 1, 'Esc в калькулято
 await page.keyboard.press('F2'); await W(150); must(await page.isVisible('#fz-calc'), 'F2 не открыл калькулятор');
 const r2 = await page.$eval('#fz-calc', e => e.getBoundingClientRect().toJSON());
 must(Math.abs(r2.x - r1.x) < 2 && Math.abs(r2.y - r1.y) < 2, 'место окна не сохранилось');
-must(await page.$eval('[data-tk="calc"]', e => e.classList.contains('on')), 'кнопка не подсвечена');
+must(await page.$eval('[data-calc]', e => e.classList.contains('on')), 'кнопка не подсвечена');
 
 // 9. ушли с задачи - окна нет; вернулись - снова на месте
 await page.click('.tk-crumb [data-tk="back"]'); await W(300);

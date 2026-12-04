@@ -46,7 +46,7 @@ async function finish(n) {
   await page.click('[data-d="labs"]'); await W(200);
 }
 async function proc(n, picks = async () => {}) {
-  must(await st() === 'proc', `ЛР ${n}: нет обработки`); await shot(page, `l${n}-proc`);
+  must(await st() === 'proc', `ЛР ${n}: нет обработки`); must(await page.locator('[data-calc]').count() === 1, `ЛР ${n}: нет кнопки калькулятора на обработке`); await shot(page, `l${n}-proc`);
   const tables = await E(() => LE[LES.n].tables);
   for (const t of Object.keys(tables)) {
     await picks(t);

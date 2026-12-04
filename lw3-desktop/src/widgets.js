@@ -247,3 +247,15 @@ function pgRef() {
       return `<div class="fz-refg">${[[ucHtml(), cnHtml(), refr], [dens, rho, pref], [heat, greek]].map(c => `<div class="fz-refc">${c.join('')}</div>`).join('')}</div>`;
     })();
 }
+
+/* ---------- калькулятор: кнопка и F2 там, где считают руками (окно - js/calc.js, грузится при первом открытии) ---------- */
+function calcHere() {
+  if (!PROFILE) return false;
+  if (SCREEN === 'labs') return PAGE === 'tasks' && !!TK;
+  if (SCREEN === 'work') { try { const L = curLab(), S = L.S(); return !!S && L.steps[S.step][0] === 'proc'; } catch (e) { return false; } }
+  return false;
+}
+const calcBtn = (k = 'line') => `<button class="btn ${k} tk-calcb${typeof CALC !== 'undefined' && CALC && CALC.on ? ' on' : ''}" data-calc title="Калькулятор (F2)">${ic('calculator')} Калькулятор</button>`;
+function calcToggle() { fzChunk('calc').then(ok => { if (ok) calcShow(!(CALC && CALC.on)); else toast('Калькулятор не загрузился'); }); }
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-calc]')) calcToggle(); });
+document.addEventListener('keydown', e => { if (e.key === 'F2' && calcHere()) { e.preventDefault(); calcToggle(); } });

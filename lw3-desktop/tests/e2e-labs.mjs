@@ -71,9 +71,18 @@ for (let i = 0; i < 7; i++) await page.click('[data-l2="l2"][data-d="-1"]');
 await page.fill('[data-k2="rl2"]', await E(() => (L2S.l2 / 100).toFixed(2).replace('.', ','))); await l2Launch();
 must(await E(() => L2S.ex2.length) === 1, 'ЛР 2: нет опыта 2'); await page.click('[data-l2="next"]');
 must(await st() === 'proc', 'ЛР 2: нет обработки');
+// калькулятор на обработке: кнопка, окно, счёт, Esc; на других шагах его нет
+must(await page.locator('[data-calc]').count() === 1, 'ЛР 2: нет кнопки калькулятора на обработке');
+await page.click('[data-calc]'); await page.waitForSelector('#fz-calc:not([hidden])');
+await page.keyboard.type('9.81*1.5^2/2'); await page.keyboard.press('Enter');
+must((await page.textContent('.fc-res')) === '11,03625', 'ЛР 2: калькулятор посчитал не то: ' + await page.textContent('.fc-res'));
+await shot(page, 'l2-calc'); await page.keyboard.press('Escape'); must(!(await page.isVisible('#fz-calc')), 'ЛР 2: Esc не закрыл калькулятор');
+must(await st() === 'proc', 'ЛР 2: Esc в калькуляторе увёл с обработки');
 { const keys = await E(() => [...L2_TABLES[1], ...L2_TABLES[2]]), vals = await E(ks => { const o = l2Calc(); return Object.fromEntries(ks.map(k => [k, String(+o[k].toPrecision(5)).replace('.', ',')])); }, keys);
   await procFill('l2', keys, [1, 2], vals); await shot(page, 'l2-proc');
   must(await E(ks => ks.every(k => L2S.procOk[k]), keys), 'ЛР 2: обработка не принята'); await page.click('[data-l2="next"]'); }
+must(await page.locator('[data-calc]').count() === 0, 'ЛР 2: кнопка калькулятора на выводах');
+await page.keyboard.press('F2'); await page.waitForTimeout(200); must(!(await page.isVisible('#fz-calc')), 'ЛР 2: F2 открыл калькулятор на выводах');
 must(await st() === 'concl', 'ЛР 2: нет выводов'); await shot(page, 'l2-concl');
 await admitAndCq('l2', 'cq'); must(await st() === 'report', 'ЛР 2: нет отчёта');
 const f2 = await finish(2, 'l2');

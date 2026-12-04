@@ -70,7 +70,8 @@ def teacher_pw():
 
 # редко нужные части - отдельными файлами dist/js/<имя>.js, подгружаются при первом входе в раздел (fzChunk в desktop.js)
 LAZY = {'rbmk': ('rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js'),
-        'work': ('tasks-bank.js', 'tasks.js', 'calc.js', 'tasks-editor.js', 'teacher.js'),
+        'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'teacher.js'),
+        'calc': ('calc.js',),
         'helper': ('helper-core.js', 'helper-ui.js')}
 LAZY_OF = {f: k for k, fs in LAZY.items() for f in fs}
 
