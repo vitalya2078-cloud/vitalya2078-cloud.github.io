@@ -124,7 +124,7 @@ leRegister(14, (() => {
     calc(S) {
       const f = S.rows.fon || [], a = S.rows.dist || [], s = S.rows.shield || [], o = { f, a, s };
       o.Pf = f[1] ? f[1].P : NaN;                                                       // фон помещения
-      a.forEach((r, i) => { o['c' + i] = (r.P - o.Pf) * r.R * r.R; });
+      a.forEach((r, i) => { o['p' + i] = r.P - o.Pf; o['c' + i] = o['p' + i] * r.R * r.R; });
       o.cm = a.length ? a.reduce((x, r, i) => x + o['c' + i], 0) / a.length : NaN;
       o.P0 = s[0] ? s[0].P - o.Pf : NaN;
       ['pb', 'fe', 'bt', 'wt'].forEach((k, i) => { const r = s[i + 1]; o['K_' + k] = r ? o.P0 / (r.P - o.Pf) : NaN; o['h_' + k] = SH[k][1] * Math.LN2 / Math.log(o['K_' + k]); });
@@ -132,14 +132,14 @@ leRegister(14, (() => {
       o.share = { out: f[0] && f[0].P, room: f[1] && f[1].P, pb: f[2] && f[2].P };
       return o;
     },
-    tables: { 1: ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'cm'], 2: ['K_pb', 'K_fe', 'K_bt', 'K_wt', 'h_pb', 'h_fe', 'h_bt', 'h_wt'], 3: ['Rb', 'tdop'] },
-    tol: k => (/^c/.test(k) ? { rel: .012 } : /^h_/.test(k) ? { rel: .03 } : { rel: .02 }),
+    tables: { 1: [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => ['p' + i, 'c' + i]).concat('cm'), 2: ['P0', 'K_pb', 'K_fe', 'K_bt', 'K_wt', 'h_pb', 'h_fe', 'h_bt', 'h_wt'], 3: ['Rb', 'tdop'] },
+    tol: k => (/^p\d/.test(k) || k === 'P0' ? { rel: .002, abs: .0011 } : /^c/.test(k) ? { rel: .012 } : /^h_/.test(k) ? { rel: .03 } : { rel: .02 }),
     procView(S, o, I) {
       const t1 = leCard('Таблица 2. Закон обратных квадратов', `<p class="mute small">Фон помещения P<sub>ф</sub> = ${leFix(o.Pf, 3)} мкЗв/ч (опыт 1). Для каждого расстояния вычисли (P − P<sub>ф</sub>)·R², мкЗв/ч·см², и среднее. Если мощность дозы точечного источника ∝ 1/R², эта величина постоянна.</p>
-        <div class="lw-scroll"><table class="lw-tbl"><tr><th>№</th><th>R, см</th><th>P, мкЗв/ч</th><th>P − Pф</th><th>(P − Pф)R²</th></tr>${o.a.map((r, i) => `<tr><td>${i + 1}</td><td>${r.R}</td><td>${leFix(r.P, 3)}</td><td>${leFix(r.P - o.Pf, 3)}</td><td>${I('c' + i)}</td></tr>`).join('')}</table></div>
+        <div class="lw-scroll"><table class="lw-tbl"><tr><th>№</th><th>R, см</th><th>P, мкЗв/ч</th><th>P − Pф</th><th>(P − Pф)R²</th></tr>${o.a.map((r, i) => `<tr><td>${i + 1}</td><td>${r.R}</td><td>${leFix(r.P, 3)}</td><td>${I('p' + i)}</td><td>${I('c' + i)}</td></tr>`).join('')}</table></div>
         <div class="lw-row"><label>среднее (P − Pф)R² ${I('cm')}</label></div>${lePCheck(1)}`);
-      const t2 = leCard('Таблица 3. Защита экранами', `<p class="mute small">P₀ = P(без экрана) − P<sub>ф</sub> = ${leFix(o.P0, 3)} мкЗв/ч. Кратность ослабления K = P₀/(P − P<sub>ф</sub>); слой половинного ослабления d½ = d·ln2/ln K, см.</p>
-        <div class="lw-scroll"><table class="lw-tbl"><tr><th>Экран</th><th>d, см</th><th>P, мкЗв/ч</th><th>K</th><th>d½, см</th></tr>${['pb', 'fe', 'bt', 'wt'].map((k, i) => `<tr><td>${SH[k][0]}</td><td>${SH[k][1]}</td><td>${o.s[i + 1] ? leFix(o.s[i + 1].P, 3) : ''}</td><td>${I('K_' + k)}</td><td>${I('h_' + k)}</td></tr>`).join('')}</table></div>${lePCheck(2)}`);
+      const t2 = leCard('Таблица 3. Защита экранами', `<p class="mute small">P(без экрана) = ${o.s[0] ? leFix(o.s[0].P, 3) : '-'} мкЗв/ч; P₀ = P(без экрана) − P<sub>ф</sub> - посчитайте сами. Кратность ослабления K = P₀/(P − P<sub>ф</sub>); слой половинного ослабления d½ = d·ln2/ln K, см.</p>
+        <div class="lw-row"><label>P₀, мкЗв/ч ${I('P0')}</label></div><div class="lw-scroll"><table class="lw-tbl"><tr><th>Экран</th><th>d, см</th><th>P, мкЗв/ч</th><th>K</th><th>d½, см</th></tr>${['pb', 'fe', 'bt', 'wt'].map((k, i) => `<tr><td>${SH[k][0]}</td><td>${SH[k][1]}</td><td>${o.s[i + 1] ? leFix(o.s[i + 1].P, 3) : ''}</td><td>${I('K_' + k)}</td><td>${I('h_' + k)}</td></tr>`).join('')}</table></div>${lePCheck(2)}`);
       const t3 = leCard('Таблица 4. Безопасность', `<p class="mute small">Нормы радиационной безопасности НРБ-99/2009: для персонала 20 мЗв в год, что соответствует допустимой мощности дозы P<sub>доп</sub> = 12 мкЗв/ч (1700 ч в год). Безопасное расстояние от открытого источника без защиты R<sub>б</sub> = √(среднее (P − Pф)R² / P<sub>доп</sub>), см. Допустимое время работы в неделю на расстоянии 30 см без экрана: t = 400 мкЗв / P(30 см), ч (0,4 мЗв в неделю = 20 мЗв за 50 недель).</p>
         <div class="lw-row"><label>R<sub>б</sub>, см ${I('Rb')}</label><label>t<sub>доп</sub>, ч ${I('tdop')}</label></div>${lePCheck(3)}`);
       return t1 + t2 + t3;

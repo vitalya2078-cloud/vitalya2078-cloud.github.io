@@ -118,23 +118,23 @@ leRegister(12, (() => {
     hodNow(S, st) { return ({ prep: 1, bg: 1, abs: 3, proc: 8, concl: 10 })[st] || 0; },
     calc(S) {
       const a = S.rows.abs || [], o = { a, Nf: (S.rows.bg || [])[0] ? S.rows.bg[0].N / 100 : NaN, tau: TAU };
-      a.forEach((r, i) => { const n1 = r.N / 100, n2 = n1 - o.Nf, nd = n2 / (1 - n2 * TAU); o['n' + i] = n1; o['nd' + i] = nd; o['lg' + i] = Math.log10(nd); });
+      a.forEach((r, i) => { const n1 = r.N / 100, n2 = n1 - o.Nf, nd = n2 / (1 - n2 * TAU); o['n' + i] = n1; o['m' + i] = n2; o['nd' + i] = nd; o['lg' + i] = Math.log10(nd); });
       const xs = a.map(r => r.d), ys = a.map((_, i) => o['lg' + i]), n = xs.length, mx = xs.reduce((s, x) => s + x, 0) / n, my = ys.reduce((s, y) => s + y, 0) / n;
       const b = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0) / xs.reduce((s, x) => s + (x - mx) * (x - mx), 0);
       o.b = b; o.a0 = my - b * mx; o.Dfit = -Math.log10(2) / b;
       const Du = lwNum(S.proc.D); o.D = Number.isFinite(Du) ? Du : o.Dfit; o.E = EofD(o.D); o.Rm = Rof(o.E);
       o.iso = S.p.iso; o.Etrue = S.p.E; return o;
     },
-    tables: { 1: ['lg0', 'lg1', 'lg2', 'lg3', 'lg4', 'lg5', 'lg6', 'lg7'], 2: ['D', 'E', 'Rm', 'iso'] },
+    tables: { 1: [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => ['n' + i, 'm' + i, 'nd' + i, 'lg' + i]), 2: ['D', 'E', 'Rm', 'iso'] },
     check(k, S, o) {
       if (k === 'D') { const u = lwNum(S.proc.D); return Number.isFinite(u) && Math.abs(u - o.Dfit) <= .1 * o.Dfit; }
       if (k === 'iso') return S.proc.iso === o.iso;
       return undefined;
     },
-    tol: k => (/^lg/.test(k) ? { abs: .006 } : { rel: .03 }),
+    tol: k => (/^[nm]\d/.test(k) ? { abs: .0051, rel: .001 } : /^nd/.test(k) ? { rel: .0015, abs: .0051 } : /^lg/.test(k) ? { abs: .006 } : { rel: .03 }),
     procView(S, o, I) {
-      const rows = o.a.map((r, i) => `<tr><td>${i + 1}</td><td>${r.d}</td><td>${r.N}</td><td>${leFix(o['n' + i], 2)}</td><td>${leFix(o['n' + i] - o.Nf, 2)}</td><td>${leSig(o['nd' + i], 4)}</td><td>${I('lg' + i)}</td></tr>`).join('');
-      const t1 = leCard('Таблица 1. Кривая поглощения', `<p class="mute small">Фон N<sub>ф</sub> = ${leFix(o.Nf, 2)} имп/с. N' = N/100 — скорость счёта; N'' = N' − N<sub>ф</sub>; с поправкой на мёртвое время N<sub>d</sub> = N''/(1 − N''τ), τ = 10⁻⁴ с (посчитано). Найди lg N<sub>d</sub> (три знака после запятой).</p>
+      const rows = o.a.map((r, i) => `<tr><td>${i + 1}</td><td>${r.d}</td><td>${r.N}</td><td>${I('n' + i)}</td><td>${I('m' + i)}</td><td>${I('nd' + i)}</td><td>${I('lg' + i)}</td></tr>`).join('');
+      const t1 = leCard('Таблица 1. Кривая поглощения', `<p class="mute small">Фон N<sub>ф</sub> = ${leFix(o.Nf, 2)} имп/с. N' = N/100 — скорость счёта; N'' = N' − N<sub>ф</sub>; с поправкой на мёртвое время N<sub>d</sub> = N''/(1 − N''τ), τ = 10⁻⁴ с. Посчитайте N', N'' (два знака после запятой) и N<sub>d</sub> (четыре значащие цифры). Найди lg N<sub>d</sub> (три знака после запятой).</p>
         <div class="lw-scroll"><table class="lw-tbl"><tr><th>№</th><th>ρd, мг/см²</th><th>N за 100 с</th><th>N', имп/с</th><th>N'', имп/с</th><th>N<sub>d</sub>, имп/с</th><th>lg N<sub>d</sub></th></tr>${rows}</table></div>${lePCheck(1)}`);
       const ok1 = Object.keys(S.procOk).filter(k => /^lg/.test(k)).length && D.tables[1].every(k => S.procOk[k]);
       const g = ok1 ? `<div class="le-graph">${leGraphSvg({ series: [{ pts: o.a.map((r, i) => [r.d, o['lg' + i]]), col: '#1f4fd8', name: 'lg Nd' }, { pts: [[0, o.a0], [o.a[o.a.length - 1].d, o.a0 + o.b * o.a[o.a.length - 1].d]], col: '#c0392b', line: true, mark: 'none', name: 'прямая' }], xl: 'ρd, мг/см²', yl: 'lg Nd', ymin: Math.floor((o.a0 + o.b * o.a[o.a.length - 1].d) * 10) / 10 - .1, ymax: o.a0 + .15 })}</div>` : '';

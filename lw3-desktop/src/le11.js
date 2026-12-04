@@ -69,7 +69,7 @@ leRegister(11, (() => {
         c.fillStyle = `rgba(242,181,68,${1 - Math.max(0, b.a - .35) / .25})`; c.beginPath(); c.arc(X(b.k) + w / 2, y, Math.min(5, w / 2.4), 0, 7); c.fill(); });
       if (!z || z.id !== id) { const m = mean(a); c.strokeStyle = '#E5484D'; c.lineWidth = 1.6; c.beginPath();
         for (let k = 0; k <= kmax; k += .25) { const kk = Math.round(k), y = Y(pois(m, kk) * a.length); k ? c.lineTo(X(k) + w / 2, y) : c.moveTo(X(k) + w / 2, y); } c.stroke();
-        leText(c, `k̄ = ${leFix(m, 2)} - кривая Пуассона`, 318, 333, { size: 8.5, align: 'right', color: '#E5484D', weight: 700 }); }
+        leText(c, (S.rows[id] || []).length ? `k̄ = ${leFix(m, 2)} - кривая Пуассона` : 'кривая Пуассона', 318, 333, { size: 8.5, align: 'right', color: '#E5484D', weight: 700 }); }
       const st2 = [0, 5, 10, 15, 20, 30, 40, 60, 80, 100, 120, 140, 160, 180].filter(k => k <= kmax && (kmax < 25 || k % 20 === 0 || k < 10));
       st2.forEach(k => leText(c, String(k), X(k) + w / 2, 436, { size: 7.5 }));
     },

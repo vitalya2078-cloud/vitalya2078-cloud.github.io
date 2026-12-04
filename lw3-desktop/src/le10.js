@@ -82,7 +82,7 @@ leRegister(10, (() => {
     hodNow(S, st) { return ({ prep: 2, thr: 3, char: 4, dead: 5, proc: 7, concl: 9 })[st] || 0; },
     calc(S) {
       const a = S.rows.char || [], d = S.rows.dead || [], P = S.proc, o = { a, d, t: 60 };
-      a.forEach((r, i) => { o['n' + i] = r.N / 60; });
+      a.forEach((r, i) => { o['r' + i] = r.N / 60; });
       o.UB = +P.UB; o.UC = +P.UC;
       const at = U => { const r = a.find(x => x.U === U); return r ? r.N / 60 : NaN; };
       o.nB = at(o.UB); o.nC = at(o.UC); o.sl = (o.nC - o.nB) / o.nB * 100 / (o.UC - o.UB) * 100; o.Up = (o.UB + o.UC) / 2; o.Lp = o.UC - o.UB;
@@ -92,19 +92,19 @@ leRegister(10, (() => {
       o.thr = exU(S); o.UBt = S.p.Us + S.p.wB; o.UCt = o.UBt + S.p.wP;
       return o;
     },
-    tables: { 1: ['UB', 'UC', 'nB', 'nC', 'sl', 'Up'], 2: ['nf', 'n1', 'n12', 'n2', 'tau', 'loss'] },
+    get tables() { const n = LES && LES.n === 10 && LES.rows.char ? LES.rows.char.length : 0; return { 1: [...Array.from({ length: n }, (_, i) => 'r' + i), 'UB', 'UC', 'nB', 'nC', 'sl', 'Up'], 2: ['nf', 'n1', 'n12', 'n2', 'tau', 'loss'] }; },
     check(k, S, o) {
       if (k === 'UB') return Number.isFinite(o.UB) && o.UB >= o.UBt - 12 && o.UB <= o.UBt + 30;
       if (k === 'UC') return Number.isFinite(o.UC) && o.UC >= o.UCt - 32 && o.UC <= o.UCt + 12 && o.UC > o.UB;
       if (k === 'Up') return Math.abs(lwNum(S.proc.Up) - o.Up) <= 1;
       return undefined;
     },
-    tol: k => (k === 'sl' ? { rel: .04, abs: .15 } : k === 'tau' || k === 'loss' ? { rel: .03 } : { rel: .006 }),
+    tol: k => (/^r\d/.test(k) ? { rel: .002, abs: .0051 } : k === 'sl' ? { rel: .04, abs: .15 } : k === 'tau' || k === 'loss' ? { rel: .03 } : { rel: .006 }),
     procView(S, o, I) {
       const pick = (k, lab) => `<div class="lw-ctl-row"><span class="mute small">${lab}:</span>${o.a.map(r => `<button class="btn ${+S.proc[k] === r.U ? '' : 'line'} lp-btn" data-le="pick" data-k="${k}" data-v="${r.U}">${r.U}</button>`).join('')}
         ${S.procOk[k] === false ? `<span class="pill bad">${ic('circle-x')} не та точка</span>` : S.procOk[k] ? `<span class="pill ok">${ic('circle-check')}</span>` : ''}</div>`;
-      const rows = o.a.map((r, i) => `<tr><td>${i + 1}</td><td>${r.U}</td><td>${r.N}</td><td>${leFix(r.N / 60, 2)}</td></tr>`).join('');
-      const t1 = leCard('Таблица 1. Счётная характеристика', `<p class="mute small">Скорость счёта n = N/t, t = 60 с (посчитана программой). По графику найди плато — участок, где счёт почти не меняется. Отметь его начало U<sub>B</sub> (первая точка после крутого подъёма) и конец U<sub>C</sub> (последняя точка перед резким ростом).</p>
+      const rows = o.a.map((r, i) => `<tr><td>${i + 1}</td><td>${r.U}</td><td>${r.N}</td><td>${I('r' + i)}</td></tr>`).join('');
+      const t1 = leCard('Таблица 1. Счётная характеристика', `<p class="mute small">Скорость счёта n = N/t, t = 60 с - посчитайте для каждой точки (два знака после запятой). По графику найди плато — участок, где счёт почти не меняется. Отметь его начало U<sub>B</sub> (первая точка после крутого подъёма) и конец U<sub>C</sub> (последняя точка перед резким ростом).</p>
         <div class="lw-scroll"><table class="lw-tbl"><tr><th>№</th><th>U, В</th><th>N, имп</th><th>n, имп/с</th></tr>${rows}</table></div>
         <div class="le-graph">${leGraphSvg({ series: [{ pts: o.a.map(r => [r.U, r.N / 60]), col: '#1f4fd8', line: true }], xl: 'U, В', yl: 'n, имп/с', xmin: o.a.length ? o.a[0].U - 10 : 0, xmax: o.a.length ? o.a[o.a.length - 1].U + 10 : 1 })}</div>
         ${pick('UB', 'Начало плато U<sub>B</sub>, В')}${pick('UC', 'Конец плато U<sub>C</sub>, В')}

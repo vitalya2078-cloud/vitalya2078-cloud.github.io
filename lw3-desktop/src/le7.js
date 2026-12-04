@@ -61,21 +61,21 @@ leRegister(7, (() => {
     hodNow(S, st) { const k = (S.rows.curve || []).length; return ({ prep: 1, curve: S.rig.on ? (k ? (k >= PTS.length ? 5 : 4) : 3) : 2, proc: 8, concl: 11 })[st] || 0; },
     calc(S) {
       const t = S.rows.curve || [], o = { t, d, l, r, Ua, N: S.p.N };
-      for (let i = 0; i + 1 < t.length; i++) { o['a' + (i + 1)] = t[i].ia - t[i + 1].ia; o['q' + (i + 1)] = o['a' + (i + 1)] / (t[i + 1].I - t[i].I); }
+      for (let i = 0; i + 1 < t.length; i++) { o['a' + (i + 1)] = t[i].ia - t[i + 1].ia; o['b' + (i + 1)] = t[i + 1].I - t[i].I; o['q' + (i + 1)] = o['a' + (i + 1)] / (t[i + 1].I - t[i].I); }
       let bi = 0; for (let i = 1; i + 1 < t.length; i++) if (o['q' + (i + 1)] > o['q' + (bi + 1)]) bi = i;
       o.bi = bi; o.Icm = t.length > 1 ? (t[bi].I + t[bi + 1].I) / 2 : NaN;
       const Iu = lwNum(S.proc.Ic), Ic = Number.isFinite(Iu) && Math.abs(Iu - o.Icm) <= 5.01 ? Iu : o.Icm;
       o.Ic = Ic; o.em = 8 * Ua * (l * l + d * d) / (MU0 * r * o.N * Ic / 1000) ** 2; o.de = Math.abs(EM - o.em) / EM * 100;
       return o;
     },
-    tables: { 1: [...Array.from({ length: PTS.length - 1 }, (_, i) => 'a' + (i + 1)), ...Array.from({ length: PTS.length - 1 }, (_, i) => 'q' + (i + 1))], 2: ['Ic', 'em', 'de'] },
-    tol: (k, o) => (/^a\d/.test(k) ? { rel: 0, abs: .0011 } : /^q\d/.test(k) ? { rel: .02, abs: .00011 } : k === 'de' ? { rel: 0, abs: Math.max(.3, o.de * .1) } : { rel: .015 }),
+    tables: { 1: [...Array.from({ length: PTS.length - 1 }, (_, i) => 'a' + (i + 1)), ...Array.from({ length: PTS.length - 1 }, (_, i) => 'b' + (i + 1)), ...Array.from({ length: PTS.length - 1 }, (_, i) => 'q' + (i + 1))], 2: ['Ic', 'em', 'de'] },
+    tol: (k, o) => (/^b\d/.test(k) ? { rel: 0, abs: .51 } : /^a\d/.test(k) ? { rel: 0, abs: .0011 } : /^q\d/.test(k) ? { rel: .02, abs: .00011 } : k === 'de' ? { rel: 0, abs: Math.max(.3, o.de * .1) } : { rel: .015 }),
     check: (k, S, o) => (k === 'Ic' ? Math.abs(lwNum(S.proc.Ic) - o.Icm) <= 5.01 : undefined),
     procView(S, o, I) {
       const n = o.t.length;
-      const t1 = leCard('Таблица 1. Вычисления', `<p class="mute small">ΔIа — уменьшение анодного тока между соседними точками: ΔIа = Iа(i) − Iа(i+1), мА (три знака). ΔI = 10 мА. ΔIа/ΔI — четыре знака после запятой.</p>
+      const t1 = leCard('Таблица 1. Вычисления', `<p class="mute small">ΔIа — уменьшение анодного тока между соседними точками: ΔIа = Iа(i) − Iа(i+1), мА (три знака). ΔI = I(i+1) − I(i), мА. ΔIа/ΔI — четыре знака после запятой.</p>
         <div class="lw-scroll"><table class="lw-tbl wide"><tr><th>I, мА</th><th>I<sub>а</sub>, мА</th><th>ΔI<sub>а</sub>, мА</th><th>ΔI, мА</th><th>ΔI<sub>а</sub>/ΔI</th></tr>
-        ${o.t.map((p, i) => `<tr><td>${leFix(p.I, 0)}</td><td>${leFix(p.ia, 3)}</td><td>${i < n - 1 ? I('a' + (i + 1)) : ''}</td><td>${i < n - 1 ? leFix(o.t[i + 1].I - p.I, 0) : ''}</td><td>${i < n - 1 ? I('q' + (i + 1)) : ''}</td></tr>`).join('')}</table></div>${lePCheck(1)}`);
+        ${o.t.map((p, i) => `<tr><td>${leFix(p.I, 0)}</td><td>${leFix(p.ia, 3)}</td><td>${i < n - 1 ? I('a' + (i + 1)) : ''}</td><td>${i < n - 1 ? I('b' + (i + 1)) : ''}</td><td>${i < n - 1 ? I('q' + (i + 1)) : ''}</td></tr>`).join('')}</table></div>${lePCheck(1)}`);
       const ok1 = D.tables[1].every(k => S.procOk[k]);
       const t2 = leCard('Критический ток и удельный заряд', (ok1 ? `<p class="mute small">По графику: Iа = f(I) и ΔIа/ΔI = f(I) на одном поле. Iкр — ток, при котором крутизна ΔIа/ΔI максимальна (середина интервала с наибольшим ΔIа/ΔI).</p>${leGraph7(o)}` : '<p class="mute small">Сначала заполни таблицу 1 — по ней строится график.</p>') +
         `<p class="mute small">По формуле (13): e/m = 8U(l² + d²) / (μ₀rNIкр)², μ₀ = 4π·10⁻⁷ Гн/м, все величины в СИ. Табличное значение e/m = 1,76·10¹¹ Кл/кг. Удельный заряд вводи в виде 1,75e11.</p>
