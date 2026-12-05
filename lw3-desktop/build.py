@@ -131,6 +131,9 @@ with open(os.path.join(DIST, 'notes', 'notes.json'), 'w', encoding='utf-8') as f
         x['chapters'] = CH.get(x['id'], [])
     import textfix
     fh.write(textfix.fix(json.dumps(NOTES, ensure_ascii=False, separators=(',', ':'))))
+# исходные тексты встроенных конспектов - для правки в конструкторе кабинета преподавателя (загружаются только там)
+with open(os.path.join(DIST, 'notes', 'md.json'), 'w', encoding='utf-8') as fh:
+    fh.write(textfix.fix(json.dumps({x['id']: open(os.path.join(D, 'notes', x['id'] + '.md'), encoding='utf-8').read() for x in NOTES['notes']}, ensure_ascii=False, separators=(',', ':'))))
 shutil.copytree(os.path.join(D, 'vendor', 'katex'), os.path.join(DIST, 'katex'), dirs_exist_ok=True)
 # MathLive - ввод формул в готовом виде в задачах (шрифты берёт из katex/fonts)
 shutil.copytree(os.path.join(D, 'vendor', 'mathlive'), os.path.join(DIST, 'mathlive'), dirs_exist_ok=True)

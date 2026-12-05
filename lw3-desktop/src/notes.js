@@ -62,14 +62,16 @@ function pgNotes() {
      <div class="fz-ngrid fz-ngl" data-ntab="lab"${tab === 'lab' ? '' : ' hidden'}>${L.map(card).join('')}</div>
      ${K.length ? `<div class="fz-ngrid fz-ngt" data-ntab="kn"${tab === 'kn' ? '' : ' hidden'}>${K.map(kcard).join('')}</div>` : ''}`;
 }
-function noteView(x) {
-  const all = NOTES.notes, i = all.indexOf(x), prev = all[i - 1], next = all[i + 1];
+function noteView(x0) {
+  const all = NOTES.notes, i = all.indexOf(x0), prev = all[i - 1], next = all[i + 1];
+  const x = noteEff(x0), ov = x.over;   // конспект, изменённый преподавателем: его текст, картинки и видео
+  const vid = !ov || (ov.video && ov.video.k === 'course' && ov.video.id === x.id);
   const acts = x.kind === 'topic'
     ? `<button class="btn line" data-fz="self" data-v="${x.n}">${ic('book-open')} Самопроверка по теме</button><button class="btn line" data-fz="exam" data-v="${x.n}">${ic('timer')} Экзамен по теме</button>`
     : `<button class="btn line" data-d="lab" data-v="${x.n}">${ic('flask-conical')} Открыть работу</button>`;
   return `<div class="fz-nview"><div class="fz-nmain">
-      <div class="fz-nhead"><span class="fz-n">${nKind(x)}</span><h1>${esc(x.title)}</h1><div class="row">${acts}<span class="mute small">${ic('clock')} ${nMin(x)} мин чтения</span></div></div>
-      ${x.video ? `<div class="fz-video"><div class="fz-board"><video controls preload="metadata" poster="video/${x.id}.jpg" src="${vsrc(x.id)}"></video><img class="fz-bframe" src="img/frame/board.webp" alt=""></div>
+      <div class="fz-nhead"><span class="fz-n">${nKind(x)}${ov ? ` · ${ic('notebook-pen')} дополнен преподавателем` : ''}</span><h1>${esc(x.title)}</h1><div class="row">${acts}<span class="mute small">${ic('clock')} ${nMin(x)} мин чтения</span></div></div>
+      ${ov && !vid ? knVideoHtml(ov.video) : ''}${x.video && vid ? `<div class="fz-video"><div class="fz-board"><video controls preload="metadata" poster="video/${x.id}.jpg" src="${vsrc(x.id)}"></video><img class="fz-bframe" src="img/frame/board.webp" alt=""></div>
         ${(x.chapters || []).length ? `<div class="fz-chap"><b>${ic('video')} Видеоурок: главы</b><div style="grid-template-rows:repeat(${Math.ceil(x.chapters.length / 2)}, auto)">${x.chapters.map(([t, h]) => `<button data-d="vchap" data-v="${t}"><i>${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}</i><span>${esc(h)}</span></button>`).join('')}</div></div>` : ''}</div>` : ''}
       <div class="fz-legend"><span class="tm">термин</span><span class="lw">закон, правило</span><span class="un">единица измерения</span><span class="wv">главная мысль</span><span class="fq">искомая величина</span><span class="fc">постоянная</span></div>
       <article class="fz-note">${x.html}</article>
@@ -104,7 +106,7 @@ function lnoteHide() { const el = $('#fz-drw'); if (!el || el.hidden) return; el
 function lnoteToggle() {
   const cur = $('#fz-drw'); if (cur && !cur.hidden) return lnoteHide();
   notesLoad().then(() => {
-    const x = NOTES.byId['l' + LAB]; if (!x) { toast('Конспект этой работы не найден.', 'bad'); return; }
+    const x0 = NOTES.byId['l' + LAB]; if (!x0) { toast('Конспект этой работы не найден.', 'bad'); return; } const x = noteEff(x0);
     let el = $('#fz-drw'); if (!el) { el = document.createElement('aside'); el.id = 'fz-drw'; document.body.appendChild(el); }
     el.innerHTML = `<div class="fz-drh"><div><small>Конспект · лабораторная работа № ${x.n}</small><b>${esc(x.title)}</b></div><button class="tb-ic" data-d="lnote-x" title="Закрыть (Esc)">${ic('x')}</button></div><article class="fz-note">${x.html}</article>`;
     el.hidden = false; el.scrollTop = 0; document.body.classList.add('drw'); window.dispatchEvent(new Event('resize')); texRender(el);

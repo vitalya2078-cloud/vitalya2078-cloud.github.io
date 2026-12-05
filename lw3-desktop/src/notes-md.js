@@ -44,11 +44,21 @@ function nmdColorTex(tex) {
   return p.join('');
 }
 /* md → { html, secs:[{id,h,l}], terms, words } ; pre - приставка для якорей разделов */
-function nmdParse(md, pre = 'k') {
+const NMD_FIG = /^!\[(.*)\]\((img:[\w-]+)(?:\s+"(center|left|right)")?\)$/;
+function nmdParse(md, pre = 'k', imgs = {}) {
   const L = String(md || '').replace(/\r/g, '').split('\n'), n = L.length, out = [], secs = [], terms = []; let i = 0, words = 0;
-  const isBlock = s => /^(#{2,3} |\$\$|>|- |\d+\. |\|)/.test(s);
+  const isBlock = s => /^(#{2,3} |\$\$|>|- |\d+\. |\||!\[)/.test(s);
   while (i < n) {
     const st = L[i].trim(); if (!st) { i++; continue; }
+    // картинка: ![подпись](img:ключ "left|right|center") - обтекание слева/справа или отдельно по центру
+    const fg = NMD_FIG.exec(st);
+    if (fg) { const key = fg[2].slice(4), pos = fg[3] || 'center', src = (imgs || {})[key] || '';
+      out.push(`<figure class="kn-fig ${pos}" data-key="${nmdAttr(key)}" data-pos="${pos}">${src ? `<img src="${nmdAttr(src)}" alt="${nmdAttr(fg[1])}">` : '<span class="kn-noimg">картинка не найдена</span>'}${fg[1] ? `<figcaption>${nmdInline(fg[1], terms)}</figcaption>` : ''}</figure>`); i++; continue; }
+    // цитата: строки «>> …», последняя «>> - Автор» - подпись
+    if (st.startsWith('>>')) { const b = []; while (i < n && L[i].trim().startsWith('>>')) b.push(L[i++].trim().slice(2).trim());
+      let cite = ''; if (b.length > 1 && /^[-—–]\s*\S/.test(b[b.length - 1])) cite = b.pop().replace(/^[-—–]\s*/, '');
+      const t = b.join(' '); words += t.split(/\s+/).length;
+      out.push(`<blockquote class="kn-q"><p>${nmdInline(t, terms)}</p>${cite ? `<cite>${nmdInline(cite, terms)}</cite>` : ''}</blockquote>`); continue; }
     if (/^#{2,3} /.test(st)) { const l = st.startsWith('### ') ? 3 : 2, h = st.slice(l + 1).trim(), id = `${pre}-${secs.length + 1}`; secs.push({ id, h, l }); out.push(`<h${l} id="${id}">${nmdInline(h, terms)}</h${l}>`); i++; continue; }
     if (st.startsWith('$$')) { let body = st.slice(2), tex;
       if (body.endsWith('$$') && body.length >= 2) { tex = body.slice(0, -2); i++; }
@@ -75,13 +85,13 @@ function nmdParse(md, pre = 'k') {
 const knGet = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
 const knSet = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) { if (typeof toast === 'function') toast('Не хватает места для сохранения конспектов.', 'bad'); } };
 const knOwn = () => knGet('fz-kn-own');
-function knAll() {
+function knAll(withOver) {
   const m = {};
   const put = x => { if (!x || !x.id) return; const c = m[x.id]; if (!c || String(x.at || '') >= String(c.at || '')) m[x.id] = x; };
   knGet('fz-kn-imp').forEach(put);
   if (typeof NET !== 'undefined' && NET.knotes) Object.values(NET.knotes).forEach(put);
   knOwn().filter(x => x.pub !== false).forEach(put);
-  return Object.values(m).filter(x => !x.del && (x.md || '').trim()).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  return Object.values(m).filter(x => !x.del && (x.md || '').trim() && (withOver || !x.over)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
 }
 const knPlace = p => { const m = /^([tl])(\d+)$/.exec(p || ''); return !m ? 'Дополнительный материал' : m[1] === 't' ? `Тема ${m[2]}` : `Лабораторная работа № ${m[2]}`; };
 /* своё видео преподавателя - в базе браузера (IndexedDB), чтобы не упираться в размер localStorage */
@@ -103,7 +113,16 @@ function knVideoFill(root) {
   });
 }
 const KN_LEGEND = '<div class="fz-legend"><span class="tm">термин</span><span class="lw">закон, правило</span><span class="un">единица измерения</span><span class="wv">главная мысль</span><span class="fq">искомая величина</span><span class="fc">постоянная</span></div>';
-function knBody(x) { const r = nmdParse(x.md, 'k' + x.id); return `${knVideoHtml(x.video)}${KN_LEGEND}<article class="fz-note">${r.html}</article>`; }
+function knBody(x) { const r = nmdParse(x.md, 'k' + x.id, x.imgs); return `${knVideoHtml(x.video)}${KN_LEGEND}<article class="fz-note">${r.html}</article>`; }
+/* правка встроенного конспекта преподавателем: { over: 't3', ... } - показывается вместо исходного текста */
+const knOver = nid => knAll(true).find(k => k.over === nid) || null;
+const KNOV = {};
+function noteEff(x) {
+  const o = knOver(x.id); if (!o) return x;
+  const c = KNOV[x.id]; if (c && c.at === o.at) return c.v;
+  const r = nmdParse(o.md, x.id, o.imgs), v = Object.assign({}, x, { title: o.title || x.title, html: r.html, secs: r.secs, over: o });
+  KNOV[x.id] = { at: o.at, v }; return v;
+}
 function knView(x) {
   const base = /^[tl]\d+$/.test(x.place || '') && typeof NOTES !== 'undefined' && NOTES && NOTES.byId[x.place];
   return `<div class="fz-nview"><div class="fz-nmain">

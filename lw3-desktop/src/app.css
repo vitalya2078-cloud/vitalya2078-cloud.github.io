@@ -1770,20 +1770,44 @@ body.fzapp .hp-fab, body.full .hp-fab{right:16px; bottom:16px; width:62px; heigh
 .kn-pub{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--card2); color:var(--mute); font:700 12.5px var(--ui); cursor:pointer} .kn-pub .ic{width:15px; height:15px}
 .kn-pub.on{background:var(--acc-soft); border-color:transparent; color:var(--acc)}
 .kn-empty{display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; padding:40px 20px !important; margin-top:14px} .kn-empty > .ic{width:34px; height:34px; color:var(--acc)} .kn-empty b{font:700 16px var(--ui)} .kn-empty span{color:var(--mute); max-width:460px} .kn-empty .btn{margin-top:10px}
-.kne-g{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; margin-top:12px; align-items:start}
-.kne-ed{display:flex; flex-direction:column; gap:12px; margin:0 !important; position:sticky; top:12px}
-.kne-f{display:grid; grid-template-columns:1fr 1fr; gap:10px} .kne-f .field{margin:0}
-.kne-vid{display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px dashed var(--line); border-radius:12px} .kne-vid > span{flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-size:13.5px; color:var(--tx2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .kne-vid .ic{width:16px; height:16px; flex:none}
-.kne-tb{display:flex; flex-wrap:wrap; gap:10px 14px}
+.kn-h{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin:22px 0 0; font:700 17px var(--ui)} .kn-h small{font:500 13px var(--ui)}
+.kn-course{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:6px 18px; margin-top:10px !important} .kn-course > div > small{display:block; font:700 10.5px var(--ui); letter-spacing:.06em; text-transform:uppercase; color:var(--mute); margin:2px 0 6px}
+.kn-crow{display:flex; align-items:center; gap:8px; min-height:38px; padding:3px 4px 3px 8px; border-radius:10px} .kn-crow:hover{background:var(--card2)}
+.kn-crow{flex-wrap:wrap} .kn-crow > b{flex:1 1 180px; min-width:0; font:600 13.5px/1.35 var(--ui)} .kn-crow .btn, .kn-crow em, .kn-crow .kn-pub{flex:none} .kn-crow .btn{height:30px; padding:0 10px; font-size:12.5px}
+.kn-cn{flex:none; min-width:42px; font:700 12px var(--ui); color:var(--mute)} .kn-crow em{display:inline-flex; align-items:center; gap:4px; font:700 12px var(--ui); font-style:normal; color:var(--acc)} .kn-crow em .ic{width:13px; height:13px} .kn-crow .kn-pub{height:28px; padding:0 9px}
+.kne-set{display:grid; grid-template-columns:1.2fr 1fr 1.3fr; gap:12px; align-items:end; margin-top:12px !important} .kne-set .field{margin:0}
+.kne-fix{display:flex; align-items:center; height:40px; padding:0 12px; border-radius:10px; background:var(--card2); color:var(--tx2); font-size:14px}
+.kne-vid{display:flex; align-items:center; gap:8px; padding:5px 6px 5px 10px; border:1px dashed var(--line); border-radius:12px} .kne-vid > span{flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-size:13.5px; color:var(--tx2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .kne-vid .ic{width:16px; height:16px; flex:none}
+.kne-tb{position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:10px 16px; margin-top:10px !important; padding:10px 14px !important; box-shadow:0 6px 16px -12px rgba(0,0,0,.4)}
 .kne-tg small{display:block; font:700 10.5px var(--ui); letter-spacing:.06em; text-transform:uppercase; color:var(--mute); margin:0 0 4px 2px} .kne-tg > div{display:flex; flex-wrap:wrap; gap:4px}
 .kne-b{display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 9px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--tx); font:600 12.5px var(--ui); cursor:pointer} .kne-b:hover{border-color:var(--acc); color:var(--acc)} .kne-b .ic{width:14px; height:14px}
-.kne-b.kb-tm{color:var(--c-tm)} .kne-b.kb-lw{color:var(--c-lw)} .kne-b.kb-un{color:var(--c-un)}
+.kne-b.kb-tm{color:var(--c-tm)} .kne-b.kb-lw{color:var(--c-lw)} .kne-b.kb-un{color:var(--c-un)} .kne-b.kb-wv span{text-decoration:underline wavy var(--c-wv); text-underline-offset:3px} .kne-b.kb-it span{font-style:italic}
 .kne-b.kb-fx{background:var(--acc); border-color:var(--acc); color:var(--acc-tx)}
-#kne-md{width:100%; box-sizing:border-box; min-height:46vh; resize:vertical; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--card2); color:var(--tx); font:14px/1.6 var(--ui)} #kne-md:focus{outline:none; border-color:var(--acc)}
-.kne-help summary{cursor:pointer; display:inline-flex; align-items:center; gap:6px; color:var(--mute); font-size:13px} .kne-help .ic{width:15px; height:15px} .kne-help p{font-size:13px; color:var(--tx2); line-height:1.55} .kne-help code{font-size:12px; padding:1px 5px; border-radius:5px; background:var(--card2)}
-.kne-pv{margin:0 !important; padding:0 !important; overflow:hidden}
-.kne-pvh{display:flex; align-items:center; gap:6px; padding:10px 16px; border-bottom:1px solid var(--line); font:700 12.5px var(--ui); color:var(--mute)} .kne-pvh .ic{width:15px; height:15px}
-.kne-view{padding:6px 22px 22px} .kne-view .fz-nmain{max-width:none}
+.kne-page{margin-top:10px !important; padding:0 !important}
+.kne-view{padding:6px 26px 26px} .kne-view .fz-nmain{max-width:none}
+.kne-wy{min-height:46vh; outline:none; border-radius:12px; padding:4px 10px 24px; margin:0 -10px; caret-color:var(--acc); transition:box-shadow .15s}
+.kne-wy:focus{box-shadow:inset 0 0 0 1px var(--line)}
+.kne-wy .kn-atom{cursor:pointer; border-radius:10px; transition:box-shadow .12s} .kne-wy .kn-atom:hover{box-shadow:0 0 0 2px var(--acc)}
+.kne-wy span.tx.kn-atom{padding:0 2px}
+.fz-note figure.kn-fig{margin:14px 0 16px; text-align:center} .fz-note figure.kn-fig img{display:block; max-width:100%; max-height:460px; margin:0 auto; border-radius:12px; background:#fff}
+.fz-note figure.kn-fig.left{float:left; width:42%; margin:4px 20px 10px 0} .fz-note figure.kn-fig.right{float:right; width:42%; margin:4px 0 10px 20px}
+.fz-note figure.kn-fig figcaption{margin-top:6px; font-size:13.5px; line-height:1.4; color:var(--mute); font-style:italic}
+.fz-note h2, .fz-note h3, .fz-note .nb, .fz-note .tx.d, .fz-note .ntbl, .fz-note blockquote.kn-q{clear:both}
+.fz-note .kn-noimg{display:block; padding:24px; border:1px dashed var(--line); border-radius:12px; color:var(--mute); font-size:13px}
+.fz-note blockquote.kn-q{position:relative; margin:16px 0 18px; padding:14px 18px 12px 46px; border-radius:14px; background:var(--card2); font-family:var(--serif, Georgia, serif); font-style:italic; font-size:1.04em}
+.fz-note blockquote.kn-q::before{content:"\201C"; position:absolute; left:12px; top:2px; font:700 44px/1 Georgia, serif; color:var(--acc); opacity:.7}
+.fz-note blockquote.kn-q p{margin:0} .fz-note blockquote.kn-q cite{display:block; margin-top:6px; text-align:right; font:600 13.5px var(--ui); font-style:normal; color:var(--mute)} .fz-note blockquote.kn-q cite::before{content:"- "}
+.fz-note::after{content:""; display:block; clear:both}
+.kn-im{display:flex; flex-direction:column; gap:12px; min-width:min(560px, 84vw)}
+.kn-imp{display:grid; place-items:center; min-height:150px; border:1px dashed var(--line); border-radius:14px; background:var(--card2); overflow:hidden} .kn-imp img{max-width:100%; max-height:260px; display:block}
+.kn-impos{display:grid; grid-template-columns:repeat(4, 1fr); gap:6px} .kn-impos label{display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 6px; border:1px solid var(--line); border-radius:12px; font-size:12.5px; text-align:center; cursor:pointer}
+.kn-impos input{position:absolute; opacity:0; pointer-events:none} .kn-impos label:has(input:checked){border-color:var(--acc); background:var(--acc-soft); color:var(--acc)}
+.kn-posi{position:relative; width:54px; height:40px} .kn-posi i{position:absolute; left:0; right:0; height:4px; border-radius:2px; background:var(--mute); opacity:.5}
+.kn-posi::before{content:""; position:absolute; border-radius:3px; background:var(--acc)}
+.kn-posi.p-above::before{left:14px; right:14px; top:0; height:16px} .kn-posi.p-above i:nth-child(1){top:21px} .kn-posi.p-above i:nth-child(2){top:28px} .kn-posi.p-above i:nth-child(3){top:35px}
+.kn-posi.p-below::before{left:14px; right:14px; bottom:0; height:16px} .kn-posi.p-below i:nth-child(1){top:1px} .kn-posi.p-below i:nth-child(2){top:8px} .kn-posi.p-below i:nth-child(3){top:15px}
+.kn-posi.p-left::before{left:0; top:0; width:22px; height:24px} .kn-posi.p-left i{left:26px} .kn-posi.p-left i:nth-child(1){top:2px} .kn-posi.p-left i:nth-child(2){top:11px} .kn-posi.p-left i:nth-child(3){top:20px; left:26px} .kn-posi.p-left i:nth-child(3){top:30px; left:0}
+.kn-posi.p-right::before{right:0; top:0; width:22px; height:24px} .kn-posi.p-right i{right:26px} .kn-posi.p-right i:nth-child(1){top:2px} .kn-posi.p-right i:nth-child(2){top:11px} .kn-posi.p-right i:nth-child(3){top:30px; right:0}
 .kn-fx{display:flex; flex-direction:column; gap:10px; min-width:min(620px, 84vw)}
 .kn-fxk{display:flex; flex-wrap:wrap; gap:4px} .kn-fxk button{min-width:36px; height:34px; padding:0 9px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--tx); font:600 14px var(--serif, serif); cursor:pointer} .kn-fxk button:hover{border-color:var(--acc); color:var(--acc)}
 .kn-mf{display:block; width:100%; box-sizing:border-box; min-height:64px; padding:10px 12px; font-size:24px; border:1px solid var(--acc); border-radius:12px; background:var(--card2); color:var(--tx)}
@@ -1793,4 +1817,4 @@ body.fzapp .hp-fab, body.full .hp-fab{right:16px; bottom:16px; width:62px; heigh
 .kn-load{margin-left:auto}
 .kn-more{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:18px 0 4px; padding:12px 14px; border-radius:14px; background:var(--acc-soft)} .kn-more > b{display:flex; align-items:center; gap:6px; font:700 13.5px var(--ui); color:var(--acc)} .kn-more .ic{width:16px; height:16px}
 .fz-ncard.kn .fz-tn{background:var(--acc-soft); color:var(--acc)} .fz-ncard.kn .fz-tn .ic{width:22px; height:22px}
-@media (max-width:1100px){ .kne-g{grid-template-columns:1fr} .kne-ed{position:static} }
+@media (max-width:1100px){ .kne-set{grid-template-columns:1fr 1fr} .kne-set > :last-child{grid-column:1 / -1} .kn-course{grid-template-columns:minmax(0, 1fr)} }

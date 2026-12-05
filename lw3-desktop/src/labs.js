@@ -46,7 +46,7 @@ function vApp() {
 }
 /* шапка страницы: одна панель с правой колонкой (буквой Г, как в работе); заголовок страницы - в шапке */
 function fzBar(H) {
-  const x = PAGE === 'notes' && NOTE && NOTES && NOTES.byId[NOTE];
+  const x0 = PAGE === 'notes' && NOTE && NOTES && NOTES.byId[NOTE], x = x0 && typeof noteEff === 'function' ? noteEff(x0) : x0;
   const lbl = ([...NAVG.flatMap(g => g[1]), ...NAVME, ['about', 'О программе'], ['helper', 'Помощник']].find(a => a[0] === PAGE) || [])[1] || '';
   const crumb = (a, t) => `<button class="fz-cr" ${a}>${t}</button>${ic('chevron-right')}`;
   let t = H ? H.t : lbl, sub = H ? H.sub : '', extra = H ? H.extra : '', lead = H && H.lead ? H.lead : '';
@@ -61,7 +61,7 @@ function fzRail() {
   const pb = (k, i, t, tip) => b(`data-d="rpop" data-v="${k}"`, i, t, tip);
   const pop = (k, i, t, body, cls = '') => `<div class="rl-pop ${cls}" data-pop="${k}" hidden><div class="rl-ph">${ic(i)}<b>${t}</b><button class="rl-px" data-d="rpop" data-v="${k}" title="Закрыть (Esc)">${ic('x')}</button></div><div class="rl-pb">${body}</div></div>`;
   const calc = `<button class="rl-b${typeof CALC !== 'undefined' && CALC && CALC.on ? ' on' : ''}" data-calc title="Калькулятор (F2)">${ic('calculator')}<span>Калькулятор</span></button>`;
-  const x = PAGE === 'notes' && NOTE && NOTES && NOTES.byId[NOTE], L = [];
+  const x0 = PAGE === 'notes' && NOTE && NOTES && NOTES.byId[NOTE], x = x0 && typeof noteEff === 'function' ? noteEff(x0) : x0, L = [];
   let pops = '';
   if (x) {
     L.push(pb('toc', 'list-checks', 'Содержание', 'Содержание конспекта'));
