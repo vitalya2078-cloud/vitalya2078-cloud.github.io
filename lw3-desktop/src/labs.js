@@ -10,7 +10,7 @@
    Клик по названию программы — на главную. Пока курсант не открыл «Что нового» этой версии, у названия метка «Новое». */
 let PAGE = 'main';
 /* Меню: главная, «Учёба», «Инструменты». Редкое (результаты, профиль, «О программе», выход) - в меню по клику на имя внизу. */
-const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['notes', 'Конспекты', 'notebook-pen'], ['tasks', 'Практические занятия', 'square-function'], ['labs', 'Лабораторные работы', 'flask-conical'], ['tests', 'Тесты и экзамены', 'graduation-cap']]], ['Инструменты', [['ref', 'Справочник', 'library'], ['rbmk', 'Тренажёр РБМК', 'atom']]]];
+const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['notes', 'Конспекты', 'notebook-pen'], ['tasks', 'Практические занятия', 'square-function'], ['labs', 'Лабораторные работы', 'flask-conical'], ['tests', 'Тесты и экзамены', 'graduation-cap']]], ['Связь', [['journal', 'Журнал', 'clipboard-list'], ['chat', 'Чат кафедры', 'message-square-text']]], ['Инструменты', [['ref', 'Справочник', 'library'], ['rbmk', 'Тренажёр РБМК', 'atom']]]];
 const NAVME = [['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль и пароль', 'user'], ['about', 'О программе', 'book-open']];
 const NAV = [...NAVG.flatMap(g => g[1]), ...NAVME];
 let UMENU = false;
@@ -23,7 +23,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let NAVMINI = lsGet('fz-nav-mini', '0') === '1';
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
-  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, rbmk: () => fzNeed('rbmk', () => pgRbmk()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
+  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, rbmk: () => fzNeed('rbmk', () => pgRbmk()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
   const tip = t => (NAVMINI || (PAGE === 'tasks' && TK)) ? ` title="${t}"` : '';
   const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
   PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
@@ -31,7 +31,7 @@ function vApp() {
   ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''}"><nav class="fz-nav">
       <button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></span></button>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
-      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span></button>`).join('')).join('')}
+      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
       <button class="fz-hpn ${PAGE === 'helper' ? 'on' : ''}" data-d="page" data-v="helper"${PAGE === 'tasks' && typeof TK === 'string' && TK ? ' disabled title="Во время решения задачи Помощник во весь экран недоступен (подсказки - Ctrl+Пробел)"' : ' title="Помощник во весь экран (быстрый чат сбоку - Ctrl+Пробел)"'}><img src="img/hp/mascot.svg" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы и задачи</small></span></button>
       <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">

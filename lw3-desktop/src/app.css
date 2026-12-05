@@ -1604,3 +1604,70 @@ body.rpop-on .fz-app > .fz-rail::before{display:none}
 .fz-nl:hover{color:var(--acc); background:var(--hover)} .fz-nl.nx{margin-left:auto}
 @media (max-height:760px){ body.fzapp{--tbh:52px} .fz-tbt b{font-size:16px} .fz-page{padding-top:16px} }
 @media print{ .fz-tb, .rl-pops, .fz-rail{display:none !important} .fz-col{padding-right:0 !important} }
+/* ---------- 2.14: сеть училища - журнал успеваемости и чат ---------- */
+.nt-st{display:inline-flex; align-items:center; gap:6px; font:600 12.5px var(--ui); color:var(--mute); white-space:nowrap} .nt-st .ic{width:15px; height:15px} .nt-st.on .ic{color:var(--ok)} .nt-st.off .ic{color:var(--warn)}
+.nt-seg{display:inline-flex; padding:3px; gap:2px; border:1px solid var(--line); border-radius:999px; background:var(--card)} .nt-seg button{border:0; background:none; font:600 13px var(--ui); color:var(--tx2); padding:5px 12px; border-radius:999px; cursor:pointer} .nt-seg button.on{background:var(--acc-soft); color:var(--acc)}
+.nt-off{display:flex; gap:14px; align-items:flex-start; padding:14px 16px; margin:0 0 14px; border:1px solid var(--line); border-radius:var(--r); background:var(--card)} .nt-off b{font:700 14.5px var(--ui); color:var(--tx)} .nt-off p{margin:4px 0 0; font-size:13.5px; color:var(--tx2); line-height:1.5}
+.nt-offi{flex:none; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:var(--warn-soft); color:var(--warn)} .nt-offi .ic{width:18px; height:18px}
+.nt-warn{display:flex; gap:10px; align-items:center; padding:10px 14px; margin:0 0 14px; border-radius:var(--r); background:var(--bad-soft); color:var(--bad); font-size:13.5px} .nt-warn .ic{width:18px; height:18px; flex:none}
+.fz-ni .nt-bd.bad{background:var(--bad-soft); color:var(--bad)} .fz-ni.on .nt-bd.bad{background:var(--bad); color:#fff}
+.nj-sum{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin:0 0 14px}
+.nj-t{display:flex; flex-direction:column; gap:2px; padding:14px 16px; border:1px solid var(--line); border-radius:var(--r); background:var(--card)} .nj-t span{font:600 12.5px var(--ui); color:var(--mute)} .nj-t b{font:800 30px/1.15 var(--ui); color:var(--tx)} .nj-t small{font-size:12.5px; color:var(--tx2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.nj-t.bad{border-color:var(--bad); background:var(--bad-soft)} .nj-t.bad b{color:var(--bad)} .nj-t.ok b{color:var(--ok)}
+.g5, .g4{color:var(--ok)} .g3{color:var(--warn)} .g2{color:var(--bad)} .nj-t b.g5, .nj-t b.g4{color:var(--ok)} .nj-t b.g3{color:var(--warn)} .nj-t b.g2{color:var(--bad)}
+.nj-debts{padding:12px 14px; margin:0 0 14px; border:1px solid var(--bad); border-radius:var(--r); background:var(--bad-soft)} .nj-debts h3{display:flex; align-items:center; gap:8px; margin:0 0 10px; font:700 14.5px var(--ui); color:var(--bad)} .nj-debts h3 .ic{width:17px; height:17px}
+.nj-db{display:inline-flex; flex-direction:column; align-items:flex-start; gap:2px; margin:0 8px 8px 0; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); cursor:pointer; text-align:left; font:inherit; color:var(--tx)} .nj-db:hover{border-color:var(--bad)} .nj-db b{font:700 13.5px var(--ui)} .nj-db span{font-size:12.5px; color:var(--bad)} .nj-db small{font-size:12px; color:var(--mute)}
+.nj-wrap{overflow:auto; border:1px solid var(--line); border-radius:var(--r); background:var(--card); max-height:calc(100vh - 330px); min-height:160px}
+.nj{border-collapse:separate; border-spacing:0; width:100%; font-size:13.5px}
+.nj th, .nj td{padding:6px 8px; border-bottom:1px solid var(--line); text-align:center; white-space:nowrap}
+.nj thead th{position:sticky; top:0; z-index:2; background:var(--card); vertical-align:bottom}
+.nj th button{border:0; background:none; font:inherit; color:inherit; cursor:pointer; display:inline-flex; flex-direction:column; align-items:center; gap:1px; padding:2px 4px; border-radius:6px} .nj th button:hover{background:var(--hover)}
+.nj th .ic{width:13px; height:13px; color:var(--acc)} .nj th b{font:700 13px var(--ui); color:var(--tx)} .nj th small{font:500 11px var(--ui); color:var(--mute)}
+.nj th.nj-fio button, .nj th.nj-avg button, .nj th.nj-dc button{flex-direction:row; font:700 13px var(--ui); color:var(--tx)}
+.nj .nj-fio{text-align:left; position:sticky; left:0; z-index:1; background:var(--card); min-width:200px} .nj thead .nj-fio{z-index:3}
+.nj .nj-n{color:var(--mute); width:34px; font-size:12px}
+.nj td.nj-fio em{font:700 11px var(--ui); font-style:normal; color:var(--acc); background:var(--acc-soft); padding:1px 7px; border-radius:999px; margin-left:4px}
+.nj tr.me td{background:var(--acc-soft)} .nj tr.me td.nj-fio{font-weight:700}
+.nj tr.hasdebt td.nj-fio{box-shadow:inset 3px 0 0 var(--bad)}
+.nj tbody tr:hover td{background:var(--hover)} .nj tbody tr.me:hover td{background:var(--acc-soft)}
+.nj-cell{border:0; background:none; padding:0; cursor:pointer; font:inherit}
+.nj-c{display:inline-block; min-width:38px; padding:3px 8px; border-radius:8px; font:700 13px var(--ui); background:var(--card2)}
+.nj-c.g5, .nj-c.g4{background:var(--ok-soft); color:var(--ok)} .nj-c.g3{background:var(--warn-soft); color:var(--warn)} .nj-c.g2, .nj-c.late{background:var(--bad-soft); color:var(--bad)}
+.nj-c.debt{box-shadow:inset 0 0 0 1.5px var(--bad)} .nj-c.late{font-size:11.5px; box-shadow:inset 0 0 0 1.5px var(--bad)} .nj-c.none{background:none; color:var(--mute)}
+.nj-cell:hover .nj-c{outline:2px solid var(--acc); outline-offset:1px}
+.nj .nj-avg b{font:800 14px var(--ui)} .nj-dn{display:inline-block; min-width:22px; padding:1px 7px; border-radius:999px; background:var(--bad); color:#fff; font:700 12px var(--ui)}
+.nj-ce{margin-left:2px; width:22px; height:22px; flex-direction:row !important; justify-content:center; opacity:.55} .nj-ce:hover{opacity:1} .nj-ce .ic{width:13px !important; height:13px !important; color:var(--tx2) !important}
+.nj-col{min-width:64px} .nj th.nj-col{white-space:normal; max-width:104px} .nj th.nj-col small{line-height:1.2} .nj{width:auto; min-width:100%} .nj .nj-fio{min-width:0} .nj td.nj-fio{padding-right:16px}
+.nj-empty{display:flex; flex-direction:column; align-items:center; gap:6px; padding:40px 20px; border:1px dashed var(--line2); border-radius:var(--r); text-align:center; color:var(--tx2)} .nj-empty .ic{width:30px; height:30px; color:var(--mute)} .nj-empty b{font:700 15px var(--ui); color:var(--tx)} .nj-empty p{margin:0; max-width:520px; font-size:13.5px; line-height:1.5}
+.nj-info{display:flex; flex-direction:column; gap:14px; min-width:360px} .nj-ib{display:flex; align-items:center; gap:14px} .nj-ib b{display:block; font:700 15px var(--ui)} .nj-ib small{font-size:13px; color:var(--tx2)}
+.nj-c.big{font-size:22px; min-width:64px; padding:10px 12px; border-radius:12px; text-align:center}
+.nj-info dl{display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:0; font-size:13.5px} .nj-info dt{color:var(--mute)} .nj-info dd{margin:0; color:var(--tx)}
+.nj-bar{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 10px}
+.nj-gs{display:flex; flex-wrap:wrap; gap:6px} .nj-gs button{border:1px solid var(--line); background:var(--card); color:var(--tx2); font:700 13px var(--ui); padding:6px 12px; border-radius:999px; cursor:pointer} .nj-gs button.on{border-color:var(--acc); background:var(--acc-soft); color:var(--acc)} .nj-gs .nj-addg{display:inline-flex; align-items:center; gap:4px; border-style:dashed} .nj-gs .ic{width:14px; height:14px}
+.nj-open{display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--tx2); cursor:pointer}
+.nj-mini{display:flex; flex-wrap:wrap; gap:16px; margin:0 0 10px; font:600 12.5px var(--ui); color:var(--mute)} .nj-mini .bad{display:inline-flex; align-items:center; gap:5px; color:var(--bad)} .nj-mini .ic{width:14px; height:14px}
+.nj-ed{display:flex; flex-direction:column; gap:12px; min-width:420px} .nj-ed label{display:flex; flex-direction:column; gap:5px; font:600 13px var(--ui); color:var(--tx2)} .nj-ed small{font-weight:500; color:var(--mute)}
+.nj-ed input, .nj-ed textarea, .nj-ed select{font:15px var(--ui); padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--card2); color:var(--tx)} .nj-ed input:focus, .nj-ed textarea:focus{outline:none; border-color:var(--acc)}
+.nj-ed #nj-s{font:800 22px var(--ui); width:140px}
+.nj-g{font:700 13px var(--ui)} .nj-2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.nj-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:-4px} .nj-chips button{border:1px solid var(--line); background:var(--card); color:var(--tx2); font:600 12.5px var(--ui); padding:4px 10px; border-radius:999px; cursor:pointer} .nj-chips button:hover{border-color:var(--acc); color:var(--acc)}
+.nj-tname{display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:var(--card)} .nj-tname .ic{width:15px; height:15px; color:var(--mute)} .nj-tname input{border:0; background:none; font:600 13px var(--ui); color:var(--tx); width:190px; outline:none}
+.ch-in{display:grid; grid-template-columns:280px minmax(0, 1fr); gap:12px; height:calc(100vh - 130px); min-height:380px}
+.ch-side, .ch-main{border:1px solid var(--line); border-radius:var(--r); background:var(--card); overflow:hidden}
+.ch-list{height:100%; overflow:auto; padding:6px}
+.ch-r{display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; border:0; border-radius:10px; background:none; cursor:pointer; text-align:left; font:inherit; color:var(--tx)} .ch-r:hover{background:var(--hover)} .ch-r.on{background:var(--acc-soft)}
+.ch-ri{flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--card2); color:var(--tx2)} .ch-ri .ic{width:17px; height:17px} .ch-r.on .ch-ri{background:var(--acc); color:var(--acc-tx)}
+.ch-rt{flex:1; min-width:0; display:flex; flex-direction:column} .ch-rt b{font:700 13.5px var(--ui); overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .ch-rt small{font-size:12px; color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ch-r em{font:700 11.5px var(--ui); font-style:normal; min-width:20px; padding:1px 6px; border-radius:999px; background:var(--acc); color:var(--acc-tx); text-align:center}
+.ch-main{display:flex; flex-direction:column}
+.ch-h{display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line)} .ch-h b{display:block; font:700 14.5px var(--ui)} .ch-h small{font-size:12px; color:var(--mute)}
+.ch-msgs{flex:1; overflow:auto; padding:14px 16px; display:flex; flex-direction:column; gap:6px}
+.ch-day{align-self:center; margin:8px 0 4px; font:600 11.5px var(--ui); color:var(--mute); padding:2px 10px; border-radius:999px; background:var(--card2)}
+.ch-m{align-self:flex-start; max-width:72%; padding:7px 12px 6px; border-radius:14px 14px 14px 4px; background:var(--card2)} .ch-m b{display:block; font:700 12.5px var(--ui); color:var(--acc); margin-bottom:1px} .ch-m b i{font-style:normal; font-weight:600; color:var(--mute); font-size:11px}
+.ch-m.tch{background:var(--acc-soft)} .ch-m p{margin:0; font-size:14px; line-height:1.45; white-space:pre-wrap; word-wrap:break-word; color:var(--tx)} .ch-m small{display:block; text-align:right; font-size:11px; color:var(--mute)}
+.ch-m.my{align-self:flex-end; border-radius:14px 14px 4px 14px; background:var(--acc); } .ch-m.my p{color:var(--acc-tx)} .ch-m.my small{color:var(--acc-tx); opacity:.75}
+.ch-send{display:flex; align-items:flex-end; gap:8px; padding:10px 12px; border-top:1px solid var(--line)}
+.ch-send textarea{flex:1; resize:none; font:14.5px/1.4 var(--ui); padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card2); color:var(--tx); max-height:140px} .ch-send textarea:focus{outline:none; border-color:var(--acc)}
+.ch-none{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:var(--mute); text-align:center; padding:20px} .ch-none .ic{width:30px; height:30px} .ch-none b{font:700 14.5px var(--ui); color:var(--tx)}
+.ch .nt-off{margin-bottom:12px}
+@media (max-width:900px){ .ch-in{grid-template-columns:1fr} .ch-side{max-height:180px} .nj-sum{grid-template-columns:1fr} }
