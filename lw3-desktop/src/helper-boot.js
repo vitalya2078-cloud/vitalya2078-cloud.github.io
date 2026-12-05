@@ -52,7 +52,7 @@ window.addEventListener('keydown', e => {
 /* ---------- подсказки по месту ---------- */
 // кнопка «Спросить Помощника» в разборе теста, на защите после ответа и т. п.: q - вопрос для Помощника, shown - что видно в чате
 // маскот «Штурманёнок»: состояния idle (обычный), think (думает), tip (подсказывает), joy (радуется). Рисунки - img/hp/mascot[-состояние].svg
-function hpMascot(st, px) { return `<img class="hp-masc" src="img/hp/mascot${st && st !== 'idle' ? '-' + st : ''}.svg" width="${px || 32}" height="${px || 32}" alt="" draggable="false">`; }
+function hpMascot(st, px) { return `<img class="hp-masc" src="img/hp/mascot${st && st !== 'idle' ? '-' + st : ''}.webp" width="${px || 32}" height="${px || 32}" alt="" draggable="false">`; }
 // сообщение Помощника без вопроса (разбор смены РБМК и т. п.): открыть чат и сказать
 function hpSay(blocks, chips, shown) {
   fzChunk('helper').then(ok => { if (!ok || !window.hpShow) return; hpShow(); hpData().then(() => { if (shown) hpAdd('u', shown); hpAdd('a', { b: blocks, chips: chips || [], links: [] }); }); });

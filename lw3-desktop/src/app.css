@@ -1590,10 +1590,10 @@ body.rpop-on .fz-app > .fz-rail::before{display:none}
 .rl-tmgo{justify-content:center; margin:0 6px 8px}
 .rl-b.rl-tmb.run{color:var(--acc)} .rl-b.rl-tmb.run .rl-tml{font-variant-numeric:tabular-nums; font-weight:800}
 /* кнопка Помощника - явная кнопка */
-.rail .rl-hp{width:64px; padding:6px 2px 7px; gap:3px; border:1px solid var(--line2); background:var(--card); border-radius:14px; box-shadow:0 1px 0 var(--line2), 0 8px 18px -12px rgba(0,0,0,.45); color:var(--tx); font-weight:700}
-.rail .rl-hp img{width:40px; height:40px}
-.rail .rl-hp:hover{border-color:var(--acc); background:var(--acc-soft); color:var(--acc)}
-.rail .rl-hp:active{transform:translateY(1px) scale(.97); box-shadow:0 0 0 var(--line2)}
+.rail .rl-hp{width:64px; padding:4px 2px 6px; gap:2px; border:0; background:none; border-radius:14px; box-shadow:none; color:var(--tx); font-weight:700}
+.rail .rl-hp img{width:48px; height:48px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
+.rail .rl-hp:hover{background:none; color:var(--acc)}
+.rail .rl-hp:active{transform:translateY(1px) scale(.97)}
 /* конспект: текст во всю ширину (содержание и шпаргалка - в правой колонке) */
 .fz-nview{display:block}
 .fz-nmain{max-width:920px; margin:0 auto}

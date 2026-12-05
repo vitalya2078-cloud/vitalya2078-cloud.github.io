@@ -338,7 +338,7 @@ function tShell(inner) {
       <div class="fz-brand">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>Кабинет преподавателя</small></span></div>
       ${TNAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${cur === k ? 'on' : ''}" data-t="tlab" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${cnt[k] ? `<em class="fz-cnt-b">${cnt[k]}</em>` : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
-      <button class="fz-hpn" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.svg" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы по программе</small></span></button>
+      <button class="fz-hpn" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.webp" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы по программе</small></span></button>
       <div class="fz-me tme"><span class="fz-meb"><span class="ava tava">${ic('graduation-cap')}</span><span class="fz-mt"><b>Преподаватель</b><small>кабинет</small></span></span>
         <span class="fz-mib"><button class="tb-ic" data-t="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button><button class="tb-ic" data-t="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'}">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}</button><button class="tb-ic" data-t="back" title="Выйти из кабинета">${ic('log-out')}</button></span></div>
     </nav><main class="fz-page tpage">${inner}</main></div>`;

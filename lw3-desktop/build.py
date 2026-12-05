@@ -142,7 +142,7 @@ if os.path.isdir(os.path.join(D, 'assets', 'rbmk')): shutil.copytree(os.path.joi
 if os.path.isdir(os.path.join(D, 'assets', 'rbmk3d')): shutil.copytree(os.path.join(D, 'assets', 'rbmk3d'), os.path.join(DIST, 'img', 'rbmk3d'), dirs_exist_ok=True)
 if os.path.isdir(os.path.join(D, 'assets', 'video')):
     shutil.copytree(os.path.join(D, 'assets', 'video'), os.path.join(DIST, 'video'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('src*', '*.txt', '*.json'))
-# маскот Помощника (assets/hp → dist/img/hp): заменить mascot.svg готовым рисунком того же имени
+# маскот Помощника (assets/hp → dist/img/hp): рисунки mascot.webp, mascot-think/-tip/-joy.webp
 if os.path.isdir(os.path.join(D, 'assets', 'hp')): shutil.copytree(os.path.join(D, 'assets', 'hp'), os.path.join(DIST, 'img', 'hp'), dirs_exist_ok=True)
 # иконка программы для интерфейса (assets/brand → dist/img/brand)
 shutil.copytree(os.path.join(D, 'assets', 'brand'), os.path.join(DIST, 'img', 'brand'), dirs_exist_ok=True)
