@@ -125,6 +125,6 @@ function noteSpy() {
   let bar = document.getElementById('fz-nprog');
   if (!bar) { bar = document.createElement('div'); bar.id = 'fz-nprog'; bar.innerHTML = '<i></i>'; const v = $('.fz-nview'); if (!v) return; v.prepend(bar); }
   bar.firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0, p)).toFixed(3)})`;
-  const tc = $('.fz-ntoc'); if (tc && cur) { const r = cur.getBoundingClientRect(), rc = tc.getBoundingClientRect(); if (r.top < rc.top + 30 || r.bottom > rc.bottom - 10) tc.scrollTop += r.top - rc.top - rc.height / 3; }
+  const tc = $('.rl-toc:not([hidden]) .rl-pb'); if (tc && cur) { const r = cur.getBoundingClientRect(), rc = tc.getBoundingClientRect(); if (r.top < rc.top + 30 || r.bottom > rc.bottom - 10) tc.scrollTop += r.top - rc.top - rc.height / 3; }
 }
 ui.main.addEventListener('scroll', () => { if (!NSPY) NSPY = requestAnimationFrame(noteSpy); }, { passive: true });

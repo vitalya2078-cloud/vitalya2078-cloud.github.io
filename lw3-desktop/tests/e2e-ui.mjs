@@ -42,6 +42,15 @@ must(await page.locator('.rl-pop .fz-tl').count() > 8, 'нет оглавлен�
   must(await page.locator('.rl-pop[data-pop="toc"]:visible').count() === 1 && await rw() === w0, 'содержание не открылось или колонка расширилась');
   await page.keyboard.press('Escape'); await W(150); must(await page.locator('.rl-pop:visible').count() === 0, 'Esc не закрыл панель');
   must(await page.locator('.fz-tb').count() === 1 && await page.locator('.fz-ntoc:not(.rl-pop)').count() === 0, 'нет шапки или осталась старая колонка оглавления'); }
+// правая колонка: без повтора левого меню; погрешности, таймер, заметки
+must(await page.locator('.fz-rail [data-d="search"], .fz-rail [data-v="ref"]').count() === 0, 'в правой колонке повторяются пункты левого меню');
+await page.click('.fz-rail [data-v="err"]'); await page.fill('#fz-errin', '9,78 9,83 9,80 9,85 9,79'); await W(150);
+must((await page.textContent('.rl-erres')).replace(/\s/g, '') === 'x=9,810±0,024', 'погрешности посчитаны неверно: ' + await page.textContent('.rl-erres'));
+await page.click('.fz-rail [data-v="tmr"]'); await page.click('[data-tmr="5"]'); await page.click('[data-tmr="go"]'); await W(1300);
+must(/^0[45]:\d\d$/.test((await page.textContent('.fz-rail .rl-tml')).trim()), 'таймер не идёт'); await page.click('[data-tmr="go"]'); await W(100);
+must((await page.textContent('.fz-rail .rl-tml')).trim() === 'Таймер', 'таймер не остановился');
+await page.click('.fz-rail [data-v="memo"]'); await page.keyboard.type('проверка'); must(await page.evaluate(() => lsGet(memoKey(), '')) === 'проверка', 'заметка не сохранилась');
+await page.keyboard.press('Escape'); await W(150);
 // шпаргалка: формулы не сжимаются в пустые строки при невысоком окне и видны на узком (оглавление тогда скрыто)
 { const vp = page.viewportSize(); await page.click('.fz-rail [data-d="rpop"][data-v="cheat"]'); await W(300); const cs = () => page.evaluate(() => { const L = [...document.querySelectorAll('.rl-pop .fz-cs')]; return L.length && L.every(c => c.getBoundingClientRect().height > 30 && c.querySelector('.katex')); });
   await page.setViewportSize({ width: 1280, height: 650 }); await page.waitForTimeout(300); must(await cs(), 'шпаргалка сжата при невысоком окне');

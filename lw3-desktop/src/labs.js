@@ -58,40 +58,87 @@ function fzBar(H) {
 let RPOP = '';
 function fzRail() {
   const b = (attr, i, t, tip) => `<button class="rl-b" ${attr} title="${tip || t}">${ic(i)}<span>${t}</span></button>`;
+  const pb = (k, i, t, tip) => b(`data-d="rpop" data-v="${k}"`, i, t, tip);
+  const pop = (k, i, t, body, cls = '') => `<div class="rl-pop ${cls}" data-pop="${k}" hidden><div class="rl-ph">${ic(i)}<b>${t}</b><button class="rl-px" data-d="rpop" data-v="${k}" title="Закрыть (Esc)">${ic('x')}</button></div><div class="rl-pb">${body}</div></div>`;
+  const calc = `<button class="rl-b${typeof CALC !== 'undefined' && CALC && CALC.on ? ' on' : ''}" data-calc title="Калькулятор (F2)">${ic('calculator')}<span>Калькулятор</span></button>`;
   const x = PAGE === 'notes' && NOTE && NOTES && NOTES.byId[NOTE], L = [];
   let pops = '';
   if (x) {
-    L.push(b('data-d="rpop" data-v="toc"', 'list-checks', 'Содержание', 'Содержание конспекта'));
-    if ((x.cheat || []).length) L.push(b('data-d="rpop" data-v="cheat"', 'sigma', 'Шпаргалка', 'Шпаргалка формул'));
+    L.push(pb('toc', 'list-checks', 'Содержание', 'Содержание конспекта'));
+    pops += pop('toc', 'list-checks', 'Содержание', x.secs.map(s => `<button class="fz-tl l${s.l}" data-d="ntoc" data-v="${s.id}">${esc(s.h)}</button>`).join(''), 'rl-toc');
+    if ((x.cheat || []).length) { L.push(pb('cheat', 'sigma', 'Шпаргалка', 'Шпаргалка формул'));
+      pops += pop('cheat', 'sigma', 'Шпаргалка', x.cheat.map(c => `<button class="fz-cs" data-d="ntoc" data-v="${c.s}" title="${esc(c.h)}"><span class="tx" data-t="${esc(c.t)}"></span><small>${esc(c.h)}</small></button>`).join(''), 'rl-cheat'); }
     L.push(b(`data-fz="pin" data-v="${x.kind === 'topic' ? x.n : 'lab' + x.n}"`, 'bookmark', 'Закрепить', 'Закрепить прочитанное: три быстрых вопроса'));
-    pops = `<div class="rl-pop fz-ntoc" data-pop="toc" hidden><b>Содержание</b>${x.secs.map(s => `<button class="fz-tl l${s.l}" data-d="ntoc" data-v="${s.id}">${esc(s.h)}</button>`).join('')}</div>`
-      + ((x.cheat || []).length ? `<div class="rl-pop fz-ntoc fz-cheat" data-pop="cheat" hidden><b>Шпаргалка</b>${x.cheat.map(c => `<button class="fz-cs" data-d="ntoc" data-v="${c.s}" title="${esc(c.h)}"><span class="tx" data-t="${esc(c.t)}"></span><small>${esc(c.h)}</small></button>`).join('')}</div>` : '');
   } else if (PAGE === 'tasks' && TK) {
-    L.push(`<button class="rl-b${typeof CALC !== 'undefined' && CALC && CALC.on ? ' on' : ''}" data-calc title="Калькулятор (F2)">${ic('calculator')}<span>Калькулятор</span></button>`);
     L.push(b('data-tk="howto"', 'keyboard', 'Формулы', 'Как набирать формулы'));
-  } else {
-    L.push(b('data-d="search"', 'search', 'Поиск', 'Поиск по программе (Ctrl+K)'));
-    if (PAGE === 'tasks') { L.push(b('data-tk="howto"', 'keyboard', 'Формулы', 'Как набирать формулы')); L.push(b('data-tk="cload"', 'upload', 'Загрузить', 'Загрузить задачи преподавателя'));
-      if (typeof tkCustom === 'function' && tkCustom().length) L.push(b('data-tk="cdel"', 'trash-2', 'Удалить', 'Удалить загруженные задачи преподавателя')); }
-    if (PAGE !== 'ref' && PAGE !== 'helper') L.push(b('data-d="page" data-v="ref"', 'library', 'Справочник', 'Справочник: постоянные, единицы, формулы'));
-    if (PAGE === 'notes' && !NOTE) { const last = lsGet('fz-last-note', ''); if (last && NOTES && NOTES.byId[last]) L.push(b(`data-d="note" data-v="${last}"`, 'book-open', 'Продолжить', 'Продолжить чтение: ' + NOTES.byId[last].title)); }
+  } else if (PAGE === 'tasks') {
+    L.push(b('data-tk="howto"', 'keyboard', 'Формулы', 'Как набирать формулы')); L.push(b('data-tk="cload"', 'upload', 'Загрузить', 'Загрузить задачи преподавателя'));
+    if (typeof tkCustom === 'function' && tkCustom().length) L.push(b('data-tk="cdel"', 'trash-2', 'Удалить', 'Удалить загруженные задачи преподавателя'));
+  } else if (PAGE === 'notes') {
+    const last = lsGet('fz-last-note', ''); if (last && NOTES && NOTES.byId[last]) L.push(b(`data-d="note" data-v="${last}"`, 'book-open', 'Продолжить', 'Продолжить чтение: ' + NOTES.byId[last].title));
   }
+  // общее для всех экранов: калькулятор, постоянные, свои заметки (поиск и справочник - в левом меню, не дублируем)
+  if (PAGE !== 'helper') L.push(calc);
+  L.push(pb('err', 'ruler', 'Погрешности', 'Обработка измерений: среднее, погрешности, запись результата'));
+  pops += pop('err', 'ruler', 'Погрешности измерений', `<p class="rl-hint">Введите результаты измерений одной величины через пробел или с новой строки - как в лабораторной работе.</p>
+    <textarea class="rl-memo rl-errin" id="fz-errin" rows="3" placeholder="Например: 9,78 9,83 9,80 9,85 9,79" spellcheck="false">${esc(lsGet('fz-errin', ''))}</textarea>
+    <div class="rl-erro" id="fz-erro">${errHtml(lsGet('fz-errin', ''))}</div>`, 'rl-errp');
+  L.push(`<button class="rl-b rl-tmb${TMR.end ? ' run' : ''}" data-d="rpop" data-v="tmr" title="Таймер занятий">${ic('timer')}<span class="rl-tml">${TMR.end ? tmrFmt() : 'Таймер'}</span></button>`);
+  pops += pop('tmr', 'timer', 'Таймер', `<div class="rl-tmbig" id="fz-tmbig">${tmrFmt(TMR.end ? 0 : TMR.dur)}</div>
+    <div class="rl-tmset">${[5, 10, 15, 25, 45].map(m => `<button class="rl-chip${!TMR.end && TMR.dur === m * 60 ? ' on' : ''}" data-tmr="${m}">${m} мин</button>`).join('')}</div>
+    <button class="btn ${TMR.end ? 'line' : 'pri'} rl-tmgo" data-tmr="go">${TMR.end ? ic('pause') + ' Остановить' : ic('play') + ' Запустить'}</button>
+    <p class="rl-hint">Например: 25 минут занятий, затем 5 минут отдыха. Когда время выйдет, программа покажет сообщение. Таймер идёт и на других страницах.</p>`);
+  L.push(pb('memo', 'notebook-pen', 'Заметки', 'Мои заметки: сохраняются на этом компьютере'));
+  pops += pop('memo', 'notebook-pen', 'Мои заметки', `<textarea class="rl-memo" id="fz-memo" placeholder="Запишите здесь что угодно: формулу, вопрос к преподавателю, план на занятие. Сохраняется само." spellcheck="true">${esc(lsGet(memoKey(), ''))}</textarea><small class="rl-note">Хранится только на этом компьютере.</small>`, 'rl-memop');
   return `<aside class="rail fz-rail" aria-label="Инструменты">${L.join('')}<span class="rl-sp"></span>${PAGE === 'helper' ? '' : hpRailBtn()}</aside><div class="rl-pops">${pops}</div>`;
 }
+/* обработка измерений по методике лабораторных: среднее, абсолютные отклонения, средняя абсолютная, относительная */
+const errNums = t => (String(t || '').match(/[-−]?\d+(?:[.,]\d+)?(?:\s*[eе]\s*[-−]?\d+)?/g) || []).map(x => +x.replace(/\s/g, '').replace(',', '.').replace('−', '-').replace(/е/, 'e')).filter(isFinite);
+const errFmt = v => { if (!isFinite(v)) return '-'; const a = Math.abs(v); const d = a === 0 ? 2 : Math.max(0, Math.min(6, 2 - Math.floor(Math.log10(a)))); return v.toFixed(d).replace('.', ','); };
+function errHtml(t) {
+  const x = errNums(t), n = x.length;
+  if (n < 2) return `<p class="rl-hint">${n ? 'Нужно хотя бы два измерения.' : 'Здесь появятся среднее значение, погрешности и запись результата.'}</p>`;
+  const m = x.reduce((a, b) => a + b, 0) / n, dx = x.map(v => Math.abs(v - m)), da = dx.reduce((a, b) => a + b, 0) / n, e = m ? da / Math.abs(m) * 100 : NaN;
+  // погрешность - две значащие цифры, среднее - до того же разряда
+  const dec = da > 0 ? Math.max(0, Math.min(8, 1 - Math.floor(Math.log10(da)))) : null, f = v => dec == null ? errFmt(v) : v.toFixed(dec).replace('.', ',');
+  return `<div class="rl-erk"><span>Измерений</span><b>${n}</b></div><div class="rl-erk"><span>Среднее значение</span><b>${f(m)}</b></div>
+    <div class="rl-erk"><span>Средняя абсолютная погрешность</span><b>${f(da)}</b></div><div class="rl-erk"><span>Относительная погрешность</span><b>${isFinite(e) ? e.toFixed(e < 10 ? 1 : 0).replace('.', ',') + ' %' : '-'}</b></div>
+    <div class="rl-erres">x = ${f(m)} ± ${f(da)}</div>
+    <h4>Отклонения от среднего</h4><div class="rl-erdx">${x.map((v, i) => `<span><i>${i + 1}</i>${f(dx[i])}</span>`).join('')}</div>`;
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'fz-errin') { lsSet('fz-errin', e.target.value); const o = $('#fz-erro'); if (o) o.innerHTML = errHtml(e.target.value); } });
+/* таймер занятий: идёт на всех страницах, по окончании - сообщение */
+const TMR = { dur: 25 * 60, end: 0, iv: 0 };
+const tmrFmt = (sec) => { const s = sec != null && !TMR.end ? sec : Math.max(0, Math.round((TMR.end - Date.now()) / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+function tmrTick() {
+  if (TMR.end && Date.now() >= TMR.end) { TMR.end = 0; clearInterval(TMR.iv); TMR.iv = 0; toast(`${ic('timer')} Время вышло: ${TMR.dur / 60} мин`); if (typeof render === 'function' && SCREEN === 'labs') render(); return; }
+  document.querySelectorAll('.rl-tml').forEach(el => { el.textContent = TMR.end ? tmrFmt() : 'Таймер'; });
+  const big = $('#fz-tmbig'); if (big) big.textContent = tmrFmt(TMR.end ? null : TMR.dur);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-tmr]'); if (!b) return;
+  const v = b.dataset.tmr;
+  if (v === 'go') { if (TMR.end) { TMR.end = 0; clearInterval(TMR.iv); TMR.iv = 0; } else { TMR.end = Date.now() + TMR.dur * 1000; TMR.iv = setInterval(tmrTick, 1000); } }
+  else if (!TMR.end) TMR.dur = +v * 60;
+  render();
+});
+const memoKey = () => 'fz-memo:' + (PROFILE && PROFILE.fio ? PROFILE.fio : '');
+document.addEventListener('input', e => { if (e.target && e.target.id === 'fz-memo') lsSet(memoKey(), e.target.value); });
 function fzRailAfter() {
   const box = $('.rl-pops'); if (!box) return;
-  if (box.querySelector('.fz-cheat') && typeof texRender === 'function') texRender(box);
-  if (RPOP) rpop(RPOP, true);
+  if (box.querySelector('.rl-cheat') && typeof texRender === 'function') texRender(box);
+  if (RPOP) rpop(RPOP, true); else document.body.classList.remove('rpop-on');
 }
 function rpop(k, force) {
   const box = $('.rl-pops'); if (!box) return;
   const el = k && box.querySelector(`[data-pop="${k}"]`), open = el && (force || el.hidden);
   box.querySelectorAll('.rl-pop').forEach(p => { p.hidden = true; });
   document.querySelectorAll('.fz-rail .rl-b[data-d="rpop"]').forEach(b => b.classList.remove('on'));
-  RPOP = open ? k : '';
+  RPOP = open ? k : ''; document.body.classList.toggle('rpop-on', !!open);
   if (!open) return;
   el.hidden = false; const b = $(`.fz-rail .rl-b[data-d="rpop"][data-v="${k}"]`); if (b) b.classList.add('on');
   const cur = el.querySelector('.fz-tl.on'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  const ta = el.querySelector('textarea'); if (ta && !force) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
 }
 document.addEventListener('click', e => {
   const t = e.target.closest ? e.target : null; if (!t || !RPOP) return;
