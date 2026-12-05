@@ -58,9 +58,9 @@ static bool append_file(const std::wstring& path, const std::string& data, bool 
   LARGE_INTEGER sz; GetFileSizeEx(f, &sz); std::string d = (bom && sz.QuadPart == 0 ? std::string("\xEF\xBB\xBF") : "") + data;
   DWORD wr = 0; BOOL ok = WriteFile(f, d.data(), (DWORD)d.size(), &wr, 0); CloseHandle(f); return ok != 0;
 }
-static bool read_file(const std::wstring& path, std::string& out) {
+static bool read_file(const std::wstring& path, std::string& out, long long limit = 1 << 20) {   // ключи и лицензии - до 1 МБ, обновление - больше
   HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0); if (f == INVALID_HANDLE_VALUE) return false;
-  LARGE_INTEGER sz; GetFileSizeEx(f, &sz); if (sz.QuadPart > (1 << 20)) { CloseHandle(f); return false; }
+  LARGE_INTEGER sz; GetFileSizeEx(f, &sz); if (sz.QuadPart > limit) { CloseHandle(f); return false; }
   out.resize((size_t)sz.QuadPart); DWORD rd = 0; BOOL ok = out.empty() ? TRUE : ReadFile(f, &out[0], (DWORD)out.size(), &rd, 0); CloseHandle(f); return ok && rd == out.size();
 }
 static bool pick_file(bool save, const wchar_t* filter, const wchar_t* def, const wchar_t* ext, std::wstring& path) {
@@ -150,7 +150,8 @@ static void on_patch() {   // подпись обновления програм
   if (!g_has) { status(L"Сначала откройте файл секретного ключа (шаг 1).", true); return; }
   if (!matches()) { status(L"Открытый секретный ключ не подходит к программе: подписанное им обновление программа не примет.", true); return; }
   std::wstring in; if (!pick_file(false, L"Обновление без подписи (*.fzu)\0*.fzu\0", 0, L"fzu", in)) return;
-  std::string data, out, ver, err; if (!read_file(in, data)) { status(L"Не удалось прочитать файл обновления.", true); return; }
+  std::string data, out, ver, err; if (!read_file(in, data, 400LL << 20)) { status(L"Не удалось прочитать файл обновления.", true); return; }
+  status(L"Подписываю обновление…"); UpdateWindow(g_w);
   if (!kg::sign_patch(g_seed, data, out, ver, err)) { status(W(err), true); return; }
   std::wstring def = L"Fizpraktikum-" + W(ver) + L".fzp", path;
   if (!pick_file(true, L"Обновление «Физпрактикума» (*.fzp)\0*.fzp\0", def.c_str(), L"fzp", path)) return;
