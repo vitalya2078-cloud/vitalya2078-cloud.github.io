@@ -34,7 +34,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function hpFab() {
   document.querySelectorAll('[data-hpbtn]').forEach(x => x.classList.toggle('on', document.body.classList.contains('hp-open')));
   let b = document.getElementById('hp-fab');
-  const on = ((!!PROFILE && SCREEN !== 'home') || SCREEN === 'teacher') && !document.querySelector('[data-hpbtn]');   // есть своя кнопка (меню слева, панель работы) - угловая не нужна
+  const on = ((!!PROFILE && SCREEN !== 'home') || SCREEN === 'teacher') && !document.querySelector('[data-hpbtn], .fz-hpn');   // есть своя кнопка (меню слева, панель работы) - угловая не нужна
   if (!on) { if (b) b.hidden = true; return; }
   if (!b) { b = document.createElement('button'); b.id = 'hp-fab'; b.className = 'hp-fab'; b.title = 'Помощник (Ctrl+Пробел)'; b.innerHTML = ic('message-circle') + '<span>Помощник</span>'; b.addEventListener('click', () => (window.hpToggle ? hpToggle() : hpOpen())); document.body.appendChild(b); }
   b.hidden = !!document.body.classList.contains('hp-open');

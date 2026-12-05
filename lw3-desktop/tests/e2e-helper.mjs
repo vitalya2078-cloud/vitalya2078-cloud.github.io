@@ -1,38 +1,38 @@
 // Помощник в программе: кнопка и Ctrl+Пробел, ответы с формулами, кнопки-подсказки, переход в конспект,
 // разговор сохраняется, набор в чате не управляет работой, на экзамене и допуске молчит.
 // Запуск: сервер на 127.0.0.1:4180 (lw3-desktop/dist); node lw3-desktop/tests/e2e-helper.mjs   (SHOTS=папка - снимки)
-import { chromium } from 'playwright';
+import { chromium } from 'playwright'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const BASE = process.env.BASE || 'http://127.0.0.1:4180/', SHOTS = process.env.SHOTS;
 const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {}); const page = await b.newPage({ viewport: { width: 1366, height: 768 } });
 const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
 const must = (c, m) => { if (!c) { console.error('FAIL:', m); process.exit(1); } };
 const W = ms => page.waitForTimeout(ms);
 const shot = async n => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/helper-${n}.png` }); };
-const lastA = () => page.locator('.hp-m.a').last().innerText();
-const ask = async q => { if (process.env.DBG) console.log('ASK', q, await page.evaluate(() => (document.getElementById('hp') || {}).className)); const k = await page.locator('.hp-m.a').count(); await page.fill('#hp-q', q); await page.keyboard.press('Enter'); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a').length > k, k); await W(80); return lastA(); };
+const lastA = () => page.locator('.hp-m.a:not(.typing)').last().innerText();
+const ask = async q => { if (process.env.DBG) console.log('ASK', q, await page.evaluate(() => (document.getElementById('hp') || {}).className)); const k = await page.locator('.hp-m.a:not(.typing)').count(); await page.fill('#hp-q', q); await page.keyboard.press('Enter'); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a:not(.typing)').length > k, k); await W(80); return lastA(); };
 
 await page.goto(BASE, { waitUntil: 'networkidle' });
 must(await page.evaluate(() => !fzHas('helper') && typeof HP === 'undefined'), 'Помощник загружен при запуске, а должен - при первом открытии');
 must(await page.locator('#hp-fab:visible, [data-hpbtn]:visible').count() === 0, 'кнопка Помощника на экране входа');
 await page.fill('#np-fio', 'Проверкин Пётр Петрович'); await page.fill('#np-group', '103'); await page.fill('#np-pw', '1234'); await page.fill('#np-pw2', '1234');
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(400); await page.keyboard.press('Escape'); await W(400);
-must(await page.locator('[data-hpbtn]:visible').count() === 1 && await page.locator('#hp-fab:visible').count() === 0, 'нет кнопки Помощника в меню (или лишняя угловая)');
+must(await page.locator('.fz-hpn:visible').count() === 1 && await page.locator('#hp-fab:visible').count() === 0, 'нет кнопки Помощника в меню (или лишняя угловая)');
 // 1. открытие по Ctrl+Пробел, приветствие с именем
-await page.keyboard.press('Control+Space'); await page.waitForSelector('#hp.on'); await page.waitForSelector('.hp-m.a');
+await page.keyboard.press('Control+Space'); await page.waitForSelector('#hp.on'); await page.waitForSelector('.hp-m.a:not(.typing)');
 must(/Пётр|Чем помочь|О чём поговорим|Спрашивайте|на связи/.test(await lastA()), 'нет приветствия');
-must(await page.locator('#hp-fab:visible').count() === 0 && await page.locator('[data-hpbtn].on').count() === 1, 'кнопка Помощника не отмечена при открытом чате');
+must(await page.locator('#hp-fab:visible').count() === 0, 'угловая кнопка при открытом чате');
 // 2. вопрос с опечаткой - ответ, формулы KaTeX, кнопки
 let a = await ask('чё такое импульс'); must(/масс/.test(a), 'ответ про импульс: ' + a);
 a = await ask('подробнее'); must(/вектор|dp/i.test(a), 'подробнее: ' + a);
-must(await page.locator('.hp-m.a').last().locator('.katex').count() >= 1, 'формулы не отрисованы KaTeX');
+must(await page.locator('.hp-m.a:not(.typing)').last().locator('.katex').count() >= 1, 'формулы не отрисованы KaTeX');
 await shot('impulse');
 a = await ask('закон всемирного тяготения'); a = await ask('а если расстояние увеличить вдвое?'); must(/уменьшится в 4 раза/.test(a), '«а если»: ' + a);
 a = await ask('переведи 20 узлов в м/с'); must(/10,2\d* м\/с/.test(a), 'перевод: ' + a);
 // кнопка-подсказка
-a = await ask('второй закон ньютона'); const chips = page.locator('.hp-m.a').last().locator('.hp-ch button'); must(await chips.count() >= 2, 'нет кнопок-подсказок');
-const k0 = await page.locator('.hp-m.a').count(); await chips.first().click(); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a').length > k, k0);
+a = await ask('второй закон ньютона'); const chips = page.locator('.hp-m.a:not(.typing)').last().locator('.hp-ch button'); must(await chips.count() >= 2, 'нет кнопок-подсказок');
+const k0 = await page.locator('.hp-m.a:not(.typing)').count(); await chips.first().click(); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a:not(.typing)').length > k, k0);
 // 3. переход в конспект из ответа
-a = await ask('что такое момент инерции'); await page.locator('.hp-m.a').last().locator('[data-hp="note"]').first().click(); await W(500);
+a = await ask('что такое момент инерции'); await page.locator('.hp-m.a:not(.typing)').last().locator('[data-hp="note"]').first().click(); await W(500);
 must(await page.evaluate(() => PAGE === 'notes' && NOTE === 't1'), 'ссылка не открыла конспект');
 must(/Механика/.test(await page.locator('#hp-where').innerText()), 'Помощник не знает, где курсант: ' + await page.locator('#hp-where').innerText());
 await shot('note');
@@ -43,20 +43,20 @@ const letter = page.locator('.fz-note .katex .mord.mathnormal', { hasText: /^[mv
 await letter.scrollIntoViewIfNeeded(); await W(500); { const lb = await letter.boundingBox(); await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height * 0.7); } await page.waitForSelector('#hp-card', { timeout: 4000 });
 must(/масс|скорост|импульс/i.test(await page.locator('#hp-card').innerText()), 'карточка буквы: ' + await page.locator('#hp-card').innerText());
 await shot('letter');
-await page.locator('#hp-card [data-hpq]').first().click(); await page.waitForSelector('#hp.on'); await page.waitForFunction(() => document.querySelectorAll('.hp-m.a').length > 0);
+await page.locator('#hp-card [data-hpq]').first().click(); await page.waitForSelector('#hp.on'); await page.waitForFunction(() => document.querySelectorAll('.hp-m.a:not(.typing)').length > 0);
 await page.keyboard.press('Escape'); await W(200);
 const para = page.locator('.fz-note p').nth(2); await para.scrollIntoViewIfNeeded();
 const bb = await para.boundingBox(); await page.mouse.move(bb.x + 5, bb.y + 8); await page.mouse.down(); await page.mouse.move(bb.x + Math.min(260, bb.width - 5), bb.y + 8); await page.mouse.up(); await W(150);
 must(await page.locator('#hp-sel:visible').count() === 1, 'нет кнопки «Объяснить» у выделения: ' + JSON.stringify(await page.evaluate(() => [String(getSelection()), !!document.getElementById('hp-sel'), document.getElementById('hp-sel') && document.getElementById('hp-sel').hidden, hpHints(), hpOn()])));
 await shot('select');
-let k1 = await page.locator('.hp-m.a').count(); await page.click('#hp-sel'); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a').length > k, k1);
+let k1 = await page.locator('.hp-m.a:not(.typing)').count(); await page.click('#hp-sel'); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a:not(.typing)').length > k, k1);
 must(/Объясните: «/.test(await page.locator('.hp-m.u').last().innerText()), 'в чате не видно, что объясняем');
 await page.keyboard.press('Escape'); await W(200);
 // 3б. Ctrl+K: вопрос - первым пунктом «Спросить Помощника»
 await page.keyboard.press('Control+KeyK'); await page.waitForSelector('#fz-sq'); await page.fill('#fz-sq', 'почему лёд плавает?'); await W(200);
 must(/Спросить Помощника/.test(await page.locator('.fz-sri').first().innerText()), 'в поиске нет «Спросить Помощника» первым: ' + await page.locator('.fz-sri').first().innerText());
 await shot('search');
-k1 = await page.locator('.hp-m.a').count(); await page.keyboard.press('Enter'); await page.waitForSelector('#hp.on'); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a').length > k, k1);
+k1 = await page.locator('.hp-m.a:not(.typing)').count(); await page.keyboard.press('Enter'); await page.waitForSelector('#hp.on'); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a:not(.typing)').length > k, k1);
 // 3в. план на сегодня
 must(await page.locator('#hp.on').count() === 1, 'чат закрылся после поиска: ' + await page.evaluate(() => document.body.className + ' | ' + [...document.querySelectorAll('.hp-m')].slice(-2).map(x => x.innerText.slice(0, 60)).join(' / ')));
 a = await ask('что мне сделать сегодня?'); must(/ЛР \d+/.test(a), 'план: ' + a);
@@ -74,8 +74,40 @@ a = await ask('кто выиграл чемпионат по футболу'); m
 a = await ask('как сдать работу'); must(/Сохранить файл для преподавателя/.test(a), 'как сдать работу: ' + a);
 // 5. Esc закрывает, разговор сохраняется
 await page.keyboard.press('Escape'); await W(300); must(await page.locator('#hp.on').count() === 0, 'Esc не закрыл чат');
-const n = await page.locator('.hp-m').count(); await page.click('[data-hpbtn]'); await W(300); must(await page.locator('.hp-m').count() === n, 'разговор пропал после закрытия');
-await page.keyboard.press('Escape'); await W(200);
+const n = await page.locator('.hp-m').count(); await page.keyboard.press('Control+Space'); await W(300); must(await page.locator('.hp-m').count() === n, 'разговор пропал после закрытия');
+// 5а. Помощник во весь экран: тот же разговор, решение задачи «как в тетради», картинка → текст → решение, диалоги
+await page.click('[data-hp="full"]'); await page.waitForSelector('.hpx .hp-log .hp-m'); await W(500);
+must(await page.locator('#hp.on').count() === 0 && await page.locator('.fz-hpn.on').count() === 1, 'экран Помощника: боковой чат не закрылся или кнопка меню не отмечена');
+must(await page.locator('.hpx .hp-m').count() === n, 'на весь экран - другой разговор');
+const askX = async q => { const k = await page.locator('.hpx .hp-m.a:not(.typing)').count(); await page.fill('.hpx .hp-q', q); await page.keyboard.press('Enter'); await page.waitForFunction(k => document.querySelectorAll('.hpx .hp-m.a:not(.typing)').length > k, k, { timeout: 60000 }); await W(300); return page.locator('.hpx .hp-m.a:not(.typing)').last(); };
+let m = await askX('Тело массой 200 г движется с ускорением 3 м/с². Найдите силу, действующую на тело.');
+must(await m.locator('.hp-nb').count() === 1 && /Дано/.test(await m.innerText()) && /Ответ/.test(await m.innerText()), 'нет записи решения');
+must(/F\s*=\s*0,6\s*Н/.test((await m.locator('.hp-nba').innerText()).replace(/\s+/g, ' ')), 'ответ задачи: ' + await m.locator('.hp-nba').innerText());
+must(await m.locator('.hp-nb .katex').count() > 4 && await m.locator('.katex-error').count() === 0, 'формулы решения не отрисованы');
+await shot('solve');
+// задача из «Практических занятий» - только ход решения, без чисел
+m = await askX('Вода течёт по трубе диаметром 4 см со скоростью 2 м/с. Затем труба сужается до диаметра 2 см. Определите скорость воды в узкой части и объёмный расход.');
+must(/Практических занятий/.test(await m.innerText()) && await m.locator('.hp-nb').count() === 0, 'задача курса решена за курсанта');
+// картинка с условием: «Прикрепить файл» → чтение текста → решение
+const img = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'task-gas.jpg');
+await page.setInputFiles('#hpx-file', img); await page.waitForSelector('#hpx-att:not([hidden]) img');
+{ const k = await page.locator('.hpx .hp-m.a:not(.typing)').count(); await page.click('.hpx .hp-send');
+  await page.waitForFunction(k => document.querySelectorAll('.hpx .hp-m.a:not(.typing)').length > k, k, { timeout: 90000 }); await W(300); }
+m = page.locator('.hpx .hp-m.a:not(.typing)').last();
+must(await page.locator('.hpx .hp-m.u img.hp-img').count() === 1, 'картинка не показана в разговоре');
+must(/Прочитал на картинке/.test(await m.innerText()) && await m.locator('.hp-nb').count() === 1, 'картинка: текст не прочитан или задача не решена: ' + (await m.innerText()).slice(0, 300));
+must(/1,33/.test(await m.locator('.hp-nba').innerText()), 'картинка: ответ ' + await m.locator('.hp-nba').innerText());
+await shot('ocr');
+// диалоги: новый, вернуться к прежнему, удалить
+const d0 = await page.locator('.hpx-d').count();
+await page.click('[data-hp="new"]'); await W(400);
+must(await page.locator('.hpx-d').count() === d0 + 1 && await page.locator('.hpx .hp-m.u').count() === 0, 'новый диалог не начался');
+await page.locator('[data-hp="pick"]').first().click(); await W(400);
+must(await page.locator('.hpx .hp-m.u').count() >= 3 && await page.locator('.hpx .hp-noimg').count() === 1, 'прежний диалог не открылся (или картинка не заменена отметкой)');
+must(await page.locator('.hpx-d').count() === d0, 'после возврата к диалогу лишняя строка в списке');
+await page.click('[data-hp="new"]'); await W(300); await page.locator('.hpx-d:not(.on) [data-hp="del"]').first().click(); await W(300);
+must(await page.locator('.hpx-d').count() === d0, 'диалог не удалился');
+await page.click('[data-d="page"][data-v="main"]'); await W(300);
 // 6. набор в чате не управляет работой: в ЛР 1 клавиши работы не срабатывают из поля чата
 await page.click('[data-d="page"][data-v="labs"]'); await W(300); await page.evaluate(() => openLab(1)); await W(500);
 const st0 = await page.evaluate(() => { const L = curLab(), S = L.S(); return S.step; });

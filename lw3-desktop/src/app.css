@@ -1409,3 +1409,50 @@ body.full .btn.wide:is([data-lw="next"],[data-l2="next"],[data-le="next"],[data-
 .fz-pcx .fz-form .btn{width:fit-content; justify-self:start; padding-left:18px; padding-right:18px}
 .fz-frow{display:flex; gap:8px; flex-wrap:wrap}
 .fz-lsx .btn.big{padding:10px 18px; font-size:15px; min-height:0}
+/* Помощник во весь экран: диалоги слева, разговор, «Прикрепить файл» */
+.fz-page.hpxpage{max-width:none; padding:0; height:100vh; overflow:hidden}
+.hpx{display:grid; grid-template-columns:268px minmax(0,1fr); height:100vh}
+.hpx-side{display:flex; flex-direction:column; gap:10px; padding:18px 12px 14px 16px; border-right:1px solid var(--line); min-height:0}
+.hpx-new{justify-content:center; gap:8px}
+.hpx-list{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:3px; min-height:0; margin-right:-4px; padding-right:4px}
+.hpx-d{display:flex; align-items:center; border-radius:11px} .hpx-d:hover{background:var(--card2)} .hpx-d.on{background:var(--acc-soft)}
+.hpx-dt{all:unset; box-sizing:border-box; flex:1; min-width:0; padding:8px 4px 8px 11px; cursor:pointer} .hpx-dt[disabled]{cursor:default}
+.hpx-dt b{display:block; font:600 13.5px var(--ui); color:var(--tx); white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .hpx-d.on .hpx-dt b{color:var(--acc)}
+.hpx-dt small{display:block; font-size:11.5px; color:var(--mute); margin-top:1px}
+.hpx-d .hp-ib{width:30px; height:30px; opacity:0; flex:none} .hpx-d:hover .hp-ib, .hpx-d.on .hp-ib, .hpx-d .hp-ib:focus-visible{opacity:1}
+.hpx-main{display:flex; flex-direction:column; min-width:0; min-height:0}
+.hpx-h{display:flex; align-items:center; gap:12px; padding:14px 28px; border-bottom:1px solid var(--line)}
+.hpx-h b{display:block; font:800 17px var(--ui)} .hpx-h small{display:block; color:var(--mute); font-size:12.5px; margin-top:1px}
+.hpx-log{padding:22px max(24px, calc((100% - 860px) / 2)) 12px; gap:12px}
+.hpx-log .hp-m{max-width:86%; font-size:15.5px; padding:12px 16px} .hpx-log .hp-f{font-size:17px}
+.hp-m.wimg{padding:6px} .hp-m.wimg p{padding:6px 8px 4px}
+.hp-img{display:block; max-width:min(100%, 360px); max-height:260px; border-radius:10px; background:#fff}
+.hp-noimg{display:inline-flex; align-items:center; gap:6px; padding:6px 8px; font-size:13px; opacity:.85} .hp-noimg svg{width:16px; height:16px}
+.hpx-in{flex-direction:column; align-items:stretch; padding:10px max(24px, calc((100% - 860px) / 2)) 18px}
+.hpx-row{display:flex; align-items:flex-end; gap:8px}
+.hpx-in textarea{max-height:200px; font-size:15px}
+.hpx-clip{width:42px; height:42px; border:1px solid var(--line); border-radius:12px; flex:none} .hpx-clip svg{width:19px; height:19px}
+.hpx-att{display:flex; align-items:center; gap:10px; padding:6px 6px 6px 6px; border:1px solid var(--line); border-radius:12px; background:var(--card2); align-self:flex-start; max-width:100%}
+.hpx-att[hidden]{display:none} .hpx-att img{width:46px; height:46px; object-fit:cover; border-radius:8px; background:#fff}
+.hpx-att span{min-width:0} .hpx-att b{display:block; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:360px} .hpx-att small{display:block; font-size:12px; color:var(--mute)}
+@media (max-width:1180px){ .hpx{grid-template-columns:220px minmax(0,1fr)} }
+@media (max-height:760px){ .hpx-h{padding-top:9px; padding-bottom:9px} .hpx-log{padding-top:14px} .hpx-in{padding-bottom:12px} }
+/* решение задачи «как в тетради»: Дано и СИ слева, решение справа */
+.hp-m.a.wnb{max-width:100%; width:100%; box-sizing:border-box}
+.hp-nb{display:grid; grid-template-columns:minmax(150px, auto) minmax(0, 1fr); gap:0; margin:2px 0; border-radius:10px; background-color:var(--card);
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size:22px 22px; background-position:-1px -1px; border:1px solid var(--line)}
+[data-theme="light"] .hp-nb{background-image:linear-gradient(rgba(40,80,160,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(40,80,160,.07) 1px, transparent 1px)}
+.hp-nb .katex-display{margin:0; text-align:left} .hp-nb .katex-display > .katex{text-align:left}
+.hp-nbg{padding:10px 14px 12px; border-right:2px solid var(--acc); display:flex; flex-direction:column; gap:4px}
+.hp-nbs{padding:10px 16px 12px; min-width:0}
+.hp-nbh{display:block; font:800 13.5px var(--ui); color:var(--acc); margin-bottom:4px}
+.hp-nbr{display:flex; flex-wrap:wrap; align-items:baseline; column-gap:12px; white-space:nowrap}
+.hp-nbr .hp-si{color:var(--mute)} .hp-nbr .hp-si::before{content:'СИ: '; font:700 13px var(--ui); letter-spacing:.02em}
+.hp-nbr small{flex-basis:100%; color:var(--mute); font-size:11.5px; white-space:normal; margin-top:-2px}
+.hp-nbf{margin-top:6px; padding-top:6px; border-top:2px solid var(--acc)}
+.hp-nb .hp-f{margin:2px 0 4px; overflow-x:auto; overflow-y:hidden; padding:2px 0}
+.hp-nbt{margin:7px 0 0 !important; font-size:12.5px; color:var(--mute)}
+.hp-nba{margin-top:10px !important; padding-top:8px; border-top:1px dashed var(--line)}
+.hp .hp-nb{grid-template-columns:1fr} .hp .hp-nbg{border-right:0; border-bottom:2px solid var(--acc)}
+.hp-log{position:relative}
+.hp-m.typing span{margin-left:6px; font-size:13px; color:var(--mute); align-self:center}
