@@ -442,10 +442,12 @@ $('#file-in').addEventListener('change', async e => {
   if (m === 'ctasks' || m === 'tbank' || SCREEN === 'teacher') await fzChunk('work');
   if (m === 'ctasks') return tkImportFile(await readFile(files[0]));
   if (m === 'tbank') return tbImportFile(await readFile(files[0]));
+  if (m === 'knotes') return knImport(await readFile(files[0]));
   if (SCREEN === 'teacher') return teacherAdd(files);
   continueFrom(await readFile(files[0]));
 });
 function continueFrom(text) {
+  if (/"format"\s*:\s*"fz-notes"/.test(text.slice(0, 200))) return knImport(text);
   if (/"format"\s*:\s*"fz-tasks"/.test(text.slice(0, 200))) return fzChunk('work').then(() => SCREEN === 'teacher' ? tbImportFile(text) : tkImportFile(text));
   const r = unpackResult(text);
   if (r.err) return toast(r.err, 'bad');

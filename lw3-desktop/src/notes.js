@@ -40,6 +40,7 @@ const nKind = x => (x.kind === 'topic' ? `Тема ${x.n}` : `Лаборатор
 
 function pgNotes() {
   if (!NOTES) { notesLoad().then(() => { if (SCREEN === 'labs' && PAGE === 'notes') render(); }); return pgHead('Конспекты') + '<p class="mute">Загрузка…</p>'; }
+  if (/^k:/.test(NOTE)) { const k = knAll().find(y => y.id === NOTE.slice(2)); if (k) return knView(k); NOTE = ''; }
   const x = NOTE && NOTES.byId[NOTE];
   if (x) return noteView(x);
   const R = nRead(), list = k => NOTES.notes.filter(x => x.kind === k);
@@ -48,12 +49,18 @@ function pgNotes() {
       <span class="fz-nct"><small>${nKind(x)}</small><b>${esc(x.title)}</b>
       <span class="fz-ntags"><i>${ic('clock')} ${nMin(x)} мин</i>${x.video ? `<i>${ic('video')} Видеоурок</i>` : ''}${R[x.id] ? `<i class="ok">${ic('check')} Прочитано</i>` : ''}</span></span></button>`;
   if (!NOTES.notes.length) return pgHead('Конспекты') + '<p class="mute">Конспекты не найдены.</p>';
-  let tab = 'topic'; try { tab = localStorage.getItem('fz-ntab') === 'lab' ? 'lab' : 'topic'; } catch (e) {}
+  const K = knAll().map(k => Object.assign({}, k, { id: 'k:' + k.id }));
+  let tab = 'topic'; try { tab = localStorage.getItem('fz-ntab') || 'topic'; } catch (e) {}
+  if (!['topic', 'lab', 'kn'].includes(tab) || (tab === 'kn' && !K.length)) tab = 'topic';
   const T = list('topic'), L = list('lab'), rd = a => a.filter(x => R[x.id]).length;
   const tb = (k, t, a) => `<button class="${tab === k ? 'on' : ''}" data-d="ntab" data-v="${k}">${t} <small>${rd(a)}/${a.length}</small></button>`;
-  return pgHead('Конспекты', '', `<div class="fz-pt">${tb('topic', 'Темы курса', T)}${tb('lab', 'Лабораторные работы', L)}</div>`) +
+  const kcard = x => `<button class="fz-ncard kn" data-d="note" data-v="${esc(x.id)}"><span class="fz-tn">${ic('notebook-pen')}</span>
+      <span class="fz-nct"><small>${esc(knPlace(x.place))}</small><b>${esc(x.title || 'Конспект')}</b>
+      <span class="fz-ntags">${x.video ? `<i>${ic('video')} Видео</i>` : ''}${x.by ? `<i>${esc(x.by)}</i>` : ''}${R[x.id] ? `<i class="ok">${ic('check')} Прочитано</i>` : ''}</span></span></button>`;
+  return pgHead('Конспекты', '', `<div class="fz-pt">${tb('topic', 'Темы курса', T)}${tb('lab', 'Лабораторные работы', L)}${K.length ? tb('kn', 'От преподавателя', K) : ''}</div><button class="btn line kn-load" data-d="knload" title="Открыть файл конспектов от преподавателя">${ic('upload')} Файл конспектов</button>`) +
     `<div class="fz-ngrid fz-ngt" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${T.map(card).join('')}</div>
-     <div class="fz-ngrid fz-ngl" data-ntab="lab"${tab === 'lab' ? '' : ' hidden'}>${L.map(card).join('')}</div>`;
+     <div class="fz-ngrid fz-ngl" data-ntab="lab"${tab === 'lab' ? '' : ' hidden'}>${L.map(card).join('')}</div>
+     ${K.length ? `<div class="fz-ngrid fz-ngt" data-ntab="kn"${tab === 'kn' ? '' : ' hidden'}>${K.map(kcard).join('')}</div>` : ''}`;
 }
 function noteView(x) {
   const all = NOTES.notes, i = all.indexOf(x), prev = all[i - 1], next = all[i + 1];
@@ -66,6 +73,7 @@ function noteView(x) {
         ${(x.chapters || []).length ? `<div class="fz-chap"><b>${ic('video')} Видеоурок: главы</b><div style="grid-template-rows:repeat(${Math.ceil(x.chapters.length / 2)}, auto)">${x.chapters.map(([t, h]) => `<button data-d="vchap" data-v="${t}"><i>${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}</i><span>${esc(h)}</span></button>`).join('')}</div></div>` : ''}</div>` : ''}
       <div class="fz-legend"><span class="tm">термин</span><span class="lw">закон, правило</span><span class="un">единица измерения</span><span class="wv">главная мысль</span><span class="fq">искомая величина</span><span class="fc">постоянная</span></div>
       <article class="fz-note">${x.html}</article>
+      ${(() => { const A = typeof knFor === 'function' ? knFor(x.id) : []; return A.length ? `<div class="kn-more"><b>${ic('notebook-pen')} Дополнения преподавателя</b>${A.map(k => `<button class="btn line" data-d="note" data-v="k:${esc(k.id)}">${esc(k.title || 'Конспект')}</button>`).join('')}</div>` : ''; })()}
       <div class="fz-pin">${ic('bookmark')}<div><b>Закрепить прочитанное</b><span>Три быстрых вопроса по ${x.kind === 'topic' ? 'этой теме' : 'этой работе'} — сразу видно, что запомнилось.</span></div><button class="btn" data-fz="pin" data-v="${x.kind === 'topic' ? x.n : 'lab' + x.n}">${ic('play')} Закрепить</button></div>
       <div class="fz-nnav">${prev ? `<button class="fz-nl" data-d="note" data-v="${prev.id}" title="${esc(prev.title)}">${ic('chevron-left')}<span>${nKind(prev)}. ${esc(prev.title)}</span></button>` : '<span></span>'}${next ? `<button class="fz-nl nx" data-d="note" data-v="${next.id}" title="${esc(next.title)}"><span>${nKind(next)}. ${esc(next.title)}</span>${ic('chevron-right')}</button>` : ''}</div>
     </div></div>`;
@@ -74,7 +82,7 @@ function noteScroll(id) { const el = document.getElementById(id); if (el) el.scr
 /* после отрисовки раздела: формулы и переход к нужному разделу */
 function fzAfter() {
   if (PAGE !== 'notes' || !NOTE) return;
-  const root = $('.fz-nview'); texRender(root); setTimeout(() => { if (typeof noteSpy === 'function') noteSpy(); }, 60);
+  const root = $('.fz-nview'); texRender(root); if (typeof knVideoFill === 'function') knVideoFill(root); setTimeout(() => { if (typeof noteSpy === 'function') noteSpy(); }, 60);
   if (NOTE_SEC) { const s = NOTE_SEC; NOTE_SEC = ''; setTimeout(() => { const el = document.getElementById(s); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('fz-hl'); setTimeout(() => el.classList.remove('fz-hl'), 2200); } }, 30); }
 }
 function openNote(id, sec = '') { PAGE = 'notes'; NOTE = id; lsSet('fz-last-note', id); NOTE_SEC = sec; SCREEN = 'labs'; nMark(id); notesLoad().then(() => { render(); if (!sec) ui.main.scrollTop = 0; }); }
@@ -84,6 +92,7 @@ document.addEventListener('click', e => {
     case 'notes': PAGE = 'notes'; NOTE = ''; render(); ui.main.scrollTop = 0; break;
     case 'note': openNote(d.v); break;
     case 'ntoc': noteScroll(d.v); break;
+    case 'knload': pickFiles('knotes'); break;
     case 'vchap': { const v = $('.fz-board video'); if (v) { v.currentTime = +d.v; v.play().catch(() => {}); v.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } break; }
   }
 });

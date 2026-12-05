@@ -1657,7 +1657,10 @@ body.rpop-on .fz-app > .fz-rail::before{display:none}
 .ch-new{margin:10px 10px 4px; justify-content:center}
 .ch-empty{margin:14px 10px; color:var(--mute); font-size:13px; text-align:center}
 .ch-none .btn{margin-top:10px} .ch-none .btn .ic{width:18px; height:18px}
-.ch-pick{display:flex; flex-direction:column; gap:2px; min-width:min(420px, 80vw); max-height:60vh; overflow:auto}
+.ch-pick{display:flex; flex-direction:column; gap:8px; min-width:min(440px, 80vw); max-height:56vh; overflow:auto}
+.ch-pg{display:flex; flex-direction:column; gap:2px} .ch-pg[hidden], .ch-pick .ch-r[hidden]{display:none} .ch-pg > small{font:700 11px var(--ui); letter-spacing:.06em; text-transform:uppercase; color:var(--mute); padding:4px 10px}
+.ch-find{display:flex; align-items:center; gap:8px; margin-bottom:10px; padding:0 12px; height:40px; border:1px solid var(--line); border-radius:12px; background:var(--card2)} .ch-find .ic{width:17px; height:17px; color:var(--mute)} .ch-find input{flex:1; border:0; background:none; outline:none; font:14px var(--ui); color:var(--tx)}
+.ch-nf{color:var(--mute); font-size:13px; text-align:center; padding:12px}
 .ch-r{display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; border:0; border-radius:10px; background:none; cursor:pointer; text-align:left; font:inherit; color:var(--tx)} .ch-r:hover{background:var(--hover)} .ch-r.on{background:var(--acc-soft)}
 .ch-ri{flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--card2); color:var(--tx2)} .ch-ri .ic{width:17px; height:17px} .ch-r.on .ch-ri{background:var(--acc); color:var(--acc-tx)}
 .ch-rt{flex:1; min-width:0; display:flex; flex-direction:column} .ch-rt b{font:700 13.5px var(--ui); overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .ch-rt small{font-size:12px; color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -1750,3 +1753,44 @@ body.fzapp .hp-fab, body.full .hp-fab{right:16px; bottom:16px; width:62px; heigh
 /* график по точкам */
 .rl-fitsvg{width:100%; height:auto; margin:2px 0 6px; border-radius:12px; background:var(--card)}
 .rl-fitsvg .ax{stroke:var(--line2); stroke-width:1.2} .rl-fitsvg .ln{stroke:var(--acc); stroke-width:2.2} .rl-fitsvg .pt{fill:var(--card); stroke:var(--tx); stroke-width:2}
+
+/* Помощник: заметная кнопка «Полный чат» в шапке маленького чата */
+.hp-fullb{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border:0; border-radius:999px; background:var(--acc-soft); color:var(--acc); font:700 12.5px var(--ui); cursor:pointer; white-space:nowrap} .hp-fullb:hover{background:var(--acc); color:var(--acc-tx)} .hp-fullb .ic{width:15px; height:15px}
+/* полный чат Помощника: поле диалога и список диалогов - отдельные карточки на спокойном фоне, без узора страницы */
+.fz-page.hpxpage .hpx{gap:14px; padding:0 96px 16px 34px; box-sizing:border-box}
+.fz-page.hpxpage .hpx-side{border:var(--isl-b); border-right:var(--isl-b); border-radius:22px; background:var(--card); padding:14px 10px 12px 12px}
+.fz-page.hpxpage .hpx-main{border:var(--isl-b); border-radius:22px; background:var(--card2); overflow:hidden}
+.fz-page.hpxpage .hpx-log .hp-m.a{background:var(--card); box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.fz-page.hpxpage .hpx-in{background:var(--card); border-top:1px solid var(--line); padding-top:12px; padding-bottom:14px}
+/* ---------- конструктор конспектов (кабинет преподавателя) и конспекты преподавателя у курсанта ---------- */
+.kn-list{display:flex; flex-direction:column; gap:8px; margin-top:14px}
+.kn-row{display:flex; align-items:center; gap:10px; padding:10px 12px !important; margin:0 !important}
+.kn-ico{width:40px; height:40px; flex:none; border-radius:12px; display:grid; place-items:center; background:var(--acc-soft); color:var(--acc)} .kn-ico .ic{width:20px; height:20px}
+.kn-rt{flex:1; min-width:0} .kn-rt b{display:block; font:700 15px var(--ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .kn-rt small{display:flex; align-items:center; gap:4px; color:var(--mute); font-size:12.5px; margin-top:2px} .kn-rt small .ic{width:13px; height:13px}
+.kn-pub{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--card2); color:var(--mute); font:700 12.5px var(--ui); cursor:pointer} .kn-pub .ic{width:15px; height:15px}
+.kn-pub.on{background:var(--acc-soft); border-color:transparent; color:var(--acc)}
+.kn-empty{display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; padding:40px 20px !important; margin-top:14px} .kn-empty > .ic{width:34px; height:34px; color:var(--acc)} .kn-empty b{font:700 16px var(--ui)} .kn-empty span{color:var(--mute); max-width:460px} .kn-empty .btn{margin-top:10px}
+.kne-g{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; margin-top:12px; align-items:start}
+.kne-ed{display:flex; flex-direction:column; gap:12px; margin:0 !important; position:sticky; top:12px}
+.kne-f{display:grid; grid-template-columns:1fr 1fr; gap:10px} .kne-f .field{margin:0}
+.kne-vid{display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px dashed var(--line); border-radius:12px} .kne-vid > span{flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-size:13.5px; color:var(--tx2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .kne-vid .ic{width:16px; height:16px; flex:none}
+.kne-tb{display:flex; flex-wrap:wrap; gap:10px 14px}
+.kne-tg small{display:block; font:700 10.5px var(--ui); letter-spacing:.06em; text-transform:uppercase; color:var(--mute); margin:0 0 4px 2px} .kne-tg > div{display:flex; flex-wrap:wrap; gap:4px}
+.kne-b{display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 9px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--tx); font:600 12.5px var(--ui); cursor:pointer} .kne-b:hover{border-color:var(--acc); color:var(--acc)} .kne-b .ic{width:14px; height:14px}
+.kne-b.kb-tm{color:var(--c-tm)} .kne-b.kb-lw{color:var(--c-lw)} .kne-b.kb-un{color:var(--c-un)}
+.kne-b.kb-fx{background:var(--acc); border-color:var(--acc); color:var(--acc-tx)}
+#kne-md{width:100%; box-sizing:border-box; min-height:46vh; resize:vertical; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--card2); color:var(--tx); font:14px/1.6 var(--ui)} #kne-md:focus{outline:none; border-color:var(--acc)}
+.kne-help summary{cursor:pointer; display:inline-flex; align-items:center; gap:6px; color:var(--mute); font-size:13px} .kne-help .ic{width:15px; height:15px} .kne-help p{font-size:13px; color:var(--tx2); line-height:1.55} .kne-help code{font-size:12px; padding:1px 5px; border-radius:5px; background:var(--card2)}
+.kne-pv{margin:0 !important; padding:0 !important; overflow:hidden}
+.kne-pvh{display:flex; align-items:center; gap:6px; padding:10px 16px; border-bottom:1px solid var(--line); font:700 12.5px var(--ui); color:var(--mute)} .kne-pvh .ic{width:15px; height:15px}
+.kne-view{padding:6px 22px 22px} .kne-view .fz-nmain{max-width:none}
+.kn-fx{display:flex; flex-direction:column; gap:10px; min-width:min(620px, 84vw)}
+.kn-fxk{display:flex; flex-wrap:wrap; gap:4px} .kn-fxk button{min-width:36px; height:34px; padding:0 9px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--tx); font:600 14px var(--serif, serif); cursor:pointer} .kn-fxk button:hover{border-color:var(--acc); color:var(--acc)}
+.kn-mf{display:block; width:100%; box-sizing:border-box; min-height:64px; padding:10px 12px; font-size:24px; border:1px solid var(--acc); border-radius:12px; background:var(--card2); color:var(--tx)}
+#kn-fxta{width:100%; box-sizing:border-box; font:15px/1.5 monospace; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card2); color:var(--tx)}
+.kn-fxpv{min-height:40px; padding:6px 0; font-size:20px; text-align:center} #kn-fxbox:has(.kn-mf) + .kn-fxpv{display:none}
+.kn-vp{display:flex; flex-direction:column; gap:14px; min-width:min(560px, 84vw)} .kn-vg{display:flex; flex-direction:column; gap:6px} .kn-vg .btn{justify-content:flex-start} .kn-vg .btn.on{border-color:var(--acc); color:var(--acc)}
+.kn-load{margin-left:auto}
+.kn-more{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:18px 0 4px; padding:12px 14px; border-radius:14px; background:var(--acc-soft)} .kn-more > b{display:flex; align-items:center; gap:6px; font:700 13.5px var(--ui); color:var(--acc)} .kn-more .ic{width:16px; height:16px}
+.fz-ncard.kn .fz-tn{background:var(--acc-soft); color:var(--acc)} .fz-ncard.kn .fz-tn .ic{width:22px; height:22px}
+@media (max-width:1100px){ .kne-g{grid-template-columns:1fr} .kne-ed{position:static} }

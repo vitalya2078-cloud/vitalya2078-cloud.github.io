@@ -26,7 +26,11 @@ function acctValidate(fio, group, pw, pw2) {
   if (!group.trim()) return 'Укажи класс (учебную группу).';
   if (pw.length < 4) return 'Пароль — не короче 4 символов.';
   if (pw !== pw2) return 'Пароли не совпадают.';
-  if (profiles().some(x => x.fio.toLowerCase() === fio.trim().toLowerCase() && (x.group || '').toLowerCase() === group.trim().toLowerCase())) return 'Такой курсант уже зарегистрирован на этом устройстве — войди в свою учётную запись.';
+  const nk = (f, g) => String(f || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ') + '|' + String(g || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (profiles().some(x => nk(x.fio, x.group) === nk(fio, group))) return 'Такая учётная запись уже есть на этом компьютере - войдите в неё со своим паролем.';
+  // одна учётная запись на человека: если такой курсант уже есть в сети училища (зарегистрирован на другом компьютере) - вторую не создаём
+  if (typeof NET !== 'undefined' && typeof netId === 'function' && typeof netKeyOf === 'function' && NET.users && NET.users[netId('s|' + netKeyOf(fio, typeof netGroup === 'function' ? netGroup(group) : group))])
+    return 'Такая учётная запись уже есть в сети училища (создана на другом компьютере). Войдите на том компьютере или перенесите её сюда кнопкой «Продолжить из файла».';
   return '';
 }
 

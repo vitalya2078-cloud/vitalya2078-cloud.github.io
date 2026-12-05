@@ -62,7 +62,7 @@ function vTeacher() {
   document.body.classList.add('noside', 'fzapp'); ui.side.innerHTML = '';
   if (typeof TLAB === 'number') TLASTLAB = TLAB;
   TVIEW = tLabRows(TLAB);
-  ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, tbank: vTeacherTBank, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, tbank: vTeacherTBank, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat })[TLAB]()
+  ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat })[TLAB]()
     : TLAB !== 3 ? vTeacherLab() : vTeacher3();
   ui.main.innerHTML = tShell(ui.main.innerHTML);
   tCompact();
@@ -322,7 +322,7 @@ function tCsvLab() {
 /* ---------- кабинет преподавателя: меню слева и разделы ----------
    Обзор (сводка по всем загруженным файлам), Лабораторные работы (ЛР 1–8), Экзамены, Журнал (курсанты × работы + комментарии),
    Курсанты (учётные записи на этом компьютере), Файлы и папка (загрузка, папка класса, демо, очистка). */
-const TNAVG = [['', [['home', 'Обзор', 'house']]], ['Проверка', [['summary', 'Сводка по классу', 'chart-column'], ['labs', 'Работы курсантов', 'flask-conical'], ['exam', 'Экзамены', 'graduation-cap'], ['task', 'Решения задач', 'square-function'], ['journal', 'Журнал', 'clipboard-list']]], ['Связь', [['grades', 'Журнал успеваемости', 'award'], ['tchat', 'Чат кафедры', 'message-square-text']]], ['Материалы', [['tbank', 'Конструктор задач', 'pencil']]], ['Класс', [['acc', 'Курсанты', 'users'], ['files', 'Файлы и папка', 'inbox']]]];
+const TNAVG = [['', [['home', 'Обзор', 'house']]], ['Проверка', [['summary', 'Сводка по классу', 'chart-column'], ['labs', 'Работы курсантов', 'flask-conical'], ['exam', 'Экзамены', 'graduation-cap'], ['task', 'Решения задач', 'square-function'], ['journal', 'Журнал', 'clipboard-list']]], ['Связь', [['grades', 'Журнал успеваемости', 'award'], ['tchat', 'Чат кафедры', 'message-square-text']]], ['Материалы', [['tbank', 'Конструктор задач', 'pencil'], ['knotes', 'Конструктор конспектов', 'notebook-pen']]], ['Класс', [['acc', 'Курсанты', 'users'], ['files', 'Файлы и папка', 'inbox']]]];
 const TNAV = TNAVG.flatMap(g => g[1]);
 /* спорные работы (файл изменён после сохранения) - первыми: их надо разобрать в первую очередь */
 const TBAD = new WeakMap();

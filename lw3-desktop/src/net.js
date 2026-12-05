@@ -73,11 +73,12 @@ async function netSync(force) {
   if (NETBUSY || !(NET.lan || NET.demo)) return; NETBUSY = true;
   try {
     const me = netMe();
-    const list = await NETFS.list(), users = {}, jrn = {};
+    const list = await NETFS.list(), users = {}, jrn = {}, kn = {};
     for (const [name, text] of list) {
       if (!/^fzn-/.test(name)) continue;
       let d; try { d = JSON.parse(text); } catch (e) { continue; }
       if (d.kind === 'fzn-user' && d.id) users[d.id] = d;
+      else if (d.kind === 'fzn-note' && d.id) { const c = kn[d.id]; if (!c || String(d.at || '') >= String(c.at || '')) kn[d.id] = d; }
       else if (d.kind === 'fzn-journal' && d.group) {
         const g = netGroup(d.group).toLowerCase(); (jrn[g] = jrn[g] || []).push(d);
         if (me && me.role === 't' && d.tid === me.id && !netLoc('tj:' + netGroup(d.group), null)) {   // новый компьютер преподавателя: забрать свой журнал из сети
@@ -86,9 +87,9 @@ async function netSync(force) {
         } else if (me && me.role === 't' && d.tid === me.id && d.sig !== netJSig(d, me.sec)) NET.err = `Копия журнала класса ${d.group} в сети отличается от вашей - похоже, её подменили. Ваша копия на этом компьютере верная и при следующей синхронизации заменит подменённую.`;
       }
     }
-    const sig = sha256(JSON.stringify([Object.values(users).map(u => [u.id, u.at, u.msgs.length]), Object.values(jrn).flat().map(j => [j.tid, j.at])]));
+    const sig = sha256(JSON.stringify([Object.values(users).map(u => [u.id, u.at, u.msgs.length]), Object.values(jrn).flat().map(j => [j.tid, j.at]), Object.values(kn).map(k => [k.id, k.at])]));
     const changed = sig !== NET.sig; NET.sig = sig;
-    NET.users = users; NET.jrn = jrn; NET.on = true; NET.at = Date.now();
+    NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.on = true; NET.at = Date.now();
     // отдать свои данные - после чтения сети, чтобы на новом компьютере не затереть свои прежние сообщения
     const first = !!me && NET.sent !== me.id; if (me) NET.sent = me.id;
     if (me && (force || first || netLoc('dirty', false))) {
@@ -99,7 +100,14 @@ async function netSync(force) {
       }
       netLocSet('dirty', false);
     }
-    netLocSet('cache', { users, jrn, at: NET.at });
+    // конспекты преподавателя: опубликованные - в сеть, снятые с публикации и удалённые - отметкой «удалён»
+    if (me && me.role === 't' && (force || first || netLoc('kdirty', false)) && typeof knOwn === 'function') {
+      for (const x of knOwn()) { const del = x.pub === false; const { pub, ...b } = x;
+        await NETFS.write(`fzn-k-${netSafe(x.id)}.lw3`, JSON.stringify(Object.assign({ v: 1, kind: 'fzn-note', tid: me.id }, del ? { id: x.id, del: true, at: x.at } : b))); }
+      for (const id of netLoc('kdel', [])) await NETFS.write(`fzn-k-${netSafe(id)}.lw3`, JSON.stringify({ v: 1, kind: 'fzn-note', tid: me.id, id, del: true, at: new Date().toISOString() }));
+      netLocSet('kdirty', false);
+    }
+    netLocSet('cache', { users, jrn, kn, at: NET.at });
     if (changed || first) netRefresh(); else netBadges();
   } catch (e) {
     const was = NET.on; NET.on = false; NET.err = ''; if (was) netRefresh();
@@ -109,7 +117,7 @@ async function netSync(force) {
 function netKick() { const me = netMe(); if ((NET.lan || NET.demo) && me && NET.sent !== me.id) setTimeout(() => netSync(), 0); }
 function netStart() {
   clearTimeout(NET.t);
-  const c = netLoc('cache', null); if (c && !NET.at) { NET.users = c.users || {}; NET.jrn = c.jrn || {}; NET.at = 0; NET.cacheAt = c.at; }
+  const c = netLoc('cache', null); if (c && !NET.at) { NET.users = c.users || {}; NET.jrn = c.jrn || {}; NET.knotes = c.kn || {}; NET.at = 0; NET.cacheAt = c.at; }
   const loop = async () => { await netSync(); NET.t = setTimeout(loop, (PAGE === 'chat' || netTL() === 'tchat') ? NET_POLL.chat : NET_POLL.other); };
   loop();
 }
@@ -286,6 +294,9 @@ function chRooms() {
     if (me.group) R.push({ id: 'g:' + me.group.toLowerCase(), t: `Класс ${me.group}`, sub: 'курсанты и преподаватели', icon: 'users' });
     R.push({ id: 'all', t: 'Кафедра', sub: 'общий чат кафедры физики', icon: 'school' });
     for (const u of users.filter(u => u.role === 't')) R.push({ id: chDm(me.id, u.id), t: u.fio, sub: 'преподаватель', icon: 'graduation-cap', peer: u.id });
+    // курсанты пишут друг другу: сначала свой класс, потом остальные
+    const g = (me.group || '').toLowerCase(), st = users.filter(u => u.role === 's').sort((a, b) => ((b.group || '').toLowerCase() === g) - ((a.group || '').toLowerCase() === g) || a.fio.localeCompare(b.fio, 'ru'));
+    for (const u of st) R.push({ id: chDm(me.id, u.id), t: u.fio, sub: u.group ? u.group + ' класс' : 'курсант', icon: 'user', peer: u.id });
   } else {
     R.push({ id: 'all', t: 'Кафедра', sub: 'общий чат кафедры физики', icon: 'school' });
     for (const g of netTGroups()) R.push({ id: 'g:' + g.toLowerCase(), t: `Класс ${g}`, sub: 'весь класс', icon: 'users' });
@@ -328,7 +339,17 @@ function chUpdate() {
 function chActive(rooms) { return rooms.filter(r => r.id === CHR || chMsgs(r.id).length); }
 function chPick() {
   const rooms = chRooms(); if (!rooms.length) { toast('Укажите класс в профиле - тогда появятся собеседники.', 'bad'); return; }
-  modal('Новое сообщение', `<div class="ch-pick">${rooms.map(r => `<button class="ch-r" data-n="room" data-v="${esc(r.id)}"><span class="ch-ri">${ic(r.icon)}</span><span class="ch-rt"><b>${esc(r.t)}</b><small>${esc(r.sub)}</small></span></button>`).join('')}</div>`);
+  const grp = [['Группы', r => !r.peer], ['Преподаватели', r => r.icon === 'graduation-cap'], ['Курсанты', r => r.icon === 'user']];
+  modal('Новое сообщение', `<label class="ch-find">${ic('search')}<input id="ch-find" placeholder="Найти: фамилия, имя или класс" autocomplete="off"></label>
+    <div class="ch-pick">${grp.map(([h, f]) => { const a = rooms.filter(f); return a.length ? `<div class="ch-pg"><small>${h}</small>${a.map(r => `<button class="ch-r" data-n="room" data-v="${esc(r.id)}" data-q="${esc((r.t + ' ' + r.sub).toLowerCase())}"><span class="ch-ri">${ic(r.icon)}</span><span class="ch-rt"><b>${esc(r.t)}</b><small>${esc(r.sub)}</small></span></button>`).join('')}</div>` : ''; }).join('')}
+    <p class="ch-nf" hidden>Никого не нашлось. Собеседники появляются, когда их компьютер в сети училища.</p></div>`);
+  setTimeout(() => { const i = $('#ch-find'); if (i) i.focus(); }, 30);
+}
+function chFind(q) {
+  q = q.trim().toLowerCase().replace(/ё/g, 'е'); let n = 0;
+  document.querySelectorAll('.ch-pick .ch-r').forEach(b => { const on = !q || b.dataset.q.replace(/ё/g, 'е').includes(q); b.hidden = !on; n += on; });
+  document.querySelectorAll('.ch-pick .ch-pg').forEach(g => { g.hidden = ![...g.querySelectorAll('.ch-r')].some(b => !b.hidden); });
+  const nf = $('.ch-nf'); if (nf) nf.hidden = n > 0;
 }
 function chPage() {
   const all = chRooms(); if (!all.some(r => r.id === CHR)) CHR = '';
@@ -396,7 +417,7 @@ document.addEventListener('change', e => {
   if (t.dataset && t.dataset.n === 'open') { const j = netTJ(NJG); j.open = t.checked; netTJSave(j); }
   if (t.id === 'nt-name') { lsSet('fz-net-tname', t.value.trim()); netLocSet('dirty', true); netSync(true); }
 });
-document.addEventListener('input', e => { if (e.target && e.target.id === 'nj-s') netGradeHint(); if (e.target && e.target.id === 'ch-in') { const x = e.target; x.style.height = 'auto'; x.style.height = Math.min(140, x.scrollHeight) + 'px'; } });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'ch-find') chFind(e.target.value); if (e.target && e.target.id === 'nj-s') netGradeHint(); if (e.target && e.target.id === 'ch-in') { const x = e.target; x.style.height = 'auto'; x.style.height = Math.min(140, x.scrollHeight) + 'px'; } });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.shiftKey) return;
   if (e.target && e.target.id === 'ch-in') { e.preventDefault(); chSend(); return; }

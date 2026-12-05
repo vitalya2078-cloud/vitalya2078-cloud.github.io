@@ -16,7 +16,7 @@ function hpPanel() {
   if (p) return p;
   p = document.createElement('aside'); p.id = 'hp'; p.className = 'hp'; p.setAttribute('aria-label', 'Помощник');
   p.innerHTML = `<header class="hp-h"><span class="hp-av" id="hp-av">${hpMascot('idle', 40)}</span><div><b>Помощник</b><small id="hp-where"></small></div><div class="sp"></div>
-      ${PROFILE ? `<button class="hp-ib" data-hp="full" title="Во весь экран: диалоги и прикрепление файлов">${ic('maximize-2')}</button>` : ''}<button class="hp-ib" data-hp="clear" title="Начать разговор заново">${ic('trash-2')}</button><button class="hp-ib" data-hp="close" title="Закрыть (Esc)">${ic('x')}</button></header>
+      ${PROFILE ? `<button class="hp-fullb" data-hp="full" title="Полный чат: решение задач, диалоги, прикрепление файлов">${ic('maximize-2')}<span>Полный чат</span></button>` : ''}<button class="hp-ib" data-hp="clear" title="Начать разговор заново">${ic('trash-2')}</button><button class="hp-ib" data-hp="close" title="Закрыть (Esc)">${ic('x')}</button></header>
     <div class="hp-log" id="hp-log" aria-live="polite"></div>
     <form class="hp-in" id="hp-form" autocomplete="off"><textarea id="hp-q" class="hp-q" rows="1" maxlength="600" placeholder="Ваш вопрос…"></textarea><button class="hp-send" title="Отправить (Enter)">${ic('send')}</button></form>`;
   document.body.appendChild(p);
