@@ -20,7 +20,7 @@ document.addEventListener('click', e => { if (UMENU && !(e.target.closest && e.t
 document.addEventListener('keydown', e => { if (UMENU && e.key === 'Escape') { e.stopImmediatePropagation(); fzUmenu(false); } }, true);
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-let NAVMINI = lsGet('fz-nav-mini', '0') === '1';
+let NAVMINI = lsGet('fz-nav-mini', '1') === '1';
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
   const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, rbmk: () => fzNeed('rbmk', () => pgRbmk()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
@@ -28,8 +28,8 @@ function vApp() {
   const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
   PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
   if (PAGE === 'tasks' && TK) { const m = /<div class="tk-crumb">([\s\S]*?)<\/div>/.exec(body); if (m) { body = body.replace(m[0], ''); H = { t: m[1].replace(/<button class="lnk" data-tk="back">[\s\S]*?<\/button>/, `<button class="fz-cr" data-tk="back">Практические занятия</button>`).replace(/ · /g, () => ic('chevron-right')), sub: '', extra: '' }; } }
-  ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''}"><nav class="fz-nav">
-      <div class="fz-brow"><button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></span></button><button class="tb-ic fz-nmb" data-d="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'} (Ctrl+B)">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}</button></div>
+  ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''} ${mini && !NAVMINI ? 'force' : ''}"><nav class="fz-nav">
+      <div class="fz-brow"><button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></span></button><button class="tb-ic fz-nmb" data-d="navmini" title="${NAVMINI ? 'Закрепить меню открытым' : 'Сворачивать меню (раскрывается при наведении)'} (Ctrl+B)">${ic(NAVMINI ? 'pin' : 'panel-left-close')}</button></div>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
       ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
@@ -189,6 +189,17 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && RPOP) { rpop(''); e.stopPropagation(); } }, true);
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-d="rpop"]'); if (b) { e.stopPropagation(); rpop(b.dataset.v); } }, true);
+/* свёрнутое меню раскрывается при наведении: с задержкой (чтобы не выскакивало, когда курсор просто проходит мимо),
+   поверх страницы - страница не сдвигается; уводим курсор - через мгновение снова сворачивается */
+let PEEKT = 0;
+const fzPeek = (a, on) => { if (!a || !a.isConnected) return; a.classList.toggle('peek', on); a.classList.toggle('mini', !on); };
+document.addEventListener('mouseover', e => {
+  const n = e.target.closest && e.target.closest('.fz-app > .fz-nav'), p = document.querySelector('.fz-app.peek');
+  if (n && n.parentElement.classList.contains('mini')) { clearTimeout(PEEKT); const a = n.parentElement; PEEKT = setTimeout(() => { if (n.matches(':hover')) fzPeek(a, true); }, 280); }
+  else if (n && p) clearTimeout(PEEKT);
+  else if (!n) { clearTimeout(PEEKT); if (p) PEEKT = setTimeout(() => { if (!p.querySelector('.fz-nav:hover') && !p.querySelector('.fz-me.open')) fzPeek(p, false); }, 380); }
+});
+document.documentElement.addEventListener('mouseleave', () => { clearTimeout(PEEKT); const p = document.querySelector('.fz-app.peek'); if (p) PEEKT = setTimeout(() => fzPeek(p, false), 380); });
 const fzNav = () => { NAVMINI = !NAVMINI; lsSet('fz-nav-mini', NAVMINI ? '1' : '0'); const a = $('.fz-app'); if (a) render(); };
 document.addEventListener('keydown', e => {   // Enter на главной - продолжить работу
   if (e.key !== 'Enter' || e.defaultPrevented || e.repeat || SCREEN !== 'labs' || PAGE !== 'main' || !PROFILE || e.ctrlKey || e.altKey || UMENU) return;

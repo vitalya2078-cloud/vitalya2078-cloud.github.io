@@ -28,6 +28,8 @@ must(await page.locator('.hp-m.a:not(.typing)').last().locator('.katex').count()
 await shot('impulse');
 a = await ask('закон всемирного тяготения'); a = await ask('а если расстояние увеличить вдвое?'); must(/уменьшится в 4 раза/.test(a), '«а если»: ' + a);
 a = await ask('переведи 20 узлов в м/с'); must(/10,2\d* м\/с/.test(a), 'перевод: ' + a);
+a = await ask('Тело падает с высоты 20 м. Найдите скорость в момент удара о землю.');
+must(/полноценном чате/.test(a) && await page.locator('#hp [data-hp="tofull"]').count() >= 1 && await page.locator('#hp .hp-nb, #hp .nb').count() === 0, 'маленький чат решил задачу (должен предлагать полный чат): ' + a);
 // кнопка-подсказка
 a = await ask('второй закон ньютона'); const chips = page.locator('.hp-m.a:not(.typing)').last().locator('.hp-ch button'); must(await chips.count() >= 2, 'нет кнопок-подсказок');
 const k0 = await page.locator('.hp-m.a:not(.typing)').count(); await chips.first().click(); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a:not(.typing)').length > k, k0);

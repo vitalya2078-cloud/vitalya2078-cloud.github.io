@@ -318,21 +318,28 @@ function chBody() {
     return `${sep}<div class="ch-m ${m.from === me.id ? 'my' : ''} ${m.role === 't' ? 'tch' : ''}">${m.from === me.id ? '' : `<b>${esc(m.fio)}${m.role === 't' ? ' <i>преподаватель</i>' : ''}</b>`}<p>${esc(m.t)}</p><small>${netTime(m.ts)}</small></div>`; }).join('');
 }
 function chUpdate() {
-  const rooms = chRooms(), box = $('.ch-msgs'), list = $('.ch-list'); if (!box) return;
+  const rooms = chActive(chRooms()), box = $('.ch-msgs'), list = $('.ch-list'); if (!box) return;
   const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
   box.innerHTML = chBody(); if (list) list.innerHTML = chList(rooms);
   if (atEnd) box.scrollTop = box.scrollHeight;
   chMarkRead(CHR); netBadges();
 }
+// в списке - только разговоры, где уже есть сообщения (и тот, что открыт сейчас); новый - кнопкой «Написать»
+function chActive(rooms) { return rooms.filter(r => r.id === CHR || chMsgs(r.id).length); }
+function chPick() {
+  const rooms = chRooms(); if (!rooms.length) { toast('Укажите класс в профиле - тогда появятся собеседники.', 'bad'); return; }
+  modal('Новое сообщение', `<div class="ch-pick">${rooms.map(r => `<button class="ch-r" data-n="room" data-v="${esc(r.id)}"><span class="ch-ri">${ic(r.icon)}</span><span class="ch-rt"><b>${esc(r.t)}</b><small>${esc(r.sub)}</small></span></button>`).join('')}</div>`);
+}
 function chPage() {
-  const rooms = chRooms(); if (!rooms.some(r => r.id === CHR)) CHR = rooms[0] ? rooms[0].id : '';
+  const all = chRooms(); if (!all.some(r => r.id === CHR)) CHR = '';
+  let rooms = chActive(all); if (!CHR && rooms[0]) { CHR = rooms[0].id; rooms = chActive(all); }
   const room = rooms.find(r => r.id === CHR);
   return `<div class="ch">${netOffCard('Чат')}<div class="ch-in">
-    <aside class="ch-side"><div class="ch-list">${chList(rooms)}</div></aside>
+    <aside class="ch-side"><button class="btn ch-new" data-n="new">${ic('square-pen')} Написать</button><div class="ch-list">${rooms.length ? chList(rooms) : '<p class="ch-empty">Разговоров пока нет</p>'}</div></aside>
     <section class="ch-main">${room ? `<header class="ch-h"><span class="ch-ri">${ic(room.icon)}</span><div><b>${esc(room.t)}</b><small>${esc(room.sub)}</small></div></header>
       <div class="ch-msgs">${chBody()}</div>
       <div class="ch-send"><textarea id="ch-in" rows="1" maxlength="2000" placeholder="${NET.on ? 'Сообщение… (Enter - отправить, Shift+Enter - новая строка)' : 'Нет сети училища: сообщение уйдёт, когда сеть появится'}"></textarea><button class="btn" data-n="send" title="Отправить (Enter)">${ic('send')}<span>Отправить</span></button></div>`
-      : `<div class="ch-none">${ic('message-square-text')}<b>Здесь будет чат</b><span>Укажите класс в профиле, чтобы попасть в чат своего класса.</span></div>`}</section></div></div>`;
+      : `<div class="ch-none">${ic('message-square-text')}<b>Сообщений пока нет</b><span>${all.length ? 'Нажмите «Написать» и выберите, кому: классу, кафедре или лично.' : 'Укажите класс в профиле - тогда появятся собеседники.'}</span>${all.length ? `<button class="btn" data-n="new">${ic('square-pen')} Написать</button>` : ''}</div>`}</section></div></div>`;
 }
 function pgChat() { netKick(); pgHead('Чат кафедры', 'Курсанты и преподаватели кафедры физики', netStatus()); setTimeout(() => { const b = $('.ch-msgs'); if (b) b.scrollTop = b.scrollHeight; chMarkRead(CHR); netBadges(); }, 0); return PGH.h + chPage(); }
 function vTeacherChat() {
@@ -378,7 +385,8 @@ document.addEventListener('click', e => {
       if (!j.roster.some(r => r.key === k)) { const r = netClass(NJG).rows.find(x => x.key === k); j.roster.push({ key: k, fio: r ? r.fio : k.split('|')[0] }); }
       netTJSave(j); $('#modal').hidden = true; render(); break; }
     case 'cdel': { const j = netTJ(NJG); if (j.marks[k]) delete j.marks[k][c]; netTJSave(j); $('#modal').hidden = true; render(); break; }
-    case 'room': CHR = v; render(); break;
+    case 'room': CHR = v; if (!$('#modal').hidden) closeModal(); render(); setTimeout(() => { const i = $('#ch-in'); if (i) i.focus(); }, 30); break;
+    case 'new': chPick(); break;
     case 'send': chSend(); break;
     case 'pok': { const i = $('#nj-pv'), cb = NETPCB; NETPCB = null; $('#modal').hidden = true; if (cb && i) cb(i.value); break; }
   }

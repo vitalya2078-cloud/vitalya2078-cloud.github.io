@@ -43,6 +43,8 @@ function hpAct(b) {
   else if (a === 'note') { openNote(b.dataset.n, b.dataset.s || ''); }
   else if (a === 'go') hpGo(b.dataset.g);
   else if (a === 'full') { if (hpCtx().solving) return toast('Во время решения (тест, лабораторная, задача) Помощник во весь экран недоступен.', 'bad'); hpClose(); hpGo('page:helper'); }
+  else if (a === 'tofull') { if (hpCtx().solving) return toast('Во время решения (тест, лабораторная, задача) Помощник во весь экран недоступен.', 'bad'); const q = b.dataset.q; hpClose(); hpGo('page:helper');
+    setTimeout(() => { if (!hpFullOn()) return; const r = hpSolve(q, hpCtx()); if (r) { hpAdd('a', r); hpMood('joy', 4500); } }, 250); }
   else if (a === 'new') hpNew();
   else if (a === 'pick') hpPick(+b.dataset.id);
   else if (a === 'del') hpDel(+b.dataset.id);
@@ -119,6 +121,8 @@ function hpSolve(t, c, pre) {
     return { b: head.concat([{ p: '**Это задача из «Практических занятий»** («' + own.title + '»). Её Вы решаете сами - числа за Вас не подставляю.' + (h.length ? ' Подскажу ход решения:' : ' Подсказки к ней есть на экране задачи.') }],
       h.map(x => ({ p: x.t + ': $' + x.f + '$' })), [{ p: 'Сначала запишите «Дано» и переведите единицы в СИ, потом выразите искомое и подставьте числа.' }]), chips: [], links: [], go: 'page:tasks' };
   }
+  // целиком задачи решаются только в полноценном чате (экран «Помощник»); в маленьком - предложение перейти
+  if (!hpFullOn()) return { b: head.concat([{ p: '**Вижу задачу.** Полное решение «как в тетради» (Дано / СИ / Найти / Решение / Ответ) пишу в полноценном чате - там удобнее читать формулы и прикрепить фото условия.' }, { p: 'Нажмите «Решить в полном чате» - перенесу задачу туда и сразу решу. А здесь могу объяснить закон или величину.' }]), chips: [], links: [], solveQ: t };
   const gv = r.r ? r.r.G.map(g => '$' + Q[g.id].tex + ' = ' + HPSOLVE.show(g.id, g.si) + '$').join(', ') : '';
   if (r.kind === 'nofind') return { b: head.concat([{ p: 'Вижу данные: ' + gv + '. Но не понял, что нужно найти.' }, { p: 'Допишите вопрос, например: «Найдите скорость» или «Найти: v».' }]), chips: [], links: [] };
   if (r.kind === 'stuck') {
@@ -175,6 +179,7 @@ function hpDraw() {
   const html = HPLOG.map((x, i) => x.w === 'u' ? user(x.m)
     : `<div class="hp-m a${(x.m.b || []).some(b => b.nb) ? ' wnb' : ''}">${(x.m.b || []).map(b => b.nb ? hpNb(b.nb) : b.f ? `<div class="hp-f">${hpK(b.f, true)}</div>` : `<p>${hpTex(b.p)}</p>`).join('')}
         ${(x.m.links || []).length ? `<div class="hp-ln">${x.m.links.slice(0, 3).map(l => `<button data-hp="note" data-n="${esc(l.note)}" data-s="${esc(l.s || '')}">${ic('book-open')} ${esc(l.h || 'Конспект')}</button>`).join('')}</div>` : ''}
+        ${x.m.solveQ && !hpFullOn() ? `<div class="hp-ln"><button data-hp="tofull" data-q="${esc(x.m.solveQ)}">${ic('maximize-2')} Решить в полном чате</button></div>` : ''}
         ${x.m.go ? `<div class="hp-ln"><button data-hp="go" data-g="${esc(x.m.go)}">${ic('chevron-right')} Открыть</button></div>` : ''}
         ${i === last && (x.m.chips || []).length ? `<div class="hp-ch">${x.m.chips.map(c => `<button data-hp="chip" data-q="${esc(c.q)}">${esc(c.t)}</button>`).join('')}</div>` : ''}</div>`).join('')
     + (HPBUSY ? `<div class="hp-m a typing"><i></i><i></i><i></i>${typeof HPBUSY === 'string' ? `<span>${esc(HPBUSY)}</span>` : ''}</div>` : '');

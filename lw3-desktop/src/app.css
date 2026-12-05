@@ -169,7 +169,7 @@
 .fz-app.mini .fz-brand{padding:4px; justify-content:center}
 .fz-app.mini .fz-brand.new::after{content:''; position:absolute; top:0; right:0; width:11px; height:11px; border-radius:50%; background:var(--acc); border:2px solid var(--card)}
 .fz-app.mini .fz-ni{justify-content:center; width:48px; padding:12px 0}
-.fz-app.mini .fz-me{justify-content:center; padding:12px 0 2px; width:100%}
+.fz-app.mini .fz-nav .fz-me{justify-content:center; padding:12px 0 2px; width:100%}
 .fz-page{margin:0 auto}
 /* что нового */
 .fz-wn{display:flex; gap:16px; align-items:center; padding:16px 20px; margin-bottom:20px; border-radius:18px; background:linear-gradient(110deg, var(--acc-soft), var(--card-92)); border:1px solid var(--line)}
@@ -910,8 +910,8 @@ select.fzs-native{display:none !important}
 .fz-ui{all:unset; box-sizing:border-box; display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:10px; cursor:pointer; font:600 14px var(--ui); color:var(--tx2)}
 .fz-ui .ic{width:18px; height:18px} .fz-ui:hover{background:var(--hover); color:var(--tx)} .fz-ui.on{color:var(--acc)}
 .fz-ui.out{margin-top:4px; border-top:1px solid var(--line); border-radius:0 0 10px 10px; color:var(--bad)}
-.fz-app.mini .fz-me{flex-direction:column; align-items:center} .fz-app.mini .fz-mt{display:none} .fz-app.mini .fz-me .fz-meb{flex:none; padding:4px}
-.fz-app.mini .fz-mib{flex-direction:column} .fz-app.mini .fz-umenu{right:auto; width:240px; left:0}
+.fz-app.mini .fz-nav .fz-me{flex-direction:column; align-items:center} .fz-app.mini .fz-nav .fz-mt{display:none} .fz-app.mini .fz-nav .fz-me .fz-meb{flex:none; padding:4px}
+.fz-app.mini .fz-mib{flex-direction:column} .fz-app.mini .fz-nav .fz-umenu{right:auto; width:240px; left:0}
 .fz-me.tme .fz-meb{cursor:default; background:none} .tava{display:grid; place-items:center; background:var(--acc-soft); color:var(--acc)} .tava .ic{width:18px; height:18px}
 .fz-nav .fz-cnt-b{margin-left:auto; font-style:normal; font:700 11.5px var(--ui); min-width:22px; text-align:center; padding:2px 7px; border-radius:999px; background:var(--hover); color:var(--tx2)} .fz-nav .fz-ni.on .fz-cnt-b{background:var(--acc); color:var(--acc-tx)}
 .lw-ctl .le-dup{display:none !important}
@@ -1506,7 +1506,7 @@ body.full .btn.wide:is([data-lw="next"],[data-l2="next"],[data-le="next"],[data-
 .fz-app.mini .fz-hpn{width:48px; padding:8px 0}
 /* меню свёрнуто: меню профиля открывается справа от аватарки и не обрезается */
 .fz-app.mini .fz-nav:has(.fz-me.open){overflow:visible}
-.fz-app.mini .fz-umenu{left:calc(100% + 22px); right:auto; bottom:0; width:240px}
+.fz-app.mini .fz-nav .fz-umenu{left:calc(100% + 22px); right:auto; bottom:0; width:240px}
 /* «Закрепить прочитанное» - спокойная строка вместо цветной плашки */
 .fz-pin{gap:12px; padding:12px 14px 12px 16px; background:var(--card); border-radius:14px}
 .fz-pin > svg{width:20px; height:20px}
@@ -1652,7 +1652,12 @@ body.rpop-on .fz-app > .fz-rail::before{display:none}
 .nj-tname{display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:var(--card)} .nj-tname .ic{width:15px; height:15px; color:var(--mute)} .nj-tname input{border:0; background:none; font:600 13px var(--ui); color:var(--tx); width:190px; outline:none}
 .ch-in{display:grid; grid-template-columns:280px minmax(0, 1fr); gap:12px; height:calc(100vh - 130px); min-height:380px}
 .ch-side, .ch-main{border:1px solid var(--line); border-radius:var(--r); background:var(--card); overflow:hidden}
-.ch-list{height:100%; overflow:auto; padding:6px}
+.ch-side{display:flex; flex-direction:column}
+.ch-list{flex:1; min-height:0; overflow:auto; padding:6px}
+.ch-new{margin:10px 10px 4px; justify-content:center}
+.ch-empty{margin:14px 10px; color:var(--mute); font-size:13px; text-align:center}
+.ch-none .btn{margin-top:10px} .ch-none .btn .ic{width:18px; height:18px}
+.ch-pick{display:flex; flex-direction:column; gap:2px; min-width:min(420px, 80vw); max-height:60vh; overflow:auto}
 .ch-r{display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; border:0; border-radius:10px; background:none; cursor:pointer; text-align:left; font:inherit; color:var(--tx)} .ch-r:hover{background:var(--hover)} .ch-r.on{background:var(--acc-soft)}
 .ch-ri{flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--card2); color:var(--tx2)} .ch-ri .ic{width:17px; height:17px} .ch-r.on .ch-ri{background:var(--acc); color:var(--acc-tx)}
 .ch-rt{flex:1; min-width:0; display:flex; flex-direction:column} .ch-rt b{font:700 13.5px var(--ui); overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .ch-rt small{font-size:12px; color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -1732,9 +1737,13 @@ header.fz-tb{gap:12px}
 .fz-brow{display:flex; align-items:center; gap:4px; position:relative}
 .fz-brow .fz-brand{flex:1; min-width:0}
 .fz-nmb{flex:none; width:32px; height:32px; border-radius:9px; color:var(--mute)} .fz-nmb:hover{color:var(--acc); background:var(--hover)} .fz-nmb .ic{width:18px; height:18px}
-.fz-app.mini .fz-brow{flex-direction:column}
-.fz-app.mini .fz-nmb{position:absolute; inset:0; width:auto; height:auto; opacity:0; background:var(--isl); border-radius:12px; transition:opacity .16s ease}
-.fz-app.mini .fz-brow:hover .fz-nmb, .fz-app.mini .fz-nmb:focus-visible{opacity:1}
+/* свёрнутое меню: кнопка не закрывает логотип - она появляется только в раскрытом меню, рядом с названием */
+.fz-app.mini .fz-nmb, .fz-app.force .fz-nmb{display:none}
+/* раскрытие при наведении: меню поверх страницы, ширина колонки прежняя */
+.fz-app.peek{grid-template-columns:76px minmax(0,1fr)}
+.fz-app.peek > .fz-nav{width:252px; margin-right:0; z-index:60; box-shadow:0 22px 48px -20px rgba(0,0,0,.4); animation:fzpeek .16s ease-out}
+@keyframes fzpeek{from{width:64px; opacity:.85}to{width:252px; opacity:1}}
+.fz-app.peek .fz-nmb{color:var(--acc)}
 /* Помощник - отдельная плавающая кнопка-чайка в углу, без надписи */
 body.fzapp .hp-fab, body.full .hp-fab{right:16px; bottom:16px; width:62px; height:62px; padding:0; justify-content:center; border-radius:50%; background:var(--isl); border:var(--isl-b); box-shadow:0 6px 18px -10px rgba(0,0,0,.35)}
 .hp-fab .hp-masc{width:48px; height:48px; transition:transform .22s cubic-bezier(.3,1.6,.5,1)} .hp-fab:hover{filter:none} .hp-fab:hover .hp-masc{transform:translateY(-3px) rotate(-5deg)}
