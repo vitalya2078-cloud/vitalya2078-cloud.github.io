@@ -48,8 +48,8 @@ await sp.fill('#np-fio', 'Проверкин Пётр Петрович'); await 
 await sp.check('#np-eula'); await sp.click('[data-d="register"]'); await sp.waitForTimeout(400); await sp.keyboard.press('Escape'); await sp.waitForTimeout(1200);
 await sp.evaluate(() => netSync(true)); await sp.waitForTimeout(500);
 await sp.evaluate(() => { PAGE = 'notes'; NOTE = ''; localStorage.setItem('fz-ntab', 'kn'); render(); }); await sp.waitForTimeout(800); await sp.mouse.move(800, 500);
-await sp.screenshot({ path: `${O}/student-list.png` });
-await sp.click('.fz-ncard.kn'); await sp.waitForTimeout(1500); await sp.screenshot({ path: `${O}/student-note.png` });
+if (O) await sp.screenshot({ path: `${O}/student-list.png` });
+await sp.click('.fz-ncard.kn'); await sp.waitForTimeout(1500); if (O) await sp.screenshot({ path: `${O}/student-note.png` });
 ok(await sp.locator('.fz-note .katex').count() === 1 && await sp.locator('.fz-note b.tm').count() === 1, 'у курсанта конспект без оформления');
 await sp.evaluate(() => openNote('t1')); await sp.waitForTimeout(1200); ok(await sp.locator('.kn-more button').count() === 1, 'в конспекте темы нет ссылки на дополнение преподавателя');
 ok(!errors.length, 'ошибки: ' + errors.join(' | ')); await b.close(); console.log('PASS: конструктор конспектов - оформление кнопками, многоэтажная формула, видео в рамке по умолчанию, публикация по сети, конспект и ссылка у курсанта');
