@@ -831,7 +831,7 @@ button.tk-hint{cursor:pointer; color:var(--tx2)} button.tk-hint:hover:not(:disab
 .tb-row{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); flex-wrap:wrap} .tb-row:first-of-type{border-top:0}
 .tb-row .mute{flex:1 1 220px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .tb-row .sp{flex:0}
 .tb-sel input{width:17px; height:17px; accent-color:var(--acc)}
-.tb-g3{display:grid; grid-template-columns:minmax(220px,1fr) minmax(220px,1.3fr) minmax(180px,1fr); gap:14px}
+.tb-g3{display:grid; grid-template-columns:minmax(220px,1fr) minmax(220px,1.3fr) minmax(180px,1fr); gap:14px; align-items:end}
 .tb-g2{display:grid; grid-template-columns:1fr 1fr; gap:22px} .tb-g2 h2{margin:0; font-size:17px}
 .tb-ed textarea, .tb-ed select, .tb-q input{width:100%; box-sizing:border-box; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg2, var(--card2)); color:var(--tx); font:inherit; font-size:14px}
 .tb-ed textarea{resize:vertical; line-height:1.45} .tb-ed h2{font-size:17px; margin:0 0 4px}
@@ -1487,3 +1487,42 @@ body.full .btn.wide:is([data-lw="next"],[data-l2="next"],[data-le="next"],[data-
 .tb-pal button{min-width:28px; height:28px; padding:0 6px; border-radius:7px; border:1px solid transparent; background:var(--card2); color:var(--tx); font:500 15px var(--serif, serif); cursor:pointer}
 .tb-pal button:hover{border-color:var(--acc); color:var(--acc)}
 .tb-ed h2 .th-info{vertical-align:-3px; margin-left:4px}
+
+/* ---------- 2.13: минимализм меню, поиска, кнопки Помощника, шпаргалки и «Закрепить» ---------- */
+.fz-nav{gap:1px; padding:18px 12px 12px}
+.fz-brand{margin-bottom:12px}
+.fz-nav a, .fz-nav button.fz-ni{gap:11px; padding:8px 10px; border-radius:10px; font:500 14px var(--ui)}
+.fz-nav .fz-ni .ic{width:18px; height:18px}
+.fz-nav .fz-ni.on{font-weight:600}
+.fz-ng{padding:14px 10px 4px; font-weight:600; font-size:10px}
+.fz-nav button.fz-sbtn{margin:0 0 8px; padding:7px 10px; border:1px solid var(--line) !important; background:none !important; color:var(--mute); font:400 13.5px var(--ui)}
+.fz-nav button.fz-sbtn .ic{width:16px; height:16px; opacity:.7}
+.fz-nav button.fz-sbtn:hover{color:var(--tx); background:var(--card2) !important}
+.fz-sbtn kbd{font:500 10.5px/1.4 var(--ui); padding:0 5px; border-radius:5px; border:1px solid var(--line); background:none; color:var(--mute); box-shadow:none}
+.fz-hpn{gap:11px; margin:0 0 6px; padding:6px 10px; border:0; border-radius:10px; background:none; color:var(--tx2); font:500 14px var(--ui)}
+.fz-hpn img{width:24px; height:24px; margin:-3px -3px -3px -3px}
+.fz-hpn b{font-size:14px; font-weight:500; color:inherit} .fz-hpn small{display:none}
+.fz-hpn:hover{background:var(--card2); color:var(--tx)} .fz-hpn:hover img{transform:none}
+.fz-hpn.on{background:var(--acc-soft); color:var(--acc)} .fz-hpn.on b{font-weight:600}
+.fz-app.mini .fz-hpn{width:48px; padding:8px 0}
+/* меню свёрнуто: меню профиля открывается справа от аватарки и не обрезается */
+.fz-app.mini .fz-nav:has(.fz-me.open){overflow:visible}
+.fz-app.mini .fz-umenu{left:calc(100% + 22px); right:auto; bottom:0; width:240px}
+/* «Закрепить прочитанное» - спокойная строка вместо цветной плашки */
+.fz-pin{gap:12px; padding:12px 14px 12px 16px; background:var(--card); border-radius:14px}
+.fz-pin > svg{width:20px; height:20px}
+.fz-pin b{font-size:14.5px} .fz-pin span{font-size:13px}
+.fz-pin .btn{background:var(--acc-soft); color:var(--acc); box-shadow:none; border:0; padding:8px 14px; font-size:13.5px}
+.fz-pin .btn:hover{background:var(--acc); color:var(--acc-tx)}
+@media (max-width:1150px){
+  /* шпаргалка в конце конспекта: ровные колонки, формула не вылезает за свою ячейку */
+  .fz-ntoc{grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:0 18px; padding:12px 14px 8px; background:var(--card)}
+  .fz-ntoc .fz-cs{padding:6px 4px; scrollbar-width:none} .fz-ntoc .fz-cs::-webkit-scrollbar{display:none}
+  .fz-ntoc .fz-cs .tx{line-height:1.5; font-size:.94em; max-width:100%; white-space:normal}
+  .fz-ntoc .fz-cs .tx .katex{line-height:1.4}
+  .fz-ntoc .fz-csh{font-size:11px; font-weight:600}
+}
+.fz-umh b{white-space:normal; overflow:visible} .fz-ui{font-weight:500; padding:9px 12px}
+.hp-nb .hp-f{scrollbar-width:thin}
+.hp-nb{grid-template-columns:minmax(150px, max-content) minmax(0, 1fr)} .hp-nbg{max-width:44vw}
+.hp-nb .hp-f.br{overflow:visible; white-space:normal; font-size:1.08em; line-height:2.1}

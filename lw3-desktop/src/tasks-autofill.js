@@ -8,7 +8,7 @@
    ===================================================================== */
 const TB_GR = { lambda: 'λ', nu: 'ν', omega: 'ω', mu: 'μ', eta: 'η', rho: 'ρ', varphi: 'φ', phi: 'φ', Phi: 'Φ', Gamma: 'Γ', alpha: 'α', beta: 'β', gamma: 'γ', varepsilon: 'ε', epsilon: 'ε', Delta: 'Δ', pi: 'π', sigma: 'σ', tau: 'τ', theta: 'θ' };
 // единицы решателя, которых нет в записи конструктора
-const TB_UFIX = { 'Дж/(кг·°C)': 'Дж/(кг·К)', 'дптр': 'м⁻¹' };
+const TB_UFIX = { 'Дж/(кг·°C)': 'Дж/(кг·К)', 'дптр': 'м⁻¹', 'Па·м^6/моль²': 'Па·м⁶/моль²' };
 // число в записи конструктора: 0,25 · 1,6·10^-19
 function tbNumTx(v) {
   if (!Number.isFinite(v)) return '';
@@ -85,6 +85,12 @@ function tbAutoFill(src, base) {
     const q = Q[g.id] || {}, kind = g.ang ? 'ang' : g.pct ? 'pct' : !q.u ? 'int' : '';
     let u = g.ang ? '°' : g.pct ? '%' : g.id === 'dT' ? (g.utx === '°C' ? 'К' : unitOk(g.utx)) : unitOk(g.utx), v = g.v;
     if (u == null) { u = qu(g.id); v = g.si; }   // единицу из условия конструктор не знает - число в СИ
+    // число словом («третьего максимума», «5R/2») и номера уровней - постоянные: в тексте условия они не подставляются
+    if (g.id === 'nup') {   // верхний уровень - свой у каждого варианта, выше нижнего
+      const lo = (r.G.find(x => x.id === 'nlo') || { v: 1 }).v;
+      return rows.push({ s: sym(g.id), n: tbCap(q.name || ''), role: 'given', a: String(Math.max(lo + 1, v - 2)), b: String(v + 2), st: '1', f: '', u: '', _g: g });
+    }
+    if (g.word || g.imp || /^(nlo|nup)$/.test(g.id)) return rows.push({ s: sym(g.id), n: tbCap(q.name || ''), role: 'const', a: tbNumTx(v), b: '', st: '', f: '', u });
     const R = tbRange(v, kind);
     rows.push({ s: sym(g.id), n: tbCap(q.name || ''), role: 'given', a: R.a, b: R.b, st: R.st, f: '', u, _g: g });
   });
@@ -94,6 +100,8 @@ function tbAutoFill(src, base) {
     res.tab.forEach(x => rows.push({ s: sym(x.id), n: tbCap(Q[x.id].name) + (x.nm ? ' (' + x.nm + ')' : ''), role: 'const', a: tbNumTx(x.v), b: '', st: '', f: '', u: qu(x.id) }));
     Object.keys(c.src).forEach(k => { if (c.src[k] === 'c' && c.need.has(k)) rows.push({ s: sym(k), n: tbCap(Q[k].name), role: 'const', a: tbNumTx(c.V[k]), b: '', st: '', f: '', u: qu(k) }); });
   }
+  // задача без чисел в условии («газ - водяной пар, постоянные из справочника»): данные - табличные значения
+  if (ok && !rows.some(x => x.role === 'given')) rows.forEach(x => { if (x.role === 'const' && res.tab.some(t => sym(t.id) === x.s)) x.role = 'given'; });
   // 3) искомые и промежуточные - формулами; эталонное решение - те же формулы по строкам
   const sol = [], hints = [];
   if (ok) {
@@ -109,15 +117,17 @@ function tbAutoFill(src, base) {
   if (hints.length < 3) ['Запишите «Дано» и переведите величины в СИ.', 'Выразите искомую величину из формулы, потом подставьте числа.'].forEach(h => { if (hints.length < 3) hints.push(h); });
   // 4) условие: числа с единицами → {обозначение}
   const raw = text.replace(/[ \t]+/g, ' ').replace(/(^|[^\d.,·*×⋅\s]\s?|\s)10\s*\^\s*\(?\s*([-−–]?\d+)\s*\)?/g, '$11·10^$2');
-  const spans = rows.filter(x => x._g && Number.isFinite(x._g.at)).map(x => { const g = x._g, i = g.at, j = i + g.raw.length, u = HPS.unitAt(raw, j); return { i, j: u && u.end ? u.end : j, s: x.s }; })
-    .filter(x => raw.slice(x.i, x.i + 1).match(/[\d+-]/)).sort((a, b) => b.i - a.i);
-  let cond = raw; spans.forEach(x => { cond = cond.slice(0, x.i) + '{' + x.s + '}' + cond.slice(x.j); });
+  const spans = rows.filter(x => x._g && Number.isFinite(x._g.at)).map(x => { const g = x._g, i = g.at, j = i + g.raw.length, u = HPS.unitAt(raw, j); return { i, j: u && u.end ? u.end : j, s: x.s, w: g.word }; })
+    .filter(x => x.w || raw.slice(x.i, x.i + 1).match(/[\d+-]/)).sort((a, b) => b.i - a.i);
+  let cond = raw; spans.forEach(x => { cond = cond.slice(0, x.i) + '{' + x.s + '}' + (x.w ? '-го' : '') + cond.slice(x.j); });
   rows.forEach(x => { delete x._g; });
   if (!ok) note.push(res.kind === 'nofind' ? 'Не понял, что нужно найти: добавьте искомую величину («Найти») и её формулу.' : 'Связать данные с искомым известными формулами не получилось (несколько тел, этапы, рисунок?) - допишите формулы и решение вручную.');
   const names = r.find.map(id => Q[id].name);
   // тема сборника - по величинам задачи
   const ids = new Set([...r.G.map(g => g.id), ...r.find, ...(ok ? c.steps.map(x => x.x) : [])]), has = L => L.some(x => ids.has(x));
-  const topic = has(['T12', 'lamd', 'Ac', 'N0']) ? 9 : has(['Eph', 'Aout', 'Uz', 'lamk', 'hP']) ? 7 : has(['B', 'Phi', 'dPhi', 'Ei', 'Li', 'Wm', 'XL', 'XC', 'Um', 'Im']) ? 3
+  const topic = has(['T12', 'lamd', 'Ac', 'N0', 'mdef', 'Eb']) ? 9 : has(['Eph', 'Aout', 'Uz', 'lamk', 'hP', 'nlo', 'nup']) || (ids.has('p') && ids.has('lam')) ? 7 : has(['B', 'dB', 'Phi', 'dPhi', 'Ei', 'Li', 'Wm', 'XL', 'XC', 'Um', 'Im']) ? 3
+    : has(['dx', 'xk', 'dsl', 'Lsc', 'dfl', 'dfl2', 'dg', 'Nl']) ? 6 : r.F.has('dulong') ? 8
+    : has(['avw', 'bvw', 'Tkr', 'pkr', 'Vmk', 'rhok', 'pin', 'prid', 'Cv']) ? 4 : has(['etav', 'Re', 'Rek', 'vk', 'dpr', 'dh', 'Qv']) ? 1
     : has(['U', 'U1', 'U2', 'I', 'I1', 'I2', 'Ik', 'Rr', 'Rr1', 'Rr2', 'rr', 'rhoe', 'qe', 'qe1', 'qe2', 'C', 'Ef', 'phi', 'Ee', 'Wc']) ? 2
     : has(['Q', 'Q1', 'Q2', 'c', 'tc', 'tc1', 'tc2', 'dT', 'TK', 'TK1', 'TK2', 'L', 'lamf', 'q', 'nmol', 'M', 'Ui', 'dUi', 'nc']) ? 4
     : has(['nu', 'w', 'lam']) || (ids.has('T') && !ids.has('TK')) ? 5 : has(['Dopt', 'ff', 'Gam', 'n']) ? 6 : 1;

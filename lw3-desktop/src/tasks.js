@@ -200,6 +200,7 @@ function tkCheckLines(V, W, GV) {
         st = 'warn'; m = `Строка не проверяется: в задаче нет величин ${unk.join(', ')}. Если это данные — запишите их в «Дано», если промежуточная величина — сначала выразите её отдельной строкой`; break;
       }
       let vals; try { vals = P.sides.map(s => tkSideVal(s, env)); } catch (err) { st = 'bad'; m = err.fm ? err.message : 'Не удалось вычислить'; break; }
+      if (e > 0 && vals.some(v => !isFinite(v))) continue;   // пробный набор вне области формулы (корень из отрицательного) - не довод против неё
       const tol = gen ? 0.005 : TK_TOL;
       for (let j = 1; j < vals.length; j++) if (!fmClose(vals[j - 1], vals[j], P.rels[j - 1] === '≈' ? Math.max(tol, 0.03) : tol)) { st = 'bad'; m = j === 1 && vals.length > 2 ? 'Формула неверна' : vals.length > 2 ? 'Ошибка в вычислении' : gen ? 'Формула неверна' : 'Равенство не выполняется: проверьте подстановку и вычисления'; break; }
       if (st === 'bad') break;

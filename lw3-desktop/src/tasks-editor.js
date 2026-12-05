@@ -103,7 +103,7 @@ function tbEditor() {
     <div class="tb-ed">
       ${tbAutoHtml(E)}
       <section class="card mt"><div class="tb-g3"><label class="field">Тема<select data-tbf="topic">${TK_TOPICS.map(tp => `<option value="${tp.id}" ${+E.topic === tp.id ? 'selected' : ''}>${tp.id}. ${esc(tp.t)}</option>`).join('')}</select></label>
-        <label class="field">Название${inp('title', E.title, 'Истечение воды из бака')}</label><label class="field">Подраздел <small class="mute">(необязательно)</small>${inp('sec', E.sec, 'Механика жидкостей')}</label></div>
+        <label class="field">Название${inp('title', E.title, 'Истечение воды из бака')}</label><label class="field">Подраздел${inp('sec', E.sec, 'Необязательно: Механика жидкостей')}</label></div>
         <label class="field mt">Условие <small class="mute">- числа вставляйте обозначением в фигурных скобках: <code>{h}</code>; программа подставит значение варианта с единицей</small>
           <textarea data-tbf="text" rows="3" placeholder="Вода вытекает из бака через отверстие площадью {S}, уровень воды над отверстием {h}. Определите скорость истечения.">${esc(E.text)}</textarea></label>${tbImgHtml(E)}</section>
       <section class="card mt"><h2>Величины <span class="th-info" tabindex="0" data-tip="«Дано» - случайное значение от … до … с шагом (у каждого курсанта свой вариант; для постоянного числа заполните только «от»). «Справочная» - постоянная (g, плотность…). «Найти» и «Промежуточная» - вычисляются по формуле из других величин; это эталон для проверки ответа. Через запятую можно указать другие допустимые обозначения: v, υ. Формулы: sqrt(2 g h), rho g h, m v^2/2, p_0.">${ic('info')}</span></h2>

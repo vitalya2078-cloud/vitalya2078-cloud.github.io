@@ -197,6 +197,12 @@ await page.click('[data-t="tb-auto"]'); await page.waitForSelector('#tb-amsg .ok
 must(/задача работает/.test(await page.textContent('#tb-amsg')) && await page.locator('.tb-res.ok').count() === 1, 'заполнение по условию: ' + await page.textContent('#tb-amsg'));
 must(await page.evaluate(() => TBE.text.includes('{m}') && +TBE.topic === 4 && TBE.q.some(r => r.role === 'find' && r.s === 'Q' && /c·m·Δt|m·c·Δt/.test(r.f)) && TBE.sol.length >= 2), 'заполнение по условию: ' + await page.evaluate(() => JSON.stringify([TBE.text, TBE.topic, TBE.q, TBE.sol])));
 await shot('constructor-auto');
+// вузовские задачи: газ Ван-дер-Ваальса (постоянные из справочника), атом водорода (уровни словами)
+for (const [txt, top, re] of [['Углекислый газ количеством вещества 3 моль изотермически расширяется при температуре 300 К от объёма 1 л до объёма 6 л. Определите работу газа, считая его газом Ван-дер-Ваальса.', 4, /ln\(/],
+  ['Определите длину волны фотона, который излучает атом водорода при переходе с четвёртого уровня на второй.', 7, /R_H/]]) {
+  const R = await page.evaluate(t => { const R = tbAutoFill(t, tbClean(tbNew())); if (R.err) return { err: R.err }; const C = tbCheck(tbClean(R.def)); return { ok: R.ok, errs: C.errs, topic: R.def.topic, f: R.def.q.filter(r => r.role === 'find').map(r => r.f).join(' ') }; }, txt);
+  must(R.ok && !R.errs.length && R.topic === top && re.test(R.f), 'вузовская задача по условию: ' + JSON.stringify(R) + ' - ' + txt);
+}
 await page.click('[data-t="tb-cancel"]'); await W(200);
 must(await page.locator('.tb-row').count() === 1, 'задача не сохранилась в списке');
 const tfile = await page.evaluate(() => tkPackDefs(tbDefs()));

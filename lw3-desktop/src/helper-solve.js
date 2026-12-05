@@ -32,7 +32,7 @@ const HPS = (() => {
     'ньютон(а|ов)?': [1, 'kg m s-2', 'Н'], 'джоул(ь|я|ей)': [1, 'kg m2 s-2', 'Дж'], 'ватт(а|ов)?': [1, 'kg m2 s-3', 'Вт'], 'киловатт(а|ов)?': [1000, 'kg m2 s-3', 'кВт'], 'вольт(а|ов)?': [1, 'kg m2 s-3 A-1', 'В'],
     'ампер(а|ов)?': [1, 'A', 'А'], 'ом(а|ов)?': [1, 'kg m2 s-3 A-2', 'Ом'], 'кельвин(а|ов)?': [1, 'K', 'К'], 'моль|молей|моля': [1, 'mol', 'моль'], 'герц(а|ов)?': [1, 's-1', 'Гц'] };
   const WORDU = new RegExp('^(' + Object.keys(WU).join('|') + ')(?![а-яё])', 'i');
-  const SUP = { '²': 2, '³': 3, '⁻¹': -1, '⁻²': -2, '⁻³': -3 };
+  const SUP = { '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁻¹': -1, '⁻²': -2, '⁻³': -3 };
   // единица сразу за числом: «м/с²», «км/ч», «Дж/(кг·°C)», «мм рт. ст.», «°C», «%», «°»
   function unitAt(s, i) {
     let j = i; while (s[j] === ' ' && j - i < 2) j++;
@@ -56,7 +56,7 @@ const HPS = (() => {
       const w = t.match(/^(°\s?[CС]|[A-Za-zА-Яа-яЁё]+)/); if (!w) break;
       const u = /^°/.test(w[1]) ? { f: 1, d: dim('K') } : unit1(w[1]); if (!u) break;
       k += w[1].length; let p = 1;
-      const e = rest.slice(k).match(/^(\^\(?(-?\d)\)?|[²³]|⁻[¹²³]|\d(?![\d,.]))/);
+      const e = rest.slice(k).match(/^(\^\(?(-?\d)\)?|[²³⁴⁵⁶]|⁻[¹²³]|\d(?![\d,.]))/);
       if (e) { p = e[2] != null ? +e[2] : SUP[e[1]] != null ? SUP[e[1]] : +e[1]; k += e[1].length; }
       f *= Math.pow(u.f, p * sign); for (let q = 0; q < 6; q++) d[q] += u.d[q] * p * sign;
       tx += (/^°/.test(w[1]) ? '°C' : (LAT[w[1]] || w[1])) + (p !== 1 ? (p === 2 ? '²' : p === 3 ? '³' : '^' + p) : ''); ok = true;
@@ -195,7 +195,7 @@ const HPS = (() => {
       case '-': return tex(e.a, Q, num, V, '-') + ' - ' + wrap(tex(e.b, Q, num, V, '-'), e.b.k === '+' || e.b.k === '-' || e.b.k === 'neg');
       case '/': return '\\frac{' + tex(e.a, Q, num, V, '/') + '}{' + tex(e.b, Q, num, V, '/') + '}';
       case '^': { if (e.b.k === 'n' && e.b.v === 0.5) return '\\sqrt{' + tex(e.a, Q, num, V) + '}';
-        const bs = tex(e.a, Q, num, V, '^'); return wrap(bs, !atomic(e.a) || (num && e.a.k === 'v' && /cdot|\^|-/.test(bs)) || e.a.k === 'f' && e.a.fn !== 'sqrt') + '^{' + tex(e.b, Q, num, V) + '}'; }
+        const bs = tex(e.a, Q, num, V, '^'); return wrap(bs, !atomic(e.a) || (num && e.a.k === 'v' && /cdot|\^|-/.test(bs) && !/^\\left\(/.test(bs)) || e.a.k === 'f' && e.a.fn !== 'sqrt') + '^{' + tex(e.b, Q, num, V) + '}'; }
       case 'f': { const a = tex(e.a, Q, num, V); if (e.fn === 'sqrt') return '\\sqrt{' + a + '}'; if (e.fn === 'abs') return '\\left|' + a + '\\right|';
         const nm = { sin: '\\sin', cos: '\\cos', tan: '\\operatorname{tg}', asin: '\\arcsin', acos: '\\arccos', atan: '\\operatorname{arctg}', ln: '\\ln', exp: '\\exp' }[e.fn];
         return nm + (atomic(e.a) && e.a.k !== 'f' ? ' ' + a : '\\left(' + a + '\\right)'); }

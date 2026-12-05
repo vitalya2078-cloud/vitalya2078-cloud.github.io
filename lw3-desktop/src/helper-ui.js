@@ -143,7 +143,7 @@ function hpOcrSay(t) { const s = t.replace(/\s+/g, ' ').trim(); return { b: [{ p
 function hpNb(n) {
   return `<div class="hp-nb"><div class="hp-nbg"><b class="hp-nbh">Дано:</b>${n.given.map(g => `<div class="hp-nbr"><span>${hpK(g[0], false)}</span>${g[1] ? `<span class="hp-si">${hpK(g[1], false)}</span>` : ''}${g[2] ? `<small>${esc(g[2])}</small>` : ''}</div>`).join('')}
       <div class="hp-nbf">${n.find.map(f => hpK(f, false)).join('<br>')}</div></div>
-    <div class="hp-nbs"><b class="hp-nbh">Решение:</b>${n.sol.map(x => (x.t ? `<p class="hp-nbt">${esc(x.t)}</p>` : '') + `<div class="hp-f">${hpK(x.f, true)}</div>`).join('')}
+    <div class="hp-nbs"><b class="hp-nbh">Решение:</b>${n.sol.map(x => (x.t ? `<p class="hp-nbt">${esc(x.t)}</p>` : '') + `<div class="hp-f${x.br ? ' br' : ''}">${hpK(x.f, !x.br)}</div>`).join('')}
       <p class="hp-nba"><b>Ответ:</b> ${n.ans.map(a => hpK(a, false)).join('; ')}.</p></div></div>`;
 }
 let HPMOOD_T = 0;
