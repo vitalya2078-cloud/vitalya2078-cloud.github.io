@@ -13,13 +13,28 @@ loadBg(LAB_BG, 'dark'); loadBg(LAB_BG_LIGHT, 'light'); loadBg(LAB_BG2, 'dark', B
 const _setTheme = setTheme;
 setTheme = function (t) { document.documentElement.dataset.theme = t; sceneTheme(); _setTheme(t); };
 
-/* ---------- масштаб интерфейса: Ctrl + / Ctrl − / Ctrl 0, запоминается ---------- */
-let ZOOM = store.get('lw3d-zoom', 1);
+/* ---------- масштаб интерфейса: Ctrl + / Ctrl − / Ctrl 0, запоминается ----------
+   Плюс автомасштаб по размеру окна: интерфейс рассчитан на 1366×768; в большом окне (Full HD и больше)
+   всё увеличивается пропорционально, а не растёт пустое поле вокруг содержимого. Меньше 1 не уменьшаем. */
+let ZOOM = store.get('lw3d-zoom', 1), ZAPPLIED = 1;
+const ZBASE = [1366, 768];
+function autoZoom() {
+  if (!IS_TAURI) return 1;   // в браузере - свой масштаб браузера (CSS zoom ломает 100vh в старом Chromium)
+  // размер окна в «настоящих» точках не зависит от уже применённого масштаба
+  const w = window.innerWidth * ZAPPLIED, h = window.innerHeight * ZAPPLIED;
+  const f = Math.min(w / ZBASE[0], h / ZBASE[1]);
+  return Math.round(Math.min(1.75, Math.max(1, f)) * 20) / 20;
+}
 function applyZoom(show) {
   ZOOM = Math.round(Math.min(1.6, Math.max(.7, ZOOM)) * 10) / 10; store.set('lw3d-zoom', ZOOM);
-  if (IS_TAURI) tauri('set_zoom', { scale: ZOOM }).catch(() => {}); else document.documentElement.style.zoom = ZOOM === 1 ? '' : String(ZOOM);
+  const z = Math.round(Math.min(2, Math.max(.6, ZOOM * autoZoom())) * 100) / 100;
+  if (z !== ZAPPLIED || show) {
+    ZAPPLIED = z;
+    if (IS_TAURI) tauri('set_zoom', { scale: z }).catch(() => {}); else document.documentElement.style.zoom = z === 1 ? '' : String(z);
+  }
   if (show) toast(`Масштаб ${Math.round(ZOOM * 100)} %`);
 }
+let ZRT = 0; window.addEventListener('resize', () => { clearTimeout(ZRT); ZRT = setTimeout(() => applyZoom(false), 180); });
 applyZoom(false);
 document.addEventListener('keydown', e => {
   if (!e.ctrlKey || e.altKey) return;
