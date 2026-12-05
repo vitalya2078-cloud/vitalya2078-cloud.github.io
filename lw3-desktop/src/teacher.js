@@ -65,6 +65,17 @@ function vTeacher() {
   ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, tbank: vTeacherTBank, acc: vTeacherAcc, summary: vTeacherSummary })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, task: vTeacherTask, tbank: vTeacherTBank, acc: vTeacherAcc, summary: vTeacherSummary })[TLAB]()
     : TLAB !== 3 ? vTeacherLab() : vTeacher3();
   ui.main.innerHTML = tShell(ui.main.innerHTML);
+  tCompact();
+}
+// компактная шапка: длинные пояснения не занимают строку, а открываются по наведению на «i»
+function tCompact() {
+  ui.main.querySelectorAll('.tpage > .head > div > p.mute').forEach(p => {
+    const h = p.parentNode.querySelector('h1'); if (!h || !p.textContent.trim()) return;
+    const b = document.createElement('span'); b.className = 'th-info'; b.tabIndex = 0; b.setAttribute('data-tip', p.textContent.replace(/\s+/g, ' ').trim()); b.innerHTML = ic('info');
+    h.appendChild(b); p.remove();
+  });
+  // вкладки ЛР - отдельной строкой под шапкой, кнопки остаются справа от заголовка
+  const tt = ui.main.querySelector('.tpage > .head .ttabs'), hd = tt && tt.closest('.head'); if (tt) { tt.classList.add('mb'); hd.after(tt); }
 }
 function vTeacher3() {
   const rows = TVIEW.map(tRow), fin = rows.filter(r => r.o), gms = fin.map(r => r.o.gm), dups = tDups(rows);
@@ -267,8 +278,7 @@ function tCsvExam() {
 /* ---------- курсанты на этом компьютере: сброс пароля ---------- */
 function vTeacherAcc() {
   const ps = profiles();
-  ui.main.innerHTML = `<div class="head"><div><h1>Курсанты на этом компьютере</h1><p class="mute">Учётные записи, созданные в программе на этом компьютере.</p></div></div>
-    <p class="mute">Учётные записи хранятся только на этом компьютере. Если курсант забыл пароль — сбросьте его: при следующем входе курсант задаст новый. Работы и результаты при этом сохраняются.</p>
+  ui.main.innerHTML = `<div class="head"><div><h1>Курсанты</h1><p class="mute">Учётные записи курсантов на этом компьютере (хранятся только здесь). Если курсант забыл пароль - сбросьте его: при следующем входе курсант задаст новый. Работы и результаты при этом сохраняются.</p></div></div>
     <section class="card mt" style="padding:0; overflow:hidden">${ps.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Зарегистрирован</th><th>Пароль</th><th></th></tr>
       ${ps.map(p => `<tr><td><div style="display:flex; gap:10px; align-items:center">${ava(p.fio)}<b>${esc(p.fio)}</b></div></td><td>${esc(p.group || '')}</td><td>${p.created ? new Date(p.created).toLocaleDateString('ru-RU') : ''}</td>
         <td>${acctHasPw(p) ? '<span class="pill ok">задан</span>' : `<span class="pill warn">${p.pwReset ? 'сброшен' : 'не задан'}</span>`}</td><td>${acctHasPw(p) ? `<button class="btn line" data-t="pwreset" data-v="${p.id}">${ic('rotate-ccw')} Сбросить пароль</button>` : ''}</td></tr>`).join('')}</table>`
@@ -328,6 +338,7 @@ function tShell(inner) {
       <div class="fz-brand">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>Кабинет преподавателя</small></span></div>
       ${TNAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${cur === k ? 'on' : ''}" data-t="tlab" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${cnt[k] ? `<em class="fz-cnt-b">${cnt[k]}</em>` : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
+      <button class="fz-hpn" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.svg" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы по программе</small></span></button>
       <div class="fz-me tme"><span class="fz-meb"><span class="ava tava">${ic('graduation-cap')}</span><span class="fz-mt"><b>Преподаватель</b><small>кабинет</small></span></span>
         <span class="fz-mib"><button class="tb-ic" data-t="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button><button class="tb-ic" data-t="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'}">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}</button><button class="tb-ic" data-t="back" title="Выйти из кабинета">${ic('log-out')}</button></span></div>
     </nav><main class="fz-page tpage">${inner}</main></div>`;

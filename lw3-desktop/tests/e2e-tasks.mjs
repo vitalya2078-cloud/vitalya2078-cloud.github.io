@@ -181,8 +181,23 @@ await page.fill('[data-tbf="sol"]', 'E = m g h\nv = sqrt(g h)'); await page.clic
 must(await page.locator('.tb-res.bad').count() === 1 && (await page.textContent('.tb-res')).includes('строка 2'), 'ошибка в эталонном решении не найдена');
 await page.fill('[data-tbf="sol"]', 'E = m g h\nm g h = m v^2/2\nv = sqrt(2 g h)'); await page.click('[data-t="tb-check"]'); await W(300);
 must(await page.locator('.tb-res.ok').count() === 1, 'задача преподавателя не прошла проверку: ' + await page.textContent('#tb-res'));
+// картинка к задаче (уходит в файл задач, курсант видит под условием)
+await page.setInputFiles('#tb-imgf', new URL('data/task-gas.jpg', import.meta.url).pathname); await page.waitForSelector('.tb-img img');
+must(await page.evaluate(() => /^data:image\/(webp|jpeg);base64,/.test(TBE.img) && TBE.img.length < 360000), 'картинка задачи не сжата');
+// панель символов: буква вставляется в поле с курсором
+await page.click('[data-tbf="q.0.n"]'); await page.press('[data-tbf="q.0.n"]', 'End'); await page.click('[data-tbch="ρ"]');
+must((await page.inputValue('[data-tbf="q.0.n"]')) === 'массаρ', 'панель символов не вставила букву: ' + await page.inputValue('[data-tbf="q.0.n"]'));
+await page.fill('[data-tbf="q.0.n"]', 'масса');
 await shot('constructor');
 await page.click('[data-t="tb-save"]'); await W(200);
+// «Заполнить по условию»: обычный текст задачи → величины, формулы, решение, проверка
+await page.click('[data-t="tb-new"]'); await W(200);
+await page.fill('#tb-src', 'Какое количество теплоты необходимо, чтобы нагреть 3 кг воды от 20 °C до 80 °C?');
+await page.click('[data-t="tb-auto"]'); await page.waitForSelector('#tb-amsg .ok, #tb-amsg .bad', { timeout: 20000 });
+must(/задача работает/.test(await page.textContent('#tb-amsg')) && await page.locator('.tb-res.ok').count() === 1, 'заполнение по условию: ' + await page.textContent('#tb-amsg'));
+must(await page.evaluate(() => TBE.text.includes('{m}') && +TBE.topic === 4 && TBE.q.some(r => r.role === 'find' && r.s === 'Q' && /c·m·Δt|m·c·Δt/.test(r.f)) && TBE.sol.length >= 2), 'заполнение по условию: ' + await page.evaluate(() => JSON.stringify([TBE.text, TBE.topic, TBE.q, TBE.sol])));
+await shot('constructor-auto');
+await page.click('[data-t="tb-cancel"]'); await W(200);
 must(await page.locator('.tb-row').count() === 1, 'задача не сохранилась в списке');
 const tfile = await page.evaluate(() => tkPackDefs(tbDefs()));
 const tfake = JSON.parse(tfile); tfake.tasks[0].q[0].a = '100';
@@ -199,6 +214,7 @@ await page.click('[data-tk="flt"][data-v="0"]'); await W(200);
 await shot('list-all');
 await page.click('.tk-card.cust'); await W(500);
 must((await page.textContent('.tk-cond')).includes('кг'), 'в условии нет значений варианта');
+must(await page.locator('.tk-img img').count() === 1, 'курсант не видит картинку к задаче');
 const cg = await page.evaluate(() => { const V = TKV, w = tbPerfect(V), W0 = tkWork(V.T.id); Object.assign(W0, { given: w.given, find: w.find, lines: w.lines, ans: w.ans }); tkPut(W0); return V.T.id; });
 await page.evaluate(() => render()); await W(300);
 await page.click('[data-tk="submit"]'); await W(500);

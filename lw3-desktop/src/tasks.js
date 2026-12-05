@@ -42,7 +42,8 @@ function tkHydrate(def) {
       q[k] = { s, v: b > a ? [a, b, st] : [a, a, 1], u, n }; } });
   order.forEach(k => { const r = rows[+k.slice(1)]; q[k] = { s: tkSymList(r), [r.role === 'find' ? 'find' : 'aux']: 1, u: String(r.u || '').trim(), n: String(r.n || '').trim(), f: K => fmEval(asts[k], envOf(K)) }; });
   const text = String(def.text || '').replace(/\{([^{}]+)\}/g, (m, x) => { const n = tkNormSym(x); return keyOf[n] ? `{${keyOf[n]}}` : m; });
-  return { id: def.id, topic: +def.topic || 1, sec: def.sec || '', title: def.title || 'Задача', text, q, hints: (def.hints || []).filter(Boolean), sol: (def.sol || []).filter(x => String(x).trim()), custom: true, def };
+  const img = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(String(def.img || '')) ? def.img : '';   // рисунок преподавателя
+  return { id: def.id, topic: +def.topic || 1, sec: def.sec || '', title: def.title || 'Задача', text, img, q, hints: (def.hints || []).filter(Boolean), sol: (def.sol || []).filter(x => String(x).trim()), custom: true, def };
 }
 let TK_CUST = null;
 const tkCustomDefs = () => store.get(TK_CKEY, []);
@@ -351,7 +352,7 @@ function tkScreen() {
       <button class="btn line" data-tk="file">${ic('file-text')} ${IS_TAURI && typeof FOLDER !== 'undefined' && FOLDER ? 'Сдать в папку класса' : 'Файл для преподавателя'}</button><button class="btn ghost" data-tk="print">${ic('printer')} Печать</button><button class="btn ghost" data-tk="again">${ic('rotate-ccw')} Решить другой вариант</button></section>` : ''}
     <div class="tk-grid2">
       <div class="tk-colL">
-        <section class="tk-card2"><h3>Условие</h3><div class="tk-cond">${tkText(V)}</div>${T.fig ? `<div class="tk-fig">${TK_FIG[T.fig]}</div>` : ''}</section>
+        <section class="tk-card2"><h3>Условие</h3><div class="tk-cond">${tkText(V)}</div>${T.fig ? `<div class="tk-fig">${TK_FIG[T.fig]}</div>` : ''}${T.img ? `<div class="tk-fig tk-img"><img src="${T.img}" alt="Рисунок к задаче" draggable="false"></div>` : ''}</section>
         <section class="tk-card2"><h3>Справочник</h3>${tkRef(V)}</section>
         <section class="tk-card2"><h3>Подсказки</h3>${hints}</section>
         ${ro ? `<section class="tk-card2"><h3>Эталонное решение</h3>${T.sol.map(s => `<div class="tk-solr">${tkTex(s)}</div>`).join('')}
@@ -461,7 +462,7 @@ function tkExample(T) {
   return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Практические занятия</button> · ${esc(tp.t)} · Образец ${i + 1} из ${others.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
       ${tp.note ? `<button class="btn ghost" data-d="note" data-v="${tp.note}">${ic('notebook-pen')} Конспект</button>` : ''}</div>
     <div class="tk-ex">
-      <section class="card"><h3>${ic('file-text')} Условие</h3><div class="tk-cond">${tkText(V)}</div></section>
+      <section class="card"><h3>${ic('file-text')} Условие</h3><div class="tk-cond">${tkText(V)}</div>${T.img ? `<div class="tk-fig tk-img"><img src="${T.img}" alt="Рисунок к задаче" draggable="false"></div>` : ''}</section>
       <section class="card tk-xidea"><h3>${ic('lightbulb')} С чего начать</h3><p>${esc(T.idea)}</p></section>
       <section class="tk-sheet tk-xsheet"><div class="tk-xgrid"><div><h4>Дано</h4><table class="tk-xg"><tr><th></th><th>СИ</th></tr>${giv}</table>
           <h4>Найти</h4><p>${finds.map(d => tkTexSym(d.s[0])).join(', ')} — ?</p></div>

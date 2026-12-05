@@ -101,21 +101,22 @@ function tbEditor() {
   ui.main.innerHTML = `<div class="head"><div><h1>${E._new ? 'Новая задача' : 'Задача'}</h1><p class="mute">Формулы — в той же записи, что у курсантов: <code>sqrt(2 g h)</code>, <code>rho g h</code>, <code>m v^2/2</code>, <code>p_0</code>. Числа — в единицах из колонки «Единица».</p></div><div class="sp"></div>
       <button class="btn ghost" data-t="tb-cancel">${ic('chevron-left')} К списку</button><button class="btn line" data-t="tb-check">${ic('list-checks')} Проверить задачу</button><button class="btn" data-t="tb-save">${ic('circle-check')} Сохранить</button></div>
     <div class="tb-ed">
-      <section class="card"><div class="tb-g3"><label class="field">Тема<select data-tbf="topic">${TK_TOPICS.map(tp => `<option value="${tp.id}" ${+E.topic === tp.id ? 'selected' : ''}>${tp.id}. ${esc(tp.t)}</option>`).join('')}</select></label>
+      ${tbAutoHtml(E)}
+      <section class="card mt"><div class="tb-g3"><label class="field">Тема<select data-tbf="topic">${TK_TOPICS.map(tp => `<option value="${tp.id}" ${+E.topic === tp.id ? 'selected' : ''}>${tp.id}. ${esc(tp.t)}</option>`).join('')}</select></label>
         <label class="field">Название${inp('title', E.title, 'Истечение воды из бака')}</label><label class="field">Подраздел <small class="mute">(необязательно)</small>${inp('sec', E.sec, 'Механика жидкостей')}</label></div>
-        <label class="field mt">Условие <small class="mute">— числа вставляйте обозначением в фигурных скобках: <code>{h}</code>; программа подставит значение варианта с единицей</small>
-          <textarea data-tbf="text" rows="4" placeholder="Вода вытекает из бака через отверстие площадью {S}, уровень воды над отверстием {h}. Определите скорость истечения.">${esc(E.text)}</textarea></label></section>
-      <section class="card mt"><h2>Величины</h2><p class="mute small">«Дано» — случайное значение от … до … с шагом (у каждого курсанта свой вариант; для постоянного числа заполните только «от»). «Справочная» — постоянная (g, плотность…). «Найти» и «Промежуточная» — вычисляются по формуле из других величин; это эталон для проверки ответа. Через запятую можно указать другие допустимые обозначения: <code>v, υ</code>.</p>
+        <label class="field mt">Условие <small class="mute">- числа вставляйте обозначением в фигурных скобках: <code>{h}</code>; программа подставит значение варианта с единицей</small>
+          <textarea data-tbf="text" rows="3" placeholder="Вода вытекает из бака через отверстие площадью {S}, уровень воды над отверстием {h}. Определите скорость истечения.">${esc(E.text)}</textarea></label>${tbImgHtml(E)}</section>
+      <section class="card mt"><h2>Величины <span class="th-info" tabindex="0" data-tip="«Дано» - случайное значение от … до … с шагом (у каждого курсанта свой вариант; для постоянного числа заполните только «от»). «Справочная» - постоянная (g, плотность…). «Найти» и «Промежуточная» - вычисляются по формуле из других величин; это эталон для проверки ответа. Через запятую можно указать другие допустимые обозначения: v, υ. Формулы: sqrt(2 g h), rho g h, m v^2/2, p_0.">${ic('info')}</span></h2>
         <table class="tt tb-q"><tr><th>Обозначение</th><th>Что это</th><th>Роль</th><th colspan="3">Значение / формула</th><th>Единица</th><th></th></tr>${rows}</table>
         <div class="row mt"><button class="btn line" data-t="tb-qadd" data-v="given">${ic('plus')} Дано</button><button class="btn line" data-t="tb-qadd" data-v="const">${ic('plus')} Справочная</button><button class="btn line" data-t="tb-qadd" data-v="find">${ic('plus')} Найти</button><button class="btn line" data-t="tb-qadd" data-v="aux">${ic('plus')} Промежуточная</button></div></section>
       <section class="card mt tb-g2"><div><h2>Подсказки</h2><p class="mute small">Каждая снижает оценку на 1 балл.</p>${[0, 1, 2].map(i => `<label class="field">Подсказка ${i + 1}<input data-tbf="hints.${i}" value="${esc(E.hints[i] || '')}" autocomplete="off"></label>`).join('')}</div>
         <div><h2>Эталонное решение</h2><p class="mute small">По строке на формулу, в общем виде. Курсант видит его после сдачи; программа проверяет, что формулы верны.</p>
           <textarea data-tbf="sol" rows="6" placeholder="v = sqrt(2 g h)&#10;Q = S v">${esc(E.sol.join('\n'))}</textarea></div></section>
       <section class="mt" id="tb-res">${chk}</section>
-      ${E._new ? '' : `<div class="row mt"><button class="btn ghost" data-t="tb-del" data-v="${esc(E.id)}">${ic('trash-2')} Удалить задачу</button></div>`}</div>`;
+      ${E._new ? '' : `<div class="row mt"><button class="btn ghost" data-t="tb-del" data-v="${esc(E.id)}">${ic('trash-2')} Удалить задачу</button></div>`}${tbPalHtml()}</div>`;
   if (!window.katex) katexLoad().then(() => { if (SCREEN === 'teacher' && TLAB === 'tbank' && TBE) render(); });
 }
-const tbClean = E => { const { _new, ...d } = E; d.topic = +d.topic; d.q = d.q.map(r => ({ ...r })); d.hints = d.hints.map(x => String(x || '').trim()); d.sol = d.sol.map(x => String(x).trim()).filter(Boolean); return d; };
+const tbClean = E => { const { _new, _src, _amsg, ...d } = E; if (!d.img) delete d.img; d.topic = +d.topic; d.q = d.q.map(r => ({ ...r })); d.hints = d.hints.map(x => String(x || '').trim()); d.sol = d.sol.map(x => String(x).trim()).filter(Boolean); return d; };
 function tbImportFile(text) {
   const r = tkUnpackDefs(text); if (r.err) return toast(r.err, 'bad');
   const A = tbDefs(); r.defs.forEach(d => { const i = A.findIndex(x => x.id === d.id); if (i >= 0) A[i] = d; else A.push(d); }); tbSave(A);

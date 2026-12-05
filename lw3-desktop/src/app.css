@@ -259,7 +259,11 @@
 .fz-ntoc > b{font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin-bottom:6px}
 .fz-tl{border:0; background:none; text-align:left; padding:6px 8px; border-radius:8px; color:var(--tx2); font:600 13.5px/1.35 var(--ui); cursor:pointer} .fz-tl:hover{background:var(--card2); color:var(--acc)} .fz-tl.l3{padding-left:20px; font-weight:500; font-size:13px; color:var(--mute)}
 .fz-nterms{margin:10px 8px 0; font-size:12.5px; color:var(--mute)}
-@media (max-width:1150px){ .fz-nview{grid-template-columns:1fr} .fz-ntoc{display:none} }
+@media (max-width:1150px){ .fz-nview{grid-template-columns:1fr; gap:14px}
+  /* узкое окно: оглавление прячем, шпаргалка - компактной сеткой в конце конспекта */
+  .fz-ntoc{position:static; max-height:none; margin-top:8px; display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:2px 10px; padding:10px 12px}
+  .fz-ntoc > :not(.fz-cs):not(.fz-csh){display:none} .fz-ntoc .fz-csh{grid-column:1/-1; margin:0 0 2px 8px}
+  .fz-ntoc:not(:has(.fz-cs)){display:none} }
 .fz-nhead .row .btn{width:auto; flex:none}
 /* поиск */
 .fz-sbtn{margin-bottom:8px; border:1px solid var(--line) !important; background:var(--card2) !important}
@@ -335,6 +339,16 @@
 @media (max-width:1200px){ .th-steps{grid-template-columns:repeat(2, minmax(0,1fr))} }
 .th-row > span:not(.ava){flex:1; min-width:0} .th-row span.ava{flex:none}
 .tpage .head > div:has(.ttabs){flex:1 1 100%}
+/* кабинет в стиле программы: шапка как у курсанта, пояснение - по наведению на «i» */
+.tpage .head{margin-bottom:18px; align-items:flex-end} .tpage .head h1{font-size:26px; margin:2px 0 0; display:flex; align-items:center; gap:8px}
+.tpage .head .tdue{margin-top:6px}
+.th-info{position:relative; display:inline-flex; width:20px; height:20px; color:var(--mute); cursor:help; outline:0} .th-info .ic{width:18px; height:18px}
+.th-info:hover, .th-info:focus{color:var(--acc)}
+.th-info::after{content:attr(data-tip); position:absolute; left:-8px; top:calc(100% + 8px); z-index:30; width:max-content; max-width:440px; padding:9px 12px; border-radius:10px; background:var(--card); color:var(--tx2); border:1px solid var(--line); box-shadow:0 8px 24px rgba(0,0,0,.14); font:500 13px/1.45 var(--ui); letter-spacing:0; text-transform:none; white-space:normal; opacity:0; visibility:hidden; transform:translateY(-3px); transition:opacity .14s ease, transform .14s ease, visibility .14s}
+.th-info:hover::after, .th-info:focus::after{opacity:1; visibility:visible; transform:none}
+.tpage > .ttabs{margin-top:0}
+.tpage .drop{padding:14px} .th-steps{margin-top:14px; gap:12px}
+@media (max-height:760px){ .tpage .head{margin-bottom:12px} .tpage .head h1{font-size:23px} .tpage .stats{margin-bottom:10px} .tpage > .ttabs.mb{margin-bottom:10px} }
 /* иконка программы вместо буквы γ */
 img.logo.img{background:none; border-radius:0; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
 .fz-ab-head img.logo{width:84px; height:84px}
@@ -373,6 +387,7 @@ img.logo.img{background:none; border-radius:0; object-fit:contain; filter:drop-s
 /* шпаргалка формул под оглавлением */
 .fz-csh{margin-top:14px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute)}
 .fz-cs{display:flex; flex-direction:column; gap:2px; align-items:flex-start; width:100%; padding:7px 8px; border:0; border-radius:8px; background:none; color:var(--tx); text-align:left; cursor:pointer; overflow:hidden}
+.fz-cs .tx{white-space:nowrap} .fz-ntoc > *{flex-shrink:0}   /* при невысоком окне пункты не сжимаются (иначе формулы шпаргалки обрезаются в пустые строки) */
 .fz-cs:hover{background:var(--card2)} .fz-cs .katex{font-size:1.08em} .fz-cs small{font:500 11.5px var(--ui); color:var(--mute)}
 .fz-cs .tx:not(.ok){font-family:var(--serif); font-size:12px}
 /* читаемость: фон приглушён под содержимым, подписи разделов контрастнее */
@@ -1457,3 +1472,18 @@ body.full .btn.wide:is([data-lw="next"],[data-l2="next"],[data-le="next"],[data-
 .hp-log{position:relative}
 .hp-m.typing span{margin-left:6px; font-size:13px; color:var(--mute); align-self:center}
 .fz-hpn:disabled{opacity:.5; cursor:not-allowed}
+/* конструктор задач: «Заполнить по условию», картинка, панель символов */
+.tb-auto{border:1px solid var(--acc-soft, var(--line)); background:linear-gradient(180deg, var(--acc-soft, var(--card2)) 0, var(--card) 70px)}
+.tb-ah{display:flex; gap:10px; align-items:flex-start; margin-bottom:8px} .tb-ah > .ic{width:22px; height:22px; color:var(--acc); flex:none; margin-top:1px}
+.tb-ah b{display:block; font-size:15px} .tb-ah small{display:block; color:var(--mute); font-size:12.5px; margin-top:1px}
+.tb-auto textarea{width:100%; box-sizing:border-box; resize:vertical; min-height:58px}
+.tb-arow{margin-top:8px; align-items:center; flex-wrap:nowrap; gap:8px} .tb-arow .btn{width:auto; flex:none}
+#tb-amsg{display:flex; flex-direction:column; gap:2px; font-size:13px; min-width:0; flex:1 1 260px} #tb-amsg .ok{color:var(--ok)} #tb-amsg .bad{color:var(--bad)} #tb-amsg .ic{width:15px; height:15px; vertical-align:-2px}
+.tb-img{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px} .tb-img .btn{width:auto}
+.tb-img img{max-height:120px; max-width:260px; border-radius:10px; border:1px solid var(--line); background:#fff}
+.tk-img img{max-width:100%; max-height:260px; border-radius:8px; background:#fff}
+.tb-pal{position:sticky; bottom:0; z-index:5; display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:14px; padding:8px 12px; border-radius:14px; border:1px solid var(--line); background:var(--card); box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+.tb-pg{display:flex; align-items:center; gap:2px} .tb-pg small{font:700 11px var(--ui); color:var(--mute); text-transform:uppercase; letter-spacing:.04em; margin-right:4px}
+.tb-pal button{min-width:28px; height:28px; padding:0 6px; border-radius:7px; border:1px solid transparent; background:var(--card2); color:var(--tx); font:500 15px var(--serif, serif); cursor:pointer}
+.tb-pal button:hover{border-color:var(--acc); color:var(--acc)}
+.tb-ed h2 .th-info{vertical-align:-3px; margin-left:4px}

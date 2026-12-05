@@ -36,6 +36,11 @@ must(await page.locator('.fz-ncard').count() === await page.evaluate(() => NOTES
 await page.click('[data-d="note"][data-v="t2"]'); await page.waitForFunction(() => document.querySelectorAll('.fz-note .katex').length > 50, null, { timeout: 8000 });
 must(await page.locator('.fz-note .tx:not(.ok)').count() === 0, 'не все формулы нарисованы');
 must(await page.locator('.fz-ntoc .fz-tl').count() > 8, 'нет оглавления');
+// шпаргалка: формулы не сжимаются в пустые строки при невысоком окне и видны на узком (оглавление тогда скрыто)
+{ const vp = page.viewportSize(); const cs = () => page.evaluate(() => { const L = [...document.querySelectorAll('.fz-ntoc .fz-cs')]; return L.length && L.every(c => c.getBoundingClientRect().height > 30 && c.querySelector('.katex')); });
+  await page.setViewportSize({ width: 1280, height: 650 }); await page.waitForTimeout(300); must(await cs(), 'шпаргалка сжата при невысоком окне');
+  await page.setViewportSize({ width: 1024, height: 700 }); await page.waitForTimeout(300); must(await cs() && await page.locator('.fz-ntoc .fz-tl:visible').count() === 0, 'шпаргалки нет на узком окне');
+  await page.setViewportSize(vp); await page.waitForTimeout(200); }
 must(await page.evaluate(async () => { const v = document.querySelector('.fz-video video'); if (!v) return false; if (!v.canPlayType('video/mp4; codecs="avc1.640028"')) return true; /* открытый Chromium без H.264: сам файл не проверить */ if (v.readyState < 1) await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; }); return v.duration > 240 && v.duration < 400 && !!v.poster; }), 'видеоурок темы не загружается');
 // поиск
 await page.keyboard.press('Control+k'); await W(200); must(await page.locator('#fz-sr:not([hidden])').count() === 1, 'Ctrl+K не открыл поиск');
