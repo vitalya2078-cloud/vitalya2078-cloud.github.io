@@ -139,7 +139,9 @@ function pgResults() {
 // список работ - двумя столбцами (ЛР 1-7 | ЛР 8-14), а не одной длинной таблицей на всю ширину
 function resSplit(h) {
   const i = h.indexOf('<tr><td>'), j = h.lastIndexOf('</table>'); if (i < 0 || j < 0) return h;
-  const head = h.slice(h.indexOf('<tr>'), i), rows = h.slice(i, j).split('</tr>').filter(x => x.trim()).map(x => x + '</tr>'), k = Math.ceil(rows.length / 2);
+  const head = h.slice(h.indexOf('<tr>'), i).replace('<th>Результат</th>', ''), k0 = h.slice(i, j).split('</tr>').filter(x => x.trim()).map(x => x + '</tr>');
+  // результат - мелкой строкой под названием, без отдельного (чаще пустого) столбца
+  const rows = k0.map(r => r.replace(/<td title="([^"]*)">([^<]*)<\/td><td>([^<]*)<\/td><td>([^<]*)<\/td>/, (m, t, n, st, res) => `<td title="${t}">${n}${res ? `<small class="fz-rres">${res}</small>` : ''}</td><td>${st}</td>`)), k = Math.ceil(rows.length / 2);
   const t = r => `<div class="fz-tbl"><table>${head}${r.join('')}</table></div>`;
   return `<div class="fz-res2">${t(rows.slice(0, k))}${t(rows.slice(k))}</div>`;
 }
@@ -157,8 +159,7 @@ function pgProfile() {
   const tb = (k, t, i) => `<button class="${PTAB === k ? 'on' : ''}" data-d="ptab" data-v="${k}">${ic(i)} ${t}</button>`;
   const head = `<div class="fz-ph fz-phx"><div><h1>Профиль</h1></div><div class="fz-pt">${tb('sum', 'Успехи', 'chart-column')}${tb('set', 'Настройки', 'settings')}</div></div>`;
   if (PTAB === 'set') return head + `<div class="fz-pcards fz-pcx"><div class="fz-pccol"><section class="fz-tile"><h2>${ic('user-pen')} Данные</h2><div class="fz-form"><label class="field">ФИО<input id="pf-fio" value="${esc(p.fio)}" autocomplete="off"></label>
-      <label class="field">Класс<input id="pf-group" value="${esc(p.group || '')}" autocomplete="off"></label><button class="btn" data-d="pf-save">${ic('circle-check')} Сохранить</button></div></section>
-    <section class="fz-tile"><h2>${ic('settings')} Сеанс</h2><div class="fz-form"><button class="btn line" data-d="home">${ic('log-out')} Выйти из учётной записи</button></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
+      <label class="field">Класс<input id="pf-group" value="${esc(p.group || '')}" autocomplete="off"></label><div class="fz-frow"><button class="btn" data-d="pf-save">${ic('circle-check')} Сохранить</button><button class="btn line" data-d="home">${ic('log-out')} Выйти</button></div></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
       <label class="field">Новый пароль<input type="password" id="pf-n1" autocomplete="new-password"></label><label class="field">Ещё раз<input type="password" id="pf-n2" autocomplete="new-password"></label>
       <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('message-circle')} Помощник</h2>
       <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: буква в формуле, «Объяснить», «Почему?»</span></label></section>
