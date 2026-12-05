@@ -158,6 +158,18 @@ const HP = (() => {
     ['st_praise', /^(ты )?(молодец|молодчина|умница|красава|красавчик|гений|лучший|крут|крутой)$|^(круто|класс|классно|супер|отлично|здорово|шикарно|огонь|топ|четко|офигенно|отличный ответ|хороший ответ)$/],
     ['st_rude', /^(ты )?(тупой|туп|дурак|глупый|бесполезный|бестолковый|идиот|тупица|не умеешь ничего|ничего не знаешь)$|^(ну )?ты (тупой|дурак|глупый|бесполезный|ничего не знаешь)$/],
     ['st_bored', /^(мне )?(скучно|скука|скукота|нечего делать|делать нечего)$/],
+    ['st_age', /^(а )?(сколько (тебе|вам) лет|какой (у тебя|у вас|твой|ваш) возраст|ты (старый|молодой))$/],
+    ['st_creator', /^(а )?(кто (тебя|вас) (создал|сделал|придумал|написал|разработал|обучил|научил)|откуда (ты|вы)( взялся| появился)?|кто твой (создатель|автор|разработчик))$/],
+    ['st_night', /^(спокойной|доброй) ночи$|^я (спать|пошел спать|пошла спать)$|^пора спать$/],
+    ['st_love', /^(я )?(тебя|вас) люблю$|^(ты|вы) мне нравишься$|^(ты|вы) мне нравитесь$|^люблю тебя$/],
+    ['st_sad', /^(мне )?(грустно|плохо|тоскливо|одиноко|печально|не по себе)$|^у меня (плохое настроение|депрессия)$/],
+    ['st_where', /^(а )?(где (ты|вы) (живешь|живете|находишься|находитесь|обитаешь)|ты где)$/],
+    ['st_fav', /^(а )?(какой|какая|какое|какие) (у тебя |у вас )?(тво[йяеи] |ваш[аеи]? )?любим\S* (предмет|цвет|закон|планета|формула|величина|наука|учёный|ученый|фильм|музыка|еда)$/],
+    ['st_sleep', /^(а )?(ты|вы) (спишь|спите|устаешь|устаете|ешь|едите|отдыхаешь|мечтаешь)$|^о ч[её]м (ты|вы) мечта\S*$/],
+    ['st_smart', /^(а )?(ты|вы) (умный|умная|думаешь|думаете|понимаешь|понимаете меня|меня понимаешь)$|^(а )?(ты|вы) (все|вс[её]) знаешь$/],
+    ['st_here', /^(ты (тут|здесь)|вы (тут|здесь)|ау|алло|эй|прием|ты живой|есть кто)$/],
+    ['st_weather', /^(а )?(какая|что за|какой) (сейчас |сегодня |завтра )?(погода|прогноз погоды)( (на улице|сейчас|сегодня|завтра|в городе))?$|^(будет ли|пойдет ли) (дождь|снег)( (сегодня|завтра))?$/],
+    ['st_news', /^(что нового в мире|какие новости|расскажи новости|новости|что в мире происходит)$/],
     ['st_ack', /^(ок|окей|ok|хорошо|понятно|ясно|понял|поняла|понятненько|ладно|ну ладно|принято|нормально|норм|угу|ага|ясненько|отлично понял|вс[её] понятно|теперь понятно|теперь ясно)$/],
   ];
   const chat = t => { const s = norm(t).trim().replace(/[?!.,)( ]+$/, '').replace(/\s+/g, ' '); const f = ST.find(([, re]) => re.test(s)); return f && f[0]; };
@@ -165,7 +177,7 @@ const HP = (() => {
 
   /* ---------- что упомянули: величины, законы, термины, обозначения ---------- */
   function entities(text, ctx) {
-    const raw = norm(text).replace(/(^|\s)(полу|само|электро|магнито|термо|радио|фото|гидро|микро|макро)\s+(?=[а-я])/g, '$1$2'), ws = words(raw), st = ws.map(w => GREEK[w] ? w : fixWord(w));
+    const raw = norm(text).replace(/(^|\s)(полу|само|электро|магнито|термо|радио|фото|гидро|микро|макро)\s+(?=[а-я])/g, '$1$2'), ws = words(raw), st = ws.map(w => GREEK[w] ? stem(w) : fixWord(w));
     const found = [], labw = /(^|[^а-я])(лаб|лр|работ)/.test(raw);
     for (let n = Math.min(5, st.length); n >= 1; n--) for (let i = 0; i + n <= st.length; i++) {
       const a = IX.alias.get(st.slice(i, i + n).join(' ')); if (!a) continue;
@@ -317,14 +329,14 @@ const HP = (() => {
       if (lvl >= 2 && e.use) P(r, 'Когда применять: ' + e.use);
       if (lvl >= 3 && e.no) P(r, 'Когда нельзя: ' + e.no);
     } else P(r, (head ? head + ' ' : '') + defText(e, lvl));
-    if (lvl === 1 && Math.random() < 0.5) P(r, say('offer'));
+    if (lvl === 1 && Math.random() < 0.5 && ((e.ex || []).length || (e.navy || []).length || (e.chk || []).length || (e.kind === 'q' && lawsWith(e).length))) P(r, say('offer'));
     return chipsFor(r, e);
   }
   function checksFor(e) {
     // работа или тема: вопросы всех понятий и законов, которые к ней относятся (подготовка к защите)
     if (e.kind === 'lab' || e.kind === 'topic') { const tt = (e.t || []).length ? e.t : [e.id.replace(/^topic/, 't').replace(/^lab/, 'l')]; const all = []; for (const kind of ['q', 'law']) (KB[kind] || []).forEach(x => { if ((x.t || []).some(z => tt.includes(z))) (x.chk || []).forEach(c => all.push({ q: c[0], a: c[1], r: c[2] })); }); if (all.length) return all; const tn = /^t(\d)$/.exec(tt[0]); if (tn && BANK) return (BANK.q || []).filter(q => !q.broken && !(q.p && q.p.length) && String(q.id).split('.')[0] === tn[1]).slice(0, 40).map(q => ({ bank: q })); }
     const own = (e.chk || []).map(c => ({ q: c[0], a: c[1], r: c[2] }));
-    if (own.length || !BANK || !e.n) return own;
+    if (own.length || !BANK || !e.n || (e.t || []).some(x => x === 'space' || x === 'gen')) return own;
     // вопросы банка, где встречается название (самопроверка по понятию)
     const k = stem(words(e.n[0])[0] || ''); if (k.length < 4) return own;
     return (BANK.q || []).filter(q => !q.p || !q.p.length).filter(q => words(q.t).some(w => stem(w) === k)).slice(0, 30).map(q => ({ bank: q }));
@@ -384,6 +396,99 @@ const HP = (() => {
     P(r, say('selfcheck')); return r;
   }
 
+  /* ---------- часы и календарь: «сколько время», «какое сегодня число» (часы компьютера) ---------- */
+  const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+  const plural = (n, a, b, c) => { const m = Math.abs(n) % 100, k = m % 10; return m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c; };
+  const pad = x => String(x).padStart(2, '0');
+  function clockTalk(t, ctx) {
+    const s = norm(t).replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim(); if (/\d/.test(s.replace(/\b\d{4}\b/, '')) && !/(до|через)/.test(s)) return null;
+    const ws = s.split(' '); if (ws.length > 8) return null;
+    const now = ctx.now != null ? new Date(ctx.now) : new Date();
+    const hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const date = now.getDate() + ' ' + MON[now.getMonth()] + ' ' + now.getFullYear() + ' года';
+    if (cy(/(сколько|который|какое|скажи|подскажи)?\s*(сейчас |щас |счас )?(врем(я|ени)|час)\b/).test(s) && /^(а |и |ну )?(сколько|который|какое|скажи|подскажи|точное|текущее|время|сейчас|щас|счас)/.test(s) && !/(падени|полет|движени|разгон|торможени|колебани|распад|жизни|работ|нужно|надо|займ|ид[её]т|тело|свет|до )/.test(s))
+      return P(R(), say('clock', { t: hm, d: now.getHours() < 5 ? 'ночь' : now.getHours() < 12 ? 'утро' : now.getHours() < 17 ? 'день' : now.getHours() < 23 ? 'вечер' : 'ночь' }));
+    if (cy(/день недели|какой (сегодня |сейчас )?день\b|какой сегодня день/).test(s)) return P(R(), `Сегодня ${WD[now.getDay()]}, ${date}.`);
+    if (/(какое|какой) (сегодня |сейчас |щас )?(число|дата|месяц)|^(сегодня|дата)( какое| какая)?( число| дата)?$|какая (сегодня |сейчас )?дата|сегодняшн\S* (число|дата)/.test(s)) return P(R(), `Сегодня ${date}, ${WD[now.getDay()]}.`);
+    if (/^(а )?(какой|который) (сейчас |сегодня |щас )?год$|^какой год( сейчас)?$/.test(s)) return P(R(), `Сейчас ${now.getFullYear()} год.`);
+    const ny = /(сколько|скоро ли).*(до|осталось до) (нового года|нг)/.test(s);
+    if (ny) { const d = Math.ceil((new Date(now.getFullYear() + 1, 0, 1) - now) / 864e5); return P(R(), `До Нового года ${d} ${plural(d, 'день', 'дня', 'дней')}.`); }
+    if (/^(какое )?время года|какой сезон/.test(s)) { const m = now.getMonth(); return P(R(), 'Сейчас ' + (m < 2 || m === 11 ? 'зима' : m < 5 ? 'весна' : m < 8 ? 'лето' : 'осень') + '.'); }
+    return null;
+  }
+
+  /* ---------- калькулятор: «сколько будет 2+2», «корень из 144», «15% от 200», «sin 30» ---------- */
+  const FN = { sqrt: Math.sqrt, ln: Math.log, lg: Math.log10, log: Math.log10, exp: Math.exp, abs: Math.abs, sin: 1, cos: 1, tg: 1, tan: 1, ctg: 1, arcsin: 2, arccos: 2, arctg: 2 };
+  const NUMW = { ноль: 0, нуль: 0, один: 1, одна: 1, два: 2, две: 2, три: 3, четыре: 4, пять: 5, шесть: 6, семь: 7, восемь: 8, девять: 9, десять: 10, одиннадцать: 11, двенадцать: 12, тринадцать: 13, четырнадцать: 14, пятнадцать: 15, шестнадцать: 16, семнадцать: 17, восемнадцать: 18, девятнадцать: 19, двадцать: 20, тридцать: 30, сорок: 40, пятьдесят: 50, шестьдесят: 60, семьдесят: 70, восемьдесят: 80, девяносто: 90, сто: 100, двести: 200, триста: 300, четыреста: 400, пятьсот: 500, тысяча: 1000, тысячу: 1000, миллион: 1e6 };
+  function calcPrep(t) {
+    let s = norm(t).replace(/ё/g, 'е').trim().replace(/(\?|=|(?<!\d)!)+\s*$/, '').trim()
+      .replace(/^(а |и |ну )?(сколько (будет|получится|выйдет)|посчитай(те)?|вычисли(те)?|подсчитай(те)?|реши(те)?|чему равн\S*|найди(те)?|сосчитай(те)?|скажи(те)?|калькулятор)( мне| пожалуйста)?[:, ]*/, '')
+      .replace(/(чему )?равн\S*\s*$/, '').replace(/\s*(сколько будет|будет)\s*$/, '').trim();
+    if (!s) return null;
+    s = s.replace(/(\d)\s*,\s*(\d)/g, '$1.$2').replace(/×|·|х(?=\s*\d)/g, '*').replace(/÷|:/g, '/').replace(/−|–/g, '-').replace(/√\s*/g, 'sqrt ').replace(/π/g, 'pi').replace(/\^\s*/g, '^').replace(/²/g, '^2').replace(/³/g, '^3')
+      .replace(/(квадратн\S* )?корень (квадратн\S* )?(из|от)\s*/g, 'sqrt ').replace(/кубическ\S* корень (из|от)\s*/g, 'cbrt ')
+      .replace(/(\d+(?:\.\d+)?)\s*(%|процент\S*) от\s*/g, '$1/100*').replace(/\s*(%|процент\S*)/g, '/100')
+      .replace(cy(/\bплюс\b|\bприбавить\b|\bсложить с\b/g), '+').replace(cy(/\bминус\b|\bотнять\b|\bвычесть\b/g), '-').replace(cy(/\b(умножить|умноженное|помножить) на\b|\bраз(а)? по\b/g), '*').replace(cy(/\bразделить на\b|\bподелить на\b|\bделить на\b|\bделенное на\b/g), '/')
+      .replace(cy(/\bв (\S+ )?степен\S*\s*/g), '^').replace(cy(/\bв квадрате\b/g), '^2').replace(cy(/\bв кубе\b/g), '^3').replace(cy(/\bсинус\S*/g), 'sin').replace(cy(/\bкосинус\S*/g), 'cos').replace(cy(/\bтангенс\S*/g), 'tg').replace(cy(/\bкотангенс\S*/g), 'ctg').replace(cy(/\bлогарифм\S* натуральн\S*|натуральн\S* логарифм\S*/g), 'ln').replace(cy(/\bдесятичн\S* логарифм\S*|логарифм\S*/g), 'lg').replace(cy(/\bпи\b/g), 'pi').replace(cy(/\bградус\S*|°/g), ' deg').replace(cy(/\bфакториал\S*( от| из)?\s*(\d+)/g), '$2!').replace(/\btan\b/g, 'tg').replace(/\barctan\b/g, 'arctg');
+    s = s.replace(/[а-я]+/g, w => NUMW[w] != null ? String(NUMW[w]) : w).replace(/\b([2-9])0 ([1-9])\b/g, '$1$2').replace(/\b(\d)00 (\d\d?)\b/g, (m, a, b) => String(a * 100 + +b));
+    s = s.replace(/\s+/g, ' ').trim();
+    if (!/^[\d\s.+\-*/^()!a-z]*$/.test(s) || !/\d|pi/.test(s)) return null;
+    if (/[a-z]{2,}/.test(s) && !s.match(/[a-z]+/g).every(w => FN[w] || w === 'pi' || w === 'deg' || w === 'e' || w === 'cbrt')) return null;
+    if (!/[+\-*/^!]|[a-z]/.test(s.replace(/^-/, ''))) return null;
+    return s;
+  }
+  function calcEval(s) {
+    const tk = s.match(/\d+(?:\.\d+)?(?:e[+-]?\d+)?|[a-z]+|[+\-*/^()!]/g) || []; let i = 0; const peek = () => tk[i], take = () => tk[i++];
+    let rad = false;
+    function trig(f, x) { const k = rad ? 1 : Math.PI / 180; if (FN[f] === 1) { const v = f === 'sin' ? Math.sin(x * k) : f === 'cos' ? Math.cos(x * k) : f === 'ctg' ? 1 / Math.tan(x * k) : Math.tan(x * k); return Math.abs(v) < 1e-12 ? 0 : v; } const v = f === 'arcsin' ? Math.asin(x) : f === 'arccos' ? Math.acos(x) : Math.atan(x); return v / k; }
+    function atom() {
+      const x = take(); if (x == null) throw 0;
+      if (x === '(') { const v = add(); if (take() !== ')') throw 0; return v; }
+      if (x === '-') return -pw(); if (x === '+') return pw();
+      if (/^\d/.test(x)) { let v = +x; if (peek() === 'deg') take(); return v; }
+      if (x === 'pi') { rad = true; return Math.PI; } if (x === 'e') return Math.E;
+      if (x === 'cbrt') return Math.cbrt(pw());
+      if (FN[x]) { const a = pw(); return typeof FN[x] === 'function' ? FN[x](a) : trig(x, a); }
+      throw 0;
+    }
+    function post() { let v = atom(); while (peek() === '!') { take(); if (v < 0 || v > 170 || v % 1) throw 0; let f = 1; for (let k = 2; k <= v; k++) f *= k; v = f; } return v; }
+    function pw() { const b = post(); if (peek() === '^') { take(); return Math.pow(b, pw()); } return b; }
+    function mul() { let v = pw(); for (;;) { const o = peek(); if (o === '*') { take(); v *= pw(); } else if (o === '/') { take(); v /= pw(); } else if (o && (o === '(' || /^[a-z\d]/.test(o)) && o !== 'deg') v *= pw(); else return v; } }
+    function add() { let v = mul(); for (;;) { const o = peek(); if (o === '+') { take(); v += mul(); } else if (o === '-') { take(); v -= mul(); } else return v; } }
+    if (/pi/.test(s)) rad = true;
+    const v = add(); if (i < tk.length) throw 0; return v;
+  }
+  function calcTalk(t) {
+    const s = calcPrep(t); if (!s) return null;
+    let v; try { v = calcEval(s); } catch (e) { return null; }
+    if (Number.isNaN(v)) return P(R(), 'Так посчитать нельзя: например, корень из отрицательного числа или логарифм нуля в обычных числах не существуют.');
+    if (!isFinite(v)) return P(R(), 'Получается бесконечность - на ноль делить нельзя.');
+    const pretty = s.replace(/(\S)([+-])/g, '$1 $2 ').replace(/\*/g, ' · ').replace(/\//g, ' / ').replace(/sqrt\s*/g, '√').replace(/cbrt\s*/g, '∛').replace(/\bpi\b/g, 'π').replace(/\s*deg/g, '°').replace(/\./g, ',').replace(/\s+/g, ' ').replace(/\s*\^\s*/g, '^');
+    const r = P(R(), `${pretty} = **${fmt(Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) : v)}**`);
+    if (/sin|cos|tg|ctg/.test(s) && !/pi|deg/.test(s)) P(r, 'Угол я считаю в градусах. Если нужен в радианах - запишите через π, например sin(π/6).');
+    return r;
+  }
+
+  /* ---------- разделы работы: «порядок выполнения ЛР 5», «техника безопасности» (в работе) ---------- */
+  const LSEC = [[/цел[ьи] (работ|лаб)|зачем (эта |эту )?(работ|лаб)|^цель$/, 'Цель работы'], [/оборудовани|приборы? (для|в|на|работ|лаб)|какие приборы|установк[аи] (для|в|работ)|^приборы$/, 'Оборудование'],
+    [/порядок (выполнени|работ|действ)|ход работ|как (выполнять|делать|проводить|сделать) (работ|лаб|опыт)|этапы работ|шаги работ|что делать (по шагам|в работе|на работе)/, 'Порядок выполнения'],
+    [/обработк\S* (результат|данн|измерен)|как (обработать|считать) (результат|данн)/, 'Обработка результатов'], [cy(/техник\S* безопасност|\bтб\b|правила безопасност|безопасност\S* (в|на|при) (работ|лаб)/), 'Техника безопасности'],
+    [/самоконтрол|вопрос\S* (для|к) (защит|самопровер)|контрольн\S* вопрос|вопросы к работ/, 'Вопросы для самоконтроля'], [/метод измерени|как измеряют в работ|методик/, 'Метод измерения'], [/теори[яюи] (к |для |по )?(работ|лаб)|теоретическ\S* част/, 'Теория']];
+  function labSection(t, ctx) {
+    const s = norm(t); const hit = LSEC.find(([re]) => re.test(s)); if (!hit || !NOTES) return null;
+    const m = /(?:лр|лаб\S*|работ\S*)\s*(?:№\s*)?(\d{1,2})\b|\b(\d{1,2})\s*(?:-?(?:я|ой|й))?\s*(?:лр|лаб\S*|работ\S*)/.exec(s);
+    const id = m ? 'l' + (m[1] || m[2]) : (ctx.lab ? 'l' + ctx.lab : (/^l\d+$/.test(ctx.note || '') ? ctx.note : null));
+    if (!id) { const r = P(R(), `Подскажите, какой работы - например: «${hit[1].toLowerCase()} ЛР 5».`); r.chips = [1, 2, 3, 4].map(k => ({ t: 'ЛР ' + k, q: hit[1].toLowerCase() + ' лр ' + k })); return r; }
+    const n = (NOTES.notes || []).find(x => x.id === id); const sec = n && (n.idx || []).find(x => x.h === hit[1]);
+    if (!sec) return P(R(), `В конспекте ${id.replace('l', 'ЛР ')} нет раздела «${hit[1]}».`);
+    const r = P(R(), `**${hit[1]}** - ${n.title}:`);
+    const parts = sec.t.split(/(?<=[.!?;])\s+(?=[А-ЯA-Z0-9])/); let acc = '';
+    parts.forEach(p => { if ((acc + p).length < 900) { acc += p + ' '; P(r, p); } });
+    if (acc.length < sec.t.length - 5) P(r, 'Полностью - в конспекте, по ссылке ниже.');
+    r.links = [{ note: id, s: sec.s, h: sec.h }]; return r;
+  }
+
   // главный вход: текст курсанта + где он сейчас → ответ
   function answer(text, ctx = {}) {
     const t = String(text || '').trim(); const r0 = R();
@@ -404,6 +509,7 @@ const HP = (() => {
     if (has('thanks') && t.length < 40) return P(R(), say('thanks'));
     if (has('bye') && t.length < 30) return P(R(), say('bye'));
     { const c = chat(t); if (c) return P(R(), say(c)); }
+    { const c = clockTalk(t, ctx) || calcTalk(t) || labSection(t, ctx); if (c) return c; }
     if (has('who')) { const r = P(R(), say('who')); r.chips = [{ t: 'Что такое импульс?', q: 'что такое импульс' }, { t: 'Как сдать работу?', q: 'как сдать работу' }, { t: 'Проверь меня', q: 'проверь меня' }]; return r; }
     if (has('plan') || /^(что|чем) (мне )?(заняться|делать|повторить)/.test(norm(t))) return planTalk(ctx);
     if (/сводк|итоги класса|как (идут|дела у) (дела|класс|курсант)|кто отста/.test(norm(t)) && ctx.teacher) return classTalk(ctx);
@@ -501,6 +607,6 @@ const HP = (() => {
     const e = c[0]; return { e, name: nm(e), u: e.u || '', d: defText(e, 1), laws: lawsWith(e).slice(0, 3).map(l => ({ n: nm(l), f: l.f })), amb: c.length > 1 ? c.map(nm) : null };
   }
 
-  return { load, answer, intents, entities, stem, norm, words, fuzzy, convert, scale, power, parseExpr, symbolCard, searchNotes, reset, mem: M, fixLayout, get kb() { return KB; } };
+  return { load, answer, intents, entities, stem, norm, words, fuzzy, convert, scale, power, parseExpr, symbolCard, searchNotes, reset, calcTalk, clockTalk, mem: M, fixLayout, get kb() { return KB; } };
 })();
 if (typeof module !== 'undefined') module.exports = HP;
