@@ -40,7 +40,7 @@ await shot('note');
 await page.keyboard.press('Escape'); await W(200);
 await page.waitForSelector('.fz-note .katex');
 const letter = page.locator('.fz-note .katex .mord.mathnormal', { hasText: /^[mvp]$/ }).first();
-await letter.scrollIntoViewIfNeeded(); { const lb = await letter.boundingBox(); await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height * 0.7); } await page.waitForSelector('#hp-card', { timeout: 4000 });
+await letter.scrollIntoViewIfNeeded(); await W(500); { const lb = await letter.boundingBox(); await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height * 0.7); } await page.waitForSelector('#hp-card', { timeout: 4000 });
 must(/масс|скорост|импульс/i.test(await page.locator('#hp-card').innerText()), 'карточка буквы: ' + await page.locator('#hp-card').innerText());
 await shot('letter');
 await page.locator('#hp-card [data-hpq]').first().click(); await page.waitForSelector('#hp.on'); await page.waitForFunction(() => document.querySelectorAll('.hp-m.a').length > 0);
