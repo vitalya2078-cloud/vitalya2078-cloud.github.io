@@ -82,16 +82,16 @@ function pgRbmk() {
   const card = (k, s) => `<button class="rb-shc ${done(k) ? 'done' : ''} ${open(k) ? '' : 'rb-locked'}" data-rb="start" data-m="career" data-k="${k}" ${open(k) ? '' : 'disabled'}>
       <span class="rb-shn">${k + 1}</span><span class="rb-sht"><b>${esc(s.t)}</b><small>${s.history ? 'Реконструкция событий по шагам' : esc(s.goal)}</small></span>
       <span class="rb-shg">${done(k) ? `<i class="g-${done(k).g}" title="${done(k).hints ? 'с подсказками' : ''}">${done(k).g}</i>${done(k).hints ? '<small class="rb-hmk">подсказки</small>' : ''}` : open(k) ? ic('chevron-right') : ic('lock')}</span></button>`;
-  return pgHead('Тренажёр «Пульт РБМК-1000»', 'Вы - старший инженер управления реактором. Физика считается по-настоящему: нейтроны, ксенон, паровой эффект.') +
-    `<div class="rb-hero"><img src="img/rbmk/cover-main.webp" alt=""><div><b>Пульт РБМК-1000</b><span>Карьера из 7 смен, свободная смена и реконструкция ночи 26 апреля. 2D-пульт, 3D-вид реактора и энергоблока, вкладка «Задача» с рисками.</span>
-      <button class="btn rb-autobtn" data-rb="startauto">${ic('play')} Проиграть сценарий взрыва автоматически</button></div></div>
+  return pgHead('Тренажёр «Пульт РБМК-1000»') +
+    `<div class="rb-hero"><img src="img/rbmk/cover-main.webp" alt=""><div><b>Пульт РБМК-1000</b><span>7 смен карьеры, свободная смена, ночь 26 апреля · 2D и 3D</span>
+      <button class="btn rb-autobtn" data-rb="startauto" title="Проиграть сценарий взрыва автоматически">${ic('play')} Сценарий взрыва</button></div></div>
     <div class="rb-land">
       <section class="fz-tile rb-modes">
-        <button class="rb-mode" data-rb="start" data-m="free"><img src="img/rbmk/cover-free.webp" alt="">${ic('atom')}<b>Свободная смена</b><span>Без конца: диспетчер меняет задания, случаются неисправности. Сложность растёт.</span><em>${R.free ? 'Рекорд: ' + Math.floor(R.free / 60) + ' мин ' + (R.free % 60) + ' с' : 'Ещё не играли'}</em></button>
-        <button class="rb-mode hist" data-rb="start" data-m="history"><img src="img/rbmk/cover-night.webp" alt="">${ic('history')}<b>Ночь 25–26 апреля 1986 г.</b><span>Испытание выбега турбогенератора. Можно повторить решения смены — или поступить по регламенту.</span><em>${R.history.played ? `Сыграно: ${R.history.played} · без аварии: ${R.history.safe}` : 'Ещё не играли'}</em></button>
-        <button class="rb-mode help" data-rb="help"><img src="img/rbmk/cover-help.webp" alt="">${ic('book-open')}<b>Как устроен РБМК</b><span>Стержни, ОЗР, ксенон, паровой и концевой эффекты, защиты. Коротко и по делу.</span><em>Справка · клавиша H</em></button>
+        <button class="rb-mode" data-rb="start" data-m="free"><img src="img/rbmk/cover-free.webp" alt="">${ic('atom')}<b>Свободная смена</b><span>Задания диспетчера и неисправности, без конца</span><em>${R.free ? 'Рекорд: ' + Math.floor(R.free / 60) + ' мин ' + (R.free % 60) + ' с' : 'Ещё не играли'}</em></button>
+        <button class="rb-mode hist" data-rb="start" data-m="history"><img src="img/rbmk/cover-night.webp" alt="">${ic('history')}<b>Ночь 25–26 апреля 1986 г.</b><span>Испытание выбега: как в 1986 г. или по регламенту</span><em>${R.history.played ? `Сыграно: ${R.history.played} · без аварии: ${R.history.safe}` : 'Ещё не играли'}</em></button>
+        <button class="rb-mode help" data-rb="help"><img src="img/rbmk/cover-help.webp" alt="">${ic('book-open')}<b>Как устроен РБМК</b><span>Стержни, ОЗР, ксенон, эффекты, защиты</span><em>Справка · клавиша H</em></button>
       </section>
-      <section class="fz-tile"><h2>${ic('graduation-cap')} Карьера: 7 смен</h2><p class="mute">Каждая смена добавляет новую систему. Следующая открывается после предыдущей.</p><div class="rb-shifts">${RB_SHIFTS.map((s, k) => card(k, s)).join('')}</div></section>
+      <section class="fz-tile"><h2>${ic('graduation-cap')} Карьера: 7 смен</h2><div class="rb-shifts">${RB_SHIFTS.map((s, k) => card(k, s)).join('')}</div></section>
     </div>`;
 }
 

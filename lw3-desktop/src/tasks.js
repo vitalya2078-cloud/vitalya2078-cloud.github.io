@@ -258,7 +258,7 @@ function pgTasks() {
       return item(tp.id, tp.id, tp.t, `${d} из ${nPl(l.length, 'задачи', 'задач', 'задач')}${l.some(t => t.custom) ? ' · <i>от преподавателя</i>' : ''}`, d, l.length); }).join('')}
     ${item(0, ic('layers'), 'Все темы', `${nDone} из ${nPl(nAll, 'задачи', 'задач', 'задач')}, ${nPl(TK_EXAMPLES.length, 'образец', 'образца', 'образцов')}`, nDone, nAll)}</nav>`;
   const topics = TK_TOPICS.filter(tp => !TKF || tp.id === TKF);
-  return pgHead('Практические занятия', `Задачи как в тетради: «Дано», СИ, «Найти», решение и ответ · решено ${nDone} из ${nAll}`,
+  return pgHead('Практические занятия', `Решено ${nDone} из ${nAll}`,
     `<button class="btn ghost" data-tk="howto">${ic('keyboard')} Как набирать формулы</button><button class="btn line" data-tk="cload">${ic('upload')} Загрузить задачи преподавателя</button>${cust ? `<button class="btn ghost" data-tk="cdel" title="Убрать загруженные задачи преподавателя">${ic('trash-2')}</button>` : ''}`) +
     `<div class="tk-two">${side}<div class="tk-rp fz-swap">${topics.map(tp => tkTopicHtml(tp, !!TKF)).join('')}</div></div>`;
 }

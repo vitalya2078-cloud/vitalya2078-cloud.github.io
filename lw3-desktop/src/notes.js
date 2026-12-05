@@ -51,7 +51,7 @@ function pgNotes() {
   let tab = 'topic'; try { tab = localStorage.getItem('fz-ntab') === 'lab' ? 'lab' : 'topic'; } catch (e) {}
   const T = list('topic'), L = list('lab'), rd = a => a.filter(x => R[x.id]).length;
   const tb = (k, t, a) => `<button class="${tab === k ? 'on' : ''}" data-d="ntab" data-v="${k}">${t} <small>${rd(a)}/${a.length}</small></button>`;
-  return `<div class="fz-ph fz-phx"><div><h1>Конспекты</h1><p>Теория по ${T.length} темам и ${L.length} работам, к каждой теме - видеоурок.</p></div><div class="fz-pt">${tb('topic', 'Темы курса', T)}${tb('lab', 'Лабораторные работы', L)}</div></div>` +
+  return `<div class="fz-ph fz-phx"><div><h1>Конспекты</h1></div><div class="fz-pt">${tb('topic', 'Темы курса', T)}${tb('lab', 'Лабораторные работы', L)}</div></div>` +
     `<div class="fz-ngrid fz-ngt" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${T.map(card).join('')}</div>
      <div class="fz-ngrid fz-ngl" data-ntab="lab"${tab === 'lab' ? '' : ' hidden'}>${L.map(card).join('')}</div>`;
 }

@@ -1396,3 +1396,13 @@ tr.sum{display:table-row; gap:0; font-size:inherit; line-height:inherit}
 /* узкие окна (1280): подписи в одну строку, чтобы строки не росли в высоту */
 .fz-topic .fz-tt small{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .fz-resl1 .fz-tbl td:not(:nth-child(2)), .fz-resl1 .fz-tbl th{white-space:nowrap}
+/* Меньше лишнего: вкладки в шапке страницы по размеру содержимого, а не на всю ширину */
+.fz-ph > .fz-pt{flex:none; margin-left:auto}
+.rep-ib{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px} .rep-ib .btn{padding:9px 0; min-height:0; justify-content:center}
+.fz-tside .fz-final .btn.big{align-self:flex-start}
+.fz-plab.done b{color:var(--ok)} .fz-plab.go b{color:var(--acc)}
+/* Кнопки «Дальше / К выводам / Проверить таблицу» в работах - по размеру текста, справа, а не полосой на всю ширину */
+body.full .btn.wide:is([data-lw="next"],[data-l2="next"],[data-le="next"],[data-l3="next"],[data-lw="pcheck"],[data-l2="pcheck"],[data-le="pcheck"],[data-l3="reconcl"],[data-lw="reconcl"],[data-l2="reconcl"],[data-le="reconcl"],[data-le="prepCheck"]){display:flex; width:fit-content; min-width:200px; margin-left:auto; padding-left:22px; padding-right:18px}
+.fz-res2{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; align-items:start}
+.fz-res2 .fz-tbl td:nth-child(2){max-width:0; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+@media (max-width:1180px){ .fz-res2{grid-template-columns:1fr} }

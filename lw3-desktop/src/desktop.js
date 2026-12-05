@@ -339,8 +339,7 @@ function wReport(S) {
       ${S.dx && S.dx.submitted ? `<p class="pill ok mt">${ic('circle-check')} Работа сдана ${new Date(S.dx.submitted).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>` : ''}
       <button class="btn wide big mt" data-d="submit" ${S.dx && S.dx.submitted ? '' : 'data-primary'}>${ic('graduation-cap')} ${IS_TAURI && FOLDER ? 'Сдать работу в папку класса' : 'Сохранить файл для преподавателя'} ${S.dx && S.dx.submitted ? '' : kbd('Enter')}</button>
       ${IS_TAURI && FOLDER ? `<p class="mute small">Папка: ${esc(FOLDER)}</p><button class="btn ghost wide" data-d="save">${ic('file-text')} Сохранить копию файла ${kbd('Ctrl+S')}</button>` : ''}
-      <div class="row mt"><button class="btn line" data-d="pdf">${ic('file-text')} Сохранить PDF</button><button class="btn line" data-l3="print">${ic('printer')} Печать ${kbd('Ctrl+P')}</button></div>
-      <button class="btn line wide mt" data-l3="restart">${ic('rotate-ccw')} Выполнить работу заново</button></section></div>
+      <div class="rep-ib mt"><button class="btn line" data-d="pdf" title="Сохранить PDF">${ic('file-text')}</button><button class="btn line" data-l3="print" title="Печать (Ctrl+P)">${ic('printer')}</button><button class="btn line" data-d="summary" title="Что рассказать на защите">${ic('graduation-cap')}</button><button class="btn line" data-l3="restart" title="Выполнить работу заново">${ic('rotate-ccw')}</button></div></section></div>
     <div class="paper" id="d-paper">${l3ReportHtml()}</div></div>`;
 }
 

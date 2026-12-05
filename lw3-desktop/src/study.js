@@ -40,9 +40,9 @@ const studyTopicName = t => t === 'all' ? 'Работа над ошибками:
 function studyBlock() {
   const w = stWrongIds().length, byT = {}; stWrongIds().forEach(id => { const t = id.split('.')[0]; byT[t] = (byT[t] || 0) + 1; });
   return `<div class="fz-study"><section class="fz-stc"><h3>${ic('rotate-ccw')} Работа над ошибками</h3>
-      <p>${w ? `Вопросы, на которые Вы ответили неверно на самопроверке или экзамене: ${nPl(w, 'вопрос', 'вопроса', 'вопросов')}${Object.keys(byT).length > 1 ? ' — ' + Object.keys(byT).sort((a, b) => a - b).map(t => `тема ${t}: ${byT[t]}`).join(', ') : ''}. Ответили верно — вопрос уходит из списка.` : 'Ошибок пока нет. Здесь соберутся вопросы, на которые Вы ответили неверно — на самопроверке и на экзаменах.'}</p>
+      <p>${w ? `${nPl(w, 'вопрос', 'вопроса', 'вопросов')}${Object.keys(byT).length > 1 ? ' · ' + Object.keys(byT).sort((a, b) => a - b).map(t => `тема ${t}: ${byT[t]}`).join(', ') : ''}` : 'Ошибок пока нет.'}</p>
       <button class="btn" data-fz="selfall" ${w ? '' : 'disabled'}>${ic('rotate-ccw')} Повторить ошибки${w ? ` (${w})` : ''}</button></section>
-    <section class="fz-stc"><h3>${ic('shield-check')} Подготовка к защите</h3><p>10 случайных контрольных вопросов работы с разбором — как на защите, но без последствий. На самой защите вопросы будут другими.</p>
+    <section class="fz-stc"><h3 title="10 случайных контрольных вопросов работы с разбором">${ic('shield-check')} Подготовка к защите</h3>
       <div class="fz-stl">${labNums().map(n => `<button class="btn line" data-fz="selfd" data-v="${n}" title="${esc(labTitle(n))}">ЛР ${n}</button>`).join('')}</div></section></div>`;
 }
 document.addEventListener('click', e => {

@@ -128,7 +128,7 @@ function testsHome(parts) {
   if (!BANK) { bankLoad().then(() => { if (SCREEN === 'labs' && (typeof PAGE === 'undefined' || PAGE === 'tests')) render(); }); return `<p class="mute">${BANK_ERR || 'Загрузка банка вопросов…'}</p>`; }
   const T = tsLoad(), best = t => T.att.filter(a => a.topic === t).reduce((m, a) => (m && m.score >= a.score ? m : a), null);
   const fin = best('final');
-  const head = `<section class="fz-final"><div><span class="fz-n">Итоговый экзамен</span><b>Все 9 тем · ${EXAM_N} вопросов</b><p>По 3 вопроса из каждой темы и ещё 3 случайных. На каждый вопрос — своё время (до 5 минут); если не успел, вопрос не засчитывается. Оценка по 100-балльной шкале.</p>
+  const head = `<section class="fz-final"><div><span class="fz-n">Итоговый экзамен</span><b>Все 9 тем · ${EXAM_N} вопросов</b><p>По 3 из каждой темы и 3 случайных · до 5 мин на вопрос</p>
       ${fin ? `<span class="fz-best g${fin.grade}">Лучший результат: ${nPl(fin.score, 'балл', 'балла', 'баллов')} — «${fin.grade}»</span>` : ''}</div>
     <button class="btn big" data-fz="exam" data-v="final">${ic('graduation-cap')} Начать итоговый экзамен</button></section>`;
   const rows = BANK.topics.map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t);
@@ -181,7 +181,7 @@ function testResult() {
 }
 function resultsHtml(attr) {
   const T = tsLoad(), labs = labNums().map(n => { const S = labState(n, PROFILE.id); let res = ''; if (S && S.done) { try { res = withLabState(n, S, () => LABS[n].result()); } catch (e) {} }
-    return `<tr><td>ЛР ${n}</td><td>${esc(labTitle(n))}</td><td>${S ? esc(labStatus(n, S)) : 'не начата'}</td><td>${esc(res)}</td><td>${S && (S.max || S.done) ? `<button class="btn ghost" ${attr}="lab" data-v="${n}">Открыть</button>` : ''}</td></tr>`; }).join('');
+    return `<tr><td>ЛР ${n}</td><td title="${esc(labTitle(n))}">${esc(labTitle(n))}</td><td>${S ? esc(labStatus(n, S)) : 'не начата'}</td><td>${esc(res)}</td><td>${S && (S.max || S.done) ? `<button class="btn ghost" ${attr}="lab" data-v="${n}">Открыть</button>` : ''}</td></tr>`; }).join('');
   const ex = T.att.filter(a => a.kind === 'exam');
   return `<p class="fz-h">Лабораторные работы</p><div class="fz-tbl"><table><tr><th>№</th><th>Работа</th><th>Состояние</th><th>Результат</th><th></th></tr>${labs}</table></div>
     <p class="fz-h">Экзамены</p>${ex.length ? `<div class="fz-tbl"><table><tr><th>Дата</th><th>Экзамен</th><th>Верно</th><th>Баллы</th><th>Оценка</th><th></th></tr>${ex.map(a => `<tr><td>${new Date(a.date).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(topicName(a.topic))}</td><td>${a.right} из ${a.n}</td><td><b>${a.score}</b></td><td><span class="fz-best g${a.grade}">«${a.grade}»</span></td><td><button class="btn ghost" data-fz="examfile" data-v="${a.id}">${ic('file-text')} Файл</button></td></tr>`).join('')}</table></div>` : '<p class="mute">Экзамены ещё не сдавались.</p>'}`;

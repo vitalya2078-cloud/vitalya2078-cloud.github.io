@@ -260,7 +260,7 @@ function pgRef() {
       <section class="fz-tile fz-w">${head('radiation', 'Дозиметрия')}${rows(DOSE)}<p class="fz-rn">W - коэффициент качества излучения. Пределы - по нормам радиационной безопасности.</p></section></div>`;
   else if (REFT === 'greek') body = `<section class="fz-tile fz-w fz-greekp"><div class="fz-greek">${GREEK.map(g => { const [l, n] = g.split(' '); return `<div><i>${l}</i><span>${n}</span></div>`; }).join('')}</div></section>`;
   else body = `<div class="fz-refx c2"><div class="fz-refc">${ucHtml()}${pref}</div>${cnHtml()}</div>`;
-  return pgHead('Справочник', 'Постоянные, единицы и табличные значения для лабораторных работ и задач') + `<div class="tk-two fz-refw">${nav}<div class="fz-refp fz-swap">${body}</div></div>`;
+  return pgHead('Справочник') + `<div class="tk-two fz-refw">${nav}<div class="fz-refp fz-swap">${body}</div></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-d="reft"]'); if (!b) return; REFT = b.dataset.v; try { localStorage.setItem('fz-reft', REFT); } catch (er) { /* не запомнится */ } render(); });
 

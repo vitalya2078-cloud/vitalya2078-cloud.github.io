@@ -112,7 +112,7 @@ function pgLabs() {
     return `<button class="fz-lt ${x.k}${n === LSEL ? ' sel' : ''}" data-d="lab" data-v="${n}" data-lsel="${n}" title="${esc(labTitle(n))}">
       <span class="fz-ltc"><img src="${cover(n)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nocov')">${x.k === 'done' ? `<span class="fz-ok">${ic('circle-check')}</span>` : ''}</span>
       <span class="fz-ltb"><span class="fz-n">ЛР ${n}</span><b>${esc(labTitle(n))}</b><span class="fz-bar"><i style="width:${Math.round(x.at / x.N * 100)}%"></i></span></span></button>`; }).join('');
-  return pgHead('Лабораторные работы', `${ns.length} работ по методическим указаниям кафедры · защищено ${done} из ${ns.length}`) +
+  return pgHead('Лабораторные работы', `Защищено ${done} из ${ns.length}`) +
     `<div class="fz-labsx"><div class="fz-ltg">${tiles}</div><aside class="fz-lsel" id="fz-lsel">${labSelHtml(LSEL)}</aside></div>`;
 }
 document.addEventListener('mouseover', e => {
@@ -123,9 +123,9 @@ document.addEventListener('mouseover', e => {
 function pgTests() {
   const P = testsHome(true); if (typeof P === 'string') return pgHead('Тесты и экзамены', '') + P;
   const rows = P.rows.replace(/<button class="btn line" data-fz="self" data-v="(\d)">/g, (m, t) => `<button class="btn ghost fz-ib" data-d="note" data-v="t${t}" title="Конспект темы">${ic('notebook-pen')}</button>` + m);
-  return pgHead('Тесты и экзамены', '960 вопросов по 9 темам: самопроверка с разбором и экзамены на время.') +
+  return pgHead('Тесты и экзамены') +
     `<div class="fz-testsx"><div><div class="fz-topics">${rows}</div>
-      <p class="mute small fz-tnote">Экзамен по теме — ${EXAM_N} вопросов, при каждом запуске разные. До 60 баллов — «2», 60–74 — «3», 75–89 — «4», 90–100 — «5».</p></div>
+      </div>
     <aside class="fz-tside">${P.head}${P.study}</aside></div>`;
 }
 let RTAB = 'lab';
@@ -133,8 +133,15 @@ function pgResults() {
   const h = resultsHtml('data-d'), i = h.indexOf('<p class="fz-h">Экзамены</p>'), labs = h.slice(0, i).replace('<p class="fz-h">Лабораторные работы</p>', ''), exams = h.slice(i).replace('<p class="fz-h">Экзамены</p>', '');
   const nEx = tsLoad().att.filter(a => a.kind === 'exam').length, nDone = labNums().filter(n => { const S = labState(n, PROFILE.id); return S && S.done; }).length;
   const tb = (k, t, c) => `<button class="${RTAB === k ? 'on' : ''}" data-d="rtab" data-v="${k}">${t} <small>${c}</small></button>`;
-  return `<div class="fz-ph fz-phx"><div><h1>Мои результаты</h1><p>Лабораторные работы и экзамены.</p></div><div class="fz-pt">${tb('lab', 'Лабораторные работы', `${nDone}/${labNums().length}`)}${tb('ex', 'Экзамены', nEx)}</div></div>` +
-    (RTAB === 'ex' ? `<div class="fz-resx">${resChart()}<div class="fz-resl">${exams}</div></div>` : `<div class="fz-resx fz-resl1">${labs}</div>`);
+  return `<div class="fz-ph fz-phx"><div><h1>Мои результаты</h1></div><div class="fz-pt">${tb('lab', 'Лабораторные работы', `${nDone}/${labNums().length}`)}${tb('ex', 'Экзамены', nEx)}</div></div>` +
+    (RTAB === 'ex' ? `<div class="fz-resx">${resChart()}<div class="fz-resl">${exams}</div></div>` : `<div class="fz-resx fz-resl1">${resSplit(labs)}</div>`);
+}
+// список работ - двумя столбцами (ЛР 1-7 | ЛР 8-14), а не одной длинной таблицей на всю ширину
+function resSplit(h) {
+  const i = h.indexOf('<tr><td>'), j = h.lastIndexOf('</table>'); if (i < 0 || j < 0) return h;
+  const head = h.slice(h.indexOf('<tr>'), i), rows = h.slice(i, j).split('</tr>').filter(x => x.trim()).map(x => x + '</tr>'), k = Math.ceil(rows.length / 2);
+  const t = r => `<div class="fz-tbl"><table>${head}${r.join('')}</table></div>`;
+  return `<div class="fz-res2">${t(rows.slice(0, k))}${t(rows.slice(k))}</div>`;
 }
 const pgAbout = () => aboutHtml('data-d');
 let PTAB = 'sum';
@@ -143,22 +150,21 @@ function pgProfile() {
   const st = labNums().map(n => [n, labState(n, p.id)]), done = st.filter(([, S]) => S && S.done).length, started = st.filter(([, S]) => S && (S.max || S.done)).length;
   const solved = Object.values(T.self).filter(v => v === 1).length, wrong = Object.values(T.self).filter(v => v === 0).length, total = BANK ? BANK.q.filter(q => !q.broken).length : 900;
   const avg = ex.length ? Math.round(ex.reduce((s, a) => s + a.score, 0) / ex.length) : null, best = ex.length ? ex.reduce((m, a) => (a.score > m.score ? a : m)) : null;
-  const since = p.created ? new Date(p.created).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const topics = BANK ? BANK.topics.map(tp => { const q = bankTopic(tp.id), ok = q.filter(x => T.self[x.id] === 1).length, b = ex.filter(a => a.topic === tp.id).sort((x, y) => y.score - x.score)[0];
     return `<div class="fz-ptop"><span class="fz-tn">${tp.id}</span><div><b>${esc(tp.title)}</b><span class="fz-bar"><i style="width:${q.length ? Math.round(ok / q.length * 100) : 0}%"></i></span></div><small>${ok} / ${q.length}</small>${b ? `<span class="fz-best g${b.grade}">${b.score}</span>` : '<span class="fz-best none">—</span>'}</div>`; }).join('') : '';
-  const labs = st.map(([n, S]) => `<button class="fz-plab ${S && S.done ? 'done' : S && (S.max || 0) > 0 ? 'go' : ''}" data-d="lab" data-v="${n}" title="${esc(labTitle(n))}"><b>${n}</b><small>${S && S.done ? 'защищена' : S && (S.max || 0) > 0 ? 'в работе' : 'не начата'}</small></button>`).join('');
+  const labs = st.map(([n, S]) => `<button class="fz-plab ${S && S.done ? 'done' : S && (S.max || 0) > 0 ? 'go' : ''}" data-d="lab" data-v="${n}" title="${esc(labTitle(n))} - ${S && S.done ? 'защищена' : S && (S.max || 0) > 0 ? 'в работе' : 'не начата'}"><b>${n}</b></button>`).join('');
   const last = ex.slice(0, 5).map(a => `<div class="fz-pact">${ic('graduation-cap')}<div><b>${esc(topicName(a.topic))}</b><small>${new Date(a.date).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></div><span class="fz-best g${a.grade}">${a.score} · «${a.grade}»</span></div>`).join('');
   const tb = (k, t, i) => `<button class="${PTAB === k ? 'on' : ''}" data-d="ptab" data-v="${k}">${ic(i)} ${t}</button>`;
   const head = `<div class="fz-ph fz-phx"><div><h1>Профиль</h1></div><div class="fz-pt">${tb('sum', 'Успехи', 'chart-column')}${tb('set', 'Настройки', 'settings')}</div></div>`;
   if (PTAB === 'set') return head + `<div class="fz-pcards fz-pcx"><div class="fz-pccol"><section class="fz-tile"><h2>${ic('user-pen')} Данные</h2><div class="fz-form"><label class="field">ФИО<input id="pf-fio" value="${esc(p.fio)}" autocomplete="off"></label>
       <label class="field">Класс<input id="pf-group" value="${esc(p.group || '')}" autocomplete="off"></label><button class="btn" data-d="pf-save">${ic('circle-check')} Сохранить</button></div></section>
-    <section class="fz-tile"><h2>${ic('settings')} Сеанс</h2><p>Учётная запись и результаты хранятся только на этом компьютере.</p><div class="fz-form"><button class="btn line" data-d="home">${ic('log-out')} Выйти из учётной записи</button></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
+    <section class="fz-tile"><h2>${ic('settings')} Сеанс</h2><div class="fz-form"><button class="btn line" data-d="home">${ic('log-out')} Выйти из учётной записи</button></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
       <label class="field">Новый пароль<input type="password" id="pf-n1" autocomplete="new-password"></label><label class="field">Ещё раз<input type="password" id="pf-n2" autocomplete="new-password"></label>
-      <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('message-circle')} Помощник</h2><p>Отвечает на вопросы по физике курса, работам и программе: кнопка в углу или Ctrl+Пробел. На допуске, защите и экзамене молчит.</p>
-      <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: пояснение буквы в формуле, «Объяснить» у выделенного текста, «Почему?» в разборе теста, предложение помочь, если работа стоит на месте</span></label></section>
-    <section class="fz-tile fz-dangert"><h2>${ic('trash-2')} Удаление учётной записи</h2><p>Удаляет учётную запись и все её работы и результаты с этого компьютера. Понадобится пароль.</p>
+      <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('message-circle')} Помощник</h2>
+      <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: буква в формуле, «Объяснить», «Почему?»</span></label></section>
+    <section class="fz-tile fz-dangert"><h2>${ic('trash-2')} Удаление учётной записи</h2><p>Вместе со всеми работами и результатами. Понадобится пароль.</p>
       <div class="fz-form"><button class="btn fz-danger" data-d="acc-del" data-v="${p.id}">${ic('trash-2')} Удалить учётную запись</button></div></section></div></div>`;
-  return head + `<div class="fz-prof fz-profx"><div class="fz-ptop2"><section class="fz-tile fz-pid">${ava(p.fio, 'big')}<div><h2>${esc(p.fio)}</h2><p>${p.group ? `${esc(p.group)} класс · ` : ''}${esc(ORG.school)}</p>${since ? `<small>${ic('calendar')} Учётная запись создана ${since}</small>` : ''}</div></section>
+  return head + `<div class="fz-prof fz-profx"><div class="fz-ptop2"><section class="fz-tile fz-pid">${ava(p.fio, 'big')}<div><h2>${esc(p.fio)}</h2>${p.group ? `<p>${esc(p.group)} класс</p>` : ''}</div></section>
     <div class="fz-pstats">
       <div class="fz-pst" title="Лабораторных работ защищено${started > done ? `, ещё ${started - done} в работе` : ''}">${ic('flask-conical')}<b>${done}<small> / ${nl}</small></b><span>защищено</span></div>
       <div class="fz-pst" title="Вопросов тестов решено верно">${ic('circle-check')}<b>${solved}<small> / ${total}</small></b><span>решено</span></div>
@@ -166,7 +172,7 @@ function pgProfile() {
       <div class="fz-pst" title="${avg == null ? 'Экзамены ещё не сдавались' : `Средний балл экзаменов (${ex.length})${best ? `, лучший — ${best.score}` : ''}`}">${ic('award')}<b>${avg == null ? '—' : avg}</b><span>ср. балл</span></div>
     </div></div>
     <div class="fz-pgrid">
-      <section class="fz-tile fz-pwide"><h2>${ic('chart-column')} Темы курса</h2><p>Верно решённые вопросы самопроверки и лучший балл экзамена по теме.</p><div class="fz-ptops">${topics}</div></section>
+      <section class="fz-tile fz-pwide"><h2>${ic('chart-column')} Темы курса</h2><div class="fz-ptops">${topics}</div></section>
       <div class="fz-pcol">
         <section class="fz-tile"><h2>${ic('flask-conical')} Лабораторные работы</h2><div class="fz-plabs">${labs}</div></section>
         <section class="fz-tile"><h2>${ic('history')} Последние экзамены</h2>${last || '<p>Экзамены ещё не сдавались.</p>'}</section>
@@ -283,9 +289,7 @@ function gReport(S, L) {
       <div style="display:grid; gap:10px"><label class="field">ФИО${L.inp('fio', S.fio, 'Иванов И. И.')}</label><label class="field">Класс / группа${L.inp('group', S.group, '')}</label><label class="field">Дата${L.inp('date', S.date, 'дд.мм.гггг')}</label></div>
       ${sent ? `<p class="pill ok mt">${ic('circle-check')} Работа сдана ${new Date(sent).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>` : ''}
       <button class="btn wide big mt" data-d="submit" ${sent ? '' : 'data-primary'}>${ic('graduation-cap')} ${IS_TAURI && FOLDER ? 'Сдать работу в папку класса' : 'Сохранить файл для преподавателя'}</button>
-      <div class="row mt"><button class="btn line" data-d="pdf">${ic('file-text')} Сохранить PDF</button><button class="btn line" data-${L.act}="print">${ic('printer')} Печать ${kbd('Ctrl+P')}</button></div>
-      <button class="btn line wide mt" data-d="summary">${ic('graduation-cap')} Что рассказать на защите</button>
-      <button class="btn line wide mt" data-${L.act}="restart">${ic('rotate-ccw')} Выполнить работу заново</button></section></div>
+      <div class="rep-ib mt"><button class="btn line" data-d="pdf" title="Сохранить PDF">${ic('file-text')}</button><button class="btn line" data-${L.act}="print" title="Печать (Ctrl+P)">${ic('printer')}</button><button class="btn line" data-d="summary" title="Что рассказать на защите">${ic('graduation-cap')}</button><button class="btn line" data-${L.act}="restart" title="Выполнить работу заново">${ic('rotate-ccw')}</button></div></section></div>
     <div class="paper" id="d-paper"><div class="lwr">${L.report()}</div></div></div></div>`;
 }
 function gWork(S, L) {
