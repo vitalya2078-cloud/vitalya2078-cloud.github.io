@@ -31,7 +31,7 @@ function vApp() {
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
       ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span></button>`).join('')).join('')}
       <span class="fz-sp"></span>
-      <button class="fz-hpn ${PAGE === 'helper' ? 'on' : ''}" data-d="page" data-v="helper" title="Помощник во весь экран (быстрый чат сбоку - Ctrl+Пробел)"><img src="img/hp/mascot.svg" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы и задачи</small></span></button>
+      <button class="fz-hpn ${PAGE === 'helper' ? 'on' : ''}" data-d="page" data-v="helper"${PAGE === 'tasks' && typeof TK === 'string' && TK ? ' disabled title="Во время решения задачи Помощник во весь экран недоступен (подсказки - Ctrl+Пробел)"' : ' title="Помощник во весь экран (быстрый чат сбоку - Ctrl+Пробел)"'}><img src="img/hp/mascot.svg" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы и задачи</small></span></button>
       <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">
         <div class="fz-umenu" ${UMENU ? '' : 'hidden'}><div class="fz-umh">${ava(p.fio)}<div><b>${esc(p.fio)}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></div></div>
           ${NAVME.map(([k, t, i]) => `<button class="fz-ui ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}">${ic(i)}<span>${t}</span></button>`).join('')}

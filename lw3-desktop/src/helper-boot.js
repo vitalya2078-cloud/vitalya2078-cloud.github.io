@@ -18,6 +18,8 @@ function hpCtx() {
   else if (SCREEN === 'labs' && PAGE === 'tasks') { c.where = 'задачам'; c.whereN = 'Практические занятия'; c.task = typeof TK === 'string' ? TK : ''; }
   else if (SCREEN === 'labs' && PAGE === 'tests') { c.where = 'тестам'; c.whereN = 'Тесты и экзамены'; }
   else if (SCREEN === 'teacher') { c.where = 'кабинету'; c.whereN = 'Кабинет преподавателя'; c.teacher = true; }
+  // идёт решение (тест, лабораторная, открытая задача): решать задачи и открывать Помощника во весь экран нельзя - только наводки
+  c.solving = !!c.locked || SCREEN === 'test' || SCREEN === 'work' || (SCREEN === 'labs' && PAGE === 'tasks' && typeof TK === 'string' && !!TK);
   return c;
 }
 // подсказки по месту (буква в формуле, «Объяснить» у выделения, «Застряли?», «Почему?» в разборе) можно выключить в профиле

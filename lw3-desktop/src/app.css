@@ -1456,3 +1456,4 @@ body.full .btn.wide:is([data-lw="next"],[data-l2="next"],[data-le="next"],[data-
 .hp .hp-nb{grid-template-columns:1fr} .hp .hp-nbg{border-right:0; border-bottom:2px solid var(--acc)}
 .hp-log{position:relative}
 .hp-m.typing span{margin-left:6px; font-size:13px; color:var(--mute); align-self:center}
+.fz-hpn:disabled{opacity:.5; cursor:not-allowed}

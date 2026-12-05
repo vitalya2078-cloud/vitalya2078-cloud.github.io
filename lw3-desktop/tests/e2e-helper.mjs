@@ -88,6 +88,9 @@ await shot('solve');
 // задача из «Практических занятий» - только ход решения, без чисел
 m = await askX('Вода течёт по трубе диаметром 4 см со скоростью 2 м/с. Затем труба сужается до диаметра 2 см. Определите скорость воды в узкой части и объёмный расход.');
 must(/Практических занятий/.test(await m.innerText()) && await m.locator('.hp-nb').count() === 0, 'задача курса решена за курсанта');
+// вопрос из тестов (с другими словами вокруг) - тоже не решает
+{ const q1 = await page.evaluate(() => bankLoad().then(B => B.q.find(q => q.id === '1.14').t));
+  m = await askX('Помогите решить: ' + q1); must(/вопрос из тестов/.test(await m.innerText()) && await m.locator('.hp-nb').count() === 0, 'вопрос теста решён за курсанта: ' + await m.innerText()); }
 // картинка с условием: «Прикрепить файл» → чтение текста → решение
 const img = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'task-gas.jpg');
 await page.setInputFiles('#hpx-file', img); await page.waitForSelector('#hpx-att:not([hidden]) img');
@@ -107,6 +110,17 @@ must(await page.locator('.hpx .hp-m.u').count() >= 3 && await page.locator('.hpx
 must(await page.locator('.hpx-d').count() === d0, 'после возврата к диалогу лишняя строка в списке');
 await page.click('[data-hp="new"]'); await W(300); await page.locator('.hpx-d:not(.on) [data-hp="del"]').first().click(); await W(300);
 must(await page.locator('.hpx-d').count() === d0, 'диалог не удалился');
+await page.click('[data-d="page"][data-v="main"]'); await W(300);
+// 5б. пока открыта задача - Помощник во весь экран недоступен, в боковом чате задачи не решает
+await page.evaluate(() => fzChunk('work').then(() => { SCREEN = 'labs'; PAGE = 'tasks'; TK = TK_BANK[0].id; render(); })); await W(600);
+must(await page.locator('.fz-hpn:disabled').count() === 1, 'в задаче кнопка «Помощник» в меню доступна');
+await page.keyboard.press('Control+Space'); await page.waitForSelector('#hp.on'); await W(200);
+must(!(await page.locator('#hp [data-hp="full"]').isVisible()), 'в задаче доступна кнопка «во весь экран»');
+a = await ask('Тело массой 200 г движется с ускорением 3 м/с². Найдите силу, действующую на тело.');
+must(await page.locator('#hp .hp-m.a:not(.typing)').last().locator('.hp-nb').count() === 0 && /Сейчас идёт решение/.test(a), 'в задаче боковой чат решил задачу: ' + a);
+await shot('task-lock');
+await page.evaluate(() => hpGo('page:helper')); await W(300); must(await page.locator('.hpx').count() === 0, 'из задачи открылся Помощник во весь экран');
+await page.keyboard.press('Escape'); await W(200);
 await page.click('[data-d="page"][data-v="main"]'); await W(300);
 // 6. набор в чате не управляет работой: в ЛР 1 клавиши работы не срабатывают из поля чата
 await page.click('[data-d="page"][data-v="labs"]'); await W(300); await page.evaluate(() => openLab(1)); await W(500);

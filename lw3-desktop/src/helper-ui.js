@@ -42,7 +42,7 @@ function hpAct(b) {
   else if (a === 'chip') hpSend(b.dataset.q);
   else if (a === 'note') { openNote(b.dataset.n, b.dataset.s || ''); }
   else if (a === 'go') hpGo(b.dataset.g);
-  else if (a === 'full') { hpClose(); hpGo('page:helper'); }
+  else if (a === 'full') { if (hpCtx().solving) return toast('Во время решения (тест, лабораторная, задача) Помощник во весь экран недоступен.', 'bad'); hpClose(); hpGo('page:helper'); }
   else if (a === 'new') hpNew();
   else if (a === 'pick') hpPick(+b.dataset.id);
   else if (a === 'del') hpDel(+b.dataset.id);
@@ -71,7 +71,8 @@ function hpToggle() {
   if (hpFullOn()) { const t = document.querySelector('.hpx .hp-q'); if (t) t.focus(); return; }   // разговор и так во весь экран
   const p = document.getElementById('hp'); if (p && p.classList.contains('on')) hpClose(); else hpShow(); }
 const hpFullOn = () => SCREEN === 'labs' && PAGE === 'helper' && !!document.querySelector('.hpx');
-function hpWhere() { const c = hpCtx(), w = document.getElementById('hp-where'); if (w) w.textContent = c.locked ? 'на проверке знаний молчу' : (c.whereN || 'физика курса и программа'); }
+function hpWhere() { const c = hpCtx(), w = document.getElementById('hp-where'); if (w) w.textContent = c.locked ? 'на проверке знаний молчу' : (c.whereN || 'физика курса и программа');
+  document.querySelectorAll('#hp [data-hp="full"]').forEach(b => { b.style.display = c.solving ? 'none' : ''; }); }
 function hpHello() {
   const c = hpCtxFull(); const r = HP.answer('привет', c);
   r.chips = c.locked ? [] : c.rb ? [{ t: 'Что такое ОЗР?', q: 'что такое озр' }, { t: 'Зачем нужна АЗ-5?', q: 'аз-5' }, { t: 'Почему взорвался реактор?', q: 'причины аварии' }] : c.teacher ? [{ t: 'Сводка по классу', q: 'сводка по классу' }, { t: 'Как проверить работу?', q: 'как проверить работу' }] : (c.lab ? [{ t: 'О чём ЛР ' + c.lab + '?', q: 'лр ' + c.lab }, { t: 'Потренируй к защите', q: 'проверь меня лр ' + c.lab }, { t: 'Что ты умеешь?', q: 'что ты умеешь' }] : [{ t: 'Что мне сделать сегодня?', q: 'что мне делать' }, { t: 'Что ты умеешь?', q: 'что ты умеешь' }, { t: 'Как сдать работу?', q: 'как сдать работу' }]);
@@ -93,7 +94,8 @@ function hpSend(text, shown) {
   const read = needOcr ? hpOcr(att.full).catch(e => { console.warn('Помощник: распознавание', e); return ''; }) : Promise.resolve('');
   // задачи «Практических занятий» узнаём по тексту - нужен сборник задач (часть программы «work»)
   const bank = typeof HPSOLVE !== 'undefined' && typeof TK_BANK === 'undefined' && typeof fzChunk === 'function' ? fzChunk('work') : Promise.resolve(true);
-  Promise.all([hpData(), read, bank]).then(([ok, ocr]) => {
+  const tb = typeof HPSOLVE !== 'undefined' && typeof bankLoad === 'function' ? bankLoad() : Promise.resolve(null);   // и банк вопросов тестов
+  Promise.all([hpData(), read, bank, tb]).then(([ok, ocr]) => {
     HPBUSY = false; if (!ok) return;
     hpWhere(); let r;
     if (needOcr) { const o = String(ocr || '').trim(); if (o) { r = hpOcrSay(o); t = (o + ' ' + t).trim(); } }
@@ -105,9 +107,12 @@ function hpSend(text, shown) {
 // задача по условию: решение «как в тетради»; задачи «Практических занятий» - только подсказки (правило «без автоподсчёта»)
 function hpSolve(t, c, pre) {
   if (c.locked || typeof HPSOLVE === 'undefined' || !HPSOLVE.looks(t)) return null;
+  if (c.solving && !hpOwnTask(t)) return { b: (pre ? pre.b : []).concat([{ p: '**Сейчас идёт решение** (' + (c.whereN || 'тест, работа или задача') + '), поэтому задачи за Вас не решаю - только объясняю физику.' }, { p: 'Спросите, что непонятно: смысл величины, закон, как выразить букву из формулы. Целиком разобрать задачу можно на экране «Помощник», когда закончите.' }]), chips: [], links: [] };
   let r; try { r = HPSOLVE.solve(t); } catch (e) { console.warn('Помощник: решение', e); return null; }
   if (r.kind === 'none') return null;
   const head = pre ? pre.b : [], Q = HPSOLVE.QS;
+  const tq = hpOwnTest(t);
+  if (tq) return { b: head.concat([{ p: '**Это вопрос из тестов** (тема ' + tq.id.split('.')[0] + '). Отвечаете на него Вы сами - решение за Вас не пишу.' }, { p: 'Могу объяснить физику по теме: спросите, например, «что такое момент инерции» или «как связаны частота и период».' }]), chips: [], links: [] };
   const own = hpOwnTask(t);
   if (own) {   // задача сборника: числа не подставляем, только ход решения
     const h = r.kind === 'ok' ? HPSOLVE.hints(r) : [];
@@ -124,14 +129,15 @@ function hpSolve(t, c, pre) {
   const n = HPSOLVE.notebook(r);
   return { b: head.concat([{ nb: n }]), chips: [{ t: 'Откуда эта формула?', q: n.names[n.names.length - 1] }], links: [] };
 }
-// похож ли текст на задачу сборника (слова условия без чисел варианта)
-function hpOwnTask(t) {
-  if (typeof TK_BANK === 'undefined') return null;
-  const W = x => new Set(String(x).toLowerCase().replace(/ё/g, 'е').replace(/\{[^}]*\}/g, ' ').match(/[а-я]{4,}/g) || []);
-  const u = W(t); let best = null, bs = 0;
-  TK_BANK.forEach(k => { const w = W(k.text); if (w.size < 6) return; let n = 0; w.forEach(x => { if (u.has(x)) n++; }); const sc = n / w.size; if (sc > bs) { bs = sc; best = k; } });
+// похож ли текст на задачу сборника или вопрос теста (слова условия без чисел варианта)
+const hpWords = x => new Set(String(x).toLowerCase().replace(/ё/g, 'е').replace(/\{[^}]*\}/g, ' ').match(/[а-я]{4,}/g) || []);
+function hpLike(t, list, txt, min) {
+  const u = hpWords(t); let best = null, bs = 0;
+  list.forEach(k => { const w = hpWords(txt(k)); if (w.size < 3) return; let n = 0; w.forEach(x => { if (u.has(x)) n++; }); const sc = n / (w.size < min ? Math.max(w.size, u.size) : w.size); if (sc > bs) { bs = sc; best = k; } });   // короткий вопрос - только если и текст такой же короткий
   return bs >= 0.7 ? best : null;
 }
+function hpOwnTask(t) { return typeof TK_BANK === 'undefined' ? null : hpLike(t, TK_BANK, k => k.text, 6); }
+function hpOwnTest(t) { return typeof BANK === 'undefined' || !BANK || !BANK.q ? null : hpLike(t, BANK.q, q => q.t, 5); }
 function hpOcrSay(t) { const s = t.replace(/\s+/g, ' ').trim(); return { b: [{ p: 'Прочитал на картинке: «' + (s.length > 400 ? s.slice(0, 400) + '…' : s) + '»' }] }; }
 // запись решения: Дано (и СИ) | Решение, Ответ
 function hpNb(n) {
@@ -179,6 +185,7 @@ function hpDraw() {
 // «Открыть»: раздел программы или работа
 function hpGo(g) {
   const [k, v] = String(g).split(':');
+  if (k === 'page' && v === 'helper' && hpCtx().solving) return;
   if (k === 'page' && PROFILE) { SCREEN = 'labs'; PAGE = v; if (v === 'tasks') TK = ''; NOTE = ''; render(); }
   else if (k === 'lab' && PROFILE && typeof openLab === 'function') openLab(+v);
   hpWhere();
