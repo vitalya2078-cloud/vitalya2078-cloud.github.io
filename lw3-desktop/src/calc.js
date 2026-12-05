@@ -220,8 +220,8 @@ function calcDrag(h) {
 }
 function calcPlace(x, y) {
   const el = CALC.el, w = el.offsetWidth, hh = el.offsetHeight;
-  if (x == null) { const r = document.querySelector(".fz-app > .fz-rail, .rail"), rl = r ? r.getBoundingClientRect().left : window.innerWidth; x = rl - w - 16; y = window.innerHeight - hh - 24; }   // слева от капсулы инструментов
-  const rr = document.querySelector('.fz-app > .fz-rail'), rx = rr ? rr.getBoundingClientRect().left - 8 : window.innerWidth;   // не закрывать капсулу инструментов
+  if (x == null) { const r = document.querySelector(".fz-right, .rail"), rl = r ? r.getBoundingClientRect().left : window.innerWidth; x = rl - w - 16; y = window.innerHeight - hh - 24; }   // слева от капсулы инструментов
+  const rr = document.querySelector('.fz-right'), rx = rr ? rr.getBoundingClientRect().left - 8 : window.innerWidth;   // не закрывать капсулу инструментов
   x = Math.max(4, Math.min(Math.min(window.innerWidth, rx) - w - 4, x)); y = Math.max(4, Math.min(window.innerHeight - hh - 4, y));
   el.style.left = x + 'px'; el.style.top = y + 'px'; CALC.x = x; CALC.y = y;
 }

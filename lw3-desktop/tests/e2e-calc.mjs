@@ -80,9 +80,9 @@ const r2 = await page.$eval('#fz-calc', e => e.getBoundingClientRect().toJSON())
 must(Math.abs(r2.x - r1.x) < 2 && Math.abs(r2.y - r1.y) < 2, 'место окна не сохранилось');
 must(await page.$eval('[data-calc]', e => e.classList.contains('on')), 'кнопка не подсвечена');
 
-// 9. калькулятор - общий инструмент правой капсулы: на списке задач он остаётся открытым
+// 9. ушли с задачи - окна нет; вернулись - снова на месте
 await page.click('.fz-tb [data-tk="back"]'); await W(300);
-must(await page.isVisible('#fz-calc'), 'калькулятор пропал на списке задач');
+must(!(await page.isVisible('#fz-calc')), 'калькулятор остался на списке задач');
 await page.click('[data-tk="open"][data-v="f1"]'); await W(500);
 must(await page.isVisible('#fz-calc'), 'калькулятор не вернулся на экран задачи');
 

@@ -267,7 +267,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 /* ---------- калькулятор: кнопка и F2 там, где считают руками (окно - js/calc.js, грузится при первом открытии) ---------- */
 function calcHere() {
   if (!PROFILE) return false;
-  if (SCREEN === 'labs') return PAGE !== 'helper';   // кнопка калькулятора есть в правой колонке всех экранов курсанта
+  if (SCREEN === 'labs') return PAGE === 'tasks' && !!TK;   // калькулятор - там, где считают: в задаче и при обработке опытов
   if (SCREEN === 'work') { try { const L = curLab(), S = L.S(); return !!S && L.steps[S.step][0] === 'proc'; } catch (e) { return false; } }
   return false;
 }

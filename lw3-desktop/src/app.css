@@ -1242,7 +1242,6 @@ body.full #main:has(> .rail) > .tb::after{content:''; position:absolute; left:0;
 /* выдвижные панели не закрывают инструменты */
 body.full:has(#main > .rail) #fz-drw{right:var(--rail); top:60px}
 body.full:has(#main > .rail) #hod.right{right:var(--rail)}
-body.full:has(#main > .rail) .hp-fab{display:none}
 @media print{ .rail, .tb-me{display:none !important} body.full #main{padding-right:0 !important} }
 /* управление опытом: карточка под таблицей */
 .lw-ctlc .lw-ch{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
@@ -1529,24 +1528,23 @@ body.full .btn.wide:is([data-lw="next"],[data-l2="next"],[data-le="next"],[data-
 /* ---------- 2.13: шапка + правая колонка на всех экранах (одна панель буквой Г, как в работе) ---------- */
 body.fzapp{--rail:76px; --tbh:58px}
 .fz-col{min-width:0; padding-right:var(--rail); display:flex; flex-direction:column}
-.fz-tb{position:sticky; top:0; z-index:30; height:var(--tbh); box-sizing:border-box; flex:none; display:flex; align-items:center; gap:14px; margin-right:calc(-1 * var(--rail)); padding:0 calc(var(--rail) + 24px) 0 40px; background:var(--panel)}
-.fz-tb::after{content:''; position:absolute; left:0; bottom:-1px; height:1px; right:calc(var(--rail) + var(--rpw) + var(--r)); background:var(--line); pointer-events:none}
+header.fz-tb{position:sticky; top:0; z-index:30; height:var(--tbh); box-sizing:border-box; flex:none; display:flex; align-items:center; gap:14px; margin-right:calc(-1 * var(--rail)); padding:0 calc(var(--rail) + 24px) 0 40px; background:var(--panel)}
+header.fz-tb::after{content:''; position:absolute; left:0; bottom:-1px; height:1px; right:calc(var(--rail) + var(--rpw) + var(--r)); background:var(--line); pointer-events:none}
 .fz-tbt{min-width:0; flex:1; display:flex; flex-direction:column; justify-content:center}
 .fz-tbt b{display:flex; align-items:center; gap:6px; min-width:0; font:800 17px/1.2 var(--ui); color:var(--tx); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .fz-tbt b > .ic{width:15px; height:15px; color:var(--mute); flex:none}
 .fz-tbt small{display:block; margin-top:2px; color:var(--tx2); font:500 12.5px var(--ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .fz-cr{all:unset; cursor:pointer; color:var(--mute); font-weight:700; border-radius:6px; padding:1px 3px; margin-left:-3px; transition:color .16s ease, background .16s ease} .fz-cr:hover{color:var(--acc); background:var(--hover)}
 .fz-tbx{display:flex; align-items:center; gap:8px; flex:none}
-.fz-tb .hp-av{display:flex; flex:none}
+header.fz-tb .hp-av{display:flex; flex:none}
 .fz-app > .fz-rail{top:var(--tbh)}
 .fz-page{padding-top:22px}
 .fz-page.hpxpage{height:calc(100vh - var(--tbh))}
 .fz-page.hpxpage .hpx{height:100%}
-body.fzapp .hp-fab{display:none}
 /* выдвижные панели правой колонки: вырастают из колонки без зазора, шапка и колонка продолжают одну рамку */
 body.fzapp{--rpw:0px}
 body.fzapp.rpop-on{--rpw:340px}
-.fz-tb::after{transition:right .2s ease}
+header.fz-tb::after{transition:right .2s ease}
 .fz-app > .fz-rail::after{left:calc(-1 * var(--r) - var(--rpw))}
 body.rpop-on .fz-app > .fz-rail::before{display:none}
 .rl-pops{position:fixed; z-index:36; right:var(--rail); top:var(--tbh); bottom:0; width:340px; pointer-events:none}
@@ -1695,15 +1693,15 @@ header.fz-tb::after{display:none}
 .fz-cap .fz-meb .ava{width:40px; height:40px; font-size:13px; flex:none}
 .fz-cap .fz-umenu{left:auto; right:0; top:calc(100% + 10px); bottom:auto; width:270px}
 /* правая капсула инструментов: только значки, подписи - при наведении */
-.fz-app > .fz-rail{top:50%; bottom:auto; right:16px; transform:translateY(-50%); width:62px; height:auto; padding:8px 0; gap:2px; border-radius:31px; background:var(--isl); border:var(--isl-b); box-shadow:var(--isl-sh); overflow:visible}
-.fz-app > .fz-rail::before, .fz-app > .fz-rail::after, .fz-app > .fz-rail .rl-sp{display:none}
-.fz-app > .fz-rail .rl-b{width:50px; height:50px; min-height:0; padding:0; justify-content:center; border-radius:50%; position:relative}
-.fz-app > .fz-rail .rl-b > span{display:none}
-.fz-app > .fz-rail .rl-b .ic{width:21px; height:21px}
-.fz-app > .fz-rail .rl-b.on, .fz-app > .fz-rail .rl-b.run{background:var(--acc-soft); color:var(--acc)}
-.fz-app > .fz-rail .rl-b[data-tip]:hover::after{content:attr(data-tip); position:absolute; right:60px; top:50%; transform:translateY(-50%); white-space:nowrap; padding:6px 10px; border-radius:9px; background:var(--tx); color:var(--bg); font:700 12px var(--ui); pointer-events:none; z-index:5}
-.fz-app > .fz-rail .rl-hp{margin-top:4px; width:50px; height:50px; padding:0; border-radius:50%}
-.fz-app > .fz-rail .rl-hp img{width:44px; height:44px}
+.fz-right > .fz-rail{top:50%; bottom:auto; right:16px; transform:translateY(-50%); width:62px; height:auto; padding:8px 0; gap:2px; border-radius:31px; background:var(--isl); border:var(--isl-b); box-shadow:var(--isl-sh); overflow:visible}
+.fz-right > .fz-rail::before, .fz-right > .fz-rail::after, .fz-right > .fz-rail .rl-sp{display:none}
+.fz-right > .fz-rail .rl-b{width:50px; height:50px; min-height:0; padding:0; justify-content:center; border-radius:50%; position:relative}
+.fz-right > .fz-rail .rl-b > span{display:none}
+.fz-right > .fz-rail .rl-b .ic{width:21px; height:21px}
+.fz-right > .fz-rail .rl-b.on, .fz-right > .fz-rail .rl-b.run{background:var(--acc-soft); color:var(--acc)}
+.fz-right > .fz-rail .rl-b[data-tip]:hover::after{content:attr(data-tip); position:absolute; right:60px; top:50%; transform:translateY(-50%); white-space:nowrap; padding:6px 10px; border-radius:9px; background:var(--tx); color:var(--bg); font:700 12px var(--ui); pointer-events:none; z-index:5}
+.fz-right > .fz-rail .rl-hp{margin-top:4px; width:50px; height:50px; padding:0; border-radius:50%}
+.fz-right > .fz-rail .rl-hp img{width:44px; height:44px}
 /* выезжающие панели - отдельные скруглённые карточки с лёгкой тенью */
 .rl-pops{right:92px; top:16px; bottom:16px; width:350px}
 .rl-pop{border-radius:22px; background:var(--card); border:var(--isl-b); box-shadow:0 10px 28px -16px rgba(0,0,0,.25); overflow:hidden}
@@ -1714,3 +1712,32 @@ body.fzapp:has(.fz-cap) .rl-pops{top:84px}
 .fz-dock .sp{display:none} .fz-dock .btn{border-radius:999px} .fz-dock .tk-mute{padding:0 8px}
 @media (max-height:760px){ body.fzapp{--tbh:66px} .fz-tbt b{font-size:19px} header.fz-tb{padding-top:10px} }
 @media print{ .fz-cap{display:none !important} }
+
+/* правая сторона: капсула инструментов и под ней - кнопки страницы; всё по центру по высоте */
+.fz-right{position:fixed; z-index:35; right:16px; top:84px; bottom:92px; width:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; pointer-events:none}
+.fz-right > :not(.rl-pops){pointer-events:auto}
+.fz-right > .fz-rail{position:static; top:auto; right:auto; transform:none; flex:none; max-height:100%}
+.fz-acts{display:flex; flex-direction:column; align-items:center; gap:4px; width:62px; padding:8px 0; box-sizing:border-box; border-radius:31px; background:var(--isl); border:var(--isl-b); box-shadow:var(--isl-sh)} .fz-acts[hidden]{display:none}
+.fz-ab{all:unset; box-sizing:border-box; position:relative; display:grid; place-items:center; width:50px; height:50px; border-radius:50%; cursor:pointer; color:var(--tx2); transition:background .16s ease, color .16s ease}
+.fz-ab:hover{background:var(--hover); color:var(--acc)} .fz-ab .ic{width:21px; height:21px}
+.fz-ab.pri{background:var(--acc); color:var(--acc-tx)} .fz-ab.pri:hover{filter:brightness(1.07); background:var(--acc); color:var(--acc-tx)}
+.fz-ab[disabled]{opacity:.4; cursor:default}
+.fz-ab:hover::after{content:attr(data-tip); position:absolute; right:60px; top:50%; transform:translateY(-50%); white-space:nowrap; padding:6px 10px; border-radius:9px; background:var(--tx); color:var(--bg); font:700 12px var(--ui); pointer-events:none}
+.fz-dock{display:none}
+/* «назад» - островок рядом с заголовком */
+header.fz-tb{gap:12px}
+.fz-back{all:unset; box-sizing:border-box; flex:none; display:inline-flex; align-items:center; gap:4px; height:40px; padding:0 14px 0 10px; border-radius:20px; cursor:pointer; background:var(--isl); border:var(--isl-b); box-shadow:var(--isl-sh); color:var(--tx2); font:700 13.5px var(--ui); transition:color .16s ease, border-color .16s ease}
+.fz-back:hover{color:var(--acc); border-color:var(--acc)} .fz-back .ic{width:17px; height:17px}
+/* сворачивание меню - в строке с названием */
+.fz-brow{display:flex; align-items:center; gap:4px; position:relative}
+.fz-brow .fz-brand{flex:1; min-width:0}
+.fz-nmb{flex:none; width:32px; height:32px; border-radius:9px; color:var(--mute)} .fz-nmb:hover{color:var(--acc); background:var(--hover)} .fz-nmb .ic{width:18px; height:18px}
+.fz-app.mini .fz-brow{flex-direction:column}
+.fz-app.mini .fz-nmb{position:absolute; inset:0; width:auto; height:auto; opacity:0; background:var(--isl); border-radius:12px; transition:opacity .16s ease}
+.fz-app.mini .fz-brow:hover .fz-nmb, .fz-app.mini .fz-nmb:focus-visible{opacity:1}
+/* Помощник - отдельная плавающая кнопка-чайка в углу, без надписи */
+body.fzapp .hp-fab, body.full .hp-fab{right:16px; bottom:16px; width:62px; height:62px; padding:0; justify-content:center; border-radius:50%; background:var(--isl); border:var(--isl-b); box-shadow:0 6px 18px -10px rgba(0,0,0,.35)}
+.hp-fab .hp-masc{width:48px; height:48px; transition:transform .22s cubic-bezier(.3,1.6,.5,1)} .hp-fab:hover{filter:none} .hp-fab:hover .hp-masc{transform:translateY(-3px) rotate(-5deg)}
+/* график по точкам */
+.rl-fitsvg{width:100%; height:auto; margin:2px 0 6px; border-radius:12px; background:var(--card)}
+.rl-fitsvg .ax{stroke:var(--line2); stroke-width:1.2} .rl-fitsvg .ln{stroke:var(--acc); stroke-width:2.2} .rl-fitsvg .pt{fill:var(--card); stroke:var(--tx); stroke-width:2}

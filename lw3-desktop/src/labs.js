@@ -29,13 +29,11 @@ function vApp() {
   PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
   if (PAGE === 'tasks' && TK) { const m = /<div class="tk-crumb">([\s\S]*?)<\/div>/.exec(body); if (m) { body = body.replace(m[0], ''); H = { t: m[1].replace(/<button class="lnk" data-tk="back">[\s\S]*?<\/button>/, `<button class="fz-cr" data-tk="back">Практические занятия</button>`).replace(/ · /g, () => ic('chevron-right')), sub: '', extra: '' }; } }
   ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''}"><nav class="fz-nav">
-      <button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></span></button>
+      <div class="fz-brow"><button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></span></button><button class="tb-ic fz-nmb" data-d="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'} (Ctrl+B)">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}</button></div>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
       ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
-      <button class="fz-hpn ${PAGE === 'helper' ? 'on' : ''}" data-d="page" data-v="helper"${PAGE === 'tasks' && typeof TK === 'string' && TK ? ' disabled title="Во время решения задачи Помощник во весь экран недоступен (подсказки - Ctrl+Пробел)"' : ' title="Помощник во весь экран (быстрый чат сбоку - Ctrl+Пробел)"'}><img src="img/hp/mascot.webp" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы и задачи</small></span></button>
-      <span class="fz-mib"><button class="tb-ic" data-d="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'} (Ctrl+B)">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}</button></span>
-    </nav><div class="fz-col">${fzBar(H)}<main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${body}</main></div>${fzRail()}<div class="fz-cap">${fzCapTmr()}<button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button>
+    </nav><div class="fz-col">${fzBar(H)}<main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${body}</main></div><div class="fz-right">${fzRail()}<div class="fz-acts" hidden></div></div><div class="fz-cap">${fzCapTmr()}<button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button>
       <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">
         <div class="fz-umenu" ${UMENU ? '' : 'hidden'}><div class="fz-umh">${ava(p.fio)}<div><b>${esc(p.fio)}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></div></div>
           ${NAVME.map(([k, t, i]) => `<button class="fz-ui ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}">${ic(i)}<span>${t}</span></button>`).join('')}
@@ -80,7 +78,11 @@ function fzRail() {
     const last = lsGet('fz-last-note', ''); if (last && NOTES && NOTES.byId[last]) L.push(b(`data-d="note" data-v="${last}"`, 'book-open', 'Продолжить', 'Продолжить чтение: ' + NOTES.byId[last].title));
   }
   // общее для всех экранов: калькулятор, постоянные, свои заметки (поиск и справочник - в левом меню, не дублируем)
-  if (PAGE !== 'helper') L.push(calc);
+  if (typeof calcHere === 'function' && calcHere()) L.push(calc);
+  L.push(pb('fit', 'trending-up', 'График', 'График по точкам: прямая по методу наименьших квадратов'));
+  pops += pop('fit', 'trending-up', 'График по точкам', `<p class="rl-hint">Введите пары «x y» - каждую с новой строки. Программа построит точки и прямую y = kx + b по методу наименьших квадратов.</p>
+    <textarea class="rl-memo rl-errin" id="fz-fitin" rows="4" placeholder="Например:\n1 2,1\n2 3,9\n3 6,2\n4 7,8" spellcheck="false">${esc(lsGet('fz-fitin', ''))}</textarea>
+    <div class="rl-erro" id="fz-fito">${fitHtml(lsGet('fz-fitin', ''))}</div>`, 'rl-errp');
   L.push(pb('err', 'ruler', 'Погрешности', 'Обработка измерений: среднее, погрешности, запись результата'));
   pops += pop('err', 'ruler', 'Погрешности измерений', `<p class="rl-hint">Введите результаты измерений одной величины через пробел или с новой строки - как в лабораторной работе.</p>
     <textarea class="rl-memo rl-errin" id="fz-errin" rows="3" placeholder="Например: 9,78 9,83 9,80 9,85 9,79" spellcheck="false">${esc(lsGet('fz-errin', ''))}</textarea>
@@ -92,7 +94,7 @@ function fzRail() {
     <p class="rl-hint">Например: 25 минут занятий, затем 5 минут отдыха. Когда время выйдет, программа покажет сообщение. Таймер идёт и на других страницах.</p>`);
   L.push(pb('memo', 'notebook-pen', 'Заметки', 'Мои заметки: сохраняются на этом компьютере'));
   pops += pop('memo', 'notebook-pen', 'Мои заметки', `<textarea class="rl-memo" id="fz-memo" placeholder="Запишите здесь что угодно: формулу, вопрос к преподавателю, план на занятие. Сохраняется само." spellcheck="true">${esc(lsGet(memoKey(), ''))}</textarea><small class="rl-note">Хранится только на этом компьютере.</small>`, 'rl-memop');
-  return `<aside class="rail fz-rail" aria-label="Инструменты">${L.join('')}<span class="rl-sp"></span>${PAGE === 'helper' ? '' : hpRailBtn()}</aside><div class="rl-pops">${pops}</div>`;
+  return `<aside class="rail fz-rail" aria-label="Инструменты">${L.join('')}<span class="rl-sp"></span></aside><div class="rl-pops">${pops}</div>`;
 }
 /* обработка измерений по методике лабораторных: среднее, абсолютные отклонения, средняя абсолютная, относительная */
 const errNums = t => (String(t || '').match(/[-−]?\d+(?:[.,]\d+)?(?:\s*[eе]\s*[-−]?\d+)?/g) || []).map(x => +x.replace(/\s/g, '').replace(',', '.').replace('−', '-').replace(/е/, 'e')).filter(isFinite);
@@ -109,6 +111,26 @@ function errHtml(t) {
     <h4>Отклонения от среднего</h4><div class="rl-erdx">${x.map((v, i) => `<span><i>${i + 1}</i>${f(dx[i])}</span>`).join('')}</div>`;
 }
 document.addEventListener('input', e => { if (e.target && e.target.id === 'fz-errin') { lsSet('fz-errin', e.target.value); const o = $('#fz-erro'); if (o) o.innerHTML = errHtml(e.target.value); } });
+/* график по точкам: МНК, y = kx + b, погрешности k и b, коэффициент корреляции, рисунок */
+function fitHtml(t) {
+  const P = String(t || '').split(/\n+/).map(l => (l.replace(/(\d),(\d)/g, '$1.$2').match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/gi) || []).map(Number)).filter(r => r.length >= 2 && r.every(isFinite)).map(r => [r[0], r[1]]);
+  const n = P.length; if (n < 2) return '<p class="rl-hint">Нужно хотя бы две точки.</p>';
+  const mx = P.reduce((a, p) => a + p[0], 0) / n, my = P.reduce((a, p) => a + p[1], 0) / n;
+  const sxx = P.reduce((a, p) => a + (p[0] - mx) ** 2, 0), sxy = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0), syy = P.reduce((a, p) => a + (p[1] - my) ** 2, 0);
+  if (!sxx) return '<p class="rl-hint">Все x одинаковые - прямую не построить.</p>';
+  const k = sxy / sxx, b = my - k * mx, r = syy ? sxy / Math.sqrt(sxx * syy) : 1;
+  const s2 = n > 2 ? P.reduce((a, p) => a + (p[1] - k * p[0] - b) ** 2, 0) / (n - 2) : 0, dk = Math.sqrt(s2 / sxx), db = Math.sqrt(s2 * (1 / n + mx * mx / sxx));
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat([k * Math.min(...xs) + b, k * Math.max(...xs) + b]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), W = 300, H = 170, m = 14;
+  const X = x => m + (x - x0) / ((x1 - x0) || 1) * (W - 2 * m), Y = y => H - m - (y - y0) / ((y1 - y0) || 1) * (H - 2 * m);
+  const svg = `<svg class="rl-fitsvg" viewBox="0 0 ${W} ${H}"><line x1="${m}" y1="${H - m}" x2="${W - m}" y2="${H - m}" class="ax"/><line x1="${m}" y1="${m}" x2="${m}" y2="${H - m}" class="ax"/>
+    <line x1="${X(x0)}" y1="${Y(k * x0 + b)}" x2="${X(x1)}" y2="${Y(k * x1 + b)}" class="ln"/>${P.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" class="pt"/>`).join('')}</svg>`;
+  const f = errFmt;
+  return `${svg}<div class="rl-erres">y = ${f(k)}·x ${b < 0 ? '−' : '+'} ${f(Math.abs(b))}</div>
+    <div class="rl-erk"><span>Наклон k</span><b>${f(k)}${n > 2 ? ' ± ' + f(dk) : ''}</b></div><div class="rl-erk"><span>Сдвиг b</span><b>${f(b)}${n > 2 ? ' ± ' + f(db) : ''}</b></div>
+    <div class="rl-erk"><span>Точек</span><b>${n}</b></div><div class="rl-erk"><span>Коэффициент корреляции r</span><b>${r.toFixed(4).replace('.', ',')}</b></div>`;
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'fz-fitin') { lsSet('fz-fitin', e.target.value); const o = $('#fz-fito'); if (o) o.innerHTML = fitHtml(e.target.value); } });
 /* таймер занятий: идёт на всех страницах, по окончании - сообщение */
 const TMR = { dur: 25 * 60, end: 0, iv: 0 };
 const tmrFmt = (sec) => { const s = sec != null && !TMR.end ? sec : Math.max(0, Math.round((TMR.end - Date.now()) / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
@@ -128,9 +150,23 @@ document.addEventListener('click', e => {
 const memoKey = () => 'fz-memo:' + (PROFILE && PROFILE.fio ? PROFILE.fio : '');
 document.addEventListener('input', e => { if (e.target && e.target.id === 'fz-memo') lsSet(memoKey(), e.target.value); });
 function fzCapW() { const c = document.querySelector('.fz-cap'); if (c) document.body.style.setProperty('--capw', c.offsetWidth + 'px'); }
+function fzActs() {
+  const box = document.querySelector('.fz-acts'), dock = document.querySelector('.fz-page .fz-dock'); if (!box) return;
+  box.innerHTML = ''; box.hidden = !dock; if (!dock) return;
+  const hdr = document.querySelector('header.fz-tb');
+  dock.querySelectorAll('button').forEach(b => {
+    const t = b.textContent.replace(/\s+/g, ' ').trim();
+    if (b.dataset.tk === 'back' && hdr) { b.className = 'fz-back'; b.title = t; b.innerHTML = ic('chevron-left') + `<span>${esc(t)}</span>`; hdr.prepend(b); return; }
+    const i = b.querySelector('.ic'); b.dataset.tip = t; b.setAttribute('aria-label', t);
+    b.className = 'fz-ab' + (/\bbtn\b/.test(b.className) && !/\b(line|ghost)\b/.test(b.className) ? ' pri' : '');
+    b.innerHTML = i ? i.outerHTML : ic('check'); box.appendChild(b);
+  });
+  dock.remove();
+}
 function fzRailAfter() {
+  fzActs();
   fzCapW();
-  document.querySelectorAll('.fz-app > .fz-rail .rl-b[title]').forEach(b => { const l = b.querySelector('span'); b.dataset.tip = (l && l.textContent.trim() && !b.classList.contains('rl-tmb') ? l.textContent.trim() : b.title.replace(/ \(.*\)$/, '')); b.setAttribute('aria-label', b.title); b.removeAttribute('title'); });
+  document.querySelectorAll('.fz-right > .fz-rail .rl-b[title]').forEach(b => { const l = b.querySelector('span'); b.dataset.tip = (l && l.textContent.trim() && !b.classList.contains('rl-tmb') ? l.textContent.trim() : b.title.replace(/ \(.*\)$/, '')); b.setAttribute('aria-label', b.title); b.removeAttribute('title'); });
   const box = $('.rl-pops'); if (!box) return;
   if (box.querySelector('.rl-cheat') && typeof texRender === 'function') texRender(box);
   if (RPOP) rpop(RPOP, true); else document.body.classList.remove('rpop-on');
@@ -336,8 +372,7 @@ function gRail(o = {}) {
     ${b(`data-d="${o.help || 'theory'}"`, 'book-open', 'Теория', o.help ? 'Подсказка (F1)' : 'Теория и установка')}
     ${b('data-d="save"', 'file-text', 'Сохранить', 'Сохранить файл работы (Ctrl+S)')}
     ${o.sound != null ? b('data-d="sound"', o.sound ? 'volume-2' : 'volume-x', 'Звук') : ''}
-    <span class="rl-sp"></span>
-    ${hpRailBtn()}</aside>`;
+    <span class="rl-sp"></span></aside>`;
 }
 const hpRailBtn = () => `<button class="rl-b rl-hp" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.webp" alt="" draggable="false"><span>Помощник</span></button>`;
 /* аватар в правом верхнем углу: меню с темой и выходом к списку работ */

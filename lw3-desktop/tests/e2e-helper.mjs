@@ -16,7 +16,7 @@ must(await page.evaluate(() => !fzHas('helper') && typeof HP === 'undefined'), '
 must(await page.locator('#hp-fab:visible, [data-hpbtn]:visible').count() === 0, 'кнопка Помощника на экране входа');
 await page.fill('#np-fio', 'Проверкин Пётр Петрович'); await page.fill('#np-group', '103'); await page.fill('#np-pw', '1234'); await page.fill('#np-pw2', '1234');
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(400); await page.keyboard.press('Escape'); await W(400);
-must(await page.locator('.fz-hpn:visible').count() === 1 && await page.locator('#hp-fab:visible').count() === 0, 'нет кнопки Помощника в меню (или лишняя угловая)');
+must(await page.locator('.fz-hpn').count() === 0 && await page.locator('#hp-fab:visible').count() === 1, 'кнопка Помощника должна быть отдельной (поверх интерфейса), а не в меню');
 // 1. открытие по Ctrl+Пробел, приветствие с именем
 await page.keyboard.press('Control+Space'); await page.waitForSelector('#hp.on'); await page.waitForSelector('.hp-m.a:not(.typing)');
 must(/Пётр|Чем помочь|О чём поговорим|Спрашивайте|на связи/.test(await lastA()), 'нет приветствия');
@@ -77,7 +77,7 @@ await page.keyboard.press('Escape'); await W(300); must(await page.locator('#hp.
 const n = await page.locator('.hp-m').count(); await page.keyboard.press('Control+Space'); await W(300); must(await page.locator('.hp-m').count() === n, 'разговор пропал после закрытия');
 // 5а. Помощник во весь экран: тот же разговор, решение задачи «как в тетради», картинка → текст → решение, диалоги
 await page.click('[data-hp="full"]'); await page.waitForSelector('.hpx .hp-log .hp-m'); await W(500);
-must(await page.locator('#hp.on').count() === 0 && await page.locator('.fz-hpn.on').count() === 1, 'экран Помощника: боковой чат не закрылся или кнопка меню не отмечена');
+must(await page.locator('#hp.on').count() === 0 && await page.locator('#hp-fab:visible').count() === 0, 'экран Помощника: боковой чат не закрылся или видна лишняя кнопка');
 must(await page.locator('.hpx .hp-m').count() === n, 'на весь экран - другой разговор');
 const askX = async q => { const k = await page.locator('.hpx .hp-m.a:not(.typing)').count(); await page.fill('.hpx .hp-q', q); await page.keyboard.press('Enter'); await page.waitForFunction(k => document.querySelectorAll('.hpx .hp-m.a:not(.typing)').length > k, k, { timeout: 60000 }); await W(300); return page.locator('.hpx .hp-m.a:not(.typing)').last(); };
 let m = await askX('Тело массой 200 г движется с ускорением 3 м/с². Найдите силу, действующую на тело.');
@@ -113,7 +113,6 @@ must(await page.locator('.hpx-d').count() === d0, 'диалог не удали�
 await page.click('[data-d="page"][data-v="main"]'); await W(300);
 // 5б. пока открыта задача - Помощник во весь экран недоступен, в боковом чате задачи не решает
 await page.evaluate(() => fzChunk('work').then(() => { SCREEN = 'labs'; PAGE = 'tasks'; TK = TK_BANK[0].id; render(); })); await W(600);
-must(await page.locator('.fz-hpn:disabled').count() === 1, 'в задаче кнопка «Помощник» в меню доступна');
 await page.keyboard.press('Control+Space'); await page.waitForSelector('#hp.on'); await W(200);
 must(!(await page.locator('#hp [data-hp="full"]').isVisible()), 'в задаче доступна кнопка «во весь экран»');
 a = await ask('Тело массой 200 г движется с ускорением 3 м/с². Найдите силу, действующую на тело.');
