@@ -597,7 +597,8 @@ function tkMfFocus(m) {
   })();
 }
 document.addEventListener('keydown', e => {
-  if (!TKPEND || tkMfReady(TKPEND) || e.ctrlKey || e.altKey || e.metaKey || !(e.key.length === 1 || e.key === 'Enter')) return;
+  // пока накопленное не вставлено - все нажатия в очередь, иначе на медленном движке (Windows 7) буквы перемешиваются
+  if (!TKPEND || e.ctrlKey || e.altKey || e.metaKey || !(e.key.length === 1 || e.key === 'Enter')) return;
   e.preventDefault(); e.stopPropagation(); TKBUF += e.key === 'Enter' ? '\n' : e.key;
 }, true);
 function tkMfSync() {   // MathLive сообщает о вводе с задержкой: перед перерисовкой и клавишами забрать строки прямо из полей
