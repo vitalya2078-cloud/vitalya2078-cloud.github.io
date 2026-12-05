@@ -1783,10 +1783,14 @@ body.fzapp .hp-fab, body.full .hp-fab{right:16px; bottom:16px; width:62px; heigh
 .kne-b{display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 9px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--tx); font:600 12.5px var(--ui); cursor:pointer} .kne-b:hover{border-color:var(--acc); color:var(--acc)} .kne-b .ic{width:14px; height:14px}
 .kne-b.kb-tm{color:var(--c-tm)} .kne-b.kb-lw{color:var(--c-lw)} .kne-b.kb-un{color:var(--c-un)} .kne-b.kb-wv span{text-decoration:underline wavy var(--c-wv); text-underline-offset:3px} .kne-b.kb-it span{font-style:italic}
 .kne-b.kb-fx{background:var(--acc); border-color:var(--acc); color:var(--acc-tx)}
-.kne-page{margin-top:10px !important; padding:0 !important}
-.kne-view{padding:6px 26px 26px} .kne-view .fz-nmain{max-width:none}
-.kne-wy{min-height:46vh; outline:none; border-radius:12px; padding:4px 10px 24px; margin:0 -10px; caret-color:var(--acc); transition:box-shadow .15s}
-.kne-wy:focus{box-shadow:inset 0 0 0 1px var(--line)}
+.kne-g{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; margin-top:10px}
+.kne-pane{display:flex; flex-direction:column; margin:0 !important; padding:0 !important; overflow:hidden; height:calc(100vh - 330px); min-height:440px}
+.kne-ph{flex:none; display:flex; align-items:center; gap:6px; padding:9px 16px; border-bottom:1px solid var(--line); font:700 12.5px var(--ui); color:var(--mute)} .kne-ph .ic{width:15px; height:15px} .kne-ph small{margin-left:auto; font:500 12px var(--ui)}
+.kne-pvp .kne-ph{color:var(--acc)} .kne-pvp{background:var(--card2)}
+.kne-view{flex:1; overflow:auto; padding:6px 22px 26px} .kne-view .fz-nmain{max-width:none}
+.fz-note.kne-wy{flex:1; overflow:auto; outline:none; margin:0; padding:16px 22px 40px; border:0; border-radius:0; background:var(--card); caret-color:var(--acc); font-size:15px; line-height:1.6; cursor:text}
+.kne-pvp .kne-view .fz-note{margin-top:12px}
+.kne-wy > :first-child{margin-top:0}
 .kne-wy .kn-atom{cursor:pointer; border-radius:10px; transition:box-shadow .12s} .kne-wy .kn-atom:hover{box-shadow:0 0 0 2px var(--acc)}
 .kne-wy span.tx.kn-atom{padding:0 2px}
 .fz-note figure.kn-fig{margin:14px 0 16px; text-align:center} .fz-note figure.kn-fig img{display:block; max-width:100%; max-height:460px; margin:0 auto; border-radius:12px; background:#fff}
@@ -1817,4 +1821,4 @@ body.fzapp .hp-fab, body.full .hp-fab{right:16px; bottom:16px; width:62px; heigh
 .kn-load{margin-left:auto}
 .kn-more{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:18px 0 4px; padding:12px 14px; border-radius:14px; background:var(--acc-soft)} .kn-more > b{display:flex; align-items:center; gap:6px; font:700 13.5px var(--ui); color:var(--acc)} .kn-more .ic{width:16px; height:16px}
 .fz-ncard.kn .fz-tn{background:var(--acc-soft); color:var(--acc)} .fz-ncard.kn .fz-tn .ic{width:22px; height:22px}
-@media (max-width:1100px){ .kne-set{grid-template-columns:1fr 1fr} .kne-set > :last-child{grid-column:1 / -1} .kn-course{grid-template-columns:minmax(0, 1fr)} }
+@media (max-width:1100px){ .kne-g{grid-template-columns:minmax(0, 1fr)} .kne-pane{height:auto; min-height:320px; max-height:70vh} .kne-set{grid-template-columns:1fr 1fr} .kne-set > :last-child{grid-column:1 / -1} .kn-course{grid-template-columns:minmax(0, 1fr)} }

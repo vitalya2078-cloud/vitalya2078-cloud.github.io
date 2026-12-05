@@ -23,6 +23,9 @@ const lines = ['Импульс тела', 'Импульс - векторная �
 for (let i = 0; i < lines.length; i++) { await page.keyboard.type(lines[i]); if (i < lines.length - 1) await page.keyboard.press('Enter'); }
 await W(200);
 ok(await page.locator('#kne-wy > p').count() === 6, 'абзацы не появились в конспекте при наборе');
+// справа - вид курсанта, меняется с каждой буквой
+ok(await page.locator('#kne-body > p').count() === 6 && /равна силе:/.test(await page.locator('#kne-body').textContent()), 'вид курсанта не обновился при наборе');
+await page.keyboard.type(' Ж'); await W(80); ok(/равна силе: Ж/.test(await page.locator('#kne-body').textContent()), 'вид курсанта отстаёт от набора'); await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace'); await W(80);
 // выделить текст в конспекте
 const sel = (w, collapse) => page.evaluate(([w, collapse]) => { const root = document.getElementById('kne-wy'), tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = tw.nextNode())) { const i = n.nodeValue.indexOf(w); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + w.length); if (collapse) r.collapse(false); root.focus(); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return true; } } return false; }, [w, collapse]);
@@ -37,6 +40,7 @@ await sel('точку опоры', true); await page.click('[data-v="bq"]'); awa
 await sel('Автор'); await page.keyboard.type('Архимед'); await W(100);
 ok(await page.locator('#kne-wy > h2').count() === 1 && await page.locator('#kne-wy b.tm').count() === 1 && await page.locator('#kne-wy b.lw').count() === 1 && await page.locator('#kne-wy b.un').count() === 1 && await page.locator('#kne-wy .wv').count() === 1 && await page.locator('#kne-wy .nb.def').count() === 1, 'оформление не применилось в конспекте');
 ok(await page.locator('#kne-wy blockquote.kn-q cite').textContent() === 'Архимед', 'цитата без автора');
+ok(await page.locator('#kne-body > h2').count() === 1 && await page.locator('#kne-body b.tm').count() === 1 && await page.locator('#kne-body b.lw').count() === 1 && await page.locator('#kne-body b.un').count() === 1 && await page.locator('#kne-body .wv').count() === 1 && await page.locator('#kne-body .nb.def').count() === 1 && await page.locator('#kne-body blockquote.kn-q cite').textContent() === 'Архимед', 'вид курсанта не совпадает с написанным');
 // формула после последнего абзаца
 await sel('равна силе:', true); await page.click('[data-v="fx"]'); await W(1500); await shot('formula-dialog');
 const hasMf = await page.locator('#kn-fxmf').count();
@@ -44,6 +48,7 @@ if (hasMf) { await page.click('[data-t="kn-fxk"][title="Дробь"]'); await W(
 else { await page.fill('#kn-fxta', '\\frac{dp}{dt} = F'); }
 await W(300); await page.click('[data-t="kn-fxok"]'); await W(800);
 ok(await page.locator('#kne-wy .tx.d .katex .mfrac').count() === 1, 'многоэтажная формула не появилась в конспекте');
+await W(300); ok(await page.locator('#kne-body .tx.d .katex .mfrac').count() === 1, 'формулы нет в виде курсанта');
 // картинка справа с обтеканием и подписью - у второго абзаца
 const png = Buffer.from((await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 480; c.height = 320; const g = c.getContext('2d'); g.fillStyle = '#dfe9f5'; g.fillRect(0, 0, 480, 320); g.fillStyle = '#2f6fd6'; g.fillRect(60, 180, 140, 60); g.fillStyle = '#d6542f'; g.fillRect(280, 180, 140, 60); g.fillStyle = '#333'; g.fillRect(20, 240, 440, 8); return c.toDataURL('image/png'); })).split(',')[1], 'base64');
 await sel('Единица импульса', true); await page.click('[data-v="img"]'); await W(300);
@@ -53,6 +58,7 @@ ok(await page.inputValue('#kn-imcap') === 'Рисунок 1. ', 'подпись 
 await page.fill('#kn-imcap', 'Рисунок 1. Тележки перед столкновением'); await page.click('.kn-impos label:has(input[value="right"])'); await shot('image-dialog');
 await page.click('[data-t="kn-imok"]'); await W(500);
 ok(await page.locator('#kne-wy figure.kn-fig.right img').count() === 1 && await page.locator('#kne-wy figure.kn-fig figcaption').textContent() === 'Рисунок 1. Тележки перед столкновением', 'картинка с обтеканием и подписью не вставилась');
+ok(await page.locator('#kne-body figure.kn-fig.right img').count() === 1, 'картинки нет в виде курсанта');
 await page.evaluate(() => { document.getElementById('kne-wy').blur(); getSelection().removeAllRanges(); }); await page.mouse.move(10, 10); await shot('editor');
 const md = await page.evaluate(() => knSer(document.getElementById('kne-wy')));
 ok(/^## Импульс тела/.test(md) && /\[\[tm:Импульс\]\]/.test(md) && /\[\[lw:Закон сохранения импульса\]\]/.test(md) && /\[\[un:килограмм-метр в секунду\]\]/.test(md) && /__векторная величина__/.test(md) && /> \*\*Определение\.\*\* Импульсом/.test(md), 'разметка конспекта: ' + md);
@@ -64,9 +70,11 @@ ok(await page.locator('.kn-row').count() === 1, 'конспект не сохр�
 ok(await page.evaluate(() => { const x = knOwn()[0]; return !x.video && Object.keys(x.imgs).length === 1; }), 'видео или картинка сохранились неверно');
 // правка встроенного конспекта курса t1: дописать абзац в конце
 await page.click('[data-t="kn-course"][data-v="t1"]'); await W(1500);
-ok(await page.locator('#kne-wy h2').count() > 2 && await page.locator('#kne-wy .katex').count() > 5, 'встроенный конспект не открылся для правки');
+ok(await page.locator('#kne-wy h2').count() > 2 && await page.locator('#kne-wy .katex').count() > 5 && await page.locator('#kne-body .katex').count() > 5, 'встроенный конспект не открылся для правки');
+ok(/дополнен преподавателем/.test(await page.locator('#kne-pv .fz-n').textContent()), 'в виде курсанта нет отметки правки');
 await page.evaluate(() => { const w = document.getElementById('kne-wy'), p = document.createElement('p'); p.innerHTML = '<br>'; w.append(p); const r = document.createRange(); r.setStart(p, 0); w.focus(); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
-await page.keyboard.type('Дополнение преподавателя: решите задачи 3 и 4 из сборника.'); await W(200); await shot('course-edit');
+const t0 = Date.now(); await page.keyboard.type('Дополнение преподавателя: решите задачи 3 и 4 из сборника.'); const dt = Date.now() - t0; await W(200); await shot('course-edit');
+ok(/решите задачи 3 и 4 из сборника\./.test(await page.locator('#kne-body').textContent()), 'вид курсанта большого конспекта не обновился'); ok(dt < 15000, 'набор в большом конспекте тормозит: ' + dt + ' мс');
 await page.click('[data-t="kn-save"]'); await W(600); await shot('list');
 ok(await page.locator('.kn-crow.ov').count() === 1 && await page.locator('[data-t="kn-orig"]').count() === 1, 'изменённый конспект курса не отмечен в списке');
 await page.evaluate(() => netSync(true)); await W(600);

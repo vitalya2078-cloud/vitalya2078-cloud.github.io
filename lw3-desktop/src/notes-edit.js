@@ -58,7 +58,7 @@ function knEditor() {
   const E = KNE, T = knTopics(), opt = (v, t) => `<option value="${v}" ${E.place === v ? 'selected' : ''}>${esc(t)}</option>`;
   const base = E.over && T.find(n => n.id === E.over);
   const vlabel = !E.video ? 'Без видео' : E.video.k === 'course' ? `Видеоурок курса: ${esc((T.find(n => n.id === E.video.id) || {}).title || E.video.id)}` : `Своё видео: ${esc(E.video.name || '')}`;
-  ui.main.innerHTML = `<div class="tpage kne"><div class="head"><div><h1>${base ? 'Конспект курса' : E._new ? 'Новый конспект' : 'Конспект'}</h1><p class="mute">Печатайте прямо в конспекте - курсант увидит его точно так же. Выделите текст и нажмите кнопку оформления; формулу или картинку можно изменить щелчком.</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="tpage kne"><div class="head"><div><h1>${base ? 'Конспект курса' : E._new ? 'Новый конспект' : 'Конспект'}</h1><p class="mute">Пишите слева - справа сразу видно, как конспект увидит курсант. Выделите текст и нажмите кнопку оформления; формулу или картинку можно изменить щелчком.</p></div><div class="sp"></div>
       <button class="btn line" data-t="kn-cancel">${ic('chevron-left')} К списку</button><button class="btn" data-t="kn-save">${ic('circle-check')} Сохранить</button></div>
     <section class="card kne-set">
       <label class="field">Название<input id="kne-title" value="${esc(E.title)}" placeholder="Например: Импульс и закон сохранения" maxlength="120"></label>
@@ -66,19 +66,24 @@ function knEditor() {
       <div class="field">Видео<div class="kne-vid"><span>${ic('video')} ${vlabel}</span><button class="btn line" data-t="kn-video">${E.video ? 'Изменить' : 'Добавить видео'}</button>${E.video ? `<button class="btn ghost" data-t="kn-novideo" title="Убрать видео">${ic('x')}</button>` : ''}</div></div>
     </section>
     <div class="kne-tb card">${KN_TOOLS.map(([g, a]) => `<div class="kne-tg"><small>${g}</small><div>${a.map(([k, i, t, h]) => `<button class="kne-b kb-${k}" data-t="kn-fmt" data-v="${k}" title="${h}">${ic(i)}<span>${t}</span></button>`).join('')}</div></div>`).join('')}</div>
-    <section class="card kne-page"><div class="fz-nview kne-view"><div class="fz-nmain">
-      <div class="fz-nhead"><span class="fz-n">${esc(knPlace(base ? E.over : E.place))}</span><h1 id="kne-ptitle">${esc(E.title || 'Без названия')}</h1></div>
-      ${knVideoHtml(E.video)}${KN_LEGEND}
-      <article class="fz-note kne-wy" id="kne-wy" contenteditable="true" spellcheck="true">${nmdParse(E.md, 'e', E.imgs).html}</article>
-    </div></div></section></div>`;
+    <div class="kne-g">
+      <section class="card kne-pane kne-edp"><div class="kne-ph">${ic('pencil')} Пишете здесь</div>
+        <article class="fz-note kne-wy" id="kne-wy" contenteditable="true" spellcheck="true">${nmdParse(E.md, 'e', E.imgs).html}</article></section>
+      <section class="card kne-pane kne-pvp"><div class="kne-ph">${ic('eye')} Так увидит курсант <small>меняется сразу, пока вы пишете</small></div>
+        <div class="fz-nview kne-view" id="kne-pv"><div class="fz-nmain">
+          <div class="fz-nhead"><span class="fz-n">${knHead()}</span><h1 id="kne-ptitle">${esc(E.title || 'Без названия')}</h1></div>
+          ${knVideoHtml(E.video)}${KN_LEGEND}
+          <article class="fz-note" id="kne-body"></article></div></div></section>
+    </div></div>`;
   setTimeout(knWyInit);   // оболочка кабинета (tShell) пересоздаёт разметку - готовим поле уже после неё
 }
+const knHead = () => KNE.over ? `${esc(knPlace(KNE.over))} · ${ic('notebook-pen')} дополнен преподавателем` : `${ic('notebook-pen')} От преподавателя · ${esc(knPlace(KNE.place))}`;
 function knWyInit() {
   const w = $('#kne-wy'); if (!w) return;
   try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
   if (!w.textContent.trim() && !w.querySelector('figure,.tx')) w.innerHTML = '<p><br></p>';
   w.querySelectorAll('.tx, figure').forEach(knAtom);
-  texRender(w); knVideoFill(ui.main);
+  texRender(w); knVideoFill(ui.main); knLive();
 }
 const knAtom = el => { el.contentEditable = 'false'; el.classList.add('kn-atom'); };
 /* ---------- готовый вид → разметка (для хранения, сети и файла) ---------- */
@@ -165,8 +170,22 @@ function knTable() {
   const p = document.createElement('p'); p.innerHTML = '<br>';
   if (b) b.after(t, p); else w.append(t, p); knDirty();
 }
-let KNDT = 0;
-function knDirty() { clearTimeout(KNDT); KNDT = setTimeout(() => { const w = $('#kne-wy'); if (w && KNE) KNE.md = knSer(w); }, 300); }
+/* вид курсанта справа обновляется с каждой набранной буквой: разметка -> тот же разбор, что у курсанта.
+   Готовые формулы берём из прошлого кадра (KaTeX заново считает только новые и изменённые) */
+let KNRAF = 0;
+function knDirty() { if (KNRAF) return; KNRAF = requestAnimationFrame(() => { KNRAF = 0; knLive(); }); }
+function knLive() {
+  const w = $('#kne-wy'), body = $('#kne-body'); if (!w || !KNE) return;
+  KNE.md = knSer(w); if (!body) return;
+  const cache = new Map(); body.querySelectorAll('.tx.ok').forEach(e => cache.set((e.classList.contains('d') ? 'd' : 'i') + e.dataset.t, e.innerHTML));
+  body.innerHTML = nmdParse(KNE.md, 'p', KNE.imgs).html;
+  body.querySelectorAll('.tx').forEach(e => { const h = cache.get((e.classList.contains('d') ? 'd' : 'i') + e.dataset.t); if (h != null) { e.innerHTML = h; e.classList.add('ok'); } });
+  texRender(body);
+  // держим в просмотре то место, которое сейчас пишется
+  const r = knRange(), bl = r && knBlock(r.startContainer), i = bl ? [...w.children].indexOf(bl) : -1, pv = $('#kne-pv');
+  const t = i >= 0 && body.children[Math.min(i, body.children.length - 1)];
+  if (t && pv) { const pr = pv.getBoundingClientRect(), tr = t.getBoundingClientRect(); if (tr.top < pr.top + 40 || tr.bottom > pr.bottom - 20) pv.scrollTop += tr.top - pr.top - pv.clientHeight / 3; }
+}
 
 /* ---------- формула: поле MathLive (дроби, корни, индексы - как в тетради); без MathLive - запись LaTeX с просмотром ---------- */
 const KN_FXK = [['\\frac{#@}{#?}', 'a/b', 'Дробь'], ['#@^{#?}', 'x²', 'Степень'], ['#@_{#?}', 'x₁', 'Индекс'], ['\\sqrt{#@}', '√', 'Корень'], ['\\vec{#@}', 'a→', 'Вектор'], ['\\Delta', 'Δ', 'Дельта'], ['\\cdot', '·', 'Умножить'], ['\\approx', '≈', 'Приближённо'],
@@ -268,7 +287,7 @@ function knVideoFile() {
   i.click();
 }
 /* перед перерисовкой экрана - забрать набранное из поля */
-function knKeep() { clearTimeout(KNDT); const w = $('#kne-wy'), t = $('#kne-title'); if (w && KNE) KNE.md = knSer(w); if (t && KNE) KNE.title = t.value; }
+function knKeep() { const w = $('#kne-wy'), t = $('#kne-title'); if (w && KNE) KNE.md = knSer(w); if (t && KNE) KNE.title = t.value; }
 function knCourse(nid) {
   const o = knOwn().find(x => x.over === nid); if (o) { KNE = JSON.parse(JSON.stringify(o)); KNE.imgs = KNE.imgs || {}; render(); ui.main.scrollTop = 0; return; }
   const x = knTopics().find(n => n.id === nid); if (!x) return;
@@ -328,7 +347,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (SCREEN !== 'teacher' || !KNE || e.target.id !== 'kne-place') return;
-  KNE.place = e.target.value; const s = $('.kne-view .fz-n'); if (s) s.textContent = knPlace(KNE.place);   // видео само не подставляется - только если преподаватель добавит его
+  KNE.place = e.target.value; const s = $('.kne-view .fz-n'); if (s) s.innerHTML = knHead();   // видео само не подставляется - только если преподаватель добавит его
 });
 // вставка из буфера - только текст (чужое оформление и стили не тянем)
 document.addEventListener('paste', e => {
