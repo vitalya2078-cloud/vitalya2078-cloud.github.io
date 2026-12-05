@@ -37,8 +37,10 @@ async function admitAndCq(act, key) {
   await page.click(`[data-${act}="next"]`); await W(250);
 }
 async function procFill(act, keys, tables, vals) {
-  for (const k of keys) await page.fill(`[data-${act === 'lw' ? 'k' : 'k2'}="p_${k}"]`, vals[k]);
-  for (const t of tables) { await page.click(`[data-${act}="pcheck"][data-v="${t}"]`); await W(120); }
+  // в программе таблицы обработки ЛР 1 и ЛР 2 показываются по одной - перед вводом открываем нужную
+  const show = sel => page.evaluate(s => { const el = document.querySelector(s); if (el && typeof procTabFor === 'function') procTabFor(el); }, sel);
+  for (const k of keys) { const sel = `[data-${act === 'lw' ? 'k' : 'k2'}="p_${k}"]`; await show(sel); await page.fill(sel, vals[k]); }
+  for (const t of tables) { const sel = `[data-${act}="pcheck"][data-v="${t}"]`; await show(sel); await page.click(sel); await W(120); }
 }
 async function finish(n, act) {
   await page.locator('#modal .sum').waitFor(); await shot(page, `l${n}-summary`);

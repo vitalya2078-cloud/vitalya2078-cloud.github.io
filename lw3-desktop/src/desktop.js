@@ -85,7 +85,39 @@ function repPager() {
 function repGo(i) { REP_PG.i = i; repPager(); const p = document.getElementById('d-paper'); if (p) { p.scrollTop = 0; const on = p.querySelectorAll('.lwp')[REP_PG.i]; if (on) { on.classList.remove('fz-pgin'); void on.offsetWidth; on.classList.add('fz-pgin'); } } }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-reppg],[data-reppgi]'); if (!b) return; repGo(b.dataset.reppgi != null ? +b.dataset.reppgi : REP_PG.i + +b.dataset.reppg); });
 document.addEventListener('keydown', e => { if (!document.getElementById('d-paper') || !/^Page(Up|Down)$/.test(e.key) || e.target.closest('input,textarea')) return; e.preventDefault(); repGo(REP_PG.i + (e.key === 'PageDown' ? 1 : -1)); });
-function fzAfterRender() { fzPageAnim(); repPager(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
+/* ЛР 1 и ЛР 2, «Обработка» (вёрстка общая с сайтом): таблицы по одной, переключатель «Таблица 1 · 2 · 3 · 4» с отметкой готовности */
+let PROC_PG = { k: '', i: 0 };
+function procSecs() {
+  if (SCREEN !== 'work' || (LAB !== 1 && LAB !== 2)) return [];
+  return [...document.querySelectorAll('#main section.card')].filter(x => { const h = x.querySelector('b.h'); return h && /^Таблица \d/.test(h.textContent); });
+}
+function procPager() {
+  const secs = procSecs(); if (secs.length < 2) return;
+  if (PROC_PG.k !== String(LAB)) PROC_PG = { k: String(LAB), i: 0 };
+  const i = PROC_PG.i = Math.max(0, Math.min(secs.length - 1, PROC_PG.i));
+  const st = x => { const ins = [...x.querySelectorAll('input.lwi')]; return ins.length && ins.every(e => e.classList.contains('ok')) ? 'ok' : ins.some(e => e.classList.contains('bad')) ? 'bad' : ''; };
+  secs.forEach((x, j) => x.classList.toggle('pt-hide', j !== i));
+  let bar = document.getElementById('proc-pg');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'proc-pg'; bar.className = 'proc-pg'; secs[0].before(bar); }
+  bar.innerHTML = secs.map((x, j) => { const t = x.querySelector('b.h').textContent.replace(/^Таблица (\d+)\.?\s*/, ''), s = st(x);
+    return `<button class="${j === i ? 'on' : ''} ${s}" data-procpg="${j}" title="${esc(t)}"><span class="pn">${s === 'ok' ? ic('check') : j + 1}</span><span class="pt"><b>Таблица ${j + 1}</b><small>${esc(t.length > 34 ? t.slice(0, 33) + '…' : t)}</small></span></button>`; }).join('');
+}
+function procGo(i) { PROC_PG.i = i; procPager(); const s = procSecs()[PROC_PG.i]; if (s) { s.classList.remove('fz-pgin'); void s.offsetWidth; s.classList.add('fz-pgin'); } }
+// таблица, где лежит поле: для перехода по Tab и для тестов
+function procTabFor(el) { const secs = procSecs(), j = secs.findIndex(x => x.contains(el)); if (j >= 0 && j !== PROC_PG.i) procGo(j); }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-procpg]'); if (b) procGo(+b.dataset.procpg); });
+// таблица проверена и верна - сразу к следующей незаполненной
+document.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('[data-lw="pcheck"],[data-l2="pcheck"]'))) return;
+  setTimeout(() => { const secs = procSecs(), ok = x => { const ins = [...x.querySelectorAll('input.lwi')]; return ins.length && ins.every(t => t.classList.contains('ok')); };
+    if (!secs[PROC_PG.i] || !ok(secs[PROC_PG.i])) return; const nx = secs.findIndex((x, j) => j > PROC_PG.i && !ok(x)); if (nx > 0) procGo(nx); }, 60); });
+/* ЛР 1 и ЛР 2, живые шаги: карточки справа от установки - в одну колонку со своей прокруткой (как в остальных работах), страница не едет */
+function lwSideWrap() {
+  if (SCREEN !== 'work' || (LAB !== 1 && LAB !== 2)) return;
+  const sl = document.querySelector('#main .slab.live'); if (!sl || sl.querySelector(':scope > .lw-side')) return;
+  const rest = [...sl.children].filter(x => !x.classList.contains('lw-stage')); if (rest.length < 2) return;
+  const side = document.createElement('div'); side.className = 'lw-side lw-sidex'; rest[0].before(side); rest.forEach(x => side.appendChild(x));
+}
+function fzAfterRender() { fzPageAnim(); lwSideWrap(); repPager(); procPager(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
 /* Свои выпадающие списки в стиле программы. Системный <select> остаётся источником значения (скрыт):
    выбор пункта ставит его value и посылает input/change - прежние обработчики работают без изменений. */
 let FZS = null;   // открытый список: { sel, btn, i }

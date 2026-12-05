@@ -1344,3 +1344,22 @@ html{scroll-behavior:smooth}
 .hp-nudge{display:grid; grid-template-columns:44px 1fr; column-gap:10px} .hp-nudge .hp-masc{grid-row:1/3; width:44px; height:44px} .hp-nudge .row{grid-column:2}
 .tdef{display:flex; gap:12px; align-items:flex-start; margin:0 0 12px; padding:12px 14px; border-radius:14px; background:var(--acc-soft); border:1px solid var(--line)}
 .tdef .hp-masc{flex:none; width:34px; height:34px} .tdef ul{margin:6px 0 0; padding-left:18px} .tdef li{margin:3px 0; font-size:14px}
+
+/* ЛР 1 и ЛР 2 (вёрстка общая с сайтом): строки «Среднее / Приращение / Расстояние» - обычные строки таблицы.
+   Стиль окна «Сводка» (.sum{display:grid}) задевал tr.sum и раскладывал строку столбиком. */
+tr.sum{display:table-row; gap:0; font-size:inherit; line-height:inherit}
+.lw-tbl tr.sum td{vertical-align:bottom; font-size:12.5px; color:var(--mute)} .lw-tbl tr.sum td .lw-in, .lw-tbl tr.sum td input{margin-top:3px}
+/* «Обработка» ЛР 1 и ЛР 2: переключатель таблиц */
+.pt-hide{display:none !important}
+.proc-pg{display:flex; gap:6px; margin:0 0 12px; padding:5px; border-radius:16px; background:var(--card); border:1px solid var(--line)}
+.proc-pg button{all:unset; box-sizing:border-box; flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:12px; cursor:pointer; transition:background-color .16s ease}
+.proc-pg button:hover{background:var(--hover)} .proc-pg button.on{background:var(--acc-soft)}
+.proc-pg .pn{flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:var(--card2); font:700 13px var(--ui); color:var(--mute)}
+.proc-pg .pn .ic{width:15px; height:15px}
+.proc-pg button.on .pn{background:var(--acc); color:#fff} .proc-pg button.ok .pn{background:var(--ok); color:#fff} .proc-pg button.bad .pn{background:var(--bad); color:#fff}
+.proc-pg .pt{min-width:0} .proc-pg .pt b{display:block; font-size:13.5px} .proc-pg .pt small{display:block; font-size:11.5px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.proc-pg button.on .pt b{color:var(--acc)}
+.slab.live > .lw-side.lw-sidex{overflow:auto; overscroll-behavior:contain; padding-right:2px} .lw-sidex > .card{margin:0; flex:none}
+.proc-pg{margin-bottom:10px; padding:4px} .proc-pg button{padding:5px 10px}
+/* ЛР 1 и ЛР 2 на невысоких экранах: поле установки ниже, чтобы кнопки и поля под ним помещались без прокрутки страницы */
+@media (max-height:900px){ body.full .slab.live #lw-cv{max-height:calc(100vh - 300px)} body.full .slab.live #l2-cv{max-height:calc(100vh - 255px)} }
