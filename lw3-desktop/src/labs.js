@@ -34,15 +34,16 @@ function vApp() {
       ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
       <button class="fz-hpn ${PAGE === 'helper' ? 'on' : ''}" data-d="page" data-v="helper"${PAGE === 'tasks' && typeof TK === 'string' && TK ? ' disabled title="Во время решения задачи Помощник во весь экран недоступен (подсказки - Ctrl+Пробел)"' : ' title="Помощник во весь экран (быстрый чат сбоку - Ctrl+Пробел)"'}><img src="img/hp/mascot.webp" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы и задачи</small></span></button>
+      <span class="fz-mib"><button class="tb-ic" data-d="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'} (Ctrl+B)">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}</button></span>
+    </nav><div class="fz-col">${fzBar(H)}<main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${body}</main></div>${fzRail()}<div class="fz-cap">${fzCapTmr()}<button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button>
       <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">
         <div class="fz-umenu" ${UMENU ? '' : 'hidden'}><div class="fz-umh">${ava(p.fio)}<div><b>${esc(p.fio)}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></div></div>
           ${NAVME.map(([k, t, i]) => `<button class="fz-ui ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}">${ic(i)}<span>${t}</span></button>`).join('')}
           <button class="fz-ui" data-d="import">${ic('file-text')}<span>Открыть файл работы</span></button>
           <button class="fz-ui" data-d="help">${ic('circle-help')}<span>Как проходит работа</span></button>
           <button class="fz-ui out" data-d="home">${ic('log-out')}<span>Выйти</span></button></div>
-        <button class="fz-meb" data-d="umenu" title="Мои результаты, профиль, выход" aria-expanded="${UMENU}">${ava(p.fio)}<span class="fz-mt"><b>${esc(short(p.fio))}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></span></button>
-        <span class="fz-mib"><button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button><button class="tb-ic" data-d="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'} (Ctrl+B)">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}</button></span></div>
-    </nav><div class="fz-col">${fzBar(H)}<main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${body}</main></div>${fzRail()}</div>`;
+        <button class="fz-meb" data-d="umenu" title="Мои результаты, профиль, выход" aria-expanded="${UMENU}"><span class="fz-mt"><b>${esc(short(p.fio))}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></span>${ava(p.fio)}</button>
+        </div></div></div>`;
   fzAfter(); fzRailAfter();
 }
 /* шапка страницы: одна панель с правой колонкой (буквой Г, как в работе); заголовок страницы - в шапке */
@@ -56,6 +57,7 @@ function fzBar(H) {
 }
 /* правая колонка: всегда свёрнута - значки с подписями; содержимое - по экрану, панели всплывают рядом */
 let RPOP = '';
+function fzCapTmr() { const run = typeof TMR !== 'undefined' && TMR.end > Date.now(); return `<button class="fz-ctm" data-d="rpop" data-v="tmr" title="Таймер" ${run ? '' : 'hidden'}>${ic('timer')}<span class="rl-tml">${run ? tmrFmt() : ''}</span></button>`; }
 function fzRail() {
   const b = (attr, i, t, tip) => `<button class="rl-b" ${attr} title="${tip || t}">${ic(i)}<span>${t}</span></button>`;
   const pb = (k, i, t, tip) => b(`data-d="rpop" data-v="${k}"`, i, t, tip);
@@ -113,6 +115,7 @@ const tmrFmt = (sec) => { const s = sec != null && !TMR.end ? sec : Math.max(0, 
 function tmrTick() {
   if (TMR.end && Date.now() >= TMR.end) { TMR.end = 0; clearInterval(TMR.iv); TMR.iv = 0; toast(`${ic('timer')} Время вышло: ${TMR.dur / 60} мин`); if (typeof render === 'function' && SCREEN === 'labs') render(); return; }
   document.querySelectorAll('.rl-tml').forEach(el => { el.textContent = TMR.end ? tmrFmt() : 'Таймер'; });
+  document.querySelectorAll('.fz-ctm').forEach(el => { el.hidden = !TMR.end; }); fzCapW();
   const big = $('#fz-tmbig'); if (big) big.textContent = tmrFmt(TMR.end ? null : TMR.dur);
 }
 document.addEventListener('click', e => {
@@ -124,7 +127,10 @@ document.addEventListener('click', e => {
 });
 const memoKey = () => 'fz-memo:' + (PROFILE && PROFILE.fio ? PROFILE.fio : '');
 document.addEventListener('input', e => { if (e.target && e.target.id === 'fz-memo') lsSet(memoKey(), e.target.value); });
+function fzCapW() { const c = document.querySelector('.fz-cap'); if (c) document.body.style.setProperty('--capw', c.offsetWidth + 'px'); }
 function fzRailAfter() {
+  fzCapW();
+  document.querySelectorAll('.fz-app > .fz-rail .rl-b[title]').forEach(b => { const l = b.querySelector('span'); b.dataset.tip = (l && l.textContent.trim() && !b.classList.contains('rl-tmb') ? l.textContent.trim() : b.title.replace(/ \(.*\)$/, '')); b.setAttribute('aria-label', b.title); b.removeAttribute('title'); });
   const box = $('.rl-pops'); if (!box) return;
   if (box.querySelector('.rl-cheat') && typeof texRender === 'function') texRender(box);
   if (RPOP) rpop(RPOP, true); else document.body.classList.remove('rpop-on');

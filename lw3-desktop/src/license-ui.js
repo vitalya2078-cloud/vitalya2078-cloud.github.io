@@ -72,7 +72,7 @@ function licDecorate() {
   const t = licShort(); if (!t) return;
   const chip = `<span class="fz-licchip${licSoon() ? ' soon' : ''}" title="Лицензия на этом компьютере: ${esc(licText())}">${ic('key-round')}${esc(t)}</span>`;
   const bl = document.querySelector('.login .corner.bl'); if (bl && !bl.querySelector('.fz-licchip')) bl.insertAdjacentHTML('beforeend', chip);
-  const me = document.querySelector('.fz-nav .fz-me'); if (me && !document.querySelector('.fz-nav .fz-licchip')) me.insertAdjacentHTML('beforebegin', chip);
+  const me = document.querySelector('.fz-nav .fz-me, .fz-nav .fz-mib'); if (me && !document.querySelector('.fz-nav .fz-licchip')) me.insertAdjacentHTML('beforebegin', chip);
   const v = document.querySelector('.fz-ab-foot .fz-ver-s'); if (v && !v.querySelector('.fz-lic-s')) v.insertAdjacentHTML('beforeend', ` · <span class="fz-lic-s">лицензия ${esc(licText())}</span>`);
 }
 licRefresh();

@@ -363,7 +363,7 @@ function tkScreen() {
         ${ro ? '' : `<div class="tk-kbd">${TK_KEYS.map(([k, h, , , t]) => `<button class="tk-k" data-tkins="${k}" title="${t}" tabindex="-1">${h}</button>`).join('')}<span class="tk-sep"></span>${TK_GR.map(g => `<button class="tk-k gr" data-tkins="g" data-g="${g}" tabindex="-1">${g}</button>`).join('')}<span class="tk-sep"></span><button class="tk-k w" data-tk="howto" tabindex="-1">${ic('keyboard')} Справка</button></div>`}
         ${status ? `<div class="tk-status">${status}</div>` : ''}
         ${msgs.length ? `<div class="tk-msgs">${msgs.map(([w, m, st]) => `<div class="${st}"><b>${esc(w)}:</b> ${esc(m)}</div>`).join('')}${tkHpLine(T, msgs, ro)}</div>` : ''}
-        ${ro ? '' : `<div class="tk-bar"><span class="tk-mute">Решение сохраняется само.</span><span class="sp"></span><button class="btn line" data-tk="check" ${W.checks >= TK_CHECKS ? 'disabled' : ''}>${ic('list-checks')} Проверить (${TK_CHECKS - W.checks})</button><button class="btn" data-tk="submit">${ic('graduation-cap')} Сдать решение</button></div>`}
+        ${ro ? '' : `<div class="tk-bar fz-dock"><span class="tk-mute">Решение сохраняется само.</span><span class="sp"></span><button class="btn line" data-tk="check" ${W.checks >= TK_CHECKS ? 'disabled' : ''}>${ic('list-checks')} Проверить (${TK_CHECKS - W.checks})</button><button class="btn" data-tk="submit">${ic('graduation-cap')} Сдать решение</button></div>`}
       </div></div>
     <datalist id="tk-units">${TK_UNITS.map(u => `<option value="${esc(u)}">`).join('')}</datalist>`;
 }
@@ -468,7 +468,7 @@ function tkExample(T) {
           <h4>Найти</h4><p>${finds.map(d => tkTexSym(d.s[0])).join(', ')} — ?</p></div>
         <div><h4>Решение</h4><ol class="tk-xsteps">${steps}</ol><h4>Ответ</h4><p class="tk-xans">${ans}</p></div></div></section>
       ${T.note ? `<section class="card tk-xnote">${ic('info')} ${esc(T.note)}</section>` : ''}
-      <div class="row"><button class="btn ghost" data-tk="back">${ic('chevron-left')} К списку</button><span class="sp"></span>${nxt ? `<button class="btn line" data-tk="open" data-v="${nxt.id}">Следующий образец ${ic('chevron-right')}</button>` : ''}${(() => { const t = tkTopicList(T.topic)[0]; return t ? `<button class="btn" data-tk="open" data-v="${esc(t.id)}">${ic('pencil')} Решить задачу самому</button>` : ''; })()}</div>
+      <div class="row fz-dock"><button class="btn ghost" data-tk="back">${ic('chevron-left')} К списку</button><span class="sp"></span>${nxt ? `<button class="btn line" data-tk="open" data-v="${nxt.id}">Следующий образец ${ic('chevron-right')}</button>` : ''}${(() => { const t = tkTopicList(T.topic)[0]; return t ? `<button class="btn" data-tk="open" data-v="${esc(t.id)}">${ic('pencil')} Решить задачу самому</button>` : ''; })()}</div>
     </div>`;
 }
 /* ---------- действия ---------- */

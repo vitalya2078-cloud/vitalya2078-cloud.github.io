@@ -1671,3 +1671,46 @@ body.rpop-on .fz-app > .fz-rail::before{display:none}
 .ch-none{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:var(--mute); text-align:center; padding:20px} .ch-none .ic{width:30px; height:30px} .ch-none b{font:700 14.5px var(--ui); color:var(--tx)}
 .ch .nt-off{margin-bottom:12px}
 @media (max-width:900px){ .ch-in{grid-template-columns:1fr} .ch-side{max-height:180px} .nj-sum{grid-template-columns:1fr} }
+/* ---------- 2.14: плавающие «острова» - меню, верхняя капсула, капсула инструментов, карточки-панели ---------- */
+body.fzapp{--rail:0px; --tbh:76px; --rpw:0px !important; --isl:var(--card); --isl-b:1px solid var(--line); --isl-sh:0 1px 2px rgba(0,0,0,.04)}
+/* меню - остров со скруглёнными углами и рамкой */
+.fz-app > .fz-nav{top:12px; height:calc(100vh - 24px); margin:12px 0 12px 12px; border:var(--isl-b); border-radius:22px; background:var(--isl); backdrop-filter:none; box-shadow:var(--isl-sh)}
+.fz-app.mini > .fz-nav{margin-right:0}
+.fz-nav .fz-mib{justify-content:flex-end; padding-top:8px} .fz-app.mini .fz-nav .fz-mib{justify-content:center}
+/* заголовок страницы - на странице, справа место под капсулу */
+.fz-col{padding-right:0}
+header.fz-tb{position:relative; top:auto; z-index:1; height:var(--tbh); margin:0; padding:14px calc(var(--capw, 300px) + 32px) 0 34px; background:none}
+header.fz-tb::after{display:none}
+.fz-tbt b{font-size:22px}
+.fz-page{padding-left:34px; padding-right:96px}
+.fz-page.hpxpage{height:calc(100vh - var(--tbh))}
+/* верхняя капсула: таймер, тема, имя и класс слева от аватарки - без разделителей и вложенных «таблеток» */
+.fz-cap{position:fixed; z-index:40; top:16px; right:16px; display:flex; align-items:center; gap:14px; padding:5px 6px 5px 18px; border-radius:30px; background:var(--isl); border:var(--isl-b); box-shadow:var(--isl-sh)}
+.fz-cap .tb-ic{width:36px; height:36px; border-radius:50%; background:none; border:0; color:var(--tx2)} .fz-cap .tb-ic:hover{color:var(--acc); background:var(--hover)} .fz-cap .tb-ic .ic{width:20px; height:20px}
+.fz-ctm{all:unset; cursor:pointer; display:flex; align-items:center; gap:6px; height:44px; color:var(--acc); font:800 14.5px var(--ui); font-variant-numeric:tabular-nums} .fz-ctm[hidden]{display:none} .fz-ctm .ic{width:17px; height:17px}
+.fz-cap .fz-me{position:relative; margin:0; padding:0; border:0; gap:0}
+.fz-cap .fz-me .fz-meb{flex:none; display:flex; align-items:center; gap:10px; padding:2px 2px 2px 8px; height:44px; border-radius:24px; background:none}
+.fz-cap .fz-me .fz-meb:hover, .fz-cap .fz-me.open .fz-meb, .fz-cap .fz-me.on .fz-meb{background:var(--hover)}
+.fz-cap .fz-mt{display:flex !important; flex-direction:column; align-items:flex-end; line-height:1.2} .fz-cap .fz-mt b{font:800 13.5px var(--ui); color:var(--tx)} .fz-cap .fz-mt small{font:500 11.5px var(--ui); color:var(--tx2)}
+.fz-cap .fz-meb .ava{width:40px; height:40px; font-size:13px; flex:none}
+.fz-cap .fz-umenu{left:auto; right:0; top:calc(100% + 10px); bottom:auto; width:270px}
+/* правая капсула инструментов: только значки, подписи - при наведении */
+.fz-app > .fz-rail{top:50%; bottom:auto; right:16px; transform:translateY(-50%); width:62px; height:auto; padding:8px 0; gap:2px; border-radius:31px; background:var(--isl); border:var(--isl-b); box-shadow:var(--isl-sh); overflow:visible}
+.fz-app > .fz-rail::before, .fz-app > .fz-rail::after, .fz-app > .fz-rail .rl-sp{display:none}
+.fz-app > .fz-rail .rl-b{width:50px; height:50px; min-height:0; padding:0; justify-content:center; border-radius:50%; position:relative}
+.fz-app > .fz-rail .rl-b > span{display:none}
+.fz-app > .fz-rail .rl-b .ic{width:21px; height:21px}
+.fz-app > .fz-rail .rl-b.on, .fz-app > .fz-rail .rl-b.run{background:var(--acc-soft); color:var(--acc)}
+.fz-app > .fz-rail .rl-b[data-tip]:hover::after{content:attr(data-tip); position:absolute; right:60px; top:50%; transform:translateY(-50%); white-space:nowrap; padding:6px 10px; border-radius:9px; background:var(--tx); color:var(--bg); font:700 12px var(--ui); pointer-events:none; z-index:5}
+.fz-app > .fz-rail .rl-hp{margin-top:4px; width:50px; height:50px; padding:0; border-radius:50%}
+.fz-app > .fz-rail .rl-hp img{width:44px; height:44px}
+/* выезжающие панели - отдельные скруглённые карточки с лёгкой тенью */
+.rl-pops{right:92px; top:16px; bottom:16px; width:350px}
+.rl-pop{border-radius:22px; background:var(--card); border:var(--isl-b); box-shadow:0 10px 28px -16px rgba(0,0,0,.25); overflow:hidden}
+.rl-pop::before{display:none}
+body.fzapp:has(.fz-cap) .rl-pops{top:84px}
+/* нижняя капсула действий (задачи) */
+.fz-dock{position:sticky; bottom:14px; z-index:20; width:max-content; max-width:100%; margin:14px auto 0 !important; padding:6px !important; gap:6px !important; flex-wrap:nowrap !important; white-space:nowrap; border-radius:999px; background:var(--isl); border:var(--isl-b); box-shadow:0 10px 28px -16px rgba(0,0,0,.3)}
+.fz-dock .sp{display:none} .fz-dock .btn{border-radius:999px} .fz-dock .tk-mute{padding:0 8px}
+@media (max-height:760px){ body.fzapp{--tbh:66px} .fz-tbt b{font-size:19px} header.fz-tb{padding-top:10px} }
+@media print{ .fz-cap{display:none !important} }
