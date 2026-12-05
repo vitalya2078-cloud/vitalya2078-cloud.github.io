@@ -26,6 +26,8 @@ function vApp() {
   const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, rbmk: () => fzNeed('rbmk', () => pgRbmk()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
   const tip = t => (NAVMINI || (PAGE === 'tasks' && TK)) ? ` title="${t}"` : '';
   const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
+  PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
+  if (PAGE === 'tasks' && TK) { const m = /<div class="tk-crumb">([\s\S]*?)<\/div>/.exec(body); if (m) { body = body.replace(m[0], ''); H = { t: m[1].replace(/<button class="lnk" data-tk="back">[\s\S]*?<\/button>/, `<button class="fz-cr" data-tk="back">Практические занятия</button>`).replace(/ · /g, () => ic('chevron-right')), sub: '', extra: '' }; } }
   ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''}"><nav class="fz-nav">
       <button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></span></button>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
@@ -40,9 +42,64 @@ function vApp() {
           <button class="fz-ui out" data-d="home">${ic('log-out')}<span>Выйти</span></button></div>
         <button class="fz-meb" data-d="umenu" title="Мои результаты, профиль, выход" aria-expanded="${UMENU}">${ava(p.fio)}<span class="fz-mt"><b>${esc(short(p.fio))}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></span></button>
         <span class="fz-mib"><button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button><button class="tb-ic" data-d="navmini" title="${NAVMINI ? 'Развернуть меню' : 'Свернуть меню'} (Ctrl+B)">${ic(NAVMINI ? 'panel-left-open' : 'panel-left-close')}</button></span></div>
-    </nav><main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${page()}</main></div>`;
-  fzAfter();
+    </nav><div class="fz-col">${fzBar(H)}<main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${body}</main></div>${fzRail()}</div>`;
+  fzAfter(); fzRailAfter();
 }
+/* шапка страницы: одна панель с правой колонкой (буквой Г, как в работе); заголовок страницы - в шапке */
+function fzBar(H) {
+  const x = PAGE === 'notes' && NOTE && NOTES && NOTES.byId[NOTE];
+  const lbl = ([...NAVG.flatMap(g => g[1]), ...NAVME, ['about', 'О программе'], ['helper', 'Помощник']].find(a => a[0] === PAGE) || [])[1] || '';
+  const crumb = (a, t) => `<button class="fz-cr" ${a}>${t}</button>${ic('chevron-right')}`;
+  let t = H ? H.t : lbl, sub = H ? H.sub : '', extra = H ? H.extra : '', lead = H && H.lead ? H.lead : '';
+  if (x) { t = crumb('data-d="notes"', 'Конспекты') + `<span>${nKind(x)}</span>`; sub = ''; }
+  return `<header class="fz-tb">${lead}<div class="fz-tbt"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>${extra ? `<div class="fz-tbx">${extra}</div>` : ''}</header>`;
+}
+/* правая колонка: всегда свёрнута - значки с подписями; содержимое - по экрану, панели всплывают рядом */
+let RPOP = '';
+function fzRail() {
+  const b = (attr, i, t, tip) => `<button class="rl-b" ${attr} title="${tip || t}">${ic(i)}<span>${t}</span></button>`;
+  const x = PAGE === 'notes' && NOTE && NOTES && NOTES.byId[NOTE], L = [];
+  let pops = '';
+  if (x) {
+    L.push(b('data-d="rpop" data-v="toc"', 'list-checks', 'Содержание', 'Содержание конспекта'));
+    if ((x.cheat || []).length) L.push(b('data-d="rpop" data-v="cheat"', 'sigma', 'Шпаргалка', 'Шпаргалка формул'));
+    L.push(b(`data-fz="pin" data-v="${x.kind === 'topic' ? x.n : 'lab' + x.n}"`, 'bookmark', 'Закрепить', 'Закрепить прочитанное: три быстрых вопроса'));
+    pops = `<div class="rl-pop fz-ntoc" data-pop="toc" hidden><b>Содержание</b>${x.secs.map(s => `<button class="fz-tl l${s.l}" data-d="ntoc" data-v="${s.id}">${esc(s.h)}</button>`).join('')}</div>`
+      + ((x.cheat || []).length ? `<div class="rl-pop fz-ntoc fz-cheat" data-pop="cheat" hidden><b>Шпаргалка</b>${x.cheat.map(c => `<button class="fz-cs" data-d="ntoc" data-v="${c.s}" title="${esc(c.h)}"><span class="tx" data-t="${esc(c.t)}"></span><small>${esc(c.h)}</small></button>`).join('')}</div>` : '');
+  } else if (PAGE === 'tasks' && TK) {
+    L.push(`<button class="rl-b${typeof CALC !== 'undefined' && CALC && CALC.on ? ' on' : ''}" data-calc title="Калькулятор (F2)">${ic('calculator')}<span>Калькулятор</span></button>`);
+    L.push(b('data-tk="howto"', 'keyboard', 'Формулы', 'Как набирать формулы'));
+  } else {
+    L.push(b('data-d="search"', 'search', 'Поиск', 'Поиск по программе (Ctrl+K)'));
+    if (PAGE === 'tasks') { L.push(b('data-tk="howto"', 'keyboard', 'Формулы', 'Как набирать формулы')); L.push(b('data-tk="cload"', 'upload', 'Загрузить', 'Загрузить задачи преподавателя'));
+      if (typeof tkCustom === 'function' && tkCustom().length) L.push(b('data-tk="cdel"', 'trash-2', 'Удалить', 'Удалить загруженные задачи преподавателя')); }
+    if (PAGE !== 'ref' && PAGE !== 'helper') L.push(b('data-d="page" data-v="ref"', 'library', 'Справочник', 'Справочник: постоянные, единицы, формулы'));
+    if (PAGE === 'notes' && !NOTE) { const last = lsGet('fz-last-note', ''); if (last && NOTES && NOTES.byId[last]) L.push(b(`data-d="note" data-v="${last}"`, 'book-open', 'Продолжить', 'Продолжить чтение: ' + NOTES.byId[last].title)); }
+  }
+  return `<aside class="rail fz-rail" aria-label="Инструменты">${L.join('')}<span class="rl-sp"></span>${PAGE === 'helper' ? '' : hpRailBtn()}</aside><div class="rl-pops">${pops}</div>`;
+}
+function fzRailAfter() {
+  const box = $('.rl-pops'); if (!box) return;
+  if (box.querySelector('.fz-cheat') && typeof texRender === 'function') texRender(box);
+  if (RPOP) rpop(RPOP, true);
+}
+function rpop(k, force) {
+  const box = $('.rl-pops'); if (!box) return;
+  const el = k && box.querySelector(`[data-pop="${k}"]`), open = el && (force || el.hidden);
+  box.querySelectorAll('.rl-pop').forEach(p => { p.hidden = true; });
+  document.querySelectorAll('.fz-rail .rl-b[data-d="rpop"]').forEach(b => b.classList.remove('on'));
+  RPOP = open ? k : '';
+  if (!open) return;
+  el.hidden = false; const b = $(`.fz-rail .rl-b[data-d="rpop"][data-v="${k}"]`); if (b) b.classList.add('on');
+  const cur = el.querySelector('.fz-tl.on'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest ? e.target : null; if (!t || !RPOP) return;
+  if (t.closest('[data-d="rpop"]') || t.closest('.rl-pop')) return;
+  rpop('');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && RPOP) { rpop(''); e.stopPropagation(); } }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-d="rpop"]'); if (b) { e.stopPropagation(); rpop(b.dataset.v); } }, true);
 const fzNav = () => { NAVMINI = !NAVMINI; lsSet('fz-nav-mini', NAVMINI ? '1' : '0'); const a = $('.fz-app'); if (a) render(); };
 document.addEventListener('keydown', e => {   // Enter на главной - продолжить работу
   if (e.key !== 'Enter' || e.defaultPrevented || e.repeat || SCREEN !== 'labs' || PAGE !== 'main' || !PROFILE || e.ctrlKey || e.altKey || UMENU) return;
@@ -55,7 +112,8 @@ document.addEventListener('keydown', e => {
   if (SCREEN !== 'labs' || !PROFILE || !(e.ctrlKey || e.metaKey) || e.altKey) return;
   if (e.code === 'KeyB') { e.preventDefault(); fzNav(); }
 });
-const pgHead = (t, sub = '', extra = '') => `<div class="fz-ph"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div>`;
+let PGH = null;   // заголовок текущей страницы - уходит в шапку
+const pgHead = (t, sub = '', extra = '') => { const h = `<div class="fz-ph"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div>`; PGH = { t, sub, extra, h }; return h; };
 /* тема тестов, к которой относится работа (для выбора следующей работы по слабым темам) */
 const LAB_TOPIC = { 1: 1, 2: 1, 3: 4, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 9, 10: 9, 11: 9, 12: 9, 13: 9, 14: 9 };
 function fzWeak() {   // слабость темы по тестам: ошибки самопроверки и баллы экзаменов; пусто, если тестов не было
@@ -133,7 +191,7 @@ function pgResults() {
   const h = resultsHtml('data-d'), i = h.indexOf('<p class="fz-h">Экзамены</p>'), labs = h.slice(0, i).replace('<p class="fz-h">Лабораторные работы</p>', ''), exams = h.slice(i).replace('<p class="fz-h">Экзамены</p>', '');
   const nEx = tsLoad().att.filter(a => a.kind === 'exam').length, nDone = labNums().filter(n => { const S = labState(n, PROFILE.id); return S && S.done; }).length;
   const tb = (k, t, c) => `<button class="${RTAB === k ? 'on' : ''}" data-d="rtab" data-v="${k}">${t} <small>${c}</small></button>`;
-  return `<div class="fz-ph fz-phx"><div><h1>Мои результаты</h1></div><div class="fz-pt">${tb('lab', 'Лабораторные работы', `${nDone}/${labNums().length}`)}${tb('ex', 'Экзамены', nEx)}</div></div>` +
+  return pgHead('Мои результаты', '', `<div class="fz-pt">${tb('lab', 'Лабораторные работы', `${nDone}/${labNums().length}`)}${tb('ex', 'Экзамены', nEx)}</div>`) +
     (RTAB === 'ex' ? `<div class="fz-resx">${resChart()}<div class="fz-resl">${exams}</div></div>` : `<div class="fz-resx fz-resl1">${resSplit(labs)}</div>`);
 }
 // список работ - двумя столбцами (ЛР 1-7 | ЛР 8-14), а не одной длинной таблицей на всю ширину

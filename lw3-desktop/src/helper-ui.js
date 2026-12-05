@@ -267,10 +267,11 @@ function hpSideDraw() {
 function hpFocus() { setTimeout(() => { const t = document.querySelector('.hpx .hp-q'); if (t) t.focus(); }, 30); }
 function pgHelper() {
   setTimeout(hpFullInit, 0);
+  if (typeof PGH !== 'undefined') PGH = { t: 'Помощник', sub: 'Физика, космос и природа, задачи по условию, работа с программой', extra: '', h: '', lead: `<span class="hp-av" id="hp-av2">${hpMascot('idle', 34)}</span>` };
   return `<div class="hpx">
     <aside class="hpx-side"><button class="btn hpx-new" data-hp="new">${ic('square-pen')} Новый диалог</button>
       <div class="hpx-list" id="hpx-list"></div></aside>
-    <section class="hpx-main"><header class="hpx-h"><span class="hp-av" id="hp-av2">${hpMascot('idle', 40)}</span><div><b>Помощник</b><small>Физика, задачи по условию, работа с программой</small></div></header>
+    <section class="hpx-main">
       <div class="hp-log hpx-log" aria-live="polite"></div>
       <form class="hp-in hpx-in" id="hpx-form" autocomplete="off"><div class="hpx-att" id="hpx-att" hidden></div>
         <div class="hpx-row"><button type="button" class="hp-ib hpx-clip" data-hp="attach" title="Прикрепить файл: фото или скан условия (PNG, JPG) или текстовый файл">${ic('paperclip')}</button>

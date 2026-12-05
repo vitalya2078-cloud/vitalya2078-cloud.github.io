@@ -91,7 +91,7 @@ must(await page.locator('.tk-card:not(.ex)').count() === all.n && await page.loc
 await shot('list');
 for (const id of ['x2', 'x8', 'x12', 'x17']) { await page.click(`[data-tk="open"][data-v="${id}"]`); await W(500);
   must(await page.locator('.tk-xs').count() >= 1 && await page.locator('.tk-xf.calc .katex').count() >= 1 && !(await page.textContent('.tk-ex')).includes('undefined') && await page.evaluate(() => { const t = [...document.querySelectorAll('.tk-xf.calc .katex-html')].map(e => e.textContent).join(' '); return t.includes('≈') && !t.includes('approx'); }), 'образец ' + id + ' не показан');
-  await shot('example-' + id); await page.click('.tk-crumb [data-tk="back"]'); await W(300); }
+  await shot('example-' + id); await page.click('.fz-tb [data-tk="back"]'); await W(300); }
 await page.click('[data-tk="open"][data-v="f1"]'); await W(600);
 must(await page.locator('.tk-sheet').count() === 1, 'нет листа решения');
 const V = await page.evaluate(() => ({ h: TKV.Q.h.v, S: TKV.Q.S.v, v: TKV.Q.v.si, Q: TKV.Q.Q.si }));

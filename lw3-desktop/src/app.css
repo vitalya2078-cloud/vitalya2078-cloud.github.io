@@ -1526,3 +1526,39 @@ body.full .btn.wide:is([data-lw="next"],[data-l2="next"],[data-le="next"],[data-
 .hp-nb .hp-f{scrollbar-width:thin}
 .hp-nb{grid-template-columns:minmax(150px, max-content) minmax(0, 1fr)} .hp-nbg{max-width:44vw}
 .hp-nb .hp-f.br{overflow:visible; white-space:normal; font-size:1.08em; line-height:2.1}
+/* ---------- 2.13: шапка + правая колонка на всех экранах (одна панель буквой Г, как в работе) ---------- */
+body.fzapp{--rail:76px; --tbh:58px}
+.fz-col{min-width:0; padding-right:var(--rail); display:flex; flex-direction:column}
+.fz-tb{position:sticky; top:0; z-index:30; height:var(--tbh); box-sizing:border-box; flex:none; display:flex; align-items:center; gap:14px; margin-right:calc(-1 * var(--rail)); padding:0 calc(var(--rail) + 24px) 0 40px; background:var(--panel)}
+.fz-tb::after{content:''; position:absolute; left:0; bottom:-1px; height:1px; right:calc(var(--rail) + var(--r)); background:var(--line); pointer-events:none}
+.fz-tbt{min-width:0; flex:1; display:flex; flex-direction:column; justify-content:center}
+.fz-tbt b{display:flex; align-items:center; gap:6px; min-width:0; font:800 17px/1.2 var(--ui); color:var(--tx); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fz-tbt b > .ic{width:15px; height:15px; color:var(--mute); flex:none}
+.fz-tbt small{display:block; margin-top:2px; color:var(--tx2); font:500 12.5px var(--ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fz-cr{all:unset; cursor:pointer; color:var(--mute); font-weight:700; border-radius:6px; padding:1px 3px; margin-left:-3px; transition:color .16s ease, background .16s ease} .fz-cr:hover{color:var(--acc); background:var(--hover)}
+.fz-tbx{display:flex; align-items:center; gap:8px; flex:none}
+.fz-tb .hp-av{display:flex; flex:none}
+.fz-app > .fz-rail{top:var(--tbh)}
+.fz-page{padding-top:22px}
+.fz-page.hpxpage{height:calc(100vh - var(--tbh))}
+.fz-page.hpxpage .hpx{height:100%}
+body.fzapp .hp-fab{display:none}
+/* всплывающие панели правой колонки: колонка не расширяется */
+.rl-pops{position:fixed; z-index:36; right:calc(var(--rail) + 10px); top:calc(var(--tbh) + 10px); bottom:12px; width:330px; pointer-events:none}
+.rl-pop{pointer-events:auto; position:absolute; inset:0 0 auto 0; max-height:100%; box-sizing:border-box; overflow:auto; display:flex; flex-direction:column; gap:2px; padding:14px; border-radius:var(--r); background:var(--card); border:1px solid var(--line2); box-shadow:var(--sh-pop); animation:fzpop .16s ease-out; scrollbar-width:thin}
+.rl-pop[hidden]{display:none}
+.rl-pop > b{font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:0 0 6px 8px}
+.rl-pop.fz-ntoc{position:absolute; top:0; max-height:100%; border-radius:var(--r)}
+.rl-pop .fz-cs{flex:none; overflow-x:auto; overflow-y:hidden; scrollbar-width:none} .rl-pop .fz-cs::-webkit-scrollbar{display:none}
+.rl-pop .fz-cs .tx{white-space:nowrap; line-height:1.9}
+.rl-pop > *{flex-shrink:0}
+/* конспект: текст во всю ширину (содержание и шпаргалка - в правой колонке) */
+.fz-nview{display:block}
+.fz-nmain{max-width:920px; margin:0 auto}
+/* следующая / предыдущая тема - маленькой ссылкой, без отдельной карточки */
+.fz-nnav{display:flex; justify-content:space-between; gap:16px; margin-top:12px}
+.fz-nl{all:unset; display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:48%; cursor:pointer; color:var(--mute); font:600 13px var(--ui); border-radius:8px; padding:4px 6px; transition:color .16s ease, background .16s ease}
+.fz-nl span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .fz-nl .ic{width:15px; height:15px; flex:none}
+.fz-nl:hover{color:var(--acc); background:var(--hover)} .fz-nl.nx{margin-left:auto}
+@media (max-height:760px){ body.fzapp{--tbh:52px} .fz-tbt b{font-size:16px} .fz-page{padding-top:16px} }
+@media print{ .fz-tb, .rl-pops{display:none !important} .fz-col{padding-right:0 !important} }

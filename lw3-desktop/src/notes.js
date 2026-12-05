@@ -51,7 +51,7 @@ function pgNotes() {
   let tab = 'topic'; try { tab = localStorage.getItem('fz-ntab') === 'lab' ? 'lab' : 'topic'; } catch (e) {}
   const T = list('topic'), L = list('lab'), rd = a => a.filter(x => R[x.id]).length;
   const tb = (k, t, a) => `<button class="${tab === k ? 'on' : ''}" data-d="ntab" data-v="${k}">${t} <small>${rd(a)}/${a.length}</small></button>`;
-  return `<div class="fz-ph fz-phx"><div><h1>Конспекты</h1></div><div class="fz-pt">${tb('topic', 'Темы курса', T)}${tb('lab', 'Лабораторные работы', L)}</div></div>` +
+  return pgHead('Конспекты', '', `<div class="fz-pt">${tb('topic', 'Темы курса', T)}${tb('lab', 'Лабораторные работы', L)}</div>`) +
     `<div class="fz-ngrid fz-ngt" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${T.map(card).join('')}</div>
      <div class="fz-ngrid fz-ngl" data-ntab="lab"${tab === 'lab' ? '' : ' hidden'}>${L.map(card).join('')}</div>`;
 }
@@ -60,18 +60,15 @@ function noteView(x) {
   const acts = x.kind === 'topic'
     ? `<button class="btn line" data-fz="self" data-v="${x.n}">${ic('book-open')} Самопроверка по теме</button><button class="btn line" data-fz="exam" data-v="${x.n}">${ic('timer')} Экзамен по теме</button>`
     : `<button class="btn line" data-d="lab" data-v="${x.n}">${ic('flask-conical')} Открыть работу</button>`;
-  const toc = x.secs.map(s => `<button class="fz-tl l${s.l}" data-d="ntoc" data-v="${s.id}">${esc(s.h)}</button>`).join('');
   return `<div class="fz-nview"><div class="fz-nmain">
-      <button class="btn ghost fz-nback" data-d="notes">${ic('chevron-left')} Все конспекты</button>
       <div class="fz-nhead"><span class="fz-n">${nKind(x)}</span><h1>${esc(x.title)}</h1><div class="row">${acts}<span class="mute small">${ic('clock')} ${nMin(x)} мин чтения</span></div></div>
       ${x.video ? `<div class="fz-video"><div class="fz-board"><video controls preload="metadata" poster="video/${x.id}.jpg" src="${vsrc(x.id)}"></video><img class="fz-bframe" src="img/frame/board.webp" alt=""></div>
         ${(x.chapters || []).length ? `<div class="fz-chap"><b>${ic('video')} Видеоурок: главы</b><div style="grid-template-rows:repeat(${Math.ceil(x.chapters.length / 2)}, auto)">${x.chapters.map(([t, h]) => `<button data-d="vchap" data-v="${t}"><i>${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}</i><span>${esc(h)}</span></button>`).join('')}</div></div>` : ''}</div>` : ''}
       <div class="fz-legend"><span class="tm">термин</span><span class="lw">закон, правило</span><span class="un">единица измерения</span><span class="wv">главная мысль</span><span class="fq">искомая величина</span><span class="fc">постоянная</span></div>
       <article class="fz-note">${x.html}</article>
       <div class="fz-pin">${ic('bookmark')}<div><b>Закрепить прочитанное</b><span>Три быстрых вопроса по ${x.kind === 'topic' ? 'этой теме' : 'этой работе'} — сразу видно, что запомнилось.</span></div><button class="btn" data-fz="pin" data-v="${x.kind === 'topic' ? x.n : 'lab' + x.n}">${ic('play')} Закрепить</button></div>
-      <div class="fz-nnav">${prev ? `<button class="fz-link" data-d="note" data-v="${prev.id}">${ic('chevron-left')}<span><small>${nKind(prev)}</small><b>${esc(prev.title)}</b></span></button>` : '<span></span>'}
-        ${next ? `<button class="fz-link nx" data-d="note" data-v="${next.id}"><span><small>${nKind(next)}</small><b>${esc(next.title)}</b></span>${ic('chevron-right')}</button>` : '<span></span>'}</div>
-    </div><aside class="fz-ntoc"><b>Содержание</b>${toc}${(x.cheat || []).length ? `<b class="fz-csh">Шпаргалка</b>${x.cheat.map(c => `<button class="fz-cs" data-d="ntoc" data-v="${c.s}" title="${esc(c.h)}"><span class="tx" data-t="${esc(c.t)}"></span><small>${esc(c.h)}</small></button>`).join('')}` : ''}</aside></div>`;
+      <div class="fz-nnav">${prev ? `<button class="fz-nl" data-d="note" data-v="${prev.id}" title="${esc(prev.title)}">${ic('chevron-left')}<span>${nKind(prev)}. ${esc(prev.title)}</span></button>` : '<span></span>'}${next ? `<button class="fz-nl nx" data-d="note" data-v="${next.id}" title="${esc(next.title)}"><span>${nKind(next)}. ${esc(next.title)}</span>${ic('chevron-right')}</button>` : ''}</div>
+    </div></div>`;
 }
 function noteScroll(id) { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 /* после отрисовки раздела: формулы и переход к нужному разделу */
@@ -80,7 +77,7 @@ function fzAfter() {
   const root = $('.fz-nview'); texRender(root); setTimeout(() => { if (typeof noteSpy === 'function') noteSpy(); }, 60);
   if (NOTE_SEC) { const s = NOTE_SEC; NOTE_SEC = ''; setTimeout(() => { const el = document.getElementById(s); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('fz-hl'); setTimeout(() => el.classList.remove('fz-hl'), 2200); } }, 30); }
 }
-function openNote(id, sec = '') { PAGE = 'notes'; NOTE = id; NOTE_SEC = sec; SCREEN = 'labs'; nMark(id); notesLoad().then(() => { render(); if (!sec) ui.main.scrollTop = 0; }); }
+function openNote(id, sec = '') { PAGE = 'notes'; NOTE = id; lsSet('fz-last-note', id); NOTE_SEC = sec; SCREEN = 'labs'; nMark(id); notesLoad().then(() => { render(); if (!sec) ui.main.scrollTop = 0; }); }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-d]'); if (!b || !PROFILE || SCREEN !== 'labs') return; const d = b.dataset;
   switch (d.d) {
@@ -120,7 +117,7 @@ document.addEventListener('click', e => {
 let NSPY = 0;
 function noteSpy() {
   NSPY = 0; if (PAGE !== 'notes' || !NOTE || SCREEN !== 'labs') return;
-  const tl = [...document.querySelectorAll('.fz-ntoc .fz-tl[data-v]')]; if (!tl.length) return;
+  const tl = [...document.querySelectorAll('.rl-pop .fz-tl[data-v]')]; if (!tl.length) return;
   const top = ui.main.getBoundingClientRect().top + 90; let cur = tl[0];
   for (const b of tl) { const h = document.getElementById(b.dataset.v); if (h && h.getBoundingClientRect().top <= top) cur = b; else if (h) break; }
   tl.forEach(b => b.classList.toggle('on', b === cur));
