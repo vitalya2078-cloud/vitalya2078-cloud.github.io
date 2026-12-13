@@ -1857,3 +1857,90 @@ body.fzapp .hp-fab, body.full .hp-fab{right:16px; bottom:16px; width:62px; heigh
   .ab2-sep{margin:12px 2px 6px}
 }
 @media (max-width:1100px){ .fz-about.fz-ab2{grid-template-columns:1fr} }
+
+/* ===== 2.14: «вау» - звания и награды, итог экзамена, заставка, живая чайка, рентген, живые формулы, РБМК, флот класса ===== */
+/* профиль: звание и награды */
+.wow-aw{display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr); grid-template-rows:auto auto; gap:16px; max-width:1240px}
+.wow-aw .fz-tile{padding:18px 20px; border-radius:var(--r)} .wow-aw h2{display:flex; align-items:center; gap:8px; font-size:17px; margin:0 0 12px} .wow-aw h2 small{margin-left:auto; color:var(--mute); font:600 13px var(--ui)}
+.wow-kit{display:flex; gap:20px; align-items:center; background:linear-gradient(135deg, #13234A, #1D3570 60%, #13234A); color:#EAF0FA; border-color:#0A1430}
+.wow-kit .fz-n{color:#9FB6E0; font:700 12px var(--ui); text-transform:uppercase; letter-spacing:.08em} .wow-kit h2{font-size:26px; margin:2px 0 4px; color:#F7D774} .wow-kit p{margin:0; color:#C9D6EE}
+.wow-pgs{display:flex; gap:10px; flex:none} .wow-pg{display:block; filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))} .wow-pgs .wow-pg:last-child{transform:scaleX(-1)}
+.wow-kt{min-width:0; flex:1} .wow-next{margin-top:12px; font-size:13px; color:#C9D6EE} .wow-next .fz-bar{margin-top:6px; background:rgba(255,255,255,.14)} .wow-next .fz-bar i{background:linear-gradient(90deg,#E8B64A,#F7D774)}
+.wow-how{margin-top:12px !important; font-size:12px; color:#9FB6E0 !important; line-height:1.4}
+.wow-mgrid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px}
+.wow-mi{display:flex; gap:10px; align-items:center; padding:8px 10px; border-radius:12px; background:var(--card2); border:1px solid var(--line); min-width:0}
+.wow-mi span{min-width:0} .wow-mi b{display:block; font-size:13px} .wow-mi small{display:block; color:var(--mute); font-size:11.5px; line-height:1.25}
+.wow-mi:not(.on){opacity:.55} .wow-mi:not(.on) .wow-md{filter:grayscale(1)}
+.wow-md{position:relative; flex:none; width:44px; height:52px; display:block}
+.wow-md .wow-rib{position:absolute; left:12px; top:0; width:20px; height:18px; background:linear-gradient(90deg, var(--mc) 0 33%, #fff 33% 66%, var(--mc) 66%); clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.wow-md b{position:absolute; left:4px; top:14px; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; color:#fff; background:radial-gradient(circle at 35% 30%, #FFF3C4, #E8B64A 45%, #9A6E12); box-shadow:0 2px 6px rgba(0,0,0,.3), inset 0 0 0 3px rgba(255,255,255,.25)}
+.wow-md b .ic{width:18px; height:18px; color:#5A3D05}
+.wow-md.on b{animation:wow-shine 3.2s ease-in-out infinite} @keyframes wow-shine{0%,80%,100%{filter:none} 88%{filter:brightness(1.35)}}
+.wow-ladder{grid-column:1 / -1} .wow-lad{display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:6px}
+.wow-lad div{display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; border-radius:10px; background:var(--card2); text-align:center; opacity:.55}
+.wow-lad div.past{opacity:.85} .wow-lad div.cur{opacity:1; background:var(--acc-soft); box-shadow:inset 0 0 0 2px var(--acc)}
+.wow-lad b{font-size:11px; line-height:1.15} .wow-lad small{color:var(--mute); font-size:10.5px} .wow-lad i{height:40px; display:block} .wow-lad .wow-pg{width:20px; height:40px; filter:none}
+@media (max-height:800px){ .wow-aw{gap:10px} .wow-aw .fz-tile{padding:12px 16px} .wow-mi{padding:5px 8px} .wow-md{transform:scale(.85)} .wow-lad div{padding:5px 3px} .wow-how{display:none} .wow-kit .wow-pg{width:52px; height:104px} }
+/* церемония */
+.wow-cer{position:fixed; inset:0; z-index:200; display:grid; place-items:center; background:rgba(4,10,24,.72); opacity:0; transition:opacity .25s ease}
+.wow-cer.in{opacity:1}
+.wow-cbox{position:relative; overflow:hidden; width:min(560px, 92vw); padding:30px 30px 26px; border-radius:22px; text-align:center; color:#EAF0FA; background:radial-gradient(circle at 50% 0%, #2A4B98, #13234A 62%); box-shadow:0 30px 80px rgba(0,0,0,.5), inset 0 0 0 2px rgba(232,182,74,.55); transform:scale(.85) translateY(20px); transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+.wow-cer.in .wow-cbox{transform:none}
+.wow-cfx{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+.wow-cgull{position:absolute; left:14px; bottom:10px; width:112px; height:112px; object-fit:contain; transform:translateX(-140px); transition:transform .6s .35s cubic-bezier(.2,1.2,.4,1)}
+.wow-cer.in .wow-cgull{transform:none}
+.wow-cpg{display:flex; justify-content:center; gap:22px; margin-bottom:10px} .wow-cpg .wow-pg:last-child{transform:scaleX(-1)}
+.wow-cer:not(.calm) .wow-cpg .wow-pg{animation:wow-pgin .7s .15s both cubic-bezier(.2,1.3,.4,1)} .wow-cer:not(.calm) .wow-cpg .wow-pg:last-child{animation-name:wow-pgin2}
+@keyframes wow-pgin{from{transform:translate(-120px,-80px) rotate(-40deg); opacity:0}} @keyframes wow-pgin2{from{transform:scaleX(-1) translate(-120px,-80px) rotate(-40deg); opacity:0}}
+.wow-cbox .fz-n{color:#9FB6E0; font:700 12px var(--ui); text-transform:uppercase; letter-spacing:.1em} .wow-cbox h2{margin:4px 0 6px; font-size:20px; color:#fff}
+.wow-crank{display:block; font-size:32px; color:#F7D774; text-shadow:0 2px 12px rgba(232,182,74,.45); margin-bottom:8px}
+.wow-cmd{display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin:12px 0 4px} .wow-cmd div{display:flex; flex-direction:column; align-items:center; gap:4px; font:700 12.5px var(--ui); max-width:120px}
+.wow-cer:not(.calm) .wow-cmd .wow-md{animation:wow-pop .5s both cubic-bezier(.2,1.5,.4,1)} .wow-cmd div:nth-child(2) .wow-md{animation-delay:.15s} .wow-cmd div:nth-child(3) .wow-md{animation-delay:.3s}
+@keyframes wow-pop{from{transform:scale(0) rotate(-30deg)}}
+.wow-cbox .btn{position:relative; margin-top:16px; background:linear-gradient(180deg,#F7D774,#E8B64A); color:#2A1E04; border:0}
+/* итог экзамена */
+.wow-exc{position:relative; overflow:hidden}
+.wow-ex{display:flex; align-items:center; gap:16px; margin:-4px 0 12px; padding:10px 14px; border-radius:16px; background:var(--card2)}
+.wow-exm{position:relative; width:84px; height:105px; flex:none} .wow-exm svg{width:100%; height:100%; display:block}
+.wow-exm svg{animation:wow-swing 1.4s ease-out both; transform-origin:50% 0} @keyframes wow-swing{0%{transform:translateY(-60px) rotate(-14deg); opacity:0} 40%{transform:rotate(10deg); opacity:1} 65%{transform:rotate(-5deg)} 85%{transform:rotate(2deg)} 100%{transform:none}}
+.wow-exd{fill:#9AA4B2} .wow-ex.gold .wow-exd{fill:#E8B64A} .wow-ex.silver .wow-exd{fill:#C7D0DC} .wow-ex.bronze .wow-exd{fill:#C58A4A} .wow-ex.none .wow-exm{opacity:.45}
+.wow-ex.gold .wow-exm{filter:drop-shadow(0 0 14px rgba(232,182,74,.7))}
+.wow-exn{position:absolute; left:0; right:0; top:52%; text-align:center; font:800 24px var(--ui); color:#2A1E04; transform:translateY(-50%)}
+.wow-ext{display:flex; flex-direction:column; gap:3px; text-align:left} .wow-ext .fz-n{font:800 15px var(--ui)} .wow-exr{color:var(--mute); font-size:13px}
+.wow-exc .wow-cfx{z-index:3}
+@media (prefers-reduced-motion:reduce){ .wow-exm svg, .wow-md.on b{animation:none} }
+/* заставка */
+.wow-spl{position:fixed; inset:0; z-index:300; pointer-events:none; background:radial-gradient(circle at 50% 40%, #1B3A78, #0A1430 70%); transition:opacity .5s ease}
+.wow-spl.out{opacity:0} .wow-spl canvas{position:absolute; inset:0; width:100%; height:100%}
+.wow-slogo{position:absolute; left:50%; top:calc(50% - 40px); transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:8px; color:#fff}
+.wow-slogo img{width:96px; height:96px; animation:wow-logo 1.2s .5s both cubic-bezier(.2,1.4,.4,1)} .wow-slogo b{font:800 30px var(--ui); letter-spacing:.02em; animation:wow-up .6s 1s both} .wow-slogo small{color:#9FB6E0; font:600 14px var(--ui); animation:wow-up .6s 1.2s both}
+.wow-spl.calm .wow-slogo *{animation:none}
+@keyframes wow-logo{from{transform:translateY(-90px) scale(.6); opacity:0}} @keyframes wow-up{from{transform:translateY(12px); opacity:0}}
+/* живая чайка */
+.wow-lid{position:fixed; z-index:61; pointer-events:none} .wow-lid i{position:absolute; border-radius:50%; background:#EEF1F4; transform-origin:50% 0; animation:wow-blink .18s ease-in-out both}
+@keyframes wow-blink{0%,100%{transform:scaleY(0)} 50%{transform:scaleY(1)}}
+.wow-hop{animation:wow-hop .6s cubic-bezier(.3,1.6,.5,1)} @keyframes wow-hop{30%{transform:translateY(-8px) scale(1.06)} 60%{transform:translateY(0) scale(.98)}}
+.wow-fly{position:fixed; left:0; top:0; z-index:150; width:72px; height:72px; object-fit:contain; pointer-events:none; filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+.wow-zz{position:fixed; z-index:61; pointer-events:none; font:800 14px var(--ui); color:var(--acc)} .wow-zz i{position:absolute; font-style:normal; animation:wow-zz 2.4s linear infinite; opacity:0}
+.wow-zz i:nth-child(2){animation-delay:.8s; left:8px} .wow-zz i:nth-child(3){animation-delay:1.6s; left:16px}
+@keyframes wow-zz{0%{transform:translateY(0) scale(.7); opacity:0} 20%{opacity:1} 100%{transform:translateY(-26px) scale(1.2); opacity:0}}
+img.wow-sleep{filter:saturate(.8)}
+/* живые формулы */
+.lf-b{display:inline-flex; align-items:center; gap:6px; margin:2px 0 8px; padding:5px 11px; border-radius:999px; border:1px solid var(--line); background:var(--card2); color:var(--acc); font:700 12.5px var(--ui); cursor:pointer}
+.lf-b:hover{background:var(--acc-soft)} .lf-b .ic{width:15px; height:15px}
+.lf-w{width:min(900px, 84vw); max-width:100%} .lf-top{display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:8px} .lf-top .tx{font-size:1.15em}
+#lf-cv{display:block; width:100%; height:min(320px, 42vh); border-radius:12px; background:var(--card2); border:1px solid var(--line); cursor:crosshair}
+.lf-ss{display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:8px 18px; margin-top:12px}
+.lf-s{display:grid; grid-template-columns:auto 1fr 64px; align-items:center; gap:10px; font:600 13px var(--ui)} .lf-s input{width:100%; accent-color:var(--acc)} .lf-s b{text-align:right; font-variant-numeric:tabular-nums}
+.lf-rd{margin:10px 0 0; color:var(--mute); font:600 13px var(--ui); font-variant-numeric:tabular-nums}
+/* РБМК: тревога и ночная смена */
+body.rb-alarm::after{content:''; position:fixed; inset:0; z-index:45; pointer-events:none; box-shadow:inset 0 0 90px 10px rgba(229,72,77,.55); animation:rb-pulse 1s ease-in-out infinite}
+@keyframes rb-pulse{50%{box-shadow:inset 0 0 40px 2px rgba(229,72,77,.15)}}
+body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-events:none; background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,6,20,.45) 100%)}
+@media (prefers-reduced-motion:reduce){ body.rb-alarm::after{animation:none} }
+/* флот класса */
+.flt-card{padding:0; overflow:hidden; border-radius:var(--r)} #flt-cv{display:block; width:100%; height:calc(100vh - 230px); min-height:300px}
+#flt-full{position:fixed; inset:0; z-index:250; background:#0A1430} #flt-full canvas{position:absolute; inset:0; width:100%; height:100%}
+.flt-ft{position:absolute; left:24px; top:18px; color:#0A1430; display:flex; flex-direction:column} .flt-ft b{font:800 30px var(--ui)} .flt-ft span{font:600 15px var(--ui); opacity:.75}
+.flt-x{position:absolute; right:18px; top:16px; display:flex; align-items:center; gap:6px; padding:8px 14px; border:0; border-radius:12px; background:rgba(10,20,48,.6); color:#fff; font:700 13px var(--ui); cursor:pointer}
+.mbox:has(.lf-w){width:auto; max-width:960px}
