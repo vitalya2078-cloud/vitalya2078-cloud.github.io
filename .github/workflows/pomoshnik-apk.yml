@@ -3,7 +3,7 @@ name: Помощник для Android (APK)
 # Отдельное приложение: только чат с Помощником «Физпрактикума», без регистрации и без интернета.
 # Ядро и карта знаний берутся из lw3-desktop (те же, что в программе). Пуш в fizpraktikum - выпуск pomoshnik-v<версия>
 # (версия - versionName в pomoshnik-android/app/build.gradle; если такой выпуск уже есть, только сборка в артефактах).
-# Подпись: секреты POMOSHNIK_KS (keystore .p12 в base64) и POMOSHNIK_KS_PASS; без них - отладочный ключ сборки.
+# Подпись: секреты POMOSHNIK_KS (keystore .p12 в base64) и POMOSHNIK_KS_PASS; без них - отладочный ключ и APK только в артефактах, без выпуска.
 on:
   push:
     branches: ['fizpraktikum']
@@ -60,6 +60,7 @@ jobs:
           node pomoshnik-android/tests/chat.mjs
 
       - name: Signing key
+        id: key
         env:
           KS: ${{ secrets.POMOSHNIK_KS }}
           KS_PASS: ${{ secrets.POMOSHNIK_KS_PASS }}
@@ -67,6 +68,7 @@ jobs:
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > pomoshnik-android/release.p12
             printf 'storeFile=release.p12\nstorePassword=%s\nkeyAlias=pomoshnik\nkeyPassword=%s\n' "$KS_PASS" "$KS_PASS" > pomoshnik-android/keystore.properties
+            echo "signed=1" >> "$GITHUB_OUTPUT"
             echo "Подпись: ключ выпуска"
           else
             echo "Подпись: отладочный ключ (секрет POMOSHNIK_KS не задан)"
@@ -104,7 +106,8 @@ jobs:
           fi
 
       - name: Release
-        if: ${{ github.ref == 'refs/heads/fizpraktikum' && steps.rel.outputs.skip != '1' }}
+        # выпуск - только с постоянным ключом: иначе обновление не встанет поверх (а переустановка стирает диалоги)
+        if: ${{ github.ref == 'refs/heads/fizpraktikum' && steps.rel.outputs.skip != '1' && steps.key.outputs.signed == '1' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: pomoshnik-v${{ steps.ver.outputs.v }}
