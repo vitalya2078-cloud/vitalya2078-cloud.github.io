@@ -17,5 +17,5 @@ node pomoshnik-android/tests/chat.mjs                                        # �
 cd pomoshnik-android && ./gradlew assembleRelease                            # APK (нужен Android SDK)
 ```
 
-CI: `.github/workflows/pomoshnik-apk.yml` — пуш в `fizpraktikum` → APK и выпуск `pomoshnik-v<versionName>` (версия в `app/build.gradle`).
+CI: задание `pomoshnik` в `.github/workflows/lw3-desktop.yml` — пуш в `fizpraktikum` → APK и выпуск `pomoshnik-v<versionName>` (версия в `app/build.gradle`).
 Подпись — секреты `POMOSHNIK_KS` (keystore .p12 в base64, псевдоним `pomoshnik`) и `POMOSHNIK_KS_PASS`; без них — отладочный ключ сборки.
