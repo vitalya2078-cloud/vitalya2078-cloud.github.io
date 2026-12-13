@@ -74,6 +74,6 @@ function licDecorate() {
   const bl = document.querySelector('.login .corner.bl'); if (bl && !bl.querySelector('.fz-licchip')) bl.insertAdjacentHTML('beforeend', chip);
   const nav = document.querySelector('.fz-nav'), me = nav && nav.querySelector('.fz-me');
   if (nav && !nav.querySelector('.fz-licchip')) { if (me) me.insertAdjacentHTML('beforebegin', chip); else nav.insertAdjacentHTML('beforeend', chip); }
-  const v = document.querySelector('.fz-ab-foot .fz-ver-s'); if (v && !v.querySelector('.fz-lic-s')) v.insertAdjacentHTML('beforeend', ` · <span class="fz-lic-s">лицензия ${esc(licText())}</span>`);
+  const v = document.querySelector('.fz-about .fz-ver-s'); if (v && !v.querySelector('.fz-lic-s')) v.insertAdjacentHTML('beforeend', `${v.textContent.trim() ? ' · ' : ''}<span class="fz-lic-s">лицензия ${esc(licText())}</span>`);
 }
 licRefresh();

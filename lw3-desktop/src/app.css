@@ -1822,3 +1822,38 @@ body.fzapp .hp-fab, body.full .hp-fab{right:16px; bottom:16px; width:62px; heigh
 .kn-more{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:18px 0 4px; padding:12px 14px; border-radius:14px; background:var(--acc-soft)} .kn-more > b{display:flex; align-items:center; gap:6px; font:700 13.5px var(--ui); color:var(--acc)} .kn-more .ic{width:16px; height:16px}
 .fz-ncard.kn .fz-tn{background:var(--acc-soft); color:var(--acc)} .fz-ncard.kn .fz-tn .ic{width:22px; height:22px}
 @media (max-width:1100px){ .kne-g{grid-template-columns:minmax(0, 1fr)} .kne-pane{height:auto; min-height:320px; max-height:70vh} .kne-set{grid-template-columns:1fr 1fr} .kne-set > :last-child{grid-column:1 / -1} .kn-course{grid-template-columns:minmax(0, 1fr)} }
+
+/* ---------- «О программе» 2.13.4: версия и обновление сверху, разработчики титрами справа ---------- */
+.fz-page:has(> .fz-ab2){min-height:0}
+.fz-about.fz-ab2{flex:none; display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.05fr); gap:16px; align-items:stretch; max-width:1240px; width:100%; margin:0 auto; padding-bottom:16px}
+.ab2-l{display:flex; flex-direction:column; gap:16px; min-width:0}
+.ab2-card{padding:20px 22px; border-radius:var(--r, 16px); background:var(--card); border:1px solid var(--line); min-width:0}
+.ab2-card p{margin:0}
+.ab2-head{display:flex; gap:16px; align-items:center}
+.ab2-head img, .ab2-head svg{width:64px; height:64px; flex:none}
+.ab2-head h1{margin:0; font-size:28px; line-height:1.15} .ab2-head p{margin:3px 0 0; color:var(--tx2); font-size:14.5px}
+.ab2-ver{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin-top:18px !important; padding-top:16px; border-top:1px solid var(--line)}
+.ab2-ver b{font-size:17px} .ab2-ver .fz-ver-s{font-size:13px; color:var(--tx2)}
+.ab2-btns, .ab2-docs{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+.ab2-docs{margin-top:14px}
+.ab2-org{flex:1; display:flex; flex-direction:column; gap:6px; font-size:14px; line-height:1.55}
+.ab2-org .fz-ab-org{font-size:12.5px; line-height:1.4} .ab2-org p:nth-child(3){margin-top:6px; color:var(--tx2)}
+.ab2-copy{margin-top:auto !important; padding-top:12px; font-size:12.5px; color:var(--mute)}
+.ab2-r{display:flex; flex-direction:column}
+.ab2-r .fz-h{margin:0} .ab2-note{margin:2px 0 12px !important; color:var(--tx2); font-size:13.5px}
+.ab2-devs{display:grid; gap:8px}
+.ab2-dev{display:flex; gap:14px; align-items:center; padding:10px 14px; border-radius:14px; background:var(--card2)}
+.ab2-dev .ava{width:40px; height:40px; flex:none; font-size:14px}
+.ab2-dev > span:not(.ava){display:flex; flex-direction:column; min-width:0; line-height:1.3}
+.ab2-dev small{font:800 11.5px var(--ui); letter-spacing:.06em; text-transform:uppercase; color:var(--acc)}
+.ab2-dev b{font-size:15.5px} .ab2-dev i{font-style:normal; font-size:12.5px; color:var(--tx2)}
+.ab2-sep{margin:16px 2px 8px; font:800 11.5px var(--ui); letter-spacing:.08em; text-transform:uppercase; color:var(--mute)}
+.ab2-win{min-width:min(460px, 80vw)}
+@media (max-height:800px){
+  .fz-about.fz-ab2{gap:12px} .ab2-l{gap:12px} .ab2-card{padding:16px 18px}
+  .ab2-head img, .ab2-head svg{width:56px; height:56px} .ab2-head h1{font-size:25px}
+  .ab2-ver{margin-top:14px !important; padding-top:12px}
+  .ab2-devs{gap:6px} .ab2-dev{padding:7px 12px} .ab2-dev .ava{width:36px; height:36px} .ab2-dev b{font-size:15px}
+  .ab2-sep{margin:12px 2px 6px}
+}
+@media (max-width:1100px){ .fz-about.fz-ab2{grid-template-columns:1fr} }

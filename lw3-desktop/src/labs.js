@@ -57,6 +57,7 @@ function fzBar(H) {
 let RPOP = '';
 function fzCapTmr() { const run = typeof TMR !== 'undefined' && TMR.end > Date.now(); return `<button class="fz-ctm" data-d="rpop" data-v="tmr" title="Таймер" ${run ? '' : 'hidden'}>${ic('timer')}<span class="rl-tml">${run ? tmrFmt() : ''}</span></button>`; }
 function fzRail() {
+  if (PAGE === 'about') return ''; // «О программе»: инструменты здесь не нужны
   const b = (attr, i, t, tip) => `<button class="rl-b" ${attr} title="${tip || t}">${ic(i)}<span>${t}</span></button>`;
   const pb = (k, i, t, tip) => b(`data-d="rpop" data-v="${k}"`, i, t, tip);
   const pop = (k, i, t, body, cls = '') => `<div class="rl-pop ${cls}" data-pop="${k}" hidden><div class="rl-ph">${ic(i)}<b>${t}</b><button class="rl-px" data-d="rpop" data-v="${k}" title="Закрыть (Esc)">${ic('x')}</button></div><div class="rl-pb">${body}</div></div>`;
