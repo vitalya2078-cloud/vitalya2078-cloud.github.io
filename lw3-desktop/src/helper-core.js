@@ -277,6 +277,14 @@ const HP = (() => {
     return best;
   }
   function qaAnswer(it, lvl) {
+    // тот же вопрос ещё раз: не повторяем слово в слово - добавляем «подробнее» или напоминаем коротко
+    if (lvl !== 2 && M.seen.has('qa:' + it.id)) {
+      const r = R(); M.qa = it;
+      if ((it.more || []).length && !M.seen.has('qam:' + it.id)) { M.seen.add('qam:' + it.id); P(r, 'Об этом я только что рассказал. Добавлю:'); it.more.forEach(x => P(r, x)); }
+      else { P(r, 'Об этом я уже рассказал выше. Коротко: ' + first((it.a || [])[0])); P(r, 'Если что-то осталось непонятным - спросите, какое место, разберём его отдельно.'); }
+      r.chips = (it.see || []).slice(0, 2).map(id => IX.byId.get(id)).filter(e => e && e.kind !== 'qa').map(e => ({ t: cap(nm(e)), q: 'что такое ' + nm(e) })); return r;
+    }
+    M.seen.add('qa:' + it.id); if (lvl === 2) M.seen.add('qam:' + it.id);
     M.qa = it; M.ent = (it.see || []).map(id => IX.byId.get(id)).find(Boolean) || null; M.level = 1;
     const r = R(); (lvl === 2 && (it.more || []).length ? it.more : it.a || []).forEach(x => P(r, x));
     if (lvl !== 2 && (it.navy || []).length && Math.random() < 0.6) P(r, it.navy[0]);
@@ -376,8 +384,10 @@ const HP = (() => {
   const nm = e => (e.n && e.n[0]) || e.id;
 
   /* ---------- память разговора ---------- */
-  const M = { ent: null, level: 1, last: null, check: null, offer: null, hist: [], whatif: null };
-  function reset() { M.ent = null; M.level = 1; M.last = null; M.check = null; M.offer = null; M.hist = []; }
+  const M = { ent: null, level: 1, last: null, check: null, offer: null, hist: [], whatif: null, seen: new Set(), asked: new Set(), lastA: '' };
+  function reset() { M.ent = null; M.level = 1; M.last = null; M.check = null; M.offer = null; M.hist = []; M.seen = new Set(); M.asked = new Set(); M.lastA = ''; M.said = []; }
+  // первая фраза текста (для «короче» и «напомню»)
+  const first = x => { const m = /^(.{25,}?[.!?])\s/.exec(String(x || '') + ' '); return (m ? m[1] : String(x || '')).trim(); };
 
   /* ---------- ответы ---------- */
   // ответ - список блоков: { p: 'текст с $формулами$' }, { f: 'TeX' }, chips: [{ t, q }], links: [{ note, s, h }]
@@ -423,8 +433,13 @@ const HP = (() => {
     return (BANK.q || []).filter(q => !q.p || !q.p.length).filter(q => words(q.t).some(w => stem(w) === k)).slice(0, 30).map(q => ({ bank: q }));
   }
   function askCheck(e) {
-    const cs = checksFor(e); if (!cs.length) return null;
-    const c = cs[Math.floor(Math.random() * cs.length)]; const r = R();
+    // не повторяем заданные вопросы и не спрашиваем то, что в этом разговоре уже обсуждали
+    const recent = M.hist.slice(-8, -1).concat(M.said || []);
+    const ok = c => { const q = c.bank ? c.bank.t : c.q; return !M.asked.has(q) && !recent.some(h => overlap(q, h) > 0.5); };
+    let cs = checksFor(e).filter(ok);
+    if (!cs.length && e.kind !== 'topic') { const tp = (KB.topic || []).find(x => (e.t || []).includes(x.id.replace(/^topic/, 't'))); if (tp) cs = checksFor(tp).filter(ok); }   // по понятию кончились - по его теме
+    if (!cs.length) return null;
+    const c = cs[Math.floor(Math.random() * cs.length)]; const r = R(); M.asked.add(c.bank ? c.bank.t : c.q);
     if (c.bank) {
       const opts = [c.bank.a, ...c.bank.x].map((s, i) => ({ s, k: Math.random() })).sort((a, b) => a.k - b.k).map(x => x.s);
       M.check = { bank: c.bank, opts }; P(r, say('askq')); P(r, c.bank.t); r.chips = opts.slice(0, 4).map((s, i) => ({ t: (i + 1) + ') ' + (s.length > 60 ? s.slice(0, 57) + '…' : s), q: String(i + 1) })); return r;
@@ -571,7 +586,9 @@ const HP = (() => {
   }
 
   // главный вход: текст курсанта + где он сейчас → ответ
-  function answer(text, ctx = {}) {
+  // последний ответ помним, чтобы «проще» и «проверь меня» не повторяли его слово в слово
+  function answer(text, ctx = {}) { const r = answer0(text, ctx); M.lastA = (r.b || []).map(b => b.p || '').join(' '); M.said = (M.said || []).concat([M.lastA]).slice(-8); return r; }
+  function answer0(text, ctx = {}) {
     // вводные слова - не часть вопроса: «у меня вопрос по физике: почему лёд скользкий»
     const t = String(text || '').trim().replace(/^(у меня (есть )?(такой )?вопрос( по физике)?|(есть )?вопрос( по физике)?|объясни(те)?,? пожалуйста|подскажи(те)?,? пожалуйста)\s*[:,.-]?\s+(?=\S)/i, ''); const r0 = R();
     if (!KB) return P(r0, 'Минутку, загружаю свои записи…');
@@ -583,6 +600,7 @@ const HP = (() => {
     if (qm) { const q = BANK && (BANK.byId ? BANK.byId[qm[1]] : (BANK.q || []).find(x => x.id === qm[1])); if (!q) return P(R(), 'Не нашёл этот вопрос.'); return bankTalk(q, ctx); }
     const it = intents(t); const has = k => it.includes(k);
     // ждём ответ на проверочный вопрос
+    if (M.check && (/\?\s*$/.test(t) || ['who', 'greet', 'thanks', 'bye', 'plan', 'convert', 'define', 'formula', 'unit', 'derive', 'express', 'simpler', 'deeper', 'example'].some(has))) M.check = null;   // новый вопрос вместо ответа
     if (M.check && !has('no') && !has('check')) { if (/^(не знаю|хз|без понятия|сдаюсь|подскажи)/.test(norm(t))) { const c = M.check; M.check = null; return P(R(), say('giveup') + ' ' + (c.bank ? 'Правильный ответ: ' + c.bank.a + '. ' + ((c.bank.e || {}).r || '') : 'Правильно: ' + (c.a || '').split(';')[0] + '. ' + (c.r || ''))); } return gradeCheck(t); }
     // согласие на предложение
     if (has('yes') && t.length < 25 && M.offer) { const o = M.offer; M.offer = null; return answer(o, ctx); }
@@ -591,6 +609,9 @@ const HP = (() => {
     if (has('thanks') && t.length < 40) return P(R(), say('thanks'));
     if (has('bye') && t.length < 30) return P(R(), say('bye'));
     { const c = chat(t); if (c) return P(R(), say(c)); }
+    if (/(^|[^а-я])(х[уy][йяеёию]|пизд|бля|[её]б[аеуи]|сук[аи]|муда[кч]|залуп|г[ао]вн)/.test(norm(t).replace(/ё/g, 'е'))) return P(R(), 'Давайте без крепких слов - я на службе и разговариваю вежливо. Спросите про физику, море, космос или пришлите задачу - разберём.');
+    if (/^((а )?(какая |как(ая|ой) у (тебя|вас) )?(тво[яй]|ваша?) верси[яи]|верси[яи]( помощника| программы)?|какая (у тебя |у вас )?верси[яи])\??$/.test(norm(t))) return P(R(), 'Я Помощник курса «Физпрактикум». В моей карте знаний сейчас ' + (KB.q || []).length + ' величин, ' + (KB.law || []).length + ' законов и формул, ' + (KB.term || []).length + ' понятий и ' + (KB.qa || []).length + ' готовых ответов.' + (ctx.ver ? ' Версия ' + ctx.ver + '.' : ''));
+    if (/^[-+]?\d+([.,]\d+)?$/.test(t.trim()) && !M.check) return P(R(), 'Число ' + t.trim() + ' - а что с ним сделать? Например: «' + t.trim() + ' км в метры» или «' + t.trim() + ' * 3». Или напишите вопрос целиком.');
     { const c = clockTalk(t, ctx) || calcTalk(t) || labSection(t, ctx); if (c) return c; }
     if (has('who')) { const r = P(R(), say('who')); r.chips = [{ t: 'Что такое импульс?', q: 'что такое импульс' }, { t: 'Как сдать работу?', q: 'как сдать работу' }, { t: 'Проверь меня', q: 'проверь меня' }]; return r; }
     if (has('plan') || /^(что|чем) (мне )?(заняться|делать|повторить)/.test(norm(t))) return planTalk(ctx);
@@ -625,10 +646,16 @@ const HP = (() => {
     // «почему?», «а пример?» - о прошлом; «почему лёд плавает?» - новый вопрос, прошлую тему не подставляем
     const own = words(t).map(stem).filter(x => x.length > 2 && !STOP.has(x) && !/^(почем|зач|подробн|прощ|пример|например|ещ|дальш|глубж|понятн|жизн|практик)/.test(x));
     const cur = top || (own.length <= 1 ? M.ent : null);
-    if (has('check')) { const e = cur || null; const q = e ? askCheck(e) : null; if (q) return q; const r = P(R(), 'По какой теме Вас проверить?'); r.chips = (KB.topic || []).slice(0, 4).map(x => ({ t: nm(x), q: 'проверь меня ' + nm(x) })); return r; }
-    if (has('simpler') && cur) return explain(cur, Math.max(1, (cur === M.ent ? M.level : 2) - 1), false);
+    if (has('check')) { const e = cur || null; const q = e ? askCheck(e) : null; if (q) return q; M.check = null; const r = P(R(), e && checksFor(e).length ? 'По «' + nm(e) + '» вопросы у меня закончились (или мы их только что разобрали). Выберите другую тему:' : 'По какой теме Вас проверить?'); r.chips = (KB.topic || []).slice(0, 4).map(x => ({ t: nm(x), q: 'проверь меня ' + nm(x) })); return r; }
+    if (has('simpler') && cur) { const r = explain(cur, Math.max(1, (cur === M.ent ? M.level : 2) - 1), false), p0 = (r.b[0] || {}).p || '';
+      const said = M.said || [], short = 'Если совсем коротко: ' + first(p0);
+      if (p0 && said.some(x => x.includes(short))) r.b = [{ p: 'Проще, чем «' + first(p0).replace(/[.!?]$/, '') + '», у меня в записях не сказано.' }, { p: 'Скажите, какое слово или место непонятно, - объясню именно его. Или попросите пример.' }];
+      else if (p0 && said.some(x => x.includes(p0))) r.b = [{ p: short }, { p: 'Скажите, какое слово или место непонятно, - объясню именно его. Или попросите пример.' }];
+      return r; }
     if (has('deeper') && cur && !top) return explain(cur, Math.min(3, (M.level || 1) + 1), false);
-    if (has('example') && cur) { const ex = [...(cur.ex || []), ...(cur.navy || [])]; if (ex.length) { M.ent = cur; const r = P(R(), say('exintro') + ' ' + ex[Math.floor(Math.random() * ex.length)]); return chipsFor(r, cur); } }
+    if (has('example') && cur) { const ex = [...(cur.ex || []), ...(cur.navy || [])]; if (ex.length) { M.ent = cur; const nw = ex.filter(x => !M.seen.has('ex:' + x));
+      if (!nw.length) { const r = P(R(), 'Других примеров про «' + nm(cur) + '» у меня в записях нет - всё, что знаю, уже привёл.'); return chipsFor(r, cur); }
+      const x = nw[Math.floor(Math.random() * nw.length)]; M.seen.add('ex:' + x); const r = P(R(), say('exintro') + ' ' + x); return chipsFor(r, cur); } }
     const law = (top && top.kind === 'law' && top) || (M.ent && M.ent.kind === 'law' && M.ent) || (top && top.kind === 'q' && lawsWith(top)[0]) || null;
     if (has('whatif') && law && law.e && /увелич|уменьш|удво|утро|вдвое|втрое|раз(а)?(\s|$)|больше|меньше|длинн|короч|выше|ниже|тяжел|легч|быстр|медлен|сильн|слаб|растян|сократ/.test(norm(t))) { M.ent = law; return whatIf(t, law); }
     if (has('express') && law && law.e) { M.ent = law; return express(t, law); }

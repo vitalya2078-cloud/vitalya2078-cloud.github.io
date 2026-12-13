@@ -94,6 +94,12 @@ function solve(t, pre) {
   const n = HPSOLVE.notebook(r);
   return { b: head.concat([{ nb: n }]), chips: [{ t: 'Откуда эта формула?', q: n.names[n.names.length - 1] }] };
 }
+// несколько задач на листе: «1) …  2) …» → отдельные условия
+function tasks(t) {
+  const parts = String(t).split(/(?:^|\s)(?=\d{1,2}\s?[).]\s+[А-ЯЁA-Z0-9])/).map(x => x.replace(/^\d{1,2}\s?[).]\s+/, '').trim())
+    .filter(x => x.length > 25 && /\d/.test(x) && /(определит|найдит|вычислит|рассчитайт|каков|какой|какая|какое|чему|сколько|во сколько|\?)/i.test(x));   // заголовок листа («Вариант 3») - не задача
+  return parts.length > 1 ? parts : [];
+}
 function reply(t) {
   try { return solve(t) || HP.answer(t, ctx()); }
   catch (e) { console.warn('Помощник', e); return { b: [{ p: 'Что-то пошло не так с этим вопросом. Попробуйте сформулировать иначе.' }], chips: [] }; }
@@ -126,7 +132,9 @@ function send(text, opts) {
     if (!ok) { BUSY = false; inputs(); add('a', { b: [{ p: 'Не удалось прочитать записи Помощника. Переустановите приложение.' }], chips: [] }); return; }
     let r, pre = null;
     if (needOcr) { const o = String(ocr || '').trim(); if (o) { const s = o.replace(/\s+/g, ' '); pre = { b: [{ p: 'Прочитал на картинке: «' + (s.length > 400 ? s.slice(0, 400) + '…' : s) + '»' }] }; t = (o + ' ' + t).trim(); } }
-    if (!t) r = { b: [{ p: 'Текст на картинке я не разобрал. Сфотографируйте условие ближе и ровнее, при хорошем свете, или наберите его словами - разберу задачу.' }], chips: [] };
+    const many = pre ? tasks(t) : [];
+    if (many.length > 1) r = { b: [{ p: 'На листе ' + many.length + ' ' + (many.length < 5 ? 'задачи' : 'задач') + '. Какую разобрать? Нажмите на номер - проверьте только, что числа прочитаны верно.' }].concat(many.map((x, i) => ({ p: '**' + (i + 1) + ')** ' + x }))), chips: many.map((x, i) => ({ t: 'Задача ' + (i + 1), q: x })) };
+    else if (!t) r = { b: [{ p: 'Текст на картинке я не разобрал. Сфотографируйте условие ближе и ровнее, при хорошем свете, или наберите его словами - разберу задачу.' }], chips: [] };
     else if (pre) r = solve(t, pre) || { b: pre.b.concat([{ p: 'Задачу в этом тексте я не нашёл. Если это условие - проверьте, что числа и единицы прочитаны верно, и пришлите его текстом.' }]), chips: [] };
     else r = reply(t);
     setTimeout(() => {
@@ -219,7 +227,7 @@ function attach(inp) {
   const url = URL.createObjectURL(f), im = new Image();
   im.onload = () => {
     const pic = (mx, q) => { const k = Math.min(1, mx / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return q ? c.toDataURL('image/jpeg', q) : c; };
-    ATT = { thumb: pic(640, 0.72), full: pic(2400) }; URL.revokeObjectURL(url); attDraw(); trayShow(false);
+    ATT = { thumb: pic(640, 0.72), full: pic(4000) }; URL.revokeObjectURL(url); attDraw(); trayShow(false);
   };
   im.onerror = () => { URL.revokeObjectURL(url); toast('Не удалось открыть картинку.'); };
   im.src = url;

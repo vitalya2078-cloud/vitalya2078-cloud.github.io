@@ -57,6 +57,19 @@ await p.click('#plus'); const [fc] = await Promise.all([p.waitForEvent('filechoo
 await fc.setFiles(png); await p.waitForSelector('#att img'); await p.click('#send'); await waitAns(n0 + 1);
 must(/Прочитал на картинке/.test(await last()) && await p.$('.wimg img'), 'картинка: чтение текста');
 must(/Ответ/.test(await last()), 'картинка: решение задачи');
+// фото листа контрольной: повёрнут на 90°, лежит на тёмном столе, несколько задач - Помощник спрашивает, какую разобрать
+const sheet = path.join(os.tmpdir(), 'pm-sheet.png');
+fs.writeFileSync(sheet, Buffer.from(await p.evaluate(() => {
+  const c = document.createElement('canvas'); c.width = 1500; c.height = 2000; const x = c.getContext('2d'); x.fillStyle = '#6b4a30'; x.fillRect(0, 0, 1500, 2000);
+  x.translate(1000, 400); x.rotate(Math.PI / 2); x.fillStyle = '#ecebe4'; x.fillRect(0, 0, 1300, 700); x.fillStyle = '#222'; x.font = '24px serif';
+  ['Контрольная работа. Вариант 3', '1) Газ получил 4500 Дж теплоты и совершил работу 1200 Дж.', 'Определите изменение внутренней энергии.', '2) Давление газа равно 2,5·10^5 Па при температуре 390 К.', 'Определите концентрацию молекул.',
+    '3) 0,55 моль идеального газа находятся при давлении 1,1·10^5 Па и температуре 300 К.', 'Какой объём занимает газ?'].forEach((t, i) => x.fillText(t, 30, 60 + i * 60));
+  return c.toDataURL('image/png').split(',')[1]; }), 'base64'));
+const n1 = (await p.$$('.m.a')).length;
+await p.click('#plus'); const [fc2] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-a=gallery]')]);
+await fc2.setFiles(sheet); await p.waitForSelector('#att img'); await p.click('#send'); await waitAns(n1 + 1);
+must(/На листе 3 задачи/.test(await last()), 'лист из нескольких задач, повёрнутый: ' + (await last()).slice(0, 200));
+const ch3 = await p.$$('.chips button'); if (ch3[2]) { await ch3[2].click(); await waitAns(n1 + 2); must(/Ответ/.test(await last()) && await p.evaluate(() => [...document.querySelectorAll('.m.a')].pop().innerHTML.includes('0{,}0125')), 'задача с листа решена'); }
 must(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'без прокрутки вбок');
 must(!errs.length, 'ошибки на странице: ' + errs.join(' | '));
 await b.close();
