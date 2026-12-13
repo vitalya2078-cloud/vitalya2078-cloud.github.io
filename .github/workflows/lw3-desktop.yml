@@ -312,7 +312,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "$GITHUB_REF" == refs/heads/* ]] && gh api "repos/${{ github.repository }}/releases/tags/lw3-v${{ steps.ver.outputs.v }}" > /dev/null 2>&1; then
+          # выпуск без файлов (создан вручную на GitHub, когда CI не может сам поставить тег) - дозаполняется
+          if [[ "$GITHUB_REF" == refs/heads/* ]] && gh api "repos/${{ github.repository }}/releases/tags/lw3-v${{ steps.ver.outputs.v }}" --jq '.assets[].name' 2>/dev/null | grep -q '\.fzu$'; then
             echo "::notice::Выпуск lw3-v${{ steps.ver.outputs.v }} уже есть - не перезаписываю. Для нового выпуска поднимите версию."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
