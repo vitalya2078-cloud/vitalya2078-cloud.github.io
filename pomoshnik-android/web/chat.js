@@ -122,6 +122,7 @@ function send(text, opts) {
   opts = opts || {};
   let t = String(text || '').trim(); const att = ATT;
   if ((!t && !att) || BUSY) return;
+  if (!att && !opts.r && /^(расскажи|давай|скажи)\s+(мне\s+)?(что-?\s?нибудь|что-?\s?то)\s+интересн/i.test(t)) { $('q').value = ''; grow(); return fact(); }
   $('q').value = ''; grow(); trayShow(false);
   if (att) { ATT = null; attDraw(); }
   add('u', att ? { t, img: att.thumb } : opts.voice ? { t, voice: 1 } : t);
@@ -136,7 +137,8 @@ function send(text, opts) {
     if (many.length > 1) r = { b: [{ p: 'На листе ' + many.length + ' ' + (many.length < 5 ? 'задачи' : 'задач') + '. Какую разобрать? Нажмите на номер - проверьте только, что числа прочитаны верно.' }].concat(many.map((x, i) => ({ p: '**' + (i + 1) + ')** ' + x }))), chips: many.map((x, i) => ({ t: 'Задача ' + (i + 1), q: x })) };
     else if (!t) r = { b: [{ p: 'Текст на картинке я не разобрал. Сфотографируйте условие ближе и ровнее, при хорошем свете, или наберите его словами - разберу задачу.' }], chips: [] };
     else if (pre) r = solve(t, pre) || { b: pre.b.concat([{ p: 'Задачу в этом тексте я не нашёл. Если это условие - проверьте, что числа и единицы прочитаны верно, и пришлите его текстом.' }]), chips: [] };
-    else r = reply(t);
+    else r = opts.r ? opts.r() : reply(t);
+    { const n = x => String(x || '').toLowerCase().replace(/ё/g, 'е').replace(/[^а-яa-z0-9 ]/g, '').trim(); if (r.chips) r.chips = r.chips.filter(c => n(c.t) !== n(t)); }   // не предлагать только что заданный вопрос
     setTimeout(() => {
       BUSY = false; inputs(); add('a', r);
       const f = String((r.b[0] || {}).p || ''); mood(/^(\*\*)?(Верно|Правильно|Точно|Отлично|Да,)/.test(f) ? 'joy' : r.chips && r.chips.length ? 'tip' : 'idle', 4000);
@@ -158,6 +160,7 @@ function nb(n) {
     <div class="nb-s"><b class="nb-h">Решение:</b>${n.sol.map(x => (x.t ? `<p class="nb-t">${esc(x.t)}</p>` : '') + `<div class="fm">${K(x.f, !x.br)}</div>`).join('')}
       <p class="nb-a"><b>Ответ:</b> ${n.ans.map(a => K(a, false)).join('; ')}.</p></div></div>`;
 }
+const MAV = '<img class="mav" src="img/mascot.webp" alt="" width="34" height="34">';
 function draw() {
   const L = $('log'), c = cur(), log = c ? c.log : [];
   $('title').textContent = c ? title(c) : 'Новый диалог';
@@ -165,9 +168,9 @@ function draw() {
   const user = m => { const t = uText(m), im = m && typeof m === 'object' && m.img;
     return `<div class="m u${im ? ' wimg' : ''}">${im === 1 ? `<span class="noimg">${ic('image')} картинка</span>` : im ? `<img src="${esc(im)}" alt="картинка">` : ''}${t ? `<p>${m.voice ? `<span class="vtag">${ic('mic')}</span>` : ''}${esc(t)}</p>` : ''}</div>`; };
   L.innerHTML = log.map((x, i) => x.w === 'u' ? user(x.m)
-    : `<div class="m a${(x.m.b || []).some(b => b.nb) ? ' wnb' : ''}">${(x.m.b || []).map(b => b.nb ? nb(b.nb) : b.f ? `<div class="fm">${K(b.f, true)}</div>` : `<p>${tex(b.p || '')}</p>`).join('')}
-      ${i === last && (x.m.chips || []).length ? `<div class="chips">${x.m.chips.map(h => `<button data-a="chip" data-q="${esc(h.q)}">${esc(h.t)}</button>`).join('')}</div>` : ''}</div>`).join('')
-    + (BUSY ? `<div class="m a typing"><i></i><i></i><i></i>${typeof BUSY === 'string' ? `<span>${esc(BUSY)}</span>` : ''}</div>` : '');
+    : `<div class="ma${(x.m.b || []).some(b => b.nb) ? ' wnb' : ''}">${MAV}<div class="m a${(x.m.b || []).some(b => b.nb) ? ' wnb' : ''}">${(x.m.b || []).map(b => b.nb ? nb(b.nb) : b.f ? `<div class="fm">${K(b.f, true)}</div>` : `<p>${tex(b.p || '')}</p>`).join('')}
+      ${i === last && (x.m.chips || []).length ? `<div class="chips">${x.m.chips.map(h => `<button data-a="chip" data-q="${esc(h.q)}">${esc(h.t)}</button>`).join('')}</div>` : ''}</div></div>`).join('')
+    + (BUSY ? `<div class="ma typing"><img class="mav" src="img/mascot-think.webp" alt="" width="34" height="34"><div class="m a typing"><i></i><i></i><i></i>${typeof BUSY === 'string' ? `<span>${esc(BUSY)}</span>` : ''}</div></div>` : '');
   const m = L.lastElementChild;
   L.scrollTop = m && m.classList.contains('wnb') && m.offsetHeight > L.clientHeight - 40 ? m.offsetTop - 12 : L.scrollHeight;
   L.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', () => { L.scrollTop = L.scrollHeight; }, { once: true }); });
@@ -179,7 +182,7 @@ function side() {
     : '<p class="empty">Пока нет диалогов</p>';
 }
 function mood(st, back) {
-  $('av').innerHTML = `<img src="img/mascot${st && st !== 'idle' ? '-' + st : ''}.webp" alt="" width="34" height="34">`; $('av').className = 'av m-' + st;
+  $('av').innerHTML = `<img src="img/mascot${st && st !== 'idle' ? '-' + st : ''}.webp" alt="" width="44" height="44">`; $('av').className = 'av m-' + st;
   $('status').textContent = st === 'think' ? 'думает…' : 'на связи';
   clearTimeout(mood.t); if (back) mood.t = setTimeout(() => mood('idle'), back);
 }
@@ -233,10 +236,18 @@ function attach(inp) {
   im.src = url;
 }
 const TASK = 'Дано: m = 2 кг, v = 3 м/с\nНайти: кинетическую энергию';
-const QA_SKIP = /^(qa_|add_|why_|deep_qa|audit_qa|errorqa|engqa|labqa|algorithm_|formulaqa)/;
+const QA_SKIP = /^(add_|errorqa|engqa|labqa|algorithm_|formulaqa|audit_qa|deep_qa|diff)/,
+  QA_FUN = /^(почему|отчего|зачем|как |можно ли|что будет|что произойд|правда ли|сколько|куда|откуда)/;
 function fact() {
-  return data().then(ok => { if (!ok) return; const L = (HP.kb.qa || []).filter(x => !QA_SKIP.test(x.id) && x.q && x.q[0]); const x = L[Math.floor(Math.random() * L.length)];
-    if (x) { const q = x.q[0]; send(q.charAt(0).toUpperCase() + q.slice(1) + '?'); } });
+  return data().then(ok => { if (!ok) return;
+    const L = (HP.kb.qa || []).filter(x => !QA_SKIP.test(x.id) && x.q && x.q[0] && QA_FUN.test(x.q[0]) && (x.a || []).length);
+    let seen = []; try { seen = JSON.parse(localStorage.getItem('pm-facts') || '[]'); } catch (e) { /* пусто */ }
+    let M = L.filter(x => !seen.includes(x.id)); if (!M.length) { seen = []; M = L; }
+    const x = M[Math.floor(Math.random() * M.length)]; if (!x) return;
+    seen.push(x.id); try { localStorage.setItem('pm-facts', JSON.stringify(seen.slice(-400))); } catch (e) { /* пусто */ }
+    const q = x.q[0].charAt(0).toUpperCase() + x.q[0].slice(1) + '?';
+    send('Расскажи что-нибудь интересное', { r: () => { const r = HP.answer(x.q[0], ctx()); r.b.unshift({ p: '**' + q + '**' }); r.chips = [{ t: 'Ещё интересное', q: '#fact' }].concat((r.chips || []).slice(0, 2)); return r; } });
+  });
 }
 
 /* ---------- вопрос голосом: распознавание речи телефона (служба Android) ---------- */
@@ -261,7 +272,7 @@ document.addEventListener('click', e => {
   else if (a === 'pick') pick(+b.dataset.id);
   else if (a === 'del') del(+b.dataset.id);
   else if (a === 'tray') trayShow();
-  else if (a === 'chip') send(b.dataset.q);
+  else if (a === 'chip') { if (b.dataset.q === '#fact') fact(); else send(b.dataset.q); }
   else if (a === 'camera') $('fCam').click();
   else if (a === 'gallery') $('fGal').click();
   else if (a === 'unatt') { ATT = null; attDraw(); }

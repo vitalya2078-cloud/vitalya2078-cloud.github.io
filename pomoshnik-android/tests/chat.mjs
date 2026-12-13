@@ -28,12 +28,22 @@ must(await p.$('.m.u .vtag') && /квазижидк|скольз/i.test(await la
 await p.click('#plus'); must(await p.isVisible('#tray'), 'кнопки открываются');
 await p.click('[data-a=help]'); await waitAns(4);
 must(!(await p.isVisible('#tray')), 'кнопки прячутся после действия');
+must(/телефоне/.test(await last()) && !/РБМК|сдать работу/i.test(await last()), '«Помощь» - про приложение, а не про программу на ПК');
+must(await p.locator('.ma .mav').count() >= 3, 'чайка рядом с ответами, как у Помощника в программе');
+must(await p.evaluate(() => getComputedStyle(document.querySelector('.top')).paddingTop) === '8px', 'без шторок - обычный отступ шапки');
+await p.evaluate(() => document.documentElement.style.setProperty('--sat', '30px'));
+must(await p.evaluate(() => getComputedStyle(document.querySelector('.top')).paddingTop) === '38px', 'шапка уходит под строку состояния');
+await p.evaluate(() => document.documentElement.style.setProperty('--sat', '0px'));
+await p.click('#plus'); await p.click('[data-a=fact]'); await waitAns(5);
+{ const t = await last(); must(/^\S.*\?/.test(t) && t.length > 80 && /интересное/.test(await p.evaluate(() => [...document.querySelectorAll('.m.u')].pop().textContent)), '«Интересное» - рассказ с заголовком: ' + t.slice(0, 80)); }
+const f1 = await last(); await p.click('.chips button[data-q="#fact"]'); await waitAns(6);
+must((await last()) !== f1, '«Ещё интересное» - другой рассказ');
 await p.click('#plus'); await p.click('[data-a=task]');
 must(/Дано/.test(await p.inputValue('#q')), 'шаблон задачи в поле');
 await p.fill('#q', '');
 // задача сборника «Практических занятий» - не решать за курсанта
 const tk = await p.evaluate(() => { const k = TK_BANK.find(x => /\{/.test(x.text)); return k.text.replace(/\{[^}]*\}/g, '5'); });
-await p.fill('#q', tk); await p.click('#send'); await waitAns(5);
+await p.fill('#q', tk); await p.click('#send'); await waitAns(7);
 must(!(await p.$$('.m.a')).pop() || !/Ответ:/.test(await last()) || /Практических занятий|тест/.test(await last()), 'задача сборника - без готового ответа');
 // второй диалог, список, удаление
 await p.click('.top [data-a=new]'); await waitAns(1);

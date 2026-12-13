@@ -41,19 +41,29 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private Uri camUri;
+    private int insTop, insBot;   // высота строки состояния и нижней панели, в точках страницы
+    private static final int PANEL = 0xFF181B20;   // цвет шапки и поля ввода - шторки того же цвета
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF152033);
+        root.setBackgroundColor(PANEL);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF0F1724);
+        web.setBackgroundColor(PANEL);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= 30) {   // рисуем до краёв: шапка и поле ввода сами уходят под шторки
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarColor(0);
+            getWindow().setNavigationBarColor(0);
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        } else {
+            getWindow().setStatusBarColor(PANEL);
+            getWindow().setNavigationBarColor(PANEL);
+        }
         applyInsets(root);
-        getWindow().setStatusBarColor(0xFF152033);
-        getWindow().setNavigationBarColor(0xFF152033);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -72,6 +82,8 @@ public class MainActivity extends Activity {
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
             }
+            @Override
+            public void onPageFinished(WebView v, String url) { pushInsets(); }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return !HOST.equals(r.getUrl().getHost());   // никуда, кроме своих файлов
@@ -144,15 +156,25 @@ public class MainActivity extends Activity {
         fileCallback = null;
     }
 
+    private void pushInsets() {
+        js("(function(s){s.setProperty('--sat','" + insTop + "px');s.setProperty('--sab','" + insBot + "px')})(document.documentElement.style)");
+    }
+
     private void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
-    /** Android 15 рисует приложение до краёв экрана - отступаем от системных панелей и клавиатуры. */
+    /** Приложение рисуется до краёв экрана: высоту шторок отдаём странице (--sat, --sab), от клавиатуры - отступаем. */
     @SuppressWarnings("deprecation")
     private void applyInsets(View v0) {
         v0.setOnApplyWindowInsetsListener((v, ins) -> {
             if (Build.VERSION.SDK_INT >= 30) {
-                Insets b = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(b.left, b.top, b.right, b.bottom);
+                Insets b = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets k = ins.getInsets(WindowInsets.Type.ime());
+                v.setPadding(b.left, 0, b.right, k.bottom);
+                float d = getResources().getDisplayMetrics().density;
+                insTop = Math.round(b.top / d);
+                insBot = k.bottom > 0 ? 0 : Math.round(b.bottom / d);
+                pushInsets();
+                return WindowInsets.CONSUMED;
             } else {
                 v.setPadding(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(), ins.getSystemWindowInsetRight(), ins.getSystemWindowInsetBottom());
             }
