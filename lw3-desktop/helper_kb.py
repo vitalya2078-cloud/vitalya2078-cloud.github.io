@@ -8,11 +8,13 @@
 #   syms - таблица «буква=id величины» для конспекта (id записи - t1…t9, l1…l14);
 #          строка «r = dist: пояснение | r_int» - одна буква, несколько смыслов в этой теме, у каждого пояснение
 #   ph   - варианты фраз (строки «- …»)
+#   qa   - готовый ответ на вопрос целиком (q: формулировки через «;», a: абзацы ответа, more: подробнее, chip: «текст || вопрос», see: id понятий, sec: раздел)
+#   syn  - синонимы для вопросов: «основное: синоним; синоним»
 # Повторяющиеся ключи (der, ex, navy, err, why, chk, more) собираются в список.
 import json, os, re, sys
 
-LIST = {'der', 'ex', 'navy', 'err', 'why', 'chk', 'more'}
-SPLIT = {'n', 'sym', 't', 'dep'}
+LIST = {'der', 'ex', 'navy', 'err', 'why', 'chk', 'more', 'a', 'chip'}
+SPLIT = {'n', 'sym', 't', 'dep', 'q', 'see'}
 
 
 def parse(path):
@@ -61,7 +63,7 @@ def parse(path):
 
 
 def build(src_dir, notes_dir=None):
-    kb = {'v': 1, 'q': [], 'law': [], 'term': [], 'how': [], 'lab': [], 'rb': [], 'topic': [], 'syms': {}, 'ph': {}, 'syn': {}}
+    kb = {'v': 1, 'q': [], 'law': [], 'term': [], 'how': [], 'lab': [], 'rb': [], 'topic': [], 'qa': [], 'syms': {}, 'ph': {}, 'syn': {}}
     seen = {}
     for f in sorted(os.listdir(src_dir)):
         if not f.endswith('.txt'):
@@ -91,7 +93,7 @@ def build(src_dir, notes_dir=None):
                 if k == 'id':
                     continue
                 if k in SPLIT:
-                    e[k] = [x.strip() for x in re.split(r';' if k == 'n' else r'[;\s]+', v) if x.strip()]
+                    e[k] = [x.strip() for x in re.split(r';' if k in ('n', 'q') else r'[;\s]+', v) if x.strip()]
                 elif k in ('1', '2', '3'):
                     e.setdefault('d', ['', '', ''])[int(k) - 1] = v
                 elif k == 'v':
@@ -107,7 +109,7 @@ def build(src_dir, notes_dir=None):
             if kind == 'law' and 'f' in e and 'n' not in e:
                 e['n'] = [e['id']]
             kb[kind].append(e)
-    ids = {e['id'] for k in ('q', 'law', 'term', 'how', 'lab', 'rb', 'topic') for e in kb[k]}
+    ids = {e['id'] for k in ('q', 'law', 'term', 'how', 'lab', 'rb', 'topic', 'qa') for e in kb[k]}
     # проверки ссылок: величины в формулах, «зависит от», таблицы букв
     bad = []
     for l in kb['law']:
@@ -120,6 +122,12 @@ def build(src_dir, notes_dir=None):
             miss = used - set(l.get('v', {}))
             if miss or lhs.strip() not in l.get('v', {}):
                 bad.append('закон %s: в e есть буквы без величины: %s' % (l['id'], ', '.join(sorted(miss | ({lhs.strip()} - set(l.get('v', {})))))))
+    for a in kb['qa']:
+        for d in a.get('see', []):
+            if d not in ids:
+                bad.append('ответ %s: see %s - нет такой записи' % (a['id'], d))
+        if not a.get('q') or not a.get('a'):
+            bad.append('ответ %s: нужны q: и a:' % a['id'])
     for q in kb['q']:
         for d in q.get('dep', []):
             if d not in ids:

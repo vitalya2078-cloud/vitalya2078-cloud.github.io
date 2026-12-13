@@ -51,7 +51,7 @@ const HP = (() => {
 
   /* ---------- карта знаний: загрузка и указатели ---------- */
   let KB = null, NOTES = null, BANK = null;
-  const IX = { alias: new Map(), sym: new Map(), vocab: new Map(), raw: new Map(), byId: new Map(), secs: [], df: new Map() };
+  const IX = { alias: new Map(), sym: new Map(), vocab: new Map(), raw: new Map(), byId: new Map(), secs: [], df: new Map(), qa: [], qidf: new Map(), qmax: 1, syn: new Map() };
   const key = ws => ws.map(stem).join(' ');
   function addAlias(name, ent, w = 1) {
     const ws = words(name); if (!ws.length) return;
@@ -72,6 +72,7 @@ const HP = (() => {
     }
     Object.entries(KB.syn || {}).forEach(([w, c]) => IX.vocab.set(stem(norm(w)), 1));
     if (NOTES) indexNotes(NOTES);
+    indexQa();
   }
   // разделы конспектов - запасной поиск (BM25 по основам слов), когда в карте ответа нет
   function indexNotes(N) {
@@ -93,7 +94,9 @@ const HP = (() => {
       let sc = 0; ws.forEach(w => { const f = x.tf.get(w); if (!f) return; const idf = Math.log(1 + (N - (IX.df.get(w) || 0) + 0.5) / ((IX.df.get(w) || 0) + 0.5)); sc += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * x.len / IX.avg)); });
       if (ctx && ctx.note && x.note === ctx.note) sc *= 1.25; return { x, sc };
     }).filter(r => r.sc > 0).sort((a, b) => b.sc - a.sc);
-    return res.slice(0, k).map(r => ({ ...r.x, sc: r.sc, need: ws.length }));
+    // какую долю вопроса (по весу слов) раздел покрывает: «как работает радар» в разделе про технику безопасности - 0
+    const idf = w => Math.log(1 + (N - (IX.df.get(w) || 0) + 0.5) / ((IX.df.get(w) || 0) + 0.5)), wq = ws.filter(w => !QSTOP.has(w)).reduce((a, w) => a + idf(w), 0) || 1;
+    return res.slice(0, k).map(r => ({ ...r.x, sc: r.sc, need: ws.length, cov: ws.filter(w => !QSTOP.has(w) && r.x.tf.get(w)).reduce((a, w) => a + idf(w), 0) / wq }));
   }
   // опечатки: незнакомую основу заменяем ближайшей знакомой (расстояние Дамерау-Левенштейна 1-2)
   function dl(a, b, max) {
@@ -112,8 +115,9 @@ const HP = (() => {
     if (FZC.has(s)) return FZC.get(s);
     const max = s.length < 8 ? 1 : 2; let best = s, bd = max + 1, bf = 0;
     for (const [v, f] of IX.vocab) { if (v.length < 3 || Math.abs(v.length - s.length) > max) continue; const d = dl(s, v, max); if (d <= max && (d < bd || (d === bd && f > bf))) { bd = d; best = v; bf = f; } }
-    FZC.set(s, best); return best;
+    FZC.set(s, best); if (best !== s) FZD.set(best + '<' + s, bd); return best;
   }
+  const FZD = new Map();   // «исправленная<исходная» → сколько правок понадобилось
 
   // слово с опечаткой: основа может не совпасть ни с чем («ёмкасть» → «емкаст»), сравним всё слово с известными словами
   function fixWord(w) {
@@ -121,7 +125,7 @@ const HP = (() => {
     const k = '#' + w; if (FZC.has(k)) return FZC.get(k);
     const max = w.length < 8 ? 1 : 2; let best = null, bd = max + 1;
     for (const [r, rs] of IX.raw) { if (Math.abs(r.length - w.length) > max) continue; const d = dl(w, r, max); if (d < bd) { bd = d; best = rs; } }
-    const out = best || fuzzy(s); FZC.set(k, out); return out;
+    const out = best || fuzzy(s); FZC.set(k, out); if (best && best !== s) FZD.set(best + '<' + s, bd); return out;
   }
 
   /* ---------- что спрашивают: тип вопроса ---------- */
@@ -185,7 +189,8 @@ const HP = (() => {
     const found = [], labw = /(^|[^а-я])(лаб|лр|работ)/.test(raw);
     for (let n = Math.min(5, st.length); n >= 1; n--) for (let i = 0; i + n <= st.length; i++) {
       const a = IX.alias.get(st.slice(i, i + n).join(' ')); if (!a) continue;
-      a.forEach(x => found.push({ e: x.e, sc: n * 2 * x.w + (x.e.kind === 'law' && n > 1 ? 1 : 0) + (x.e.kind === 'lab' && labw ? 1 : 0), at: i, n }));
+      let fz = ''; for (let k = i; k < i + n; k++) { const s0 = stem(ws[k]); if (st[k] !== s0 && (FZD.get(st[k] + '<' + s0) || 0) >= 2 && st[k].slice(0, 5) !== s0.slice(0, 5)) fz = ws[k]; }   // «заземлитель» → «замедлитель» - сомнительно, «сверхпроводящий» → «сверхпроводник» - нет
+      a.forEach(x => found.push({ e: x.e, sc: n * 2 * x.w + (x.e.kind === 'law' && n > 1 ? 1 : 0) + (x.e.kind === 'lab' && labw ? 1 : 0) - (fz ? 1.5 : 0), at: i, n, fz }));
     }
     // обозначения: «буква g», «что такое λ», «лямбда», одиночные латинские буквы в вопросе
     const syms = [];
@@ -198,7 +203,7 @@ const HP = (() => {
     found.sort((a, b) => b.sc - a.sc);
     const out = [], used = new Set();
     for (const f of found) { if (out.some(o => o.e === f.e)) continue; if (f.at != null) { let clash = false; for (let k = f.at; k < f.at + f.n; k++) if (used.has(k)) clash = true; if (clash && f.n === 1) continue; for (let k = f.at; k < f.at + f.n; k++) used.add(k); } out.push(f); }
-    return out;
+    out.st = st; return out;
   }
   // буква → величины; одинаковые буквы различаем по теме (T - период / температура)
   function symCands(s, ctx) {
@@ -223,6 +228,63 @@ const HP = (() => {
     'э': 'эталонного', x: 'неизвестного (искомого)', 'кз': 'короткого замыкания', 'п': 'полезная', 'т': 'теряемая', 'ст': 'сторонних сил', 'др': 'дрейфа (упорядоченного движения)', 'вр': 'вращения', 'к': 'кинетическая', 'рез': 'при резонансе',
     'з': 'задерживающее', 'вых': 'выхода', 'св': 'связи', 'я': 'ядра', p: 'протона', e: 'электрона', C: 'центра масс', 'шара': 'шара', 'с': 'с препаратом', 'пр': 'предельный', 'Б': 'Брюстера', 'ест': 'естественного света', 'F': 'на уровне Ферми', 'г': 'горизонтальная составляющая', 'кат': 'катушки' };
   const subWord = sub => SUBW[sub] || (/^\d+$/.test(sub) ? 'номер ' + sub : /^[a-zа-я]+i$/i.test(sub) ? 'i-й опыт' : '');
+
+  /* ---------- вопрос - ответ: смысл всего вопроса, а не одно знакомое слово ---------- */
+  // тип вопроса: почему / как устроено / сколько / чем отличается / что будет если / можно ли
+  const QT = [['diff', /(чем отлича|в ч[её]м разниц|разниц[аы] между|отличие|отличия|сравни|отличаются|vs\s)/], ['if', /(что будет|что если|а если|что случится|что произойд[её]т|что станет)/],
+    ['yn', /^(а |и )?(можно ли|бывает ли|правда ли|верно ли|может ли|могут ли|есть ли|существует ли|возможно ли|опасно ли|вредно ли|нужно ли)/],
+    ['why', /(^|\s)(почему|отчего|зачем|из-за чего|по какой причине|с какой целью)(\s|$)/], ['how', /(^|\s)как(им образом)? (работа|устро|действ|получа|дела|измер|определ|узна|возника|появля|образу|вычисл|найти|сделать|защит|избеж|спаст|увелич|уменьш)/],
+    ['num', /(^|\s)(сколько|какова|каков|какой величины|во сколько|насколько|как далеко|как быстро|как долго|как высоко|как глубоко)(\s|$)/], ['what', /(^|\s)(что так|кто так|что за |что значит|что означает)/]];
+  const qtype = t => { const s = norm(t); const f = QT.find(([, re]) => re.test(s)); return f ? f[0] : ''; };
+  // слова-рамки вопроса: смысл в типе вопроса, а не в них
+  const QSTOP = new Set(['почем', 'отчег', 'зач', 'сколък', 'скольк', 'каков', 'работа', 'работают', 'устро', 'устроен', 'действ', 'действует', 'происход', 'быва', 'называ', 'нужн', 'нуж', 'можн', 'мож', 'получа', 'возника', 'появля', 'образу', 'отлича', 'отличи', 'разниц', 'сравн', 'случ', 'случа', 'будет', 'буд', 'станет', 'стан', 'правд', 'верн', 'вообщ', 'именн', 'вс', 'всег', 'всегд', 'никогд', 'сам', 'сама', 'само', 'сами', 'делают', 'дела', 'если', 'между', 'друг', 'ли', 'какую', 'какие', 'каких', 'како', 'причин', 'причина', 'цел', 'образ', 'наш', 'ваш', 'сво', 'свой', 'своя']);
+  // те же слова-рамки в живых формах: основа «почему» - «поч», «отчего» - «отч»
+  'почему отчего зачем сколько какова каков каково какой какая какое какие как кто что где когда куда откуда работает работают устроен устроена устроено действует происходит бывает бывают называется нужен нужна нужно нужны можно может могут получается возникает появляется образуется отличается отличаются отличие разница сравни случится будет станет правда верно вообще всегда никогда он она оно они его её их ему ей им мой моя мое мои меня мне я ты вы вас вам себя свой своя своё свои такой такая такое такие так тоже также ещё уже очень просто вот это этот эта эти тот та те там тут здесь же ли бы ну а и но да нет если чтобы потому поэтому из-за через при для без над под про об о в во на по с со у к ко от до за из'.split(' ').forEach(w => QSTOP.add(stem(w)));
+  const canon = s => IX.syn.get(s) || s;
+  const GENERIC = /^(выполня|соблюда|сохраня|зависит|завис|измеря|обознача|найти|наход|вычисл|определя|счита|применя|использ|формул|закон|величин|единиц|физик|тел|предмет|вещест|пример|простым|слов|подробн|обыч|сейчас|сегодн|случа)/;
+  function qaStems(t, fix) {
+    const ws = words(t); const out = [];
+    ws.forEach(w => { const s0 = stem(w); let s = fix ? fixWord(w) : s0; if (s !== s0 && (FZD.get(s + '<' + s0) || 0) >= 2 && s.slice(0, 5) !== s0.slice(0, 5)) s = s0; s = canon(s); if (s.length > 1 && !STOP.has(s) && !QSTOP.has(s) && !/^\d+$/.test(s) && !out.includes(s)) out.push(s); });
+    return out;
+  }
+  function indexQa() {
+    IX.qa = []; IX.qidf.clear(); IX.syn.clear();
+    Object.entries(KB.syn || {}).forEach(([w, c]) => { const a = stem(norm(w)), b = stem(norm(c)); if (a !== b) IX.syn.set(a, b); });
+    const df = new Map();
+    (KB.qa || []).forEach(it => {
+      it.kind = 'qa'; IX.byId.set(it.id, it);
+      const ph = (it.q || []).map(q => { const st = qaStems(q); st.forEach(x => { IX.vocab.set(x, (IX.vocab.get(x) || 0) + 2); }); words(q).forEach(w => { if (w.length > 3 && /[а-я]/.test(w)) IX.raw.set(w, canon(stem(w))); }); return { st, ty: qtype(q) }; });
+      new Set(ph.flatMap(x => x.st)).forEach(x => df.set(x, (df.get(x) || 0) + 1));
+      IX.qa.push({ it, ph });
+    });
+    const N = IX.qa.length || 1; df.forEach((d, x) => IX.qidf.set(x, Math.log(1 + N / d))); IX.qmax = Math.log(1 + N);
+    IX.qa.forEach(q => q.ph.forEach(p => { p.set = new Set(p.st); p.pre = new Set(p.st.filter(x => x.length >= 5).map(x => x.slice(0, 5))); p.w = p.st.reduce((a, x) => a + (IX.qidf.get(x) || IX.qmax), 0); }));
+  }
+  // лучший готовый ответ: доля смысла вопроса, покрытая формулировкой, и наоборот (F-мера по весу слов)
+  function qaFind(t) {
+    if (!IX.qa.length) return null;
+    const ty = qtype(t), U = qaStems(t, true); if (!U.length) return null;
+    const idf = x => IX.qidf.get(x) || IX.qmax, wU = U.reduce((a, x) => a + idf(x), 0);
+    let best = null;
+    for (const q of IX.qa) for (const p of q.ph) {
+      let m = 0; U.forEach(x => { if (p.set.has(x)) m += idf(x); else if (x.length >= 5 && p.pre.has(x.slice(0, 5))) m += 0.7 * idf(x); }); if (!m) continue;
+      const pr = m / wU, rc = m / p.w; let sc = 2 * pr * rc / (pr + rc);
+      if (ty && p.ty && ty !== p.ty && !(ty === 'what' || p.ty === 'what')) sc *= 0.8; else if ((ty === 'diff') !== (p.ty === 'diff')) sc *= 0.75;   // «чем отличается» - особый вопрос
+      if (!best || sc > best.sc) best = { it: q.it, sc, pr, rc };
+    }
+    return best;
+  }
+  function qaAnswer(it, lvl) {
+    M.qa = it; M.ent = (it.see || []).map(id => IX.byId.get(id)).find(Boolean) || null; M.level = 1;
+    const r = R(); (lvl === 2 && (it.more || []).length ? it.more : it.a || []).forEach(x => P(r, x));
+    if (lvl !== 2 && (it.navy || []).length && Math.random() < 0.6) P(r, it.navy[0]);
+    const c = [];
+    if (lvl !== 2 && (it.more || []).length) c.push({ t: 'Подробнее', q: 'подробнее' });
+    (it.chip || []).forEach(x => { const [a, b] = x.split('||').map(y => y.trim()); c.push({ t: a, q: b || a }); });
+    (it.see || []).slice(0, 2).forEach(id => { const e = IX.byId.get(id); if (e && e.kind !== 'qa' && c.length < 5) c.push({ t: cap(nm(e)), q: 'что такое ' + nm(e) }); });
+    r.chips = c.slice(0, 5); if (it.sec) r.links = [{ note: it.sec.split('-')[0], s: it.sec }];
+    return r;
+  }
 
   /* ---------- формулы: «а если удвоить», «выразить» ---------- */
   // выражение в простом виде: F = m*a, T = 2*pi*sqrt(l/g), E = m*v^2/2
@@ -532,10 +594,26 @@ const HP = (() => {
     if (/сводк|итоги класса|как (идут|дела у) (дела|класс|курсант)|кто отста/.test(norm(t)) && ctx.teacher) return classTalk(ctx);
     // переводы единиц и числа
     if (has('convert') || /\d\s*[a-zа-я°]+\s+(в|во)\s+[a-zа-я°]/i.test(norm(t))) { const c = convert(t); if (c && c.r != null) return P(R(), `${fmt(c.v)} ${up(c.a)} = ${fmt(c.r)} ${up(c.b)}.` + (Math.random() < 0.5 ? ' ' + say('convtip') : '')); if (c && c.mism) return P(R(), `«${c.mism[0]}» и «${c.mism[1]}» - единицы разных величин, их друг в друга не переводят.`); }
+    // продолжение готового ответа: «подробнее» после вопроса «почему небо голубое»
+    if (M.qa && has('deeper') && t.length < 30 && (M.qa.more || []).length) { const it = M.qa; return qaAnswer(it, 2); }
+    // готовый ответ на вопрос целиком - если формулировка совпала по смыслу почти полностью
     const ents = entities(t, ctx);
+    {
+      // простое название понятия («момент инерции», «что такое чёрная дыра») - это статья о понятии, а не готовый ответ на особый вопрос
+      const ty = qtype(t), used = new Set(); ents.forEach(x => { if (x.at != null && !x.fz) for (let k = x.at; k < x.at + x.n; k++) used.add(k); });
+      const covered = ents.length && !ents[0].sym && (ents.st || []).every((x, k) => used.has(k) || x.length <= 3 || STOP.has(x) || QSTOP.has(canon(x)) || GENERIC.test(x));
+      const plain = covered && (!ty || ty === 'what');
+      // «как работает компас» - статья о компасе; готовый ответ - только если вопрос совпал почти дословно
+      const q = !plain && qaFind(t); if (q && q.sc >= (covered && ty === 'how' ? 0.9 : 0.62) && q.pr >= 0.6) return qaAnswer(q.it, 1);
+    }
+    M.qa = null;
     // буква из формулы, о которой сейчас говорим: «выразить m» после второго закона Ньютона - это масса
     if (ents[0] && ents[0].amb && M.ent && M.ent.kind === 'law' && M.ent.v) { const v = M.ent.v[ents[0].sym] || M.ent.v[ents[0].sym.replace('_', '')]; const e = v && IX.byId.get(v); if (e) ents[0] = { e, sym: ents[0].sym }; }
     const top = ents[0] && ents[0].e;
+    // вопрос шире найденного понятия: «почему лёд скользкий» - про лёд знаю, а про скользкость записи нет
+    const partialQ = (() => { if (!top || ents[0].sym) return false; const ty = qtype(t); if (!ty || ty === 'what' || ty === 'diff') return false;
+      const used = new Set(); ents.forEach(x => { if (x.at != null) for (let k = x.at; k < x.at + x.n; k++) used.add(k); });
+      return (ents.st || []).some((x, k) => !used.has(k) && x.length > 3 && !STOP.has(x) && !QSTOP.has(canon(x)) && !GENERIC.test(x)); })();
     // неоднозначная буква: T - период или температура?
     if (ents[0] && ents[0].amb && !ents.some(x => !x.sym)) { const r = P(R(), `Буквой $${ents[0].sym}$ обозначают разное. Вы о чём?`); r.chips = ents[0].amb.slice(0, 4).map(e => ({ t: nm(e), q: 'что такое ' + nm(e) })); return r; }
     // «проще / подробнее / пример / почему / а если» - о том, о чём говорили
@@ -547,19 +625,29 @@ const HP = (() => {
     if (has('deeper') && cur && !top) return explain(cur, Math.min(3, (M.level || 1) + 1), false);
     if (has('example') && cur) { const ex = [...(cur.ex || []), ...(cur.navy || [])]; if (ex.length) { M.ent = cur; const r = P(R(), say('exintro') + ' ' + ex[Math.floor(Math.random() * ex.length)]); return chipsFor(r, cur); } }
     const law = (top && top.kind === 'law' && top) || (M.ent && M.ent.kind === 'law' && M.ent) || (top && top.kind === 'q' && lawsWith(top)[0]) || null;
-    if (has('whatif') && law && law.e) { M.ent = law; return whatIf(t, law); }
+    if (has('whatif') && law && law.e && /увелич|уменьш|удво|утро|вдвое|втрое|раз(а)?(\s|$)|больше|меньше|длинн|короч|выше|ниже|тяжел|легч|быстр|медлен|сильн|слаб|растян|сократ/.test(norm(t))) { M.ent = law; return whatIf(t, law); }
     if (has('express') && law && law.e) { M.ent = law; return express(t, law); }
     if (has('derive') && law) { M.ent = law; const r = R(); if ((law.der || []).length) { P(r, say('derintro', { x: nm(law) })); law.der.forEach((d, i) => P(r, (i + 1) + '. ' + d)); } else P(r, 'Вывод этой формулы в курсе не разбирают - её принимают как закон, установленный опытом.' + (law.why ? ' ' + law.why[0] : '')); return chipsFor(r, law); }
-    if (has('why') && cur && (cur.why || []).length) { M.ent = cur; const r = P(R(), cur.why[Math.min((M.whyDepth = (M.ent === cur ? (M.whyDepth || 0) : 0)), cur.why.length - 1)]); M.whyDepth++; if (M.whyDepth < cur.why.length) r.chips = [{ t: 'А почему?', q: 'почему' }]; return r; }
+    if (has('why') && cur && (cur.why || []).length && !partialQ) { M.ent = cur; const r = P(R(), cur.why[Math.min((M.whyDepth = (M.ent === cur ? (M.whyDepth || 0) : 0)), cur.why.length - 1)]); M.whyDepth++; if (M.whyDepth < cur.why.length) r.chips = [{ t: 'А почему?', q: 'почему' }]; return r; }
     if (has('unit') && top && top.kind === 'q') { M.ent = top; const r = P(R(), say('unit', { x: nm(top), u: top.u || 'безразмерная величина' })); if (top.ud) P(r, top.ud); return chipsFor(r, top); }
     if (has('formula') && top && top.kind === 'q') { const ls = lawsWith(top); M.ent = top; if (ls.length) { const r = P(R(), say('formintro', { x: nm(top) })); ls.slice(0, 4).forEach(l => { P(r, '**' + cap(nm(l)) + '**'); F(r, l.f); }); r.chips = ls.slice(0, 3).map(l => ({ t: nm(l), q: 'что такое ' + nm(l) })); return r; } }
     if (top && (top.kind === 'how' || top.kind === 'lab' || top.kind === 'rb' || top.kind === 'topic')) { M.ent = top; const r = P(R(), defText(top, 1)); (top.more || []).forEach(m => P(r, m)); if (top.go) r.go = top.go; return chipsFor(r, top); }
-    if (top) return explain(top, has('deeper') ? 2 : (has('simpler') ? 1 : 1));
+    if (top) {
+      const ty = qtype(t);
+      // «чем отличается масса от веса» - два понятия рядом
+      if (ty === 'diff') { const two = ents.filter(x => !x.sym).map(x => x.e).filter((e, i, a) => a.indexOf(e) === i).slice(0, 2);
+        if (two.length === 2) { const r = P(R(), 'Сравним.'); two.forEach(e => P(r, '**' + cap(nm(e)) + '.** ' + defText(e, 1))); P(r, 'Если нужно глубже - спросите про каждое отдельно, разберу подробно.'); r.chips = two.map(e => ({ t: cap(nm(e)), q: 'что такое ' + nm(e) })); M.ent = two[0]; return r; } }
+      // слово узнано только после сильного исправления опечатки - не гадаем, а переспрашиваем
+      const f0 = ents[0]; if (f0 && f0.fz && !ents.some(x => x !== f0 && !x.sym && !x.fz)) { const r = P(R(), `Не уверен, что понял слово «${f0.fz}». Вы про «${nm(top)}»?`); r.chips = [{ t: 'Да, про ' + nm(top), q: 'что такое ' + nm(top) }, { t: 'Нет', q: 'нет' }]; return r; }
+      // вопрос шире найденного понятия («почему лёд скользкий» - про лёд знаю, про скользкость нет): честно говорим
+      if (partialQ) { const r = explain(top, 1); r.b.unshift({ p: say('partial', { x: nm(top) }) }); return r; }
+      return explain(top, has('deeper') ? 2 : (has('simpler') ? 1 : 1));
+    }
     if (has('mood')) { const r = P(R(), say('mood')); if (M.ent) r.chips = [{ t: 'Объясни проще', q: 'проще' }, { t: 'Пример из жизни', q: 'пример' }]; return r; }
     if ((has('simpler') || has('deeper') || has('why') || has('example')) && !cur) return P(R(), 'Подскажите, о чём именно - о какой величине, законе или шаге работы?');
     // запасной путь: поиск по конспектам
     const hits = searchNotes(t, ctx);
-    if (hits.length && hits[0].sc > 2.5) {
+    if (hits.length && hits[0].sc > 2.5 && hits[0].cov >= 0.6) {
       const h = hits[0]; const r = P(R(), say('found', { h: h.h, n: h.title }));
       P(r, snippet(h.t, t)); r.links = hits.filter(x => x.sc > hits[0].sc * 0.6).map(x => ({ note: x.note, s: x.s, h: x.h })); return r;
     }
