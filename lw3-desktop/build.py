@@ -147,6 +147,8 @@ if os.path.isdir(os.path.join(D, 'assets', 'video')):
     shutil.copytree(os.path.join(D, 'assets', 'video'), os.path.join(DIST, 'video'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('src*', '*.txt', '*.json'))
 # маскот Помощника (assets/hp → dist/img/hp): рисунки mascot.webp, mascot-think/-tip/-joy.webp; позы для анимаций - mascot-wave/-salute/-fly/-blink.webp
 if os.path.isdir(os.path.join(D, 'assets', 'hp')): shutil.copytree(os.path.join(D, 'assets', 'hp'), os.path.join(DIST, 'img', 'hp'), dirs_exist_ok=True)
+for k in ('rank', 'medal'):   # погоны званий и медали (2.14)
+    if os.path.isdir(os.path.join(D, 'assets', k)): shutil.copytree(os.path.join(D, 'assets', k), os.path.join(DIST, 'img', k), dirs_exist_ok=True)
 # иконка программы для интерфейса (assets/brand → dist/img/brand)
 shutil.copytree(os.path.join(D, 'assets', 'brand'), os.path.join(DIST, 'img', 'brand'), dirs_exist_ok=True)
 # рамка-доска вокруг плеера видеоуроков (assets/frame → dist/img/frame)

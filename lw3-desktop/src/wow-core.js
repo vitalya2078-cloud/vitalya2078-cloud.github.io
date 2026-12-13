@@ -40,10 +40,10 @@ function wowHorn(kind = 'rank') {
    Баллы службы считаются из сданного (не накручиваются): защищённые работы, лучшие экзамены по темам,
    итоговый экзамен, верные ответы самопроверки, смены тренажёра РБМК.
    ===================================================================== */
-const WOW_RANKS = [
-  [0, 'Юнга', 'plain'], [100, 'Матрос', 'anchor'], [250, 'Старший матрос', 's1'], [450, 'Старшина 2 статьи', 's2'],
-  [700, 'Старшина 1 статьи', 's3'], [1000, 'Главный старшина', 'w1'], [1350, 'Главный корабельный старшина', 'w2'],
-  [1700, 'Мичман', 'm2'], [2100, 'Старший мичман', 'm3'], [2500, 'Лейтенант физики', 'o2'], [2900, 'Капитан физики', 'o4'], [3200, 'Адмирал физики', 'adm'],
+const WOW_RANKS = [   // звание, порог баллов службы, погон (assets/rank/rN.webp - погоны ВМФ России)
+  [0, 'Матрос', 'r1'], [100, 'Старший матрос', 'r2'], [250, 'Старшина 2 статьи', 'r3'], [450, 'Старшина 1 статьи', 'r4'],
+  [700, 'Главный старшина', 'r5'], [1000, 'Главный корабельный старшина', 'r6'], [1350, 'Мичман', 'r7'], [1700, 'Старший мичман', 'r8'],
+  [2100, 'Лейтенант физики', 'r9'], [2600, 'Капитан физики', 'r10'], [3200, 'Адмирал физики', 'r11'],
 ];
 const WOW_MEDALS = [
   ['first', 'Первая защита', 'Защитить первую лабораторную работу', 'flask-conical', '#3E7BFA'],
@@ -87,27 +87,9 @@ function wowStats() {
 }
 const wowRankIdx = pts => WOW_RANKS.reduce((k, r, i) => (pts >= r[0] ? i : k), 0);
 
-/* погон: SVG по званию - юнга без знаков, лычки старшин, звёзды мичманов и офицеров, адмирал - золотой с большой звездой */
-function wowPogon(kind, w = 64) {
-  const h = w * 2, gold = '#E8B64A', navy = '#13234A', star = (x, y, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .42 : r; d += (i ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); } return `<path d="${d}Z" fill="${gold}" stroke="#8A6414" stroke-width=".6"/>`; };
-  const adm = kind === 'adm', base = adm ? 'url(#wpgA)' : navy;
-  let marks = '';
-  const bar = (y, hh) => `<rect x="6" y="${y}" width="${w - 12}" height="${hh}" rx="1" fill="${gold}"/>`;
-  if (kind === 'anchor' || kind === 'plain') marks += kind === 'anchor' ? `<g transform="translate(${w / 2 - 12} ${h * .5}) scale(1)" fill="none" stroke="${gold}" stroke-width="2.4" stroke-linecap="round"><path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="5" r="3"/></g>` : '';
-  if (/^s\d/.test(kind)) for (let i = 0; i < +kind[1]; i++) marks += bar(h * .62 + i * 9, 4.5);
-  if (kind === 'w1') marks += bar(h * .6, 14);
-  if (kind === 'w2') { marks += `<rect x="${w / 2 - 6}" y="${h * .22}" width="12" height="${h * .62}" rx="1" fill="${gold}"/>`; }
-  if (/^m\d/.test(kind)) { marks += `<rect x="4" y="10" width="2.5" height="${h - 20}" fill="${gold}"/><rect x="${w - 6.5}" y="10" width="2.5" height="${h - 20}" fill="${gold}"/>`; for (let i = 0; i < +kind[1]; i++) marks += star(w / 2, h * .48 + i * 18, 7); }
-  if (/^o\d/.test(kind)) { marks += `<rect x="${w / 2 - 1.6}" y="8" width="3.2" height="${h - 16}" fill="${gold}"/>`; const n = +kind[1];
-    const ps = n === 2 ? [[w * .25, h * .62], [w * .75, h * .62]] : [[w * .25, h * .6], [w * .75, h * .6], [w * .5, h * .44], [w * .5, h * .3]]; ps.forEach(([x, y]) => { marks += star(x, y, 6.5); }); }
-  if (adm) marks += `<path d="M6 ${h * .2} l${(w - 12) / 6} 8 l${(w - 12) / 6} -8 l${(w - 12) / 6} 8 l${(w - 12) / 6} -8 l${(w - 12) / 6} 8 l${(w - 12) / 6} -8" fill="none" stroke="#9A6E12" stroke-width="2"/>` + star(w / 2, h * .55, 15).replace(gold, '#1A2440');
-  return `<svg class="wow-pg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><linearGradient id="wpgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7D774"/><stop offset=".5" stop-color="#D9A23A"/><stop offset="1" stop-color="#F2C85B"/></linearGradient>
-    <linearGradient id="wpgS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>
-    <path d="M2 ${h - 2} V18 L${w / 2} 2 L${w - 2} 18 V${h - 2} Z" fill="${base}" stroke="${adm ? '#9A6E12' : '#0A1430'}" stroke-width="2"/>${marks}
-    <path d="M2 ${h - 2} V18 L${w / 2} 2 L${w - 2} 18 V${h - 2} Z" fill="url(#wpgS)"/><circle cx="${w / 2}" cy="16" r="5" fill="${gold}" stroke="#8A6414"/></svg>`;
-}
-const wowMedalSvg = (m, on) => `<span class="wow-md${on ? ' on' : ''}" style="--mc:${m[4]}" title="${esc(m[1])} - ${esc(m[2])}${on ? '' : ' (ещё не получена)'}">
-  <i class="wow-rib"></i><b>${ic(m[3])}</b></span>`;
+/* погон - картинка (повседневные погоны ВМФ); у матроса - буква «Ф» поверх (генератор буквы коверкает) */
+const wowPogon = (kind, w = 64) => `<span class="wow-pg" style="width:${w}px; height:${Math.round(w * 2.4)}px"><img src="img/rank/${kind}.webp" alt="" draggable="false">${kind === 'r1' ? `<b style="font-size:${Math.round(w * .42)}px">Ф</b>` : ''}</span>`;
+const wowMedalSvg = (m, on) => `<span class="wow-md${on ? ' on' : ''}" title="${esc(m[1])} - ${esc(m[2])}${on ? '' : ' (ещё не получена)'}"><img src="img/medal/${m[0]}.webp" alt="" draggable="false"></span>`;
 
 /* профиль: вкладка «Звание и награды» - китель (погоны, звание, путь до следующего) и медали */
 function wowAwardsHtml() {
@@ -118,7 +100,7 @@ function wowAwardsHtml() {
       <div class="wow-next">${nx ? `<span>До звания «${esc(nx[1])}» - ${nPl(nx[0] - s.pts, 'балл', 'балла', 'баллов')}</span>` : '<span>Высшее звание. Так держать!</span>'}<span class="fz-bar"><i style="width:${pr}%"></i></span></div>
       <p class="wow-how">Баллы службы: защищённая работа - 100, лучший экзамен по теме - его баллы, итоговый - вдвое, верный ответ самопроверки - ½, смена тренажёра РБМК - 40.</p></div></section>
     <section class="fz-tile wow-mds"><h2>${ic('medal')} Награды <small>${got} из ${WOW_MEDALS.length}</small></h2><div class="wow-mgrid">${WOW_MEDALS.map(m => `<div class="wow-mi${s.medals[m[0]] ? ' on' : ''}">${wowMedalSvg(m, s.medals[m[0]])}<span><b>${esc(m[1])}</b><small>${esc(m[2])}</small></span></div>`).join('')}</div></section>
-    <section class="fz-tile wow-ladder"><h2>${ic('anchor')} Лестница званий</h2><div class="wow-lad">${WOW_RANKS.map((x, i) => `<div class="${i < k ? 'past' : i === k ? 'cur' : ''}"><i>${wowPogon(x[2])}</i><b>${esc(x[1])}</b><small>${x[0]}</small></div>`).join('')}</div></section></div>`;
+    <section class="fz-tile wow-ladder"><h2>${ic('anchor')} Лестница званий</h2><div class="wow-lad">${WOW_RANKS.map((x, i) => `<div class="${i < k ? 'past' : i === k ? 'cur' : ''}"><i>${wowPogon(x[2], 17)}</i><b>${esc(x[1])}</b><small>${x[0]}</small></div>`).join('')}</div></section></div>`;
 }
 const _wowPgProfile = pgProfile;
 pgProfile = function () {
@@ -135,7 +117,7 @@ const wowRankKey = () => 'fz-rank:' + (PROFILE ? PROFILE.id : '');
 function wowCheckRank() {
   if (!PROFILE || SCREEN !== 'labs' || document.querySelector('.wow-cer') || !$('#modal') || !$('#modal').hidden) return;
   const s = wowStats(), k = wowRankIdx(s.pts), prev = store.get(wowRankKey(), null), have = WOW_MEDALS.filter(m => s.medals[m[0]]).map(m => m[0]);
-  if (!prev) { store.set(wowRankKey(), { k, m: have }); if (k === 0 && !have.length) return; }   // первое знакомство: юнгу без наград не поздравляем
+  if (!prev) { store.set(wowRankKey(), { k, m: have }); if (k === 0 && !have.length) return; }   // первое знакомство: матроса без наград не поздравляем
   const p = prev || { k: 0, m: [] }, newM = have.filter(x => !p.m.includes(x)), up = k > p.k;
   if (!up && !newM.length) { if (k < p.k || have.length < p.m.length) store.set(wowRankKey(), { k, m: have }); return; }
   store.set(wowRankKey(), { k, m: have });

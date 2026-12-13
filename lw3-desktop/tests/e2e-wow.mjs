@@ -35,15 +35,15 @@ try {
   await p.evaluate(() => { PAGE = 'profile'; PTAB = 'sum'; render(); });
   must(await p.locator('[data-d="ptab"][data-v="awards"]').count() === 1, 'нет вкладки «Звание и награды»');
   await p.click('[data-d="ptab"][data-v="awards"]');
-  must(await p.locator('.wow-mi').count() === 12 && await p.locator('.wow-lad > div').count() === 12, 'нет медалей или лестницы званий');
-  must(await p.evaluate(() => document.querySelector('.wow-kit h2').textContent === 'Юнга'), 'новичок не юнга');
+  must(await p.locator('.wow-mi').count() === 12 && await p.locator('.wow-lad > div').count() === 11, 'нет медалей или лестницы званий');
+  must(await p.evaluate(() => document.querySelector('.wow-kit h2').textContent === 'Матрос'), 'новичок не матрос');
   must(await p.evaluate(() => ui.main.scrollHeight <= ui.main.clientHeight + 2), 'вкладка наград не помещается на 1366×768');
   await shot(p, '2-awards');
 
   // экзамен на 100: звание «Матрос» и награда - церемония на главной
   await p.evaluate(() => { const T = tsLoad(); T.att.unshift({ kind: 'exam', topic: 1, score: 100, grade: 5, date: Date.now(), items: [], right: 30, n: 30, spent: 600, id: 'w1', no: 1 }); tsSave(T); PAGE = 'main'; render(); });
   await p.waitForSelector('.wow-cer', { timeout: 3000 });
-  must(await p.evaluate(() => document.querySelector('.wow-crank').textContent === 'Матрос' && document.querySelectorAll('.wow-cmd .wow-md').length === 1), 'церемония без звания или наград');
+  must(await p.evaluate(() => document.querySelector('.wow-crank').textContent === 'Старший матрос' && document.querySelectorAll('.wow-cmd .wow-md').length === 1), 'церемония без звания или наград');
   await p.waitForTimeout(900); await shot(p, '3-ceremony');
   await p.keyboard.press('Enter'); await p.waitForTimeout(400); must(await p.locator('.wow-cer').count() === 0, 'церемония не закрылась по Enter');
   await p.evaluate(() => render()); await p.waitForTimeout(700); must(await p.locator('.wow-cer').count() === 0, 'церемония повторилась');
