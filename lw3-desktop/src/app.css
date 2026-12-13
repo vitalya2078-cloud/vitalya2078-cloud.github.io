@@ -1942,3 +1942,33 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 .flt-ft{position:absolute; left:24px; top:18px; color:#0A1430; display:flex; flex-direction:column} .flt-ft b{font:800 30px var(--ui)} .flt-ft span{font:600 15px var(--ui); opacity:.75}
 .flt-x{position:absolute; right:18px; top:16px; display:flex; align-items:center; gap:6px; padding:8px 14px; border:0; border-radius:12px; background:rgba(10,20,48,.6); color:#fff; font:700 13px var(--ui); cursor:pointer}
 .mbox:has(.lf-w){width:auto; max-width:960px}
+/* ---------- 2.17: УМК дисциплины (кабинет преподавателя) ---------- */
+.uk-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:20px; align-items:start}
+.uk-form h2, .uk-docs h2{margin-bottom:12px}
+.uk-fields{display:grid; grid-template-columns:1fr 1fr; gap:8px 12px} .uk-fields label{display:flex; flex-direction:column; gap:3px; min-width:0} .uk-fields label.w{grid-column:1/-1}
+.uk-fields span{font:600 12px var(--ui); color:var(--mute)} .uk-fields .inp{width:100%; box-sizing:border-box; padding:7px 10px; font-size:13.5px}
+.uk-form p.small{margin:10px 0 0}
+.uk-doc{display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--line)} .uk-doc:first-of-type{border-top:0}
+.uk-di{flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:11px; background:var(--acc-soft); color:var(--acc)} .uk-di .ic{width:19px; height:19px}
+.uk-dt{flex:1; min-width:0} .uk-dt b{display:block; font-size:14.5px} .uk-dt small{display:block; color:var(--mute); font-size:12.5px; line-height:1.35}
+.uk-da{display:flex; gap:6px; flex:none} .uk-da .btn{padding:7px 11px; font-size:13px}
+.uk-head{align-items:center !important; margin-bottom:12px !important} .uk-head h1{font-size:22px !important}
+.uk-chips, .uk-set{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:0 0 12px}
+.uk-chips button{border:1px solid var(--line); background:var(--card); color:var(--tx2); font:600 12.5px var(--ui); padding:5px 10px; border-radius:999px; cursor:pointer} .uk-chips button.on{background:var(--acc); border-color:var(--acc); color:var(--acc-tx)}
+.uk-set label{display:inline-flex; align-items:center; gap:6px; font:600 13px var(--ui); color:var(--tx2)} .uk-set .inp{width:72px; padding:5px 8px} .uk-set select.inp{width:60px} .uk-set .sp{flex:1}
+.uk-scroll{height:calc(100vh - 215px); min-height:240px; overflow:auto; padding:18px; border-radius:16px; background:var(--card2); border:1px solid var(--line); box-sizing:border-box}
+.uk-ta{display:block; width:100%; height:calc(100vh - 215px); min-height:240px; box-sizing:border-box; padding:14px 16px; font:14px/1.5 var(--ui); resize:none}
+.uk-paper{max-width:800px; margin:0 auto; padding:44px 44px 44px 64px; background:#fff; color:#111; border-radius:4px; box-shadow:0 2px 14px rgba(0,0,0,.12); font:16px/1.5 "Times New Roman", "Liberation Serif", Georgia, serif}
+.uk-paper p{margin:0; text-align:justify; text-indent:1.25cm} .uk-paper p.ni, .uk-paper p.c, .uk-paper p.l, .uk-paper p.r{text-indent:0} .uk-paper p.c{text-align:center} .uk-paper p.l{text-align:left} .uk-paper p.r{text-align:right} .uk-paper p.b{font-weight:700}
+.uk-paper p.li{text-indent:1.25cm}
+.uk-paper h1{font-size:17px; text-align:center; margin:0 0 14px} .uk-paper h2{font-size:16px; margin:16px 0 6px; text-indent:1.25cm} .uk-paper h3{font-size:16px; margin:10px 0 4px; text-indent:1.25cm}
+.uk-paper .pbk{height:0; margin:30px -44px 30px -64px; border-top:2px dashed #c9ced8}
+.uk-paper table{border-collapse:collapse; width:100%; margin:8px 0; font-size:14px; line-height:1.25} .uk-paper th, .uk-paper td{border:1px solid #222; padding:3px 6px; vertical-align:top; text-align:left} .uk-paper th{text-align:center}
+.uk-paper .tx.d{text-align:center; margin:6px 0} .uk-paper .katex{font-size:1.02em; color:inherit} .uk-paper .katex .fq, .uk-paper .katex .fc{color:inherit}
+.uk-paper .toc p{text-align:left} .uk-paper .tab{display:inline-block; width:3cm}
+@media print{
+  #printroot .uk-paper{max-width:none; margin:0; padding:0; border-radius:0; box-shadow:none; font-size:14pt; color:#000}
+  #printroot .uk-paper .pbk{border:0; margin:0; break-after:page; page-break-after:always}
+  #printroot .uk-paper h1.pb{break-before:page; page-break-before:always}
+  #printroot .uk-paper table{font-size:12pt} #printroot .uk-paper tr{break-inside:avoid}
+}

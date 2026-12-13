@@ -70,7 +70,7 @@ def teacher_pw():
 
 # редко нужные части - отдельными файлами dist/js/<имя>.js, подгружаются при первом входе в раздел (fzChunk в desktop.js)
 LAZY = {'rbmk': ('rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'wow-rbmk.js'),
-        'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'tasks-autofill.js', 'teacher.js', 'notes-edit.js', 'wow-fleet.js'),
+        'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'tasks-autofill.js', 'teacher.js', 'notes-edit.js', 'wow-fleet.js', 'umk-docx.js', 'umk.js'),
         'calc': ('calc.js',),
         'helper': ('helper-core.js', 'helper-solve.js', 'helper-phys.js', 'helper-ocr.js', 'helper-ui.js')}
 LAZY_OF = {f: k for k, fs in LAZY.items() for f in fs}
@@ -80,7 +80,7 @@ js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const TEACHER_PW =
                 'const LAB_BG2 = %s;' % json.dumps(bg_cfg('lab-bg2.webp', 'lab-bg2.json'), ensure_ascii=False),
                 'const RB3D_TEX = %s;' % json.dumps(sorted(f[:-5] for f in os.listdir(os.path.join(D, 'assets', 'rbmk3d')) if f.endswith('.webp')) if os.path.isdir(os.path.join(D, 'assets', 'rbmk3d')) else []),
                 'const LAB_BG2_LIGHT = %s;' % json.dumps(bg_cfg('lab-bg2-light.webp', 'lab-bg2-light.json'), ensure_ascii=False), helpers, icons, rd(os.path.join(D, 'src', 'icons-x.js')), core] +
-               [(rd(os.path.join(D, 'src', f)) if f not in LAZY_OF else '') for f in ('sha256.js', 'result.js', 'hints.js', 'summary-core.js', 'desktop.js', 'layout2.js', 'hod.js', 'extras.js', 'summary.js', 'labs-core.js', 'labs-e.js', 'le4.js', 'le5.js', 'le6.js', 'le7.js', 'le8.js', 'le-nuc.js', 'le9.js', 'le10.js', 'le11.js', 'le12.js', 'le13.js', 'le14.js', 'app-core.js', 'qpool.js', 'labs.js', 'rbmk-core.js', 'rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'notes.js', 'notes-md.js', 'tasks-math.js', 'tasks-bank.js', 'tasks.js', 'calc.js', 'tasks-editor.js', 'tasks-autofill.js', 'widgets.js', 'net.js', 'about-win.js', 'teacher.js', 'notes-edit.js', 'guard.js', 'study.js', 'license-ui.js', 'wow-core.js', 'wow-lab.js', 'helper-boot.js', 'helper-core.js', 'helper-solve.js', 'helper-phys.js', 'helper-ocr.js', 'helper-ui.js')] + ['render();'])
+               [(rd(os.path.join(D, 'src', f)) if f not in LAZY_OF else '') for f in ('sha256.js', 'result.js', 'hints.js', 'summary-core.js', 'desktop.js', 'layout2.js', 'hod.js', 'extras.js', 'summary.js', 'labs-core.js', 'labs-e.js', 'le4.js', 'le5.js', 'le6.js', 'le7.js', 'le8.js', 'le-nuc.js', 'le9.js', 'le10.js', 'le11.js', 'le12.js', 'le13.js', 'le14.js', 'app-core.js', 'qpool.js', 'labs.js', 'rbmk-core.js', 'rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'notes.js', 'notes-md.js', 'tasks-math.js', 'tasks-bank.js', 'tasks.js', 'calc.js', 'tasks-editor.js', 'tasks-autofill.js', 'widgets.js', 'net.js', 'about-win.js', 'teacher.js', 'notes-edit.js', 'umk-docx.js', 'umk.js', 'guard.js', 'study.js', 'license-ui.js', 'wow-core.js', 'wow-lab.js', 'helper-boot.js', 'helper-core.js', 'helper-solve.js', 'helper-phys.js', 'helper-ocr.js', 'helper-ui.js')] + ['render();'])
 html = rd(os.path.join(D, 'src', 'shell.html')).replace('/*{{REPORT_CSS}}*/', report_css + '\n' + rd(os.path.join(D, 'src', 'app.css'))).replace('{{JS}}', js.replace('</script', '<\\/script'))
 assert not re.search(r'\{\{[A-Z_]+\}\}', html), 'остались незаполненные метки'
 # тексты Windows-версии: обращение на «Вы», дефис вместо длинного тире (исходники общие с сайтом и телефоном не меняются)
@@ -131,6 +131,9 @@ with open(os.path.join(DIST, 'notes', 'notes.json'), 'w', encoding='utf-8') as f
         x['chapters'] = CH.get(x['id'], [])
     import textfix
     fh.write(textfix.fix(json.dumps(NOTES, ensure_ascii=False, separators=(',', ':'))))
+# УМК дисциплины: тексты документов (umk/*.md) - без замены тире: это документы для печати, не экран программы
+with open(os.path.join(DIST, 'notes', 'umk.json'), 'w', encoding='utf-8') as fh:
+    fh.write(json.dumps({f[:-3]: open(os.path.join(D, 'umk', f), encoding='utf-8').read() for f in sorted(os.listdir(os.path.join(D, 'umk'))) if f.endswith('.md')}, ensure_ascii=False, separators=(',', ':')))
 # исходные тексты встроенных конспектов - для правки в конструкторе кабинета преподавателя (загружаются только там)
 with open(os.path.join(DIST, 'notes', 'md.json'), 'w', encoding='utf-8') as fh:
     fh.write(textfix.fix(json.dumps({x['id']: open(os.path.join(D, 'notes', x['id'] + '.md'), encoding='utf-8').read() for x in NOTES['notes']}, ensure_ascii=False, separators=(',', ':'))))
