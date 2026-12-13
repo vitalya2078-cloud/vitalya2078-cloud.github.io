@@ -7,6 +7,8 @@
 - Исключение: часть кода программы лежит в папке сайта и берётся `lw3-desktop/build.py` при сборке —
   `fizika2/src/lw3-core.js`, `labwork.js`, `labwork2.js`, `app.js`, `icons.js`, `shell.html`, `fizika2/src/fonts/`,
   тесты `fizika2/tests/lw3-*`. Правки в них нужны ради программы — это нормально.
+- Исключение 2: **«Помощник для телефона»** — `pomoshnik-android/` (свой APK, только чат с Помощником; сборка `.github/workflows/pomoshnik-apk.yml`,
+  выпуск `pomoshnik-v<versionName>`). Ядро и карта знаний — из `lw3-desktop` (`build_web.py`), старый `fizika-android/` не трогать.
 - Рабочая ветка проекта — `fizpraktikum` (копия `main` от 13.12.2026).
 - Пользователь общается по-русски; отвечать по-русски.
 

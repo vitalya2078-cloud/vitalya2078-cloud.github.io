@@ -67,6 +67,9 @@ jobs:
           SHOTS=shots node lw3-desktop/tests/e2e.mjs
           SHOTS=shots node lw3-desktop/tests/e2e-labs.mjs
           node lw3-desktop/tests/notes-tex.mjs
+          node lw3-desktop/tests/helper.mjs
+          node lw3-desktop/tests/helper-solve.mjs
+          SHOTS=shots node lw3-desktop/tests/e2e-helper.mjs
           node lw3-desktop/tests/e2e-ui.mjs
           SHOTS=shots node lw3-desktop/tests/e2e-account.mjs
           node lw3-desktop/tests/rbmk-physics.mjs

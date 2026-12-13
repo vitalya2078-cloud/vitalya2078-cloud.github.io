@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+// «Помощник» для телефона. Веб-часть собирает build_web.py в ../web-dist (до assembleRelease).
+// Ключ подписи - из keystore.properties (в git не хранится; в CI создаётся из секрета). Без него - отладочный ключ.
+def ksFile = rootProject.file('keystore.properties')
+def ks = new Properties()
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+
+android {
+    namespace 'io.github.vitalya.pomoshnik'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.vitalya.pomoshnik'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            if (ksFile.exists()) {
+                storeFile rootProject.file(ks['storeFile']); storePassword ks['storePassword']
+                keyAlias ks['keyAlias']; keyPassword ks['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig ksFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDirs += [rootProject.file('web-dist')] } }
+    androidResources { noCompress += ['gz', 'wasm', 'webp', 'woff2'] }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1'
+}
