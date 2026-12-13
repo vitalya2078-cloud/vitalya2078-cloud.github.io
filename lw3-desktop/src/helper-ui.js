@@ -205,7 +205,7 @@ function hpCard(r, s, note) {
     const sym = s.sub && c && c.e.sym && c.e.sym.includes(s.base + '_' + s.sub) ? s.base + '_{' + s.sub + '}' : s.base;
     box = document.createElement('div'); box.id = 'hp-card'; box.className = 'hp-card'; box.setAttribute('role', 'dialog');
     box.innerHTML = c ? `<div class="hp-ch1"><span class="hp-sym">${hpK(sym, false)}</span><div><b>${esc(cap1(c.name))}</b>${c.u ? `<small>${esc(c.u)}</small>` : ''}</div></div>
-        <p>${hpTex(c.d)}</p>${c.amb ? `<p class="hp-amb">В других темах этой буквой обозначают: ${esc(c.amb.slice(1, 4).join(', '))}.</p>` : ''}
+        ${c.sub ? `<p class="hp-amb">Индекс: ${esc(c.sub)}.</p>` : ''}${c.x ? `<p><b>Здесь:</b> ${hpTex(c.x)}</p>` : ''}<p>${hpTex(c.d)}</p>${c.also && c.also.length ? `<p class="hp-amb">В этой же теме ${hpK(s.base, false)} - ещё ${esc(c.also.join('; '))}.</p>` : ''}${c.amb ? `<p class="hp-amb">В других темах этой буквой обозначают: ${esc(c.amb.slice(1, 4).join(', '))}.</p>` : ''}
         <div class="hp-ln"><button data-hpq="${esc('что такое ' + c.name)}" data-hps="">${ic('message-circle')} Подробнее</button>${c.laws.length ? `<button data-hpq="${esc('формула ' + c.name)}" data-hps="">${ic('sigma')} Где встречается</button>` : ''}</div>`
       : `<p>Про букву ${hpK(s.base, false)} здесь я пока не знаю. Спросите в чате - поищу в конспекте.</p><div class="hp-ln"><button data-hpq="${esc('что такое ' + s.base)}" data-hps="">${ic('message-circle')} Спросить</button></div>`;
     document.body.appendChild(box);

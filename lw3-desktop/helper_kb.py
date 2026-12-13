@@ -5,7 +5,8 @@
 #          why: цепочка «почему» (по строке на уровень), chk: проверочный вопрос «вопрос || ключи через ; || пояснение», sec: раздел конспекта)
 #   law  - закон/формула (f: TeX, e: выражение для расчёта «а если», v: буква=id величины через «;», use:/no:, der: шаги вывода, wf: пояснение к «а если»)
 #   term - понятие без формулы; how - как сделать в программе (go: действие); lab - работа; rb - тренажёр РБМК; topic - тема
-#   syms - таблица «буква=id величины» для конспекта (id записи - t1…t9, l1…l14)
+#   syms - таблица «буква=id величины» для конспекта (id записи - t1…t9, l1…l14);
+#          строка «r = dist: пояснение | r_int» - одна буква, несколько смыслов в этой теме, у каждого пояснение
 #   ph   - варианты фраз (строки «- …»)
 # Повторяющиеся ключи (der, ex, navy, err, why, chk, more) собираются в список.
 import json, os, re, sys
@@ -32,6 +33,11 @@ def parse(path):
                 cur.setdefault('items', []).append(line[1:].strip())
                 continue
         if cur['kind'] == 'syms':
+            # «r = dist: между зарядами | r_int» - одна буква на строке, с пояснениями и несколькими смыслами
+            m = re.match(r'^\s*(\S+)\s+=\s+(.+)$', line)
+            if m:
+                cur.setdefault('map', {})[m.group(1)] = ' | '.join(p.strip() for p in m.group(2).split('|'))
+                continue
             for a, b in re.findall(r'(\S+?)=(\S+)', line):
                 cur.setdefault('map', {})[a] = b
             continue
@@ -119,31 +125,18 @@ def build(src_dir, notes_dir=None):
             if d not in ids:
                 bad.append('величина %s: dep %s - нет такой' % (q['id'], d))
     for note, m in kb['syms'].items():
-        for s, q in m.items():
-            if q not in ids:
-                bad.append('буквы %s: %s=%s - нет такой величины' % (note, s, q))
+        for s, v in m.items():
+            for q in (p.split(':')[0].strip() for p in v.split('|')):
+                if q not in ids:
+                    bad.append('буквы %s: %s=%s - нет такой величины' % (note, s, q))
     if bad:
         raise SystemExit('карта знаний Помощника:\n  ' + '\n  '.join(bad))
-    # понятия из конспектов («**Термин** - определение.») - там, где нет своей записи
+    # понятия из конспектов: каждое выделенное **слово** - со своим предложением, там, где нет своей записи
     if notes_dir:
-        known = {n.lower() for k in ('q', 'law', 'term') for e in kb[k] for n in e.get('n', [])}
-        auto = 0
+        known = {key(n) for k in ('q', 'law', 'term', 'how', 'lab', 'rb', 'topic') for e in kb[k] for n in e.get('n', [])}
         for f in sorted(os.listdir(notes_dir)):
-            if not f.endswith('.md'):
-                continue
-            note = f[:-3]
-            sec, h2 = '', 0
-            for line in open(os.path.join(notes_dir, f), encoding='utf-8'):
-                if line.startswith('## ') or line.startswith('### '):
-                    h2 += 1; sec = '%s-%d' % (note, h2)
-                for m in re.finditer(r'(?:^|[.>]\s+|\*\*Определение\.\*\*\s+)\*\*([^*]{3,60})\*\*\s+-\s+([^.]{15,400}\.)', line):
-                    t, d = m.group(1).strip(), m.group(2).strip()
-                    if t.lower() in known or '$' in t:
-                        continue
-                    known.add(t.lower())
-                    d = re.sub(r'\$([^$]+)\$', r'$\1$', d)
-                    kb['term'].append({'id': 'auto.%s.%d' % (note, auto), 'n': [t], 't': [note], 'd': [cap(t) + ' - ' + d], 'sec': sec, 'auto': 1})
-                    auto += 1
+            if f.endswith('.md'):
+                notes_terms(kb, known, f[:-3], open(os.path.join(notes_dir, f), encoding='utf-8').read())
         # лабораторные работы: заголовок и первый абзац конспекта работы (если своей записи нет)
         have = {e['id'] for e in kb['lab']}
         for f in sorted(os.listdir(notes_dir)):
@@ -158,6 +151,86 @@ def build(src_dir, notes_dir=None):
                               't': ['l' + n], 'd': ['ЛР %s «%s». %s' % (n, title, para)], 'sec': 'l%s-1' % n, 'go': 'lab:' + n})
     return kb
 
+
+
+# ключ для сравнения названий: слова без окончаний («импульсом тела» = «импульс тела»)
+def key(s):
+    ws = re.findall(r'[a-zа-яё0-9]+', s.lower().replace('ё', 'е'))
+    return ' '.join(w[:max(4, len(w) - 2)] if len(w) > 4 else w for w in ws)
+
+
+SKIP = {'определение', 'пример', 'внимание', 'замечание', 'вывод', 'следствие', 'запомните', 'важно', 'итог', 'итак', 'цель', 'задача', 'решение', 'ответ', 'приборы', 'указание', 'закон', 'правило', 'формула', 'примечание', 'смысл', 'опыт', 'порядок'}
+
+
+def names(t):
+    """«Тангенциальное (касательное) ускорение» → полное название, без скобок и со словом из скобок."""
+    t = t.strip().rstrip('.:').strip()
+    out = [t]
+    m = re.match(r'^(.*?)\s*\(([^)]+)\)\s*(.*)$', t)
+    if m:
+        a, inner, b = m.groups()
+        out.append((a + ' ' + b).strip())
+        if len(inner.split()) <= 3 and not re.search(r'[A-Za-z0-9]', inner):
+            if b:
+                out.append((inner + ' ' + b).strip())
+            elif ' ' not in a:
+                out.append(inner)
+            else:
+                out.append(inner)
+    return [re.sub(r'\s+', ' ', x) for x in dict.fromkeys(out) if len(x) > 2]
+
+
+def notes_terms(kb, known, note, text):
+    """Каждое **понятие** конспекта → запись term с предложением-определением и ссылкой на раздел."""
+    sec, h2, auto = '', 0, sum(1 for e in kb['term'] if e['id'].startswith('auto.%s.' % note))
+    for line in text.split('\n'):
+        if line.startswith('## ') or line.startswith('### '):
+            h2 += 1; sec = '%s-%d' % (note, h2); continue
+        if '**' not in line or line.startswith('#') or line.startswith('|'):
+            continue
+        body = re.sub(r'^>\s*', '', line).strip()
+        math = []
+        def mask(m):
+            math.append(m.group(0)); return '\x00%d\x00' % (len(math) - 1)
+        masked = re.sub(r'\$\$.+?\$\$|\$[^$]+\$', mask, body)
+        unmask = lambda x: re.sub(r'\x00(\d+)\x00', lambda m: math[int(m.group(1))], x)
+        sents = re.split(r'(?<=[.!?])\s+(?=[А-ЯЁA-Z*\x00«(])', masked)
+        for i, st in enumerate(sents):
+            for m in re.finditer(r'\*\*([^*]{3,70})\*\*', st):
+                raw = m.group(1).strip()
+                t = raw.rstrip('.:').strip()
+                if '\x00' in t or t.lower() in SKIP or re.match(r'^[\d.,%]+', t) or len(t) < 3:
+                    continue
+                # «самогасящимися», «волновую», «считает», «три выстрела» - не названия понятий
+                if (' ' not in t and t[0].islower() and re.search(r'(ую|юю|ыми|ими|ает|яет|ают|ят|ит|ется|ится|ся|ть|ой|ым|им|ого|его|ему|ому)$', t)) or \
+                        re.match(r'^(один|одним|два|три|четыре|пять|любыми|временем|сама)\b', t.lower()) or (t[0].isupper() and ' ' not in t and re.search(r'(ую|ой)$', t)):
+                    continue
+                ns = names(t)
+                if any(key(n) in known for n in ns):
+                    continue
+                if raw.endswith('.') or raw.endswith(':'):
+                    # «**Закон сохранения импульса.** Суммарный импульс…» - определение дальше
+                    rest = st[m.end():].strip()
+                    j = i + 1
+                    while len(rest) < 60 and j < len(sents):
+                        rest = (rest + ' ' + sents[j]).strip(); j += 1
+                    d = t + ': ' + rest[:1].lower() + rest[1:] if rest else ''
+                else:
+                    d = st
+                    if m.start() > 0 and len(st) > 260:
+                        d = st[m.start():]
+                    if len(d) < 50 and i + 1 < len(sents):
+                        d = d + ' ' + sents[i + 1]
+                d = unmask(re.sub(r'\*\*|__', '', d)).strip()
+                d = re.sub(r'^(-\s+|(Определение|Важно|Внимание|Закон|Правило|Запомни|Запомните)[.:]\s*)+', '', d)
+                if len(d) < 25:
+                    continue
+                if re.match(r'[а-яёa-z]', d[0]):
+                    d = d[0].upper() + d[1:]
+                for n in ns:
+                    known.add(key(n))
+                kb['term'].append({'id': 'auto.%s.%d' % (note, auto), 'n': [n.lower() if n[1:2].islower() else n for n in ns], 't': [note], 'd': [d[:700]], 'sec': sec, 'auto': 1})
+                auto += 1
 
 def cap(s):
     return s[:1].upper() + s[1:]

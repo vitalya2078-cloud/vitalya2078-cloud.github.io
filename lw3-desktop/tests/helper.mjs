@@ -129,6 +129,21 @@ HP.reset(); must(!/\*\*/.test(txt(HP.answer('переведи 20 узлов в �
 HP.reset(); r = HP.answer('порядок выполнения лр 5'); must(/Порядок выполнения/.test(txt(r)) && r.links[0].note === 'l5', 'раздел работы по номеру');
 HP.reset(); r = HP.answer('техника безопасности', { lab: 7 }); must(r.links.length && r.links[0].note === 'l7', 'раздел текущей работы');
 for (const [q, pool] of [['сколько тебе лет', 'st_age'], ['кто тебя создал', 'st_creator'], ['какая погода', 'st_weather'], ['ты тут?', 'st_here']]) { HP.reset(); must(HP.kb.ph[pool].includes(txt(HP.answer(q))), 'болтовня ' + q); }
+// 2.15: карта знаний по всем конспектам - каждое выделенное понятие узнаётся своей записью
+{ const NOTES = rd('dist/notes/notes.json'); let tot = 0, ok = 0; const miss = []; const seen = new Set();
+  for (const nt of NOTES.notes) for (const t0 of nt.terms || []) {
+    const t = t0.replace(/[.:]$/, '').replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); if (seen.has(t)) continue; seen.add(t); tot++;
+    const e = HP.entities('что такое ' + t, { note: nt.id })[0]; if (e && !e.sym) ok++; else miss.push(nt.id + ': ' + t0); }
+  must(ok / tot >= 0.95, `понятия конспектов: ${ok} из ${tot}; нет: ${miss.slice(0, 8).join(', ')}`); }
+// каждая буква формул: своя карточка в своей теме, индексы словами, \mathcal E - ЭДС
+for (const [sym, note, re] of [['N', 't4', /число частиц/], ['N', 't1', /реакции/], ['Δ', 't1', /изменение/], ['Δ', 't6', /разность хода/], ['Δ', 'l5', /погрешность/], ['T', 'l2', /натяжени/], ['T', 't4', /температура/], ['T', 't5', /период/],
+  ['D', 't2', /смещение/], ['D', 't4', /диффузии/], ['D', 't9', /доза/], ['λ', 't4', /теплопровод/], ['λ', 't9', /распада/], ['ℰ', 't3', /эдс индукции/], ['ℰ_s', 't3', /эдс индукции/], ['k', 'l1', /восстановления/], ['i', 't1', /орт/], ['Ψ', 't7', /волновая функция/], ['X', 't9', /обозначение/]])
+  { const c = HP.symbolCard(sym, note); must(c && re.test(c.name), `буква ${sym} в ${note}: ${c && c.name}`); }
+{ const c = HP.symbolCard('F_тр', 't1'); must(c && c.name === 'сила' && /трения/.test(c.sub), 'F_тр: сила + индекс «трения»'); }
+{ const c = HP.symbolCard('r', 't2'); must(c && c.also.length && /внутреннее сопротивление/.test(c.also[0]), 'r в теме 2: оба смысла'); }
+// единицы и «напряжение» ≠ «напряжённость»
+for (const [q, id] of [['что такое вольт', 'u_volt'], ['сколько это 1 тесла', 'u_tesla'], ['что такое электронвольт', 'u_ev'], ['в чём измеряется напряжение', 'voltage'], ['напряжённость поля', 'efield'], ['импульс силы', 'auto.t1.19'], ['период решётки', 'grating_d'], ['бета минус распад', 'decay_types'], ['фотоэффект', 'einstein_pe'], ['потенциальная яма', 'infinite_well']])
+  { const t = topId(q); must(t === id, `«${q}» → ${t}, ожидалось ${id}`); }
 const ms = (Date.now() - t0) / 200;
 must(ms < 30, 'ответ дольше 30 мс: ' + ms.toFixed(1));
 console.log(bad ? `FAIL: ${bad} из ${n}` : `PASS: Помощник - ${n} проверок (формулировки, опечатки, раскладка, память разговора, «а если», выразить, перевод единиц, проверка знаний, не по теме), ${ms.toFixed(1)} мс на ответ`);

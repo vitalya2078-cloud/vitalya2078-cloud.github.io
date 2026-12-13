@@ -45,6 +45,10 @@ const letter = page.locator('.fz-note .katex .mord.mathnormal', { hasText: /^[mv
 await letter.scrollIntoViewIfNeeded(); await W(500); { const lb = await letter.boundingBox(); await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height * 0.7); } await page.waitForSelector('#hp-card', { timeout: 4000 });
 must(/масс|скорост|импульс/i.test(await page.locator('#hp-card').innerText()), 'карточка буквы: ' + await page.locator('#hp-card').innerText());
 await shot('letter');
+// буква с пояснением «здесь»: j в r = xi + yj + zk - орт, а не плотность тока
+{ const lj = page.locator('.fz-note .katex .mord.mathnormal', { hasText: /^j$/ }).first(); await page.keyboard.press('Escape'); await lj.scrollIntoViewIfNeeded(); await W(300);
+  const b = await lj.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.6); await page.waitForSelector('#hp-card', { timeout: 4000 });
+  const tx = await page.locator('#hp-card').innerText(); must(/орт/i.test(tx) && /Здесь/.test(tx), 'карточка буквы j: ' + tx); await shot('letter-here'); }
 await page.locator('#hp-card [data-hpq]').first().click(); await page.waitForSelector('#hp.on'); await page.waitForFunction(() => document.querySelectorAll('.hp-m.a:not(.typing)').length > 0);
 await page.keyboard.press('Escape'); await W(200);
 const para = page.locator('.fz-note p').nth(2); await para.scrollIntoViewIfNeeded();

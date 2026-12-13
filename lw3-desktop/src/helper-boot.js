@@ -60,7 +60,8 @@ function hpSay(blocks, chips, shown) {
 function hpBtn(q, shown, t) { return hpHints() && hpOn() ? `<button class="btn ghost fz-hpask" data-hpq="${esc(q)}" data-hps="${esc(shown || '')}">${hpMascot('tip', 22)} ${esc(t || 'Спросить Помощника')}</button>` : ''; }
 // буква в формуле конспекта: основа и нижний индекс (v_0, H_кат); степень (v²) отбрасываем
 function hpSymAt(el) {
-  const base = (el.textContent || '').trim(); if (!/^[A-Za-zα-ωΑ-Ωℰ]$/.test(base)) return null;
+  let base = (el.textContent || '').trim(); if (!/^[A-Za-zα-ωΑ-Ωℰ]$/.test(base)) return null;
+  if (base === 'E' && el.classList.contains('mathcal')) base = 'ℰ';   // \mathcal E - ЭДС, а не напряжённость
   const ss = el.nextElementSibling && el.nextElementSibling.classList.contains('msupsub') ? el.nextElementSibling : null;
   const sub = ss && ss.querySelector('.vlist-t2') ? (ss.textContent || '').replace(/\s+/g, '').replace(/[′'*]/g, '') : '';
   return { base, sub };

@@ -28,6 +28,8 @@ const HP = (() => {
   function stem(w) {
     if (w.length < 3 || !/[а-я]/.test(w)) return w;
     const c = STEMC.get(w); if (c) return c;
+    // «напряжённость» (поля) и «напряжение» (вольты) - разные величины, общую основу им не даём
+    if (/^напряж[её]нност/.test(w)) return 'напряженност';
     const m = RVRE.exec(w); if (!m) return w;
     const pre = m[1]; let rv = m[2], t;
     if ((t = rv.replace(PG1, '$1')) !== rv || (t = rv.replace(PG2, '')) !== rv) rv = t;
@@ -59,9 +61,11 @@ const HP = (() => {
   function load(kb, notes, bank) {
     KB = kb; NOTES = notes || NOTES; BANK = bank || BANK;
     IX.alias.clear(); IX.raw.clear(); FZC.clear(); IX.sym.clear(); IX.byId.clear(); IX.vocab.clear(); IX.secs = []; IX.df.clear();
-    for (const kind of ['q', 'law', 'term', 'how', 'lab', 'rb', 'topic']) for (const e of (KB[kind] || [])) {
+    // сначала свои записи, потом понятия, набранные из конспектов: те не перебивают готовые статьи («фотоэффекте» ≠ фотоэффект)
+    for (const pass of [0, 1]) for (const kind of ['q', 'law', 'term', 'how', 'lab', 'rb', 'topic']) for (const e of (KB[kind] || [])) {
+      if (!e.auto !== !pass) continue;
       e.kind = kind; IX.byId.set(e.id, e);
-      (e.n || []).forEach((n, i) => addAlias(n, e, i ? 0.9 : 1));
+      (e.n || []).forEach((n, i) => { if (!pass || !IX.alias.has(key(words(n)))) addAlias(n, e, pass ? 0.85 : i ? 0.9 : 1); });
       (e.sym || []).forEach(s => { const a = IX.sym.get(s) || []; a.push(e); IX.sym.set(s, a); });
       // формула словами из букв: «I=U/R», «F = m*a»
       if (kind === 'law' && e.e && words(e.e).length >= 3) addAlias(e.e, e, 0.9);
@@ -200,12 +204,25 @@ const HP = (() => {
   function symCands(s, ctx) {
     const pool = (IX.sym.get(s) || []).filter(e => e.kind === 'q');
     const topic = ctx && (ctx.note || (ctx.lab ? 'l' + ctx.lab : ctx.topic ? 't' + ctx.topic : ''));
-    const map = topic && KB.syms && KB.syms[topic];
-    if (map && map[s]) { const e = IX.byId.get(map[s]); if (e) return [e]; }
+    const own = symMeta(s, topic); if (own.length) return own.map(x => x.e);
     if (pool.length < 2) return pool;
     if (topic) { const own = pool.filter(e => (e.t || []).includes(topic)); if (own.length === 1) return own; if (own.length) return own; }
     return pool;
   }
+
+  // таблица букв темы: «r=dist:между зарядами|r_int» - у буквы в теме может быть несколько смыслов, у каждого своё пояснение
+  function symMeta(s, topic) {
+    const map = topic && KB.syms && KB.syms[topic]; const v = map && map[s]; if (!v) return [];
+    return String(v).split('|').map(p => { const i = p.indexOf(':'); const id = i < 0 ? p : p.slice(0, i); return { e: IX.byId.get(id.trim()), x: i < 0 ? '' : p.slice(i + 1).trim() }; }).filter(x => x.e);
+  }
+  // нижние индексы словами: F_тр - «сила трения», v_0 - «начальная скорость»
+  const SUBW = { '0': 'начальное значение или значение в покое', '1': 'первое тело, состояние или опыт', '2': 'второе тело, состояние или опыт', '3': 'третье', '12': 'действие первого на второе', '21': 'действие второго на первое',
+    i: 'i-е слагаемое (номер тела, опыта или участка)', k: 'k-е слагаемое (номер)', n: 'n-е по счёту', max: 'максимальное значение', min: 'минимальное значение', m: 'амплитудное (наибольшее) значение', 'ср': 'среднее значение',
+    'тр': 'трения', 'упр': 'упругости', 'ин': 'инерции', 'А': 'Архимеда (выталкивающая)', 'Л': 'Лоренца', 'К': 'Кориолиса', 'кр': 'критическое значение', 'доп': 'допустимое значение', 'ф': 'фон', 'нач': 'в начале', 'кон': 'в конце',
+    'до': 'до удара', 'после': 'после удара', 'исх': 'исходных частиц', 'прод': 'продуктов реакции', 'кв': 'средняя квадратичная', 'в': 'наиболее вероятная', 'пар': 'при параллельном соединении', 'посл': 'при последовательном соединении',
+    'э': 'эталонного', x: 'неизвестного (искомого)', 'кз': 'короткого замыкания', 'п': 'полезная', 'т': 'теряемая', 'ст': 'сторонних сил', 'др': 'дрейфа (упорядоченного движения)', 'вр': 'вращения', 'к': 'кинетическая', 'рез': 'при резонансе',
+    'з': 'задерживающее', 'вых': 'выхода', 'св': 'связи', 'я': 'ядра', p: 'протона', e: 'электрона', C: 'центра масс', 'шара': 'шара', 'с': 'с препаратом', 'пр': 'предельный', 'Б': 'Брюстера', 'ест': 'естественного света', 'F': 'на уровне Ферми', 'г': 'горизонтальная составляющая', 'кат': 'катушки' };
+  const subWord = sub => SUBW[sub] || (/^\d+$/.test(sub) ? 'номер ' + sub : /^[a-zа-я]+i$/i.test(sub) ? 'i-й опыт' : '');
 
   /* ---------- формулы: «а если удвоить», «выразить» ---------- */
   // выражение в простом виде: F = m*a, T = 2*pi*sqrt(l/g), E = m*v^2/2
@@ -602,9 +619,16 @@ const HP = (() => {
   function physicsish(t) { const ws = words(t).map(stem).filter(x => x.length > 2 && !STOP.has(x)); return ws.some(w => (IX.df.get(w) || 0) >= 2); }
 
   // карточка буквы формулы (нажатие на букву в конспекте): смысл, единица, где встречается
+  // карточка буквы: что значит в этой теме (и что ещё), единица, коротко; для «F_тр» без своей записи - «сила» + «трения»
   function symbolCard(sym, note) {
-    const ctx = { note }; const c = symCands(sym, ctx); if (!c.length) return null;
-    const e = c[0]; return { e, name: nm(e), u: e.u || '', d: defText(e, 1), laws: lawsWith(e).slice(0, 3).map(l => ({ n: nm(l), f: l.f })), amb: c.length > 1 ? c.map(nm) : null };
+    const ctx = { note }; let c = symCands(sym, ctx), sub = '';
+    const m = /^(.+?)_(.+)$/.exec(sym);
+    if (!c.length && m) { c = symCands(m[1], ctx); sub = subWord(m[2]); if (!c.length) return null; if (!sub) sub = 'индекс «' + m[2] + '»'; }
+    if (!c.length) return null;
+    const meta = sub ? symMeta(m[1], note) : symMeta(sym, note);   // своя строка у «x_0» или, если её нет, у основы (только для поясняемого индекса)
+    const e = c[0], x = (meta[0] && meta[0].e === e && meta[0].x) || '';
+    return { e, name: nm(e), u: e.u || '', d: defText(e, 1), x, sub, also: meta.slice(1).map(o => o.x || nm(o.e)),
+      laws: lawsWith(e).slice(0, 3).map(l => ({ n: nm(l), f: l.f })), amb: !meta.length && c.length > 1 ? c.map(nm) : null };
   }
 
   return { load, answer, intents, entities, stem, norm, words, fuzzy, convert, scale, power, parseExpr, symbolCard, searchNotes, reset, calcTalk, clockTalk, mem: M, fixLayout, get kb() { return KB; } };
