@@ -285,3 +285,6 @@ render = function () {
   } catch (e) { console.warn('wow', e); }
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wowSplash); else wowSplash();
+/* удаление учётной записи: вместе с ней - звание и дни занятий */
+const _wowAcctDelete = acctDelete;
+acctDelete = function (id) { _wowAcctDelete.apply(this, arguments); store.del('fz-rank:' + id); store.del('fz-days:' + id); };
