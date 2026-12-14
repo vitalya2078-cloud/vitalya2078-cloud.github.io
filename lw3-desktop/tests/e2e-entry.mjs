@@ -7,7 +7,8 @@ const ok = (c, m) => { if (!c) { console.error('FAIL:', m); process.exit(1); } }
 const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {});
 const page = await b.newPage({ viewport: { width: 1366, height: 768 }, acceptDownloads: true });
 const errors = []; page.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); }); const W = ms => page.waitForTimeout(ms);
-const shot = async n => { if (!O) return; await W(300); await page.screenshot({ path: `${O}/entry-${n}.png` }); };
+// курсор уводим с меню: иначе меню раскрывается поверх страницы и попадает в кадр на середине анимации
+const shot = async n => { if (!O) return; await page.mouse.move(700, 760); await W(700); await page.screenshot({ path: `${O}/entry-${n}.png` }); };
 const noScroll = () => page.evaluate(() => { const m = document.querySelector('.fz-page') || ui.main; return m.scrollHeight <= m.clientHeight + 2; });
 await page.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
 
@@ -79,7 +80,8 @@ await page.evaluate(() => { PROFILE = null; SCREEN = 'home'; render(); }); await
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(300); await page.keyboard.press('Escape');
 await page.evaluate(([a, b, c]) => teacherAddTexts([{ name: 'e1.lw3', text: a }, { name: 'e2.lw3', text: b }, { name: 'f1.lw3', text: c }], true), [file.txt, f2, fin.f]); await W(300);
 ok(await page.locator('.fz-nav [data-t="tlab"][data-v="entry"]').count() === 1, 'нет раздела «Входной контроль» у преподавателя');
-await page.click('.fz-nav [data-t="tlab"][data-v="entry"]'); await page.waitForSelector('.ec-tgrid'); await shot('teacher'); ok(await noScroll(), 'раздел преподавателя не помещается');
+await page.click('.fz-nav [data-t="tlab"][data-v="entry"]'); await page.waitForSelector('.ec-tgrid'); await shot('teacher');
+if (O) { await page.hover('.fz-nav [data-t="tlab"][data-v="entry"]'); await W(900); await page.screenshot({ path: `${O}/entry-menu.png` }); } ok(await noScroll(), 'раздел преподавателя не помещается');
 const rows = await page.evaluate(() => tEntryList()); ok(rows.length === 2, 'в разделе не 2 курсанта: ' + rows.length);
 const p1 = rows.find(x => /Первов/.test(x.fio)); ok(p1 && p1.fin === 100 && p1.delta === 33, 'динамика к итоговому экзамену не та: ' + JSON.stringify(p1 && { fin: p1.fin, d: p1.delta }));
 ok(await page.locator('.ec-cls .ec-sec').count() === 12 && await page.locator('.ec-cells').count() === 2, 'нет разделов класса или ячеек по разделам');

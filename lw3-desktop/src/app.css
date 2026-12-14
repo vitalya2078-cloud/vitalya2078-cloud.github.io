@@ -2125,3 +2125,4 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 .ec-wk{font-size:13px !important; line-height:1.3; display:block; max-height:52px; overflow:hidden}
 .ec-wk span{white-space:nowrap}
 @media (max-height:820px){ .ec-secs{gap:5px} .ec-g{height:28px} .ec-rules{gap:7px} .ec-start h2{font-size:20px; margin-bottom:8px} }
+.ec-in{display:flex; flex-wrap:wrap; align-items:center; gap:5px 6px} .ec-in .pill{padding:2px 8px; font-size:11.5px}
