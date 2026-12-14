@@ -6,12 +6,23 @@
    Если WebGL недоступен (старая видеокарта), остаётся 2D-пульт.
    ===================================================================== */
 function r3MS(p = {}) { const T = window.THREE; if (R3.low) { const q = Object.assign({}, p); delete q.metalness; delete q.roughness; return new T.MeshLambertMaterial(q); } return new T.MeshStandardMaterial(p); }
-const R3 = { ok: null, loading: null, scene: null, cam: null, ren: null, ctl: null, objs: {}, kind: 'unit', pick: [], tex: {}, raf: 0 };
-function r3Supported() {
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { return false; }
+const R3 = { ok: null, loading: null, tok: 0, prep: null, prepWant: null, wait: false, scene: null, cam: null, ren: null, ctl: null, objs: {}, kind: 'unit', pick: [], tex: {}, raf: 0 };
+// проверка WebGL — один раз; заодно узнаём видеокарту: на слабой (встроенная Intel HD/GMA, старые Radeon/GeForce, программная отрисовка) качество по умолчанию «простое»
+let R3GPU = null;
+function r3Probe() {
+  if (R3GPU) return R3GPU; R3GPU = { ok: false, weak: false, name: '' };
+  try { const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl'); if (!gl) return R3GPU; R3GPU.ok = true;
+    const di = gl.getExtension('WEBGL_debug_renderer_info'), n = String((di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || ''); R3GPU.name = n;
+    const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+    R3GPU.weak = cores <= 2 || mem <= 2 || /swiftshader|llvmpipe|softpipe|basic render|gdi generic|software/i.test(n) || (/intel/i.test(n) && !/uhd|iris|arc\b/i.test(n)) || /radeon hd|radeon\(tm\) hd|geforce (8|9|g|gt ?[1-6]\d\d\b|gts|210|310|405)|mobility|mali|adreno/i.test(n);
+    const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+  } catch (e) {}
+  return R3GPU;
 }
+function r3Supported() { return r3Probe().ok; }
 function r3Load() {
   if (R3.loading) return R3.loading;
+  if (!r3Supported()) { R3.ok = false; return (R3.loading = Promise.resolve()); }
   R3.loading = (window.THREE ? Promise.resolve() : import(new URL('three/three3d.js', document.baseURI).href)).then(() => { R3.ok = true; }).catch(e => { R3.ok = false; console.warn('3D недоступно', e); });
   return R3.loading;
 }
@@ -20,7 +31,8 @@ function r3Tex(name, mat, rep) {
   const T = window.THREE; if (R3.tex[name] === false || (typeof RB3D_TEX !== 'undefined' && !RB3D_TEX.includes(name))) return;
   const apply = t => { mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; };
   if (R3.tex[name]) return apply(R3.tex[name]);
-  new T.TextureLoader().load('img/rbmk3d/' + name + '.webp', t => { t.colorSpace = T.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } R3.tex[name] = t; apply(t); }, undefined, () => { R3.tex[name] = false; });
+  let done; if (R3.pend) R3.pend.push(new Promise(r => { done = r; }));   // при подготовке сцены ждём текстуру до компиляции шейдеров
+  new T.TextureLoader().load('img/rbmk3d/' + name + '.webp', t => { t.colorSpace = T.SRGBColorSpace; if (R3.low) t.anisotropy = 1; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } R3.tex[name] = t; apply(t); done && done(); }, undefined, () => { R3.tex[name] = false; done && done(); });
 }
 const R3INFO = {
   graphite: ['Графитовая кладка', 'Около 1700 т графита замедляют нейтроны. Колонны из блоков с отверстиями под каналы.'],
@@ -44,18 +56,19 @@ function r3Img(name) { if (!R3IMG[name]) { const im = new Image(); R3IMG[name] =
 const r3Crop = (name, box, o = {}) => ({ name, box, o });
 const r3Full = (name, o) => r3Crop(name, [0, 0, 1, 1], o);
 function r3CanvasTex(spec) {
-  const key = spec.name + JSON.stringify(spec.box) + JSON.stringify(spec.o);
+  const low = !!R3.low, key = (low ? 'l:' : '') + spec.name + JSON.stringify(spec.box) + JSON.stringify(spec.o), MX = low ? 512 : 1024;
   if (!R3CT[key]) R3CT[key] = r3Img(spec.name).then(im => { if (!im) return null; const T = window.THREE, [x0, y0, x1, y1] = spec.box, o = spec.o, sw = (x1 - x0) * im.width, sh = (y1 - y0) * im.height;
-    const W = Math.min(1024, Math.round(o.rot ? sh : sw)), H = Math.min(1024, Math.round(o.rot ? sw : sh)), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    const W = Math.min(MX, Math.round(o.rot ? sh : sw)), H = Math.min(MX, Math.round(o.rot ? sw : sh)), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
     if (o.rot) { c.translate(W, 0); c.rotate(Math.PI / 2); c.drawImage(im, x0 * im.width, y0 * im.height, sw, sh, 0, 0, H, W); } else c.drawImage(im, x0 * im.width, y0 * im.height, sw, sh, 0, 0, W, H);
-    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 1 : 8;
     if (o.rep) { t.wrapS = t.wrapT = o.mirror ? T.MirroredRepeatWrapping : T.RepeatWrapping; t.repeat.set(o.rep[0], o.rep[1]); }
     if (o.off) t.offset.set(o.off[0], o.off[1]);
     return t; });
   return R3CT[key];
 }
 function r3Apply(mat, spec, glow) {
-  r3CanvasTex(spec).then(t => { if (!t) return; mat.map = t; mat.color.set(0xffffff); if (glow) { mat.emissiveMap = t; mat.emissive.set(0xffffff); mat.emissiveIntensity = glow; } mat.needsUpdate = true; });
+  const p = r3CanvasTex(spec).then(t => { if (!t) return; mat.map = t; mat.color.set(0xffffff); if (glow) { mat.emissiveMap = t; mat.emissive.set(0xffffff); mat.emissiveIntensity = glow; } mat.needsUpdate = true; });
+  if (R3.pend) R3.pend.push(p);
 }
 const r3Mat = (col, spec, extra = {}) => { const T = window.THREE, m = r3MS(Object.assign({ color: col, roughness: 0.55, metalness: spec ? 0.15 : 0.2 }, extra)); if (spec) r3Apply(m, spec); return m; };
 // общие материалы: окрашенный металл, нержавейка, оранжевая краска
@@ -295,26 +308,36 @@ const R3GAUGE = [[154, 162], [391, 162], [629, 162], [1373, 162], [1609, 162], [
 // r3DeskTex, r3DeskDraw — в rbmk3d-ctl.js (живой пульт и щит)
 
 /* ---------- сцены ---------- */
-const R3Q = () => { try { return localStorage.getItem('fz-rb-q3') === 'low' ? 'low' : 'high'; } catch (e) { return 'high'; } };
+// качество: выбор пользователя → выученное (кадры шли медленно) → по видеокарте
+const R3Q = () => { let q = null; try { q = localStorage.getItem('fz-rb-q3') || localStorage.getItem('fz-rb-q3a'); } catch (e) {} return q === 'low' || q === 'high' ? q : (r3Probe().weak ? 'low' : 'high'); };
 const R3L = () => { try { return localStorage.getItem('fz-rb-lbl') !== '0'; } catch (e) { return true; } };
 const R3VIEWS = {
   unit: { all: ['Обзор', [32, 24, 36], [0, 0, -8]], reactor: ['Реактор', [12, 10, 14], [0, 0, 0]], pumps: ['ГЦН', [-31, 4, 15], [-17, -3, 0]], drums: ['Барабаны', [0, 17, 17], [0, 8, 0]], tg: ['Турбины', [0, 7, -7], [0, -3, -24]], feed: ['Питание', [16, 7, -20], [0, 0, -32]] },
   core: { all: ['Обзор', [15, 9, 17], [0, 0.5, 0]], top: ['Сверху', [3, 20, 4], [0, 0, 0]], bottom: ['Низ зоны', [9, -3, 11], [0, -2.5, 0]] },
   desk: { all: ['Весь щит', [1, 6, 21], [0.5, -2.8, -1]], reactor: ['Реактор', [0, 2.5, 12], [0, -2.6, -0.5]], console: ['Пульт СИУР', [0, 4, 8.6], [0, -3.9, 0.4]], elec: ['Электрика', [11.7, 1.1, 10.3], [17.4, -2.9, 1]], ekeys: ['Ключи', [13.6, 2, 7.3], [16.2, -3.9, 3]], cab: ['Шкафы 6 кВ', [-9.6, -0.4, 10.5], [-17, -2.7, 1]] },
 };
+// размер окна 3D, даже пока вкладка скрыта (сцену готовим заранее, во время 2D-фазы аварии)
+function r3BoxSize() {
+  const box = $('#rb-3dc'); if (!box) return [800, 500]; let W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) { const vs = ['.rb-grid', '#rb-3dw', '#rb-taskw', '#rb-elecw'].map(x => $(x)).filter(Boolean), st = vs.map(e => e.hidden); vs.forEach(e => { e.hidden = e.id !== 'rb-3dw'; }); W = box.clientWidth; H = box.clientHeight; vs.forEach((e, i) => { e.hidden = st[i]; }); }
+  return [W || 800, H || 500];
+}
 function r3Build(kind) {
   const T = window.THREE, box = $('#rb-3dc'); if (!box) return;
   r3Dispose();
-  const low = R3Q() === 'low';
-  const ren = new T.WebGLRenderer({ antialias: !low, alpha: false, powerPreference: 'high-performance' }); R3.dprMax = low ? 0.85 : Math.min(1.25, window.devicePixelRatio || 1); R3.dpr = R3.dprMax; ren.setPixelRatio(R3.dpr);
-  ren.setSize(box.clientWidth, box.clientHeight); ren.outputColorSpace = T.SRGBColorSpace; box.appendChild(ren.domElement);
+  const low = R3Q() === 'low', [bw, bh] = r3BoxSize();
+  const ren = new T.WebGLRenderer({ antialias: !low, alpha: false, powerPreference: 'high-performance' }); R3.dprMax = low ? 0.8 : Math.min(1.25, window.devicePixelRatio || 1); R3.dprMin = low ? 0.5 : 0.6; R3.dpr = R3.dprMax;
+  // разрешение, подобранное в прошлый раз на этом компьютере (с небольшим запасом вверх)
+  try { const m = /^(low|high):([\d.]+)$/.exec(localStorage.getItem('fz-rb-dpr') || ''); if (m && m[1] === (low ? 'low' : 'high')) R3.dpr = Math.max(R3.dprMin, Math.min(R3.dprMax, +m[2] + 0.1)); } catch (e) {}
+  ren.setPixelRatio(R3.dpr);
+  ren.setSize(bw, bh); ren.outputColorSpace = T.SRGBColorSpace; box.appendChild(ren.domElement); box.classList.toggle('r3-wait', !!R3.wait); const rbe = $('.rb'); if (rbe) rbe.classList.toggle('r3low', low);
   const lbl = document.createElement('div'); lbl.className = 'r3-lbls' + (R3L() ? '' : ' off'); box.appendChild(lbl);
   const tip = document.createElement('div'); tip.className = 'r3-tip'; tip.hidden = true; box.appendChild(tip);
   const dark = !isLight(), scene = new T.Scene(); scene.background = new T.Color(dark ? 0x0c1016 : 0xc3ccd8); scene.fog = new T.Fog(scene.background, 80, 210);
-  const cam = new T.PerspectiveCamera(42, box.clientWidth / box.clientHeight, 0.1, 400);
+  const cam = new T.PerspectiveCamera(42, bw / bh, 0.1, 400);
   scene.add(new T.HemisphereLight(dark ? 0xc9d6ff : 0xffffff, dark ? 0x141a22 : 0xb8c2d0, dark ? 0.75 : 1.2));
   const sun = new T.DirectionalLight(dark ? 0xffe2b8 : 0xffffff, dark ? 1.1 : 1.6); sun.position.set(14, 22, 10); scene.add(sun);
-  Object.assign(R3, { scene, cam, ren, kind, low, lblBox: lbl, tip, objs: { rods: [], pumps: [], tgs: [], drums: [], pens: [], eccsLamps: [] }, live: [], pick: [], parts: {}, flows: [], flowIM: null, labels: [], sel: null, hover: null, fly: null, fx: null, glow: {}, desk: null, mouse: null, last: performance.now(), tick: 0 });
+  Object.assign(R3, { scene, cam, ren, kind, low, lblBox: lbl, tip, objs: { rods: [], pumps: [], tgs: [], drums: [], pens: [], eccsLamps: [] }, live: [], pick: [], parts: {}, flows: [], flowIM: null, labels: [], sel: null, hover: null, fly: null, fx: null, glow: {}, desk: null, mouse: null, last: performance.now(), tick: 0, ft: 16, slow: 0 });
   r3Room(scene, dark);
   const steel = r3Steel([4, 1]);
   // ---------- реактор ----------
@@ -467,20 +490,28 @@ const R3FX = {
   dryout: [[0, 'Уровень в барабанах упал: вода почти не поступает в каналы.'], [2, 'Каналы без воды: оболочки твэлов перегреваются.'], [4.5, 'Твэлы разрушаются — в контур выходят продукты деления.']],
 };
 const R3FXDUR = { reactor: 11, drum: 8, dryout: 8 };
+// мягкое пятно для пара, дыма и искр: частица — квадрат из двух треугольников, всегда повёрнутый к камере (вместо шара на 140 треугольников)
+let R3PUFF = null;
+function r3Puff() {
+  if (R3PUFF) return R3PUFF; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.75)'); g.addColorStop(0.7, 'rgba(255,255,255,.25)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+  R3PUFF = new window.THREE.CanvasTexture(cv); return R3PUFF;
+}
 function r3Boom(kind) {
   const T = window.THREE; if (!R3.scene) return; const low = R3.low, sc = R3.scene;
-  const mk = (geo, mat, n) => { const im = new T.InstancedMesh(geo, mat, n); im.frustumCulled = false; const z = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) im.setMatrixAt(i, z); sc.add(im); return { im, n, p: [] }; };
-  const N = low ? 0.5 : 1;
+  // рисуются только живые частицы (im.count), а не весь запас
+  const mk = (geo, mat, n, bb) => { const im = new T.InstancedMesh(geo, mat, n); im.frustumCulled = false; im.count = 0; sc.add(im); return { im, n, p: [], bb }; };
+  const N = low ? 0.5 : 1, quad = new T.PlaneGeometry(1, 1), puff = (color, opacity) => new T.MeshBasicMaterial({ color, map: r3Puff(), transparent: true, opacity, depthWrite: false });
   const fx = { kind, t: 0, cap: -1, done: false, light: new T.PointLight(0xff7a2e, 0, 80, 1.5),
-    steam: mk(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0.16, depthWrite: false }), Math.round(320 * N)),
-    smoke: mk(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: 0x2b2f36, transparent: true, opacity: 0.28, depthWrite: false }), Math.round(240 * N)),
+    steam: mk(quad, puff(0xf1f5f9, 0.34), Math.round(320 * N), 2.3),
+    smoke: mk(quad, puff(0x2b2f36, 0.55), Math.round(240 * N), 2.3),
     debris: mk(new T.BoxGeometry(1, 1, 1), r3MS({ color: 0x2d3137, roughness: 0.9 }), Math.round(110 * N)),
-    ember: mk(new T.SphereGeometry(1, 6, 5), new T.MeshBasicMaterial({ color: 0xff8a3d }), Math.round(140 * N)) };
+    ember: mk(quad, puff(0xff8a3d, 1), Math.round(140 * N), 2.6) };
   let o = new T.Vector3(0, 4.6, 0);
   if (kind === 'drum') { const d = R3.objs.drums[0]; if (d) o = d.g.position.clone(); fx.drum = d; }
   fx.o = o; fx.light.position.copy(o).add(new T.Vector3(0, 2, 0)); sc.add(fx.light); R3.fx = fx;
 }
-function r3Spawn(sys, n, f) { for (let k = 0; k < n; k++) { if (sys.p.length >= sys.n) sys.p.shift(); sys.p.push(f()); } }
+function r3Spawn(sys, n, f) { if (n > 4 && R3.low) n = Math.ceil(n * 0.6); for (let k = 0; k < n; k++) { if (sys.p.length >= sys.n) sys.p.shift(); const p = f(); p.r = Math.random() * 6.28; sys.p.push(p); } }
 function r3FxStep(dt) {
   const fx = R3.fx; if (!fx || !R3.scene) return; const T = window.THREE, t0 = fx.t; fx.t += dt; const t = fx.t, o = fx.o, R = Math.random, cross = a => t0 < a && t >= a;
   const caps = R3FX[fx.kind]; let ci = -1; caps.forEach(([at], j) => { if (t >= at) ci = j; }); if (ci !== fx.cap) { fx.cap = ci; rbCrashCap(caps[ci][1]); }
@@ -509,21 +540,26 @@ function r3FxStep(dt) {
     fx.light.color.set(0xff3b1f); fx.light.intensity = u * 25;
   }
   // частицы
-  const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = new T.Vector3(), Y0 = -6.1;
-  const soft = (sys, up) => { sys.p = sys.p.filter(p => (p.age += dt) < p.life); sys.p.forEach((p, j) => { p.pos.addScaledVector(p.vel, dt); p.vel.multiplyScalar(1 - 0.9 * dt); p.vel.y += up * dt; const s = p.s0 + (p.s1 - p.s0) * (p.age / p.life); m4.makeScale(s, s, s); m4.setPosition(p.pos); sys.im.setMatrixAt(j, m4); }); for (let j = sys.p.length; j < sys.n; j++) sys.im.setMatrixAt(j, m4.makeScale(0, 0, 0)); sys.im.instanceMatrix.needsUpdate = true; };
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), qr = new T.Quaternion(), Z = new T.Vector3(0, 0, 1), e = new T.Euler(), sc = new T.Vector3(), Y0 = -6.1, cq = R3.cam.quaternion;
+  const bill = (p, k) => { q.copy(cq).multiply(qr.setFromAxisAngle(Z, p.r || 0)); m4.compose(p.pos, q, sc.set(k, k, k)); };
+  const out = sys => { sys.im.count = sys.p.length; if (sys.p.length) sys.im.instanceMatrix.needsUpdate = true; };
+  const soft = (sys, up) => { sys.p = sys.p.filter(p => (p.age += dt) < p.life); sys.p.forEach((p, j) => { p.pos.addScaledVector(p.vel, dt); p.vel.multiplyScalar(1 - 0.9 * dt); p.vel.y += up * dt; p.r += dt * 0.3; bill(p, (p.s0 + (p.s1 - p.s0) * (p.age / p.life)) * sys.bb); sys.im.setMatrixAt(j, m4); }); out(sys); };
   soft(fx.steam, 0.6); soft(fx.smoke, 0.4);
   [fx.debris, fx.ember].forEach((sys, w) => { sys.p = sys.p.filter(p => (p.age += dt) < p.life); sys.p.forEach((p, j) => {
     p.vel.y -= 9.8 * dt; p.pos.addScaledVector(p.vel, dt);
     if (p.pos.y < Y0 + (p.s || 0.1) / 2) { p.pos.y = Y0 + (p.s || 0.1) / 2; p.vel.y *= -0.25; p.vel.x *= 0.6; p.vel.z *= 0.6; if (p.w) p.w.multiplyScalar(0.6); }
-    if (p.rot) { p.rot.addScaledVector(p.w, dt); q.setFromEuler(e.set(p.rot.x, p.rot.y, p.rot.z)); } else q.identity();
-    const s = w ? p.s * (1 - p.age / p.life * 0.6) : p.s; m4.compose(p.pos, q, sc.set(s, s, s)); sys.im.setMatrixAt(j, m4); });
-    for (let j = sys.p.length; j < sys.n; j++) sys.im.setMatrixAt(j, m4.makeScale(0, 0, 0)); sys.im.instanceMatrix.needsUpdate = true; });
+    if (w) bill(p, p.s * (1 - p.age / p.life * 0.6) * sys.bb);
+    else { p.rot.addScaledVector(p.w, dt); q.setFromEuler(e.set(p.rot.x, p.rot.y, p.rot.z)); m4.compose(p.pos, q, sc.set(p.s, p.s, p.s)); }
+    sys.im.setMatrixAt(j, m4); }); out(sys); });
   if (!fx.done && t > R3FXDUR[fx.kind]) { fx.done = true; rbCrashFxDone(); }
 }
 
 /* ---------- каждый кадр ---------- */
 function r3Frame() {
-  if (!R3.ren || !RBG) return; const T = window.THREE, S = RBG.S, H = 7, now = performance.now(), dt = Math.min(0.1, (now - R3.last) / 1000); R3.last = now;
+  if (!R3.ren || !RBG || R3.wait) return; const now = performance.now();
+  // под окном итога 3D только фон: хватит нескольких кадров в секунду
+  const ov = $('#rb-ov'), under = !!(ov && !ov.hidden); if (under && now - R3.last < 150) return;
+  const T = window.THREE, S = RBG.S, H = 7, dt = Math.min(0.1, (now - R3.last) / 1000); R3.last = now;
   if (R3.objs.chMat && !R3.fx) { const v = Math.max(0, Math.min(1, Math.log10(1 + S.P * 60) / Math.log10(1 + 1.4 * 60))); R3.objs.chMat.emissive.setHSL(0.6 - 0.53 * v, 0.9, 0.5); R3.objs.chMat.emissiveIntensity = 0.15 + v * 1.4; }
   R3.objs.rods.forEach(r => {
     const ins = S.rods[r.g], absL = r.g === 'USP' ? 3.5 : 6.2;
@@ -554,34 +590,71 @@ function r3Frame() {
   // толчок при взрыве
   let sh = null; if (R3.shake > 0.01) { sh = new T.Vector3((Math.random() - 0.5) * R3.shake, (Math.random() - 0.5) * R3.shake, (Math.random() - 0.5) * R3.shake); R3.cam.position.add(sh); R3.shake *= Math.pow(0.08, dt); }
   R3.ren.render(R3.scene, R3.cam); if (sh) R3.cam.position.sub(sh);
-  // если кадры идут медленно — понижаем плотность пикселей, если быстро — возвращаем
-  R3.ft = (R3.ft || 16) * 0.95 + dt * 1000 * 0.05;
-  if (now - (R3.dprAt || 0) > 2500) { R3.dprAt = now; const d0 = R3.dpr; if (R3.ft > 26 && R3.dpr > 0.6) R3.dpr = Math.max(0.6, R3.dpr - 0.15); else if (R3.ft < 17.5 && R3.dpr < R3.dprMax) R3.dpr = Math.min(R3.dprMax, R3.dpr + 0.1); if (d0 !== R3.dpr) R3.ren.setPixelRatio(R3.dpr); }
+  // если кадры идут медленно — сразу понижаем плотность пикселей, если быстро — понемногу возвращаем
+  if (under) return;
+  R3.ft = R3.ft * 0.85 + dt * 1000 * 0.15;
+  if (now - (R3.dprAt || 0) > 700) { R3.dprAt = now; const d0 = R3.dpr;
+    if (R3.ft > 45) R3.dpr = Math.max(R3.dprMin, R3.dpr - 0.25); else if (R3.ft > 26) R3.dpr = Math.max(R3.dprMin, R3.dpr - 0.1);
+    else if (R3.ft < 17.5 && now - (R3.upAt || 0) > 2500) { R3.upAt = now; R3.dpr = Math.min(R3.dprMax, R3.dpr + 0.1); }
+    if (d0 !== R3.dpr) { R3.ren.setPixelRatio(R3.dpr); try { localStorage.setItem('fz-rb-dpr', (R3.low ? 'low:' : 'high:') + R3.dpr.toFixed(2)); } catch (e) {} }
+    // «высокое» тормозит даже на самом малом разрешении — в следующий раз включится «простое» (если качество не выбрано вручную)
+    if (!R3.low && R3.dpr <= R3.dprMin && R3.ft > 40) { if (++R3.slow === 6) try { if (!localStorage.getItem('fz-rb-q3')) localStorage.setItem('fz-rb-q3a', 'low'); } catch (e) {} } else R3.slow = 0; }
 }
 function r3Resize() { const box = $('#rb-3dc'); if (!R3.ren || !box) return; R3.ren.setSize(box.clientWidth, box.clientHeight); R3.cam.aspect = box.clientWidth / box.clientHeight; R3.cam.updateProjectionMatrix(); }
 window.addEventListener('resize', () => { if (RBG && RBG.view === '3d') r3Resize(); });
+// Подготовка сцены без показа: построить, дождаться текстур, скомпилировать шейдеры и один раз нарисовать.
+// На слабом компьютере это и есть «рывок» при переходе в 3D — поэтому при аварии готовим сцену заранее, пока идёт 2D-фаза.
+const r3Sleep = ms => new Promise(r => setTimeout(r, ms));
+function r3Prep(kind, boom) {
+  const want = kind + (boom ? ':' + boom : ''); if (R3.prep && R3.prepWant === want) return R3.prep;
+  const tok = ++R3.tok; R3.prepWant = want; R3.prepDone = false; R3.wait = true;
+  const alive = () => R3.tok === tok && R3.ren && RBG;
+  R3.prep = r3Load().then(() => {
+    if (R3.tok !== tok || !R3.ok || !RBG) return false;
+    R3.pend = []; r3Build(kind); const pend = R3.pend; R3.pend = null; if (!R3.ren) return false;
+    if (boom) r3Boom(boom);
+    return Promise.race([Promise.all(pend), r3Sleep(4000)]).then(() => {
+      if (!alive()) return false; const ren = R3.ren;
+      const par = ren.compileAsync && ren.extensions && ren.extensions.has('KHR_parallel_shader_compile');   // без расширения компилируем сразу (иначе three.js ругается в консоли)
+      return Promise.race([par ? ren.compileAsync(R3.scene, R3.cam) : Promise.resolve(ren.compile(R3.scene, R3.cam)), r3Sleep(5000)]).catch(() => {}).then(() => {
+        if (!alive()) return false;
+        R3.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { if (m.map) ren.initTexture(m.map); if (m.emissiveMap) ren.initTexture(m.emissiveMap); }); });
+        // пробный кадр: частицы взрыва тоже рисуем по одной (невидимой), чтобы драйвер подготовил их заранее
+        const fx = R3.fx, sy = fx ? [fx.steam, fx.smoke, fx.debris, fx.ember] : [], z = new window.THREE.Matrix4().makeScale(0, 0, 0);
+        sy.forEach(q => { q.im.setMatrixAt(0, z); q.im.count = 1; q.im.instanceMatrix.needsUpdate = true; });
+        ren.render(R3.scene, R3.cam); sy.forEach(q => { q.im.count = 0; }); return true;
+      });
+    });
+  }).catch(e => { console.warn('3D: подготовка', e); return false; }).then(ok => { if (R3.tok === tok) R3.prepDone = true; return ok; });
+  return R3.prep;
+}
 async function r3Show(kind) {
   if (!r3Supported()) { toast('3D недоступно на этом компьютере (видеокарта не поддерживает WebGL). Работает 2D-пульт.', 'bad'); RBG.view = '2d'; rbView(); return false; }
-  const info = $('#rb-3dinfo'); if (info) info.innerHTML = '<p class="mute">Загрузка 3D…</p>';
-  await r3Load(); if (!R3.ok) { toast('Не удалось загрузить 3D', 'bad'); RBG.view = '2d'; rbView(); return false; }
-  if (!RBG || RBG.view !== '3d') return false;
-  r3Build(kind || R3.kind || 'unit'); document.querySelectorAll('.rb-3dsc .btn').forEach(x => x.classList.toggle('on', x.dataset.v === R3.kind));
-  if (RBG.crash && (!RBG.done || RBG.replay)) r3Boom(RBG.crash.kind);
+  kind = kind || R3.kind || 'unit'; R3.kind = kind; document.querySelectorAll('.rb-3dsc .btn').forEach(x => x.classList.toggle('on', x.dataset.v === kind));
+  const boom = RBG.crash && (!RBG.done || RBG.replay) ? RBG.crash.kind : null;
+  if (!(R3.prep && R3.prepWant === kind + (boom ? ':' + boom : ''))) { const info = $('#rb-3dinfo'); if (info) info.innerHTML = '<p class="mute">Загрузка 3D…</p>'; }
+  const p = r3Prep(kind, boom), tok = R3.tok, ok = await p;
+  if (tok !== R3.tok || !RBG || RBG.view !== '3d') return false;
+  R3.prep = null; R3.prepWant = null;   // сцена показана: следующий r3Show построит новую
+  if (!ok || !R3.ren) { R3.wait = false; if (!R3.ok) { toast('Не удалось загрузить 3D', 'bad'); RBG.view = '2d'; rbView(); } return false; }
+  r3Resize(); R3.wait = false; R3.last = performance.now(); R3.ft = 16; R3.dprAt = R3.last; const box = $('#rb-3dc'); if (box) box.classList.remove('r3-wait');
+  r3Select(null); r3Frame();
   return true;
 }
+function r3Hide() { R3.tok++; R3.prep = null; R3.prepWant = null; R3.wait = false; r3Dispose(); }
 function r3Dispose() { if (R3.ren) { R3.ren.dispose(); R3.ren.domElement.remove(); R3.ren = null; } if (R3.lblBox) { R3.lblBox.remove(); R3.lblBox = null; } if (R3.tip) { R3.tip.remove(); R3.tip = null; } R3.fx = null; R3.desk = null; R3.con = null; R3.holdCtl = null; R3.hovCtl = null; R3.card = null; R3.scene = null; }
-function r3Hide() { r3Dispose(); }
 const r3LblOn = () => R3L();
 
 /* ---------- электрическая секция блочного щита: панель приборов, пульт с ключами, шкафы 6 кВ (живые текстуры) ---------- */
 function r3LiveTex(name, mat, draw) {
-  r3Img(name).then(im => {
+  const p = r3Img(name).then(im => {
     if (!im || !R3.ren) return; const T = window.THREE, k = R3.low ? 0.4 : 0.55, cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
     const base = document.createElement('canvas'); base.width = im.width; base.height = im.height; base.getContext('2d').drawImage(im, 0, 0);   // для пипетки цвета циферблатов — в полном размере
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true;
     const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c._face = rbFaceFrom(base, draw); c._plate = c._face;
     const L = { c, im: base, t, draw }; R3.live.push(L); draw(L.c, base); t.needsUpdate = true;
   });
+  if (R3.pend) R3.pend.push(p);
 }
 function r3ElecDesk() {
   const T = window.THREE, g = new T.Group(), metal = r3Metal([2, 1]), metal2 = r3Metal([2, 1]);

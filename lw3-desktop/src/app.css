@@ -578,6 +578,9 @@ body.rbscr #app, body.rbscr main{max-width:none}
 .rb-log p{margin:0 0 3px} .rb-log p b{color:var(--mute); font-weight:600} .rb-log p.bad{color:#e11d48} .rb-log p.warn{color:#d97706} .rb-log p.ok{color:var(--ok)}
 .rb-ov{position:absolute; inset:0; z-index:20; display:grid; place-items:center; background:var(--overlay, rgba(10,12,16,.55)); backdrop-filter:blur(4px); padding:20px}
 .rb-ov[hidden]{display:none}
+/* слабый компьютер («простое» качество 3D): без размытия под окном итога, 3D скрыто, пока сцена готовится */
+.rb.r3low .rb-ov{backdrop-filter:none; background:rgba(10,12,16,.7)}
+.rb-3dc.r3-wait > *{visibility:hidden}
 .rb-dlg{width:min(640px, 96vw); max-height:92vh; overflow:auto; border-radius:20px; border:1px solid var(--line); background:var(--card); padding:22px 26px; box-shadow:var(--sh-pop)}
 .rb-dlg.wide{width:min(900px, 96vw)} .rb-dlg.crash{border-color:#e11d48}
 .rb-dlg h2{margin:8px 0 10px; font-size:24px} .rb-dlg p{line-height:1.55}
@@ -661,7 +664,7 @@ body.rbscr #app, body.rbscr main{max-width:none}
 .r3-live{display:grid; gap:2px; margin-top:6px}
 .r3-row{display:flex; justify-content:space-between; gap:8px; font-size:12.5px; padding:2px 0; border-bottom:1px dashed var(--line)} .r3-row b{font-family:ui-monospace, Consolas, monospace} .r3-row.bad b{color:var(--bad)}
 .r3-lbls{position:absolute; inset:0; pointer-events:none; overflow:hidden} .r3-lbls.off{display:none}
-.r3-lbl{position:absolute; left:0; top:0; pointer-events:auto; cursor:pointer; white-space:nowrap; font-size:11.5px; font-weight:600; padding:3px 8px; border-radius:999px; background:rgba(15,19,25,.72); color:#fff; border:1px solid rgba(255,255,255,.18); backdrop-filter:blur(3px)}
+.r3-lbl{position:absolute; left:0; top:0; pointer-events:auto; cursor:pointer; white-space:nowrap; font-size:11.5px; font-weight:600; padding:3px 8px; border-radius:999px; background:rgba(15,19,25,.8); color:#fff; border:1px solid rgba(255,255,255,.18)}
 .r3-lbl:hover, .r3-lbl.sel{background:var(--acc); border-color:var(--acc)}
 .r3-tip{position:absolute; left:0; top:0; pointer-events:none; padding:5px 9px; border-radius:8px; background:var(--card); color:var(--text); border:1px solid var(--line); font-size:12.5px; box-shadow:0 6px 20px rgba(0,0,0,.25)}
 /* ---------- подсказки ---------- */

@@ -184,6 +184,8 @@ function vRbmk() {
   rbDirty.log = true; rbUpdate(true);
   if (!G.started) rbBrief();
   rbLoop();
+  // 3D-движок грузим заранее, в простое: тогда переход в 3D (и при аварии) не ждёт загрузки
+  if (!window.THREE && r3Supported()) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { if (RBG) r3Load(); }, { timeout: 4000 });
 }
 function rbView() {
   const G = RBG; if (!G || !$('.rb')) return; const v = G.view || '2d';
@@ -591,14 +593,14 @@ document.addEventListener('click', e => {
     case 'r3view': r3Preset(d.v); break;
     case 'r3sel': r3Select(null); break;
     case 'r3lbl': { const on = !r3LblOn(); try { localStorage.setItem('fz-rb-lbl', on ? '1' : '0'); } catch (e) {} b.classList.toggle('on', on); if (R3.lblBox) R3.lblBox.classList.toggle('off', !on); break; }
-    case 'r3q': { const q = R3Q() === 'low' ? 'high' : 'low'; try { localStorage.setItem('fz-rb-q3', q); } catch (e) {} b.innerHTML = ic('gauge') + (q === 'low' ? ' Качество: простое' : ' Качество: высокое'); if (R3.ok && G.view === '3d') r3Build(R3.kind); break; }
+    case 'r3q': { const q = R3Q() === 'low' ? 'high' : 'low'; try { localStorage.setItem('fz-rb-q3', q); } catch (e) {} b.innerHTML = ic('gauge') + (q === 'low' ? ' Качество: простое' : ' Качество: высокое'); try { localStorage.removeItem('fz-rb-q3a'); } catch (e) {} if (R3.ok && G.view === '3d') r3Show(R3.kind); break; }
     case 'hints': rbHintsToggle(); break;
     case 'hintok': G.hintMute = G.hintMute || {}; G.hintMute[d.v] = G.t + 60; rbHintShow(null); break;
     case 'hintmute': G.hintMute = G.hintMute || {}; G.hintMute[d.v] = Infinity; rbHintShow(null); break;
     case 'crashskip': if (G.crash && !G.done) rbEnd('crash'); else if (G.replay) rbCrashFxDone(); break;
     case 'epi': { const html = $('#rb-ov') ? $('#rb-ov').innerHTML : G.endHtml; rbOverlayClose(); rbEpilogue(() => { rbOverlay(html); rbPostChart(); }); break; }
     case 'crashreplay': if (!G.crash) break; rbOverlayClose(); G.replay = true; G.crash.t = 0; R3.kind = G.crash.kind === 'drum' ? 'unit' : 'core'; G.view = '3d'; rbView(); rbCrashBar(true); break;
-    case 'scene': document.querySelectorAll('.rb-3dsc .btn').forEach(x => x.classList.toggle('on', x === b)); R3.kind = d.v; if (R3.ok) { r3Build(d.v); if (G.crash && (!G.done || G.replay)) r3Boom(G.crash.kind); } break;
+    case 'scene': document.querySelectorAll('.rb-3dsc .btn').forEach(x => x.classList.toggle('on', x === b)); R3.kind = d.v; if (R3.ok) r3Show(d.v); break;
     case 'az': if (!G.cover) { toast('Сначала откройте крышку кнопки АЗ-5', 'bad'); break; } if (!S.az) { RB.scram(S, 'нажата кнопка на пульте'); if (G.hist) G.hist.choices.push('АЗ-5 нажата при ОЗР ' + RB.ozr(S).toFixed(1)); } break;
     case 'pump': { const i = +d.v, q = S.pumps[i]; if (G.sh && !G.hist && G.k === 0) { toast('В этой смене насосами управляет другой оператор'); break; }
       q.on = !q.on; q.coast = !q.on; if (q.on) { q.fault = q.fault || 0; } rbLog(q.on ? 'ok' : 'warn', `ГЦН-${i + 1} ${q.on ? 'включён' : 'отключён'}.`);
@@ -662,6 +664,7 @@ window.__rb = { hints: () => RBG && rbHintList(RBG), tick: s => { if (RBG && !RB
 function rbCrashStart() {
   const G = RBG; if (G.crash) return; G.crash = { kind: G.S.broken.kind, t: 0, stage: 0 };
   rbHintShow(null); rbSnd.sirenOn(); const r = $('.rb'); if (r) r.classList.add('rb-crashing');
+  if (G.view !== '3d' && r3Supported()) { G.crash.pre = true; r3Prep(G.crash.kind === 'drum' ? 'unit' : 'core', G.crash.kind); }   // готовим 3D, пока пульт «сходит с ума»
   rbCrashBar(true); rbCrashCap({ reactor: 'Мощность растёт лавинообразно — приборы зашкаливают.', drum: 'Давление в барабанах-сепараторах выше предела прочности.', dryout: 'Уровень в барабанах упал: вода не поступает в каналы.' }[G.crash.kind]);
 }
 function rbCrashBar(on) {
@@ -671,7 +674,7 @@ function rbCrashBar(on) {
 function rbCrashCap(t) { const p = $('#rb-crashcap'); if (!p || p.textContent === t) return; p.textContent = t; p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); }
 function rbCrashLoop(dt) {
   const G = RBG, c = G.crash; if (G.done && !G.replay) return; c.t += dt;
-  if (!G.replay && c.stage === 0 && c.t > 2.2) {
+  if (!G.replay && c.stage === 0 && c.t > 2.2 && (!c.pre || R3.prepDone || !R3.prep || c.t > 9)) {
     c.stage = 1; rbSnd.sirenOff(); const r = $('.rb'); if (r) r.classList.remove('rb-crashing');
     if (r3Supported()) { R3.kind = c.kind === 'drum' ? 'unit' : 'core'; G.view = '3d'; rbView(); } else { c.no3d = true; rbCrashCap('Связь с датчиками потеряна. Реактор разрушен.'); }
   }

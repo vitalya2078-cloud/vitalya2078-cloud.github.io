@@ -195,7 +195,7 @@ function r3DeskTex(panelMat, conMat) {
     const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0);
     const base = document.createElement('canvas'); base.width = 2000; base.height = 667; const bc = base.getContext('2d'); bc.drawImage(im, 0, 0, 2000, 667);
     const px = bc.getImageData(R3GAUGE[0][0] - 40, R3GAUGE[0][1] + 40, 1, 1).data, face = `rgb(${px[0]},${px[1]},${px[2]})`;
-    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true;
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = R3.low ? 1 : 8; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true;
     R3[key] = { cv, c, base, t, face, draw }; draw(R3[key]); t.needsUpdate = true;
   });
   mk('desk-panel', panelMat, r3PanDraw, 'desk'); mk('desk-top', conMat, r3ConDraw, 'con');
