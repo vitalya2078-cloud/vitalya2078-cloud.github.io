@@ -12,3 +12,6 @@ Object.assign(ICONS, { 'heading': '<path d="M6 12h12" /> <path d="M6 20V4" /> <p
 Object.assign(ICONS, {"pilcrow": "<path d=\"M13 4v16\" /> <path d=\"M17 4v16\" /> <path d=\"M19 4H9.5a4.5 4.5 0 0 0 0 9H13\" />"});
 // оптическая скамья: линза и два луча через неё
 Object.assign(ICONS, {"optics": "<path d=\"M12 3c1.8 2.6 1.8 15.4 0 18c-1.8-2.6-1.8-15.4 0-18z\" /> <path d=\"M2 8h10l10 6\" /> <path d=\"M2 16h10l10-6\" />"});
+
+// тренажёры: циферблат
+Object.assign(ICONS, {"gauge": "<path d=\"m12 14 4-4\" /> <path d=\"M3.34 19a10 10 0 1 1 17.32 0\" />"});

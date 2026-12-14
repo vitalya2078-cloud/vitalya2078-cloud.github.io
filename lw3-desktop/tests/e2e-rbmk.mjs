@@ -16,7 +16,7 @@ await page.fill('#np-fio', 'Проверкин Пётр Петрович'); awai
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(400); await page.keyboard.press('Escape'); await W(400);
 
 // раздел
-await page.click('[data-d="page"][data-v="rbmk"]'); await W(300);
+await page.click('.fz-nav [data-d="page"][data-v="sims"]'); await W(300); await page.click('.sm-card[data-v="rbmk"]'); await W(300);
 must(await page.locator('.rb-mode').count() === 3, 'нет режимов тренажёра');
 must(await page.locator('.rb-shc').count() === 7 && await page.locator('.rb-shc:disabled').count() === 6, 'карьера: должна быть открыта только смена 1');
 await page.click('.rb-mode.help'); await W(200); must(await page.locator('#modal .rb-help > div').count() >= 6, 'нет справки о РБМК'); await page.keyboard.press('Escape'); await W(150);
@@ -131,7 +131,7 @@ must(errors.length === 0, 'ошибки на странице: ' + errors.join('
 // 5. автоматическая реконструкция: программа сама доводит до взрыва, ручное управление заблокировано, в статистику не идёт
 const before = await rec();
 await page.click('[data-rb="exit"]').catch(() => {}); await W(300);
-if (!(await page.locator('.rb-autobtn').count())) { await page.click('[data-d="page"][data-v="rbmk"]'); await W(300); }
+if (!(await page.locator('.rb-autobtn').count())) { await page.click('.fz-nav [data-d="page"][data-v="sims"]'); await W(300); await page.click('.sm-card[data-v="rbmk"]'); await W(300); }
 await page.click('.rb-autobtn'); await W(300);
 must(await page.evaluate(() => !!(window.__rb.G && window.__rb.G.auto && window.__rb.G.started)), 'автоматическая реконструкция не запустилась');
 must(await page.locator('#rb-autocap').isVisible(), 'нет пояснений автоматической реконструкции');

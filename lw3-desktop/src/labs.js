@@ -10,7 +10,11 @@
    Клик по названию программы — на главную. Пока курсант не открыл «Что нового» этой версии, у названия метка «Новое». */
 let PAGE = 'main';
 /* Меню: главная, «Учёба», «Инструменты». Редкое (результаты, профиль, «О программе», выход) - в меню по клику на имя внизу. */
-const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['notes', 'Конспекты', 'notebook-pen'], ['tasks', 'Практические занятия', 'square-function'], ['labs', 'Лабораторные работы', 'flask-conical'], ['tests', 'Тесты и экзамены', 'graduation-cap']]], ['Связь', [['journal', 'Журнал', 'clipboard-list'], ['chat', 'Чат кафедры', 'message-square-text']]], ['Инструменты', [['ref', 'Справочник', 'library'], ['rbmk', 'Тренажёр РБМК', 'atom'], ['optics', 'Оптическая скамья', 'optics']]]];
+const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['notes', 'Конспекты', 'notebook-pen'], ['tasks', 'Практические занятия', 'square-function'], ['labs', 'Лабораторные работы', 'flask-conical'], ['tests', 'Тесты и экзамены', 'graduation-cap']]], ['Связь', [['journal', 'Журнал', 'clipboard-list'], ['chat', 'Чат кафедры', 'message-square-text']]], ['Инструменты', [['ref', 'Справочник', 'library'], ['sims', 'Тренажёры', 'gauge']]]];
+/* все тренажёры живут в разделе «Тренажёры»: новый - одна строка здесь (+ страница в page-карте vApp); k - страница, pic - картинка карточки */
+const SIMS = [['rbmk', 'Пульт РБМК-1000', 'Смены оператора, свободная смена и ночь 26 апреля 1986 г. · 2D и 3D', 'atom', 'cover-main.webp'],
+  ['optics', 'Оптическая скамья', 'Тонкая линза: ход лучей, изображение на экране, собирающая и рассеивающая · свободные опыты', 'optics', '']];
+const SIM_PAGES = SIMS.map(x => x[0]);
 const NAVME = [['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль и пароль', 'user'], ['about', 'О программе', 'book-open']];
 const NAV = [...NAVG.flatMap(g => g[1]), ...NAVME];
 let UMENU = false;
@@ -23,7 +27,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let NAVMINI = lsGet('fz-nav-mini', '1') === '1';
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
-  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
+  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, sims: pgSims, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
   const tip = t => (NAVMINI || (PAGE === 'tasks' && TK)) ? ` title="${t}"` : '';
   const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
   PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
@@ -31,7 +35,7 @@ function vApp() {
   ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''} ${mini && !NAVMINI ? 'force' : ''}"><nav class="fz-nav">
       <div class="fz-brow"><button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></span></button><button class="tb-ic fz-nmb" data-d="navmini" title="${NAVMINI ? 'Закрепить меню открытым' : 'Сворачивать меню (раскрывается при наведении)'} (Ctrl+B)">${ic(NAVMINI ? 'pin' : 'panel-left-close')}</button></div>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
-      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
+      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k || (k === 'sims' && SIM_PAGES.includes(PAGE)) ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
     </nav><div class="fz-col">${fzBar(H)}<main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${body}</main></div><div class="fz-right">${fzRail()}<div class="fz-acts" hidden></div></div><div class="fz-cap">${fzCapTmr()}<button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button>
       <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">
@@ -44,12 +48,19 @@ function vApp() {
         </div></div></div>`;
   fzAfter(); fzRailAfter();
 }
+/* «Тренажёры»: витрина карточек всех тренажёров */
+function pgSims() {
+  const art = (k, pic) => pic ? `<img src="img/${k}/${pic}" alt="">` : k === 'optics' ? `<div class="sm-op"><img src="img/optics/candle.webp" alt=""><img src="img/optics/holder.webp" alt=""><img src="img/optics/screen.webp" alt=""></div>` : '';
+  return pgHead('Тренажёры', 'Опыты и тренировки, где можно пробовать без оценок и без записи в журнал') +
+    `<div class="sm-grid">${SIMS.map(([k, t, sub, i, pic]) => `<button class="sm-card" data-d="page" data-v="${k}"><span class="sm-art">${art(k, pic)}</span><span class="sm-tx"><b>${ic(i)}${t}</b><small>${sub}</small></span><span class="sm-go">${ic('chevron-right')}</span></button>`).join('')}</div>`;
+}
 /* шапка страницы: одна панель с правой колонкой (буквой Г, как в работе); заголовок страницы - в шапке */
 function fzBar(H) {
   const x0 = PAGE === 'notes' && NOTE && NOTES && NOTES.byId[NOTE], x = x0 && typeof noteEff === 'function' ? noteEff(x0) : x0;
   const lbl = ([...NAVG.flatMap(g => g[1]), ...NAVME, ['about', 'О программе'], ['helper', 'Помощник']].find(a => a[0] === PAGE) || [])[1] || '';
   const crumb = (a, t) => `<button class="fz-cr" ${a}>${t}</button>${ic('chevron-right')}`;
   let t = H ? H.t : lbl, sub = H ? H.sub : '', extra = H ? H.extra : '', lead = H && H.lead ? H.lead : '';
+  if (SIM_PAGES.includes(PAGE) && !x) { t = crumb('data-d="page" data-v="sims"', 'Тренажёры') + `<span>${t}</span>`; }
   if (x) { t = crumb('data-d="notes"', 'Конспекты') + `<span>${nKind(x)}</span>`; sub = ''; }
   return `<header class="fz-tb">${lead}<div class="fz-tbt"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>${extra ? `<div class="fz-tbx">${extra}</div>` : ''}</header>`;
 }

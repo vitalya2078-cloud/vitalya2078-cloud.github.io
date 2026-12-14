@@ -15,7 +15,15 @@ await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.fill('#np-fio', 'Проверкин Пётр Петрович'); await page.fill('#np-group', '103'); await page.fill('#np-pw', '1234'); await page.fill('#np-pw2', '1234');
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(400); await page.keyboard.press('Escape'); await W(400);
 
-await page.click('[data-d="page"][data-v="optics"]'); await W(600);
+// отдельный раздел «Тренажёры»: в меню нет РБМК и скамьи по отдельности, они - карточки витрины
+await page.click('.fz-nav [data-d="page"][data-v="sims"]'); await W(300);
+must(await page.locator('.fz-nav [data-v="rbmk"], .fz-nav [data-v="optics"]').count() === 0, 'тренажёры остались в меню отдельными пунктами');
+must(await page.locator('.sm-card').count() === 2, 'в «Тренажёрах» должно быть 2 карточки');
+must(await noScroll(), 'прокрутка на витрине тренажёров');
+await shot('sims');
+await page.click('.sm-card[data-v="optics"]'); await W(600);
+must(await page.locator('.fz-nav .fz-ni.on[data-v="sims"]').count() === 1, 'пункт «Тренажёры» не подсвечен внутри скамьи');
+must(/Тренажёры/.test(await page.locator('.fz-tbt b').textContent()), 'в шапке нет перехода «Тренажёры ›»');
 must(await page.locator('#op-cv').count() === 1, 'не открылась оптическая скамья');
 let s = await st();
 must(Math.abs(s.c.f - 20) < 1e-9 && s.c.real && /Действительное/.test(s.kind) && /перевёрнутое/.test(s.kind) && /уменьшенное/.test(s.kind), 'd=30, F=12: ожидалось f=20, действительное, перевёрнутое, уменьшенное: ' + JSON.stringify(s));
