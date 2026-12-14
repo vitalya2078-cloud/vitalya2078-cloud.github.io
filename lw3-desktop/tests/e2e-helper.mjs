@@ -146,6 +146,22 @@ await page.click('[data-fz="self"][data-v="1"]'); await W(400);
   const other = await page.evaluate(id => BANK.q.find(x => x.id.startsWith('2.') && x.id !== id).id, q.id);
   a = await ask('#q ' + other); must(/ещё не решали/.test(a) && !a.includes('Верный ответ'), 'Помощник разобрал вопрос, на который курсант не отвечал: ' + a.slice(0, 200)); }
 await page.keyboard.press('Escape'); await W(150); await page.click('[data-fz="quit"]'); await W(300);
+// 6в. ЛР по шагам: «что делать дальше?» на шаге работы - этот шаг, задание опыта и подсказка с экрана
+await page.evaluate(async () => { SCREEN = 'labs'; openLab(4); await new Promise(r => setTimeout(r, 400)); const L = curLab(), S = L.S(); S.step = 2; S.max = Math.max(S.max || 0, 2); L.save(); render(); });
+await W(400); await page.keyboard.press('Control+Space'); await W(300);
+a = await ask('что делать дальше?'); must(/ЛР 4, шаг «Cэ»/.test(a) && /Задание опыта/.test(a) && /Сейчас/.test(a) && /интегратор/.test(a), 'шаг ЛР не разобран: ' + a.slice(0, 300));
+await page.keyboard.press('Escape'); await W(150);
+// 6г. задача: разбор условия (дано, найти, СИ) без законов и формул - они в платных подсказках листа
+await page.evaluate(async () => { await fzChunk('work'); SCREEN = 'labs'; PAGE = 'tasks'; TK = 'q1'; render(); }); await W(500);
+await page.keyboard.press('Control+Space'); await W(300);
+a = await ask('с чего начать?'); must(/Фотоэффект/.test(a) && /Дано:/.test(a) && /Найти:/.test(a) && /эВ → Дж/.test(a) && !/Эйнштейн|hν|h\s*ν/.test(a), 'разбор условия задачи: ' + a.slice(0, 400));
+await page.keyboard.press('Escape'); await W(150);
+await page.evaluate(() => { TK = ''; PAGE = 'main'; render(); }); await W(200);
+// 6д. тренажёр РБМК: ситуации «что делать, если…» - не личный план
+await page.keyboard.press('Control+Space'); await W(300);
+a = await ask('что делать если мощность растёт'); must(/период/.test(a) && /стержни/.test(a), 'РБМК: мощность растёт - ' + a.slice(0, 200));
+a = await ask('как пройти смену 4'); must(/ПЭН/.test(a), 'РБМК: смена 4 - ' + a.slice(0, 200));
+await page.keyboard.press('Escape'); await W(150);
 // 7. на экзамене молчит
 await page.evaluate(() => { window.FZ_AUTOASK = true; SCREEN = 'labs'; PAGE = 'tests'; render(); }); await page.waitForSelector('.fz-topic');
 await page.click('[data-fz="exam"][data-v="1"]'); await page.waitForSelector('#fz-timer');

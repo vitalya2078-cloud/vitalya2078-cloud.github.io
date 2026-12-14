@@ -12,10 +12,14 @@ function hpCtx() {
   else if (SCREEN === 'test') { c.where = 'разбору теста'; c.whereN = 'Разбор теста'; }
   else if (SCREEN === 'work' && typeof curLab === 'function') {
     try { const L = curLab(), S = L.S(); const st = S && L.steps[S.step][0]; c.lab = LAB; c.step = st; c.note = 'l' + LAB; c.where = 'ЛР ' + LAB; c.whereN = 'ЛР ' + LAB + (st ? ', шаг «' + ((L.steps[S.step] || [])[1] || st) + '»' : '');
-      if (st === 'admit' || st === 'concl') c.locked = true; } catch (e) { /* работа ещё не открыта */ }
+      if (st === 'admit' || st === 'concl') c.locked = true;
+      // «ЛР по шагам»: что на экране сейчас - задание опыта и подсказка установки (их и разбирает Помощник)
+      const tx = sel => { const e = document.querySelector(sel); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
+      c.stepInfo = { id: st, title: (L.steps[S.step] || [])[1] || st, i: S.step + 1, n: L.steps.length, task: tx('.lw-cond p') || tx('.lw-cond'), now: tx('#lw-msg'), next: ((L.steps[S.step + 1] || [])[1] || '') };
+    } catch (e) { /* работа ещё не открыта */ }
   } else if (SCREEN === 'rbmk' || (SCREEN === 'labs' && PAGE === 'rbmk')) { c.where = 'тренажёру РБМК'; c.whereN = 'Тренажёр РБМК'; c.rb = true; }
   else if (SCREEN === 'labs' && PAGE === 'notes' && typeof NOTE === 'string' && NOTE) { c.note = NOTE; const n = NOTES && NOTES.byId && NOTES.byId[NOTE]; c.where = 'конспекту'; c.whereN = 'Конспект' + (n ? ' «' + n.title + '»' : ''); if (/^t\d$/.test(NOTE)) c.topic = +NOTE.slice(1); if (/^l\d+$/.test(NOTE)) c.lab = +NOTE.slice(1); }
-  else if (SCREEN === 'labs' && PAGE === 'tasks') { c.where = 'задачам'; c.whereN = 'Практические занятия'; c.task = typeof TK === 'string' ? TK : ''; }
+  else if (SCREEN === 'labs' && PAGE === 'tasks') { c.where = 'задачам'; c.whereN = 'Практические занятия'; c.task = typeof TK === 'string' ? TK : ''; if (c.task) try { c.taskInfo = hpTaskInfo(); } catch (e) { /* лист задачи ещё не открыт */ } }
   else if (SCREEN === 'labs' && PAGE === 'tests') { c.where = 'тестам'; c.whereN = 'Тесты и экзамены'; }
   else if (SCREEN === 'teacher') { c.where = 'кабинету'; c.whereN = 'Кабинет преподавателя'; c.teacher = true; }
   // идёт решение (тест, лабораторная, открытая задача): решать задачи и открывать Помощника во весь экран нельзя - только наводки
@@ -23,6 +27,29 @@ function hpCtx() {
   // разбирать вопрос теста по номеру можно, только если курсант на него уже отвечал (самопроверка, экзамен)
   c.qok = id => { try { if (typeof TQ !== 'undefined' && TQ && TQ.ans && TQ.ans[id]) return true; const T = typeof tsLoad === 'function' ? tsLoad() : null; return !!T && (T.self[id] != null || (T.att || []).some(a => (a.items || []).some(x => x.id === id))); } catch (e) { return true; } };
   return c;
+}
+/* открытая задача практического занятия: условие разобрано по ролям - что дано, константы, что найти, какие единицы перевести в СИ.
+   Только названия и единицы, без чисел и без законов: законы - в платных подсказках листа, считает курсант. */
+const HP_SI = ['м', 'кг', 'с', 'К', 'моль', 'А'];
+const HP_SUP = s => String(s).split('').map(ch => ({ '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' })[ch]).join('');
+function hpSiName(d) {
+  // производная единица со своим именем (Дж, Па, Н…) - её и называем
+  const named = typeof UN_BASE === 'object' && Object.entries(UN_BASE).find(([k, [f, dd]]) => f === 1 && dd.join() === d.join() && !HP_SI.includes(k) && k !== 'Бк');
+  if (named) return named[0];
+  const t = (i, k) => HP_SI[i] + (k === 1 ? '' : String(k).split('').map(ch => ({ '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' })[ch]).join(''));
+  const up = d.map((k, i) => k > 0 ? t(i, k) : '').filter(Boolean), dn = d.map((k, i) => k < 0 ? t(i, -k) : '').filter(Boolean);
+  return (up.join('·') || '1') + (dn.length ? '/' + (dn.length > 1 ? '(' + dn.join('·') + ')' : dn[0]) : '');
+}
+function hpTaskInfo() {
+  if (typeof TKV === 'undefined' || !TKV || !TKV.T || TKV.T.id !== TK) return null;
+  const V = TKV, T = V.T, tp = typeof tkTopic === 'function' ? tkTopic(T.topic) : null, Q = Object.values(V.Q);
+  const nm = d => (Array.isArray(d.s) ? d.s[0] : d.s) + (d.n ? ' - ' + d.n : '');
+  const si = []; Q.filter(d => d.role === 'given').forEach(d => { try { const U = unParse(d.u); if (U.off || U.none || Math.abs(U.f - 1) < 1e-12) return; const lg = Math.log10(U.f), e = Math.floor(lg + 1e-9), m = +(U.f / Math.pow(10, e)).toPrecision(4);
+      const f = Math.abs(lg - Math.round(lg)) < 1e-9 ? '10' + HP_SUP(Math.round(lg)) : Math.abs(e) <= 4 ? String(+U.f.toPrecision(5)).replace('.', ',') : String(m).replace('.', ',') + '·10' + HP_SUP(e);
+    const s = `${unNice(d.u)} → ${hpSiName(U.d)} (1 ${unNice(d.u)} = ${f} ${hpSiName(U.d)})`; if (!si.includes(s)) si.push(s); } catch (e) { /* единица без перевода */ } });
+  return { title: T.title, topic: T.topic, topicT: tp ? tp.t : '', note: tp && tp.note || '', sec: T.sec || '', custom: !!T.custom,
+    given: Q.filter(d => d.role === 'given' || d.role === 'fixed').map(d => nm(d) + (d.u ? ` (${unNice(d.u)})` : '')),
+    consts: Q.filter(d => d.role === 'const').map(d => nm(Object.assign({}, d, { n: d.n ? d.n[0].toLowerCase() + d.n.slice(1) : '' }))), find: Q.filter(d => d.role === 'find').map(d => (Array.isArray(d.s) ? d.s[0] : d.s) + (d.u ? ` (${unNice(d.u)})` : '')), si };
 }
 // подсказки по месту (буква в формуле, «Объяснить» у выделения, «Застряли?», «Почему?» в разборе) можно выключить в профиле
 const hpSetKey = () => (PROFILE ? workKey(PROFILE.id) + '-hpset' : 'lw3d-hpset');
@@ -118,7 +145,7 @@ function hpNudge(c) {
   let n = document.getElementById('hp-nudge');
   if (!c) { if (n) n.remove(); return; }
   if (!n) { n = document.createElement('div'); n.id = 'hp-nudge'; n.className = 'hp-nudge'; document.body.appendChild(n); }
-  n.innerHTML = `${hpMascot('think', 44)}<p>Застряли на шаге «${esc(c.whereN.replace(/^ЛР \d+, шаг «|»$/g, ''))}»? Подскажу, что делать дальше.</p><div class="row"><button class="btn" data-hpq="${esc('лр ' + c.lab)}" data-hps="${esc('Что делать дальше в ЛР ' + c.lab + '?')}">Подскажите</button><button class="btn ghost" data-hpnx>Не надо</button></div>`;
+  n.innerHTML = `${hpMascot('think', 44)}<p>Застряли на шаге «${esc(c.whereN.replace(/^ЛР \d+, шаг «|»$/g, ''))}»? Подскажу, что делать дальше.</p><div class="row"><button class="btn" data-hpq="что делать на этом шаге" data-hps="${esc('Что делать дальше в ЛР ' + c.lab + '?')}">Подскажите</button><button class="btn ghost" data-hpnx>Не надо</button></div>`;
 }
 document.addEventListener('click', e => { if (e.target.closest && (e.target.closest('[data-hpnx]') || e.target.closest('#hp-nudge [data-hpq]'))) hpNudge(null); });
 setInterval(hpIdleTick, 15000);
