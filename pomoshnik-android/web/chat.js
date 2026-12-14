@@ -189,8 +189,9 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 function menu(on) { document.body.classList.toggle('side-on', on === undefined ? !document.body.classList.contains('side-on') : on); }
 function newChat() {
   if (BUSY) return;
-  const c = cur(); if (c && !c.log.some(x => x.w === 'u')) { menu(false); return; }   // пустой уже открыт
-  CUR = 0; ensure(); HP.reset && HP.reset(); data().then(ok => { if (ok) add('a', hello()); }); saveSet(); side(); draw(); menu(false); $('q').focus();
+  // пустой диалог (только приветствие) не копим: убираем его и начинаем заново - чтобы нажатие было видно
+  const c = cur(); if (c && !c.log.some(x => x.w === 'u')) CH = CH.filter(x => x !== c);
+  CUR = 0; toast('Новый диалог'); ensure(); HP.reset && HP.reset(); data().then(ok => { if (ok) add('a', hello()); }); saveSet(); side(); draw(); menu(false); $('q').focus();
 }
 function pick(id) { if (BUSY) return; CUR = id; saveSet(); HP.reset && HP.reset(); draw(); side(); menu(false); }
 function del(id) {
