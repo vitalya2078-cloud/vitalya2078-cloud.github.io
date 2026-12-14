@@ -5,11 +5,12 @@
    (по 9 темам, преподаватель правит), экзаменационные билеты (теория + задача сборника), методические
    рекомендации преподавателю (umk/metod.md), глоссарий (понятия Помощника). Данные вуза для титульных листов
    преподаватель вводит один раз. Каждый документ: просмотр, Word (.docx по ГОСТ, umk-docx.js), PDF, печать.
+   Рабочая программа, ФОС, практические занятия и образцы решений - в umk2.js, календарно-тематический план - в plan-edit.js.
    Тире в документах - длинное: в исходниках оно записано как — (сборка заменяет «—» на дефис для экрана).
    ===================================================================== */
 const UK_KEY = 'lw3d-umk', UK_QKEY = 'lw3d-umk-q', UKD = '\u2014';
 const UK_DEF = { min: 'Министерство обороны Российской Федерации', vuz: '', kaf: 'Кафедра физики', disc: 'Физика', spec: '', city: '', year: String(new Date().getFullYear()),
-  author: '', pos: 'преподаватель кафедры физики', head: 'Начальник кафедры физики', nT: 25, nQ: 2, task: 1, seed: 1 };
+  author: '', pos: 'преподаватель кафедры физики', head: 'Начальник кафедры физики', nT: 25, nQ: 2, task: 1, nTest: 0, seed: 1, prT: 0, prV: 1 };
 const ukData = () => Object.assign({}, UK_DEF, store.get(UK_KEY, {}));
 const ukSet = (k, v) => { const d = store.get(UK_KEY, {}); d[k] = v; store.set(UK_KEY, d); };
 let UKDOC = '', UKLAB = 0, UKEDIT = false, UKSRC = null, UKKB = null;
@@ -27,10 +28,11 @@ const UK_LIT = ['Трофимова Т. И. Курс физики: учеб. п�
 async function ukLoad(need) {
   const P = [notesLoad()];
   if (need.includes('src') && !UKSRC) P.push(fetch('notes/umk.json').then(r => r.json()).then(j => { UKSRC = j; }).catch(() => { UKSRC = {}; }));
+  if (need.includes('bank') && !BANK) P.push(bankLoad());
   if (need.includes('kb') && !UKKB) P.push(fetch('helper/kb.json').then(r => r.json()).then(j => { UKKB = j; }).catch(() => { UKKB = {}; }));
   await Promise.all(P);
 }
-const ukReady = need => NOTES && NOTES.byId && (!need.includes('src') || UKSRC) && (!need.includes('kb') || UKKB);
+const ukReady = need => NOTES && NOTES.byId && (!need.includes('src') || UKSRC) && (!need.includes('kb') || UKKB) && (!need.includes('bank') || BANK);
 const UK_NEED = { labs: [], exq: [], tickets: [], metod: ['src'], gloss: ['kb'] };
 
 /* ---------- текст: дефис между словами → тире, части абзаца ---------- */
@@ -168,20 +170,32 @@ function ukTickets() {
       t.task = txt.replace(/\s+/g, ' ').trim();
     });
   }
+  // тестовая часть (umk2.js): задания из банка программы по кругу тем, без повторов, пока хватает банка
+  const nX = Math.max(0, Math.min(10, +D.nTest || 0));
+  if (nX && typeof ukBankTopic === 'function' && BANK) {
+    const P = {}; for (let t = 1; t <= 9; t++) P[t] = ukShuf(ukBankTopic(t), r);
+    let t0 = 0;
+    T.forEach(t => { t.test = []; for (let k = 0; k < nX; k++) { for (let g = 0; g < 9; g++) { const tp = (t0++ % 9) + 1; if (!P[tp].length) P[tp] = ukShuf(ukBankTopic(tp), r); if (P[tp].length) { t.test.push(ukTestQ(P[tp].shift(), r)); break; } } } });
+  }
   return T;
 }
 function ukDocTickets() {
   const D = ukData(), T = ukTickets(), B = [];
   const c = (t, o = {}) => Object.assign({ k: 'p', al: 'c', ni: 1, ls: 240, r: [{ t, b: o.b, sz: o.sz }] }, o);
   T.forEach((t, i) => {
-    if (i && i % 2 === 0) B.push({ k: 'pb' });
+    if (i && (i % 2 === 0 || +D.nTest)) B.push({ k: 'pb' });
     else if (i) B.push({ k: 'p', al: 'c', ni: 1, ls: 240, sb: 10, sa: 10, r: [{ t: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -', sz: 10 }] });
     B.push(c(ukPh(D.vuz, 'наименование вуза'), { sz: 12 }), c(`${ukPh(D.kaf, 'кафедра')}. Дисциплина «${ukPh(D.disc, 'дисциплина')}»`, { sz: 12 }),
       c(`ЭКЗАМЕНАЦИОННЫЙ БИЛЕТ № ${i + 1}`, { b: 1, sb: 8, sa: 6 }));
     t.q.forEach((q, k) => B.push({ k: 'li', ls: 240, mk: (k + 1) + '.', r: ukTexRuns(q.q) }));
     if (t.task) B.push({ k: 'li', ls: 240, mk: (t.q.length + 1) + '.', r: [{ t: 'Задача. ', b: 1 }, { t: ukDash(t.task) }] });
+    if (t.test && t.test.length) { B.push({ k: 'p', ni: 1, ls: 240, sb: 6, r: [{ t: 'Тестовая часть', b: 1 }, { t: ' (выберите один ответ)' }] }); t.test.forEach((q, k) => B.push(...ukTestBlocks(q, k + 1))); }
     B.push({ k: 'p', al: 'l', ni: 1, ls: 240, sb: 10, tabs: [['left', 5670]], r: [`${ukPh(D.head, 'должность')}\t____________________`] });
   });
+  if (T.some(t => t.test && t.test.length)) {   // ключ к тестовой части - отдельным листом для преподавателя
+    B.push({ k: 'pb' }, { k: 'h', l: 2, r: ['Ключ к тестовой части (для преподавателя)'] },
+      { k: 'tbl', w: [14, 86], rows: [['Билет', 'Ответы'], ...T.map((t, i) => [String(i + 1), (t.test || []).map((q, k) => `${k + 1} ${UKD} ${UK_ABC[q.k]}`).join(', ')])] });
+  }
   return { title: 'Экзаменационные билеты', file: `Экзаменационные_билеты_${T.length}`, B, num: false, n: T.length };
 }
 
@@ -283,7 +297,7 @@ function vTeacherUmk() {
     <div class="uk-grid"><section class="fz-tile uk-form"><h2>${ic('school')} Данные для титульных листов</h2>
       <div class="uk-fields">${UK_FIELDS.map(([k, t]) => `<label class="${k === 'vuz' || k === 'min' || k === 'spec' ? 'w' : ''}"><span>${t}</span><input class="inp" data-uk="${k}" value="${esc(D[k] || '')}" placeholder="${k === 'vuz' ? 'Например: Черноморское высшее военно-морское училище' : ''}" autocomplete="off"></label>`).join('')}</div>
       <p class="mute small">Сохраняется само. Пустые поля в документах показаны в квадратных скобках.</p></section>
-      <section class="fz-tile uk-docs"><h2>${ic('library')} Документы</h2>${UK_DOCS.map(([k, t, i, d]) => `<div class="uk-doc"><span class="uk-di">${ic(i)}</span><span class="uk-dt"><b>${t}</b><small>${d}</small></span>
+      <section class="fz-tile uk-docs"><h2>${ic('library')} Документы</h2>${UK_DOCS.map(([k, t, i, d]) => `<div class="uk-doc"><span class="uk-di">${ic(i)}</span><span class="uk-dt" title="${esc(d)}"><b>${t}</b><small>${d}</small></span>
         <span class="uk-da"><button class="btn line" data-t="uk-open" data-v="${k}">${ic('eye')} Открыть</button><button class="btn line" data-t="uk-word" data-v="${k}" title="Сохранить файл Word (.docx)">${ic('file-text')} Word</button></span></div>`).join('')}</section></div>`;
 }
 function vUkDoc() {
@@ -291,9 +305,13 @@ function vUkDoc() {
   let bar = '';
   if (UKDOC === 'labs') bar = `<div class="uk-chips"><button class="${UKLAB ? '' : 'on'}" data-t="uk-lab" data-v="0">Все работы</button>${labNums().map(n => `<button class="${UKLAB === n ? 'on' : ''}" data-t="uk-lab" data-v="${n}">ЛР ${n}</button>`).join('')}</div>`;
   if (UKDOC === 'tickets') bar = `<div class="uk-set"><label>Билетов <input class="inp" type="number" min="1" max="60" data-uk-t="nT" value="${D.nT}"></label><label>Вопросов по теории <select class="inp" data-uk-t="nQ">${[1, 2, 3].map(v => `<option ${+D.nQ === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="chk"><input type="checkbox" data-uk-t="task" ${+D.task ? 'checked' : ''}> Задача из сборника</label><button class="btn line" data-t="uk-shuffle">${ic('repeat')} Другой набор</button><span class="mute small">Вопросы в билете — из разных тем; перечень берётся из «Вопросов к экзамену».</span></div>`;
+      <label class="chk"><input type="checkbox" data-uk-t="task" ${+D.task ? 'checked' : ''}> Задача из сборника</label><label>Тестовая часть <select class="inp" data-uk-t="nTest">${[0, 3, 5, 10].map(v => `<option value="${v}" ${+D.nTest === v ? 'selected' : ''}>${v ? v + ' заданий' : 'нет'}</option>`).join('')}</select></label><button class="btn line" data-t="uk-shuffle">${ic('repeat')} Другой набор</button><span class="mute small">Вопросы в билете — из разных тем; перечень берётся из «Вопросов к экзамену».</span></div>`;
   if (UKDOC === 'exq') bar = UKEDIT ? `<div class="uk-set"><span class="mute small">Строка «## …» — тема, остальные строки — вопросы. По этому перечню составляются билеты.</span><span class="sp"></span><button class="btn ghost" data-t="uk-qreset">${ic('rotate-ccw')} Исходный перечень</button><button class="btn line" data-t="uk-qcancel">Отмена</button><button class="btn" data-t="uk-qsave">${ic('check')} Сохранить</button></div>`
     : `<div class="uk-set"><span class="mute small">${doc.n} вопросов${store.get(UK_QKEY, '') ? ' · изменён преподавателем' : ' · составлен по конспектам тем'}.</span><span class="sp"></span><button class="btn line" data-t="uk-qedit">${ic('pencil')} Править перечень</button></div>`;
+  if (UKDOC === 'prac' || UKDOC === 'pracs') bar = `<div class="uk-set"><label>Тема <select class="inp" data-uk-t="prT"><option value="0">Все 9 тем</option>${Array.from({ length: 9 }, (_, i) => `<option value="${i + 1}" ${+D.prT === i + 1 ? 'selected' : ''}>${i + 1}. ${esc(ukTopicT(i + 1))}</option>`).join('')}</select></label>
+      <label>Вариант <input class="inp" type="number" min="1" max="30" data-uk-t="prV" value="${ukPrV()}"></label><span class="mute small">${UKDOC === 'pracs' ? 'Решения с теми же числами, что в указаниях с этим вариантом. Курсантам не выдаётся.' : 'Для каждого варианта — свои числа в задачах; решения — в документе «Образцы решения задач».'}</span></div>`;
+  if (UKDOC === 'fos') bar = `<div class="uk-set"><span class="mute small">Коды компетенций — в квадратных скобках, их вписывает кафедра. Другой набор тестовых заданий — кнопкой «Другой набор» в билетах.</span></div>`;
+  if (UKDOC === 'rp') bar = `<div class="uk-set"><span class="mute small">Проект: часы — ${plLocal() ? 'по вашему плану занятий' : 'по порядку курса на 18 недель (составьте «План занятий», чтобы взять свои)'}; поля в квадратных скобках заполняет кафедра.</span></div>`;
   if (UKDOC === 'gloss') bar = `<div class="uk-set"><span class="mute small">${doc.n} понятий по 9 темам и 14 работам курса.</span></div>`;
   const body = UKDOC === 'exq' && UKEDIT ? `<textarea class="inp uk-ta" id="uk-qta" spellcheck="false">${esc(ukQText0())}</textarea>` : `<div class="uk-scroll"><div class="uk-paper">${ukHtml(doc.B)}</div></div>`;
   ui.main.innerHTML = `<div class="head uk-head"><button class="btn ghost" data-t="uk-back" title="К списку документов">${ic('chevron-left')}</button><div><span class="fz-n">УМК дисциплины</span><h1>${esc(doc.title || t[1])}</h1></div><div class="sp"></div>
@@ -307,7 +325,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const el = e.target; if (SCREEN !== 'teacher' || TLAB !== 'umk' || !el.dataset || !el.dataset.ukT) return;
-  const k = el.dataset.ukT; ukSet(k, el.type === 'checkbox' ? (el.checked ? 1 : 0) : k === 'nT' ? Math.max(1, Math.min(60, +el.value || 25)) : +el.value); setTimeout(render, 0);
+  const k = el.dataset.ukT; ukSet(k, el.type === 'checkbox' ? (el.checked ? 1 : 0) : k === 'nT' ? Math.max(1, Math.min(60, +el.value || 25)) : k === 'prV' ? Math.max(1, Math.min(30, +el.value || 1)) : +el.value); setTimeout(render, 0);
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-t^="uk-"]'); if (!b || SCREEN !== 'teacher') return;
