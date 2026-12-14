@@ -63,7 +63,9 @@ function netMyFile() {   // свой файл участника
   let msgs = netLoc('msgs:' + me.id, []);
   const prev = (NET.users[me.id] || {}).msgs || []; if (prev.length) { const ids = new Set(msgs.map(m => m.id)); msgs = prev.filter(m => !ids.has(m.id)).concat(msgs).sort((a, b) => String(a.ts).localeCompare(String(b.ts))); }
   msgs = msgs.slice(-300);
-  return { name: `fzn-u-${me.id}.lw3`, body: { v: 1, kind: 'fzn-user', id: me.id, role: me.role, fio: me.fio, group: me.group, at: new Date().toISOString(), msgs } };
+  // курсант: сводка входного контроля и лучшие баллы экзаменов — преподаватель видит динамику без файлов (entry.js)
+  const es = me.role === 's' && typeof entryNetSum === 'function' ? entryNetSum() : null;
+  return { name: `fzn-u-${me.id}.lw3`, body: Object.assign({ v: 1, kind: 'fzn-user', id: me.id, role: me.role, fio: me.fio, group: me.group, at: new Date().toISOString(), msgs }, es && es.entry ? { entry: es.entry, res: es.res } : {}) };
 }
 /* журнал преподавателя по классу: { group, cols:[{id,title,kind,topic,date,due}], marks:{studentKey:{colId:{s,why,at}}}, roster:[{key,fio}], open } */
 const netTJ = g => netLoc('tj:' + g, null) || { group: g, cols: [], marks: {}, roster: [], open: true, at: '' };

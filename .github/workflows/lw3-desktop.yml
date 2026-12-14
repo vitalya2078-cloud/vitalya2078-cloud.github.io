@@ -83,6 +83,7 @@ jobs:
           SHOTS=shots node lw3-desktop/tests/e2e-wow.mjs
           O=shots node lw3-desktop/tests/e2e-umk.mjs
           O=shots node lw3-desktop/tests/e2e-umk2.mjs
+          O=shots node lw3-desktop/tests/e2e-entry.mjs
           SHOTS=shots node lw3-desktop/tests/e2e-plan.mjs
 
       # программа в Windows 7 работает на движке 109: те же проверки в Chromium 109
@@ -105,6 +106,7 @@ jobs:
           node lw3-desktop/tests/e2e-wow.mjs
           node lw3-desktop/tests/e2e-umk.mjs
           node lw3-desktop/tests/e2e-umk2.mjs
+          node lw3-desktop/tests/e2e-entry.mjs
           node lw3-desktop/tests/e2e-optics.mjs
           node lw3-desktop/tests/e2e-ship.mjs
           node lw3-desktop/tests/e2e-sims2.mjs

@@ -147,7 +147,8 @@ function tXlsxSheets() {
     const sum = tSummaryData(TJG ? tJournal().filter(x => x.group === TJG) : tJournal());
     sh.push(['Не сдали', [['ФИО', 'Класс', 'Не сдано', 'Просрочено'], ...sum.miss.map(m => [m.x.fio, m.x.group, m.list.map(l => 'ЛР ' + l.n).join(', '), m.list.filter(l => l.late).map(l => 'ЛР ' + l.n).join(', ')])]]);
     labNums().forEach(n => { const rs = tLabRows(n); if (!rs.length) return; TVIEW = rs; sh.push([`ЛР ${n}`, stCsvRows(n === 3 ? tCsv() : tCsvLab())]); });
-    if (tLabRows('exam').length) { TVIEW = tLabRows('exam'); sh.push(['Экзамены', stCsvRows(tCsvExam())]); }
+    if (tViewRows('exam').length) { TVIEW = tViewRows('exam'); sh.push(['Экзамены', stCsvRows(tCsvExam())]); }
+    if (typeof tCsvEntry === 'function' && tEntryList().length) sh.push(['Входной контроль', stCsvRows(tCsvEntry())]);
     if (tLabRows('task').length && typeof tCsvTask === 'function') { TVIEW = tLabRows('task'); sh.push(['Задачи', stCsvRows(tCsvTask())]); }
   } finally { TVIEW = keep; }
   return sh;
