@@ -14,7 +14,12 @@ const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['not
 /* все тренажёры живут в разделе «Тренажёры»: новый - одна строка здесь (+ страница в page-карте vApp); k - страница, pic - картинка карточки */
 const SIMS = [['rbmk', 'Пульт РБМК-1000', 'Смены оператора, свободная смена и ночь 26 апреля 1986 г. · 2D и 3D', 'atom', 'cover-main.webp'],
   ['optics', 'Оптическая скамья', 'Тонкая линза: ход лучей, изображение на экране, собирающая и рассеивающая · свободные опыты', 'optics', ''],
-  ['ship', 'Плавучесть и остойчивость', 'Закон Архимеда и судно: осадка, грузовая марка, балласт, крен и опрокидывание · свободные опыты', 'ship', '']];
+  ['ship', 'Плавучесть и остойчивость', 'Закон Архимеда и судно: осадка, грузовая марка, балласт, крен и опрокидывание · свободные опыты', 'ship', ''],
+  ['optics2', 'Оптика 2', 'Зеркала, преломление и полное внутреннее отражение, световод, призма и спектр, перископ · свободные опыты', 'triangle', ''],
+  ['circuits', 'Электрические цепи', 'Конструктор схем: батарея, резисторы, лампы, ключи, амперметр, вольтметр, предохранитель, короткое замыкание · свободные опыты', 'zap', ''],
+  ['gas', 'Газ в цилиндре', 'Изопроцессы на pV-диаграмме: работа, теплота, внутренняя энергия; идеальный цикл судового дизеля и его КПД · свободные опыты', 'thermometer', ''],
+  ['waves', 'Колебания и волны', 'Маятник и пружина, резонанс, бортовая качка судна на волне, бегущая и стоячая волна, интерференция · свободные опыты', 'activity', ''],
+  ['compass', 'Компас и девиация', 'Магнитное поле Земли, наклонение и склонение, девиация судового компаса и её уничтожение · свободные опыты', 'compass', '']];
 const SIM_PAGES = SIMS.map(x => x[0]);
 const NAVME = [['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль и пароль', 'user'], ['about', 'О программе', 'book-open']];
 const NAV = [...NAVG.flatMap(g => g[1]), ...NAVME];
@@ -28,7 +33,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let NAVMINI = lsGet('fz-nav-mini', '1') === '1';
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
-  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, sims: pgSims, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), ship: () => fzNeed('ship', () => pgShip()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
+  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, sims: pgSims, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), ship: () => fzNeed('ship', () => pgShip()), optics2: () => fzNeed('optics2', () => pgOptics2()), circuits: () => fzNeed('circuits', () => pgCircuits()), gas: () => fzNeed('gas', () => pgGas()), waves: () => fzNeed('waves', () => pgWaves()), compass: () => fzNeed('compass', () => pgCompass()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
   const tip = t => (NAVMINI || (PAGE === 'tasks' && TK)) ? ` title="${t}"` : '';
   const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
   PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
@@ -55,8 +60,27 @@ const SM_SHIP_ART = `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true
   ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${52 + i * 16.5}" y="56" width="15" height="13" fill="${['#C94A3F', '#2F6FB0', '#E39A2D', '#3D8B5A', '#7A5AA6', '#1F8A8A'][i]}"/>`).join('')}${[1, 2, 3, 4].map(i => `<rect x="${52 + i * 16.5}" y="42" width="15" height="13" fill="${['#E39A2D', '#1F8A8A', '#C94A3F', '#2F6FB0'][i - 1]}"/>`).join('')}
   <circle cx="100" cy="62" r="4" fill="#FF7A45" stroke="#fff" stroke-width="1.5"/><circle cx="100" cy="96" r="4" fill="#58A6FF" stroke="#fff" stroke-width="1.5"/></g>
   <path d="M0 88 Q25 84 50 88 T100 88 T150 88 T200 88 V132 H0 Z" fill="url(#smsea)" opacity=".88"/></svg>`;
+// картинки карточек, нарисованные кодом (viewBox 200×132)
+const SM_ART = {
+  optics2: `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true"><rect width="200" height="132" fill="#101826"/><path d="M0 74 L92 62" stroke="#F5F5F5" stroke-width="3"/>
+    ${['#FF3B30', '#FF9500', '#FFD60A', '#34C759', '#32ADE6', '#0A84FF', '#AF52DE'].map((c, i) => `<path d="M112 64 L200 ${70 + i * 7}" stroke="${c}" stroke-width="3" opacity=".95"/><path d="M92 62 L112 64" stroke="${c}" stroke-width="1.6" opacity=".7"/>`).join('')}
+    <path d="M100 22 L136 98 H64 Z" fill="rgba(140,200,230,.22)" stroke="#9FC3D6" stroke-width="2"/></svg>`,
+  circuits: `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true"><rect width="200" height="132" fill="#F4F1E8"/><g stroke="#2B3A55" stroke-width="3" fill="none"><path d="M40 30 H160 V102 H40 Z"/></g>
+    <rect x="30" y="56" width="20" height="22" fill="#F4F1E8"/><path d="M28 60 H52 M34 70 H46" stroke="#2B3A55" stroke-width="3"/><path d="M28 60 H52" stroke="#C94A3F" stroke-width="3"/>
+    <rect x="80" y="22" width="40" height="16" fill="#F4F1E8" stroke="#2B3A55" stroke-width="3"/><circle cx="160" cy="66" r="24" fill="#FFE58A" opacity=".55"/><circle cx="160" cy="66" r="12" fill="#FFF3C4" stroke="#2B3A55" stroke-width="3"/><path d="M152 58 L168 74 M168 58 L152 74" stroke="#2B3A55" stroke-width="2.5"/>
+    <circle cx="100" cy="102" r="11" fill="#fff" stroke="#2B3A55" stroke-width="3"/><text x="100" y="107" font-size="13" font-weight="800" text-anchor="middle" fill="#2B3A55" font-family="sans-serif">A</text>
+    ${[52, 68, 124, 140].map(x => `<circle cx="${x}" cy="30" r="3" fill="#E39A2D"/>`).join('')}</svg>`,
+  gas: `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true"><rect width="200" height="132" fill="#EEF3F8"/><rect x="26" y="30" width="62" height="86" rx="4" fill="#fff" stroke="#5D6B7E" stroke-width="3"/><rect x="28" y="48" width="58" height="10" fill="#8793A3"/><rect x="53" y="12" width="8" height="36" fill="#6B7686"/>
+    ${[[38, 70], [60, 66], [74, 80], [44, 92], [66, 100], [52, 84], [78, 104], [36, 108], [70, 92]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#E4571B"/>`).join('')}
+    <path d="M108 112 H186 M108 112 V24" stroke="#2B3A55" stroke-width="2"/><path d="M116 30 Q124 96 182 104" stroke="#2F6FB0" stroke-width="3" fill="none"/><path d="M116 30 L116 70 Q132 100 182 104" stroke="#E4571B" stroke-width="3" fill="rgba(228,87,27,.15)"/></svg>`,
+  waves: `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true"><rect width="200" height="132" fill="#E8F3F8"/><path d="M0 100 Q12 88 25 100 T50 100 T75 100 T100 100 T125 100 T150 100 T175 100 T200 100 V132 H0 Z" fill="#2E86AB"/>
+    <path d="M10 60 Q30 30 50 60 T90 60 T130 60 T170 60 T210 60" stroke="#E4571B" stroke-width="3" fill="none"/><path d="M150 8 H190" stroke="#5D6B7E" stroke-width="3"/><path d="M170 8 L156 44" stroke="#5D6B7E" stroke-width="2"/><circle cx="156" cy="48" r="7" fill="#2F6FB0"/></svg>`,
+  compass: `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true"><rect width="200" height="132" fill="#12304A"/><circle cx="100" cy="66" r="52" fill="#F4F1E8" stroke="#C9A46E" stroke-width="5"/>
+    ${Array.from({ length: 36 }, (_, i) => { const a = i * Math.PI / 18, r0 = i % 9 ? 44 : 38; return `<path d="M${100 + 48 * Math.sin(a)} ${66 - 48 * Math.cos(a)} L${100 + r0 * Math.sin(a)} ${66 - r0 * Math.cos(a)}" stroke="#2B3A55" stroke-width="${i % 9 ? 1.2 : 2.5}"/>`; }).join('')}
+    <path d="M100 26 L108 66 L100 106 L92 66 Z" fill="#2B3A55"/><path d="M100 26 L108 66 H92 Z" fill="#C94A3F"/><circle cx="100" cy="66" r="4" fill="#C9A46E"/><text x="100" y="22" font-size="11" font-weight="800" text-anchor="middle" fill="#F4F1E8" font-family="sans-serif">N</text></svg>`
+};
 function pgSims() {
-  const art = (k, pic) => pic ? `<img src="img/${k}/${pic}" alt="">` : k === 'ship' ? SM_SHIP_ART : k === 'optics' ? `<div class="sm-op"><img src="img/optics/candle.webp" alt=""><img src="img/optics/holder.webp" alt=""><img src="img/optics/screen.webp" alt=""></div>` : '';
+  const art = (k, pic) => pic ? `<img src="img/${k}/${pic}" alt="">` : k === 'ship' ? SM_SHIP_ART : SM_ART[k] ? SM_ART[k] : k === 'optics' ? `<div class="sm-op"><img src="img/optics/candle.webp" alt=""><img src="img/optics/holder.webp" alt=""><img src="img/optics/screen.webp" alt=""></div>` : '';
   return pgHead('Тренажёры', 'Опыты и тренировки, где можно пробовать без оценок и без записи в журнал') +
     `<div class="sm-grid">${SIMS.map(([k, t, sub, i, pic]) => `<div class="sm-card" data-d="page" data-v="${k}" role="button" tabindex="0"><span class="sm-art">${art(k, pic)}</span><span class="sm-tx"><b>${ic(i)}${t}</b><small>${sub}</small>
       <span class="sm-act"><button class="btn" data-d="page" data-v="${k}">${ic('play')} Открыть</button><button class="btn line" data-d="simguide" data-v="${k}">${ic('book-open')} Как пользоваться</button></span></span></div>`).join('')}</div>`;

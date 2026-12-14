@@ -17,3 +17,5 @@ Object.assign(ICONS, {"optics": "<path d=\"M12 3c1.8 2.6 1.8 15.4 0 18c-1.8-2.6-
 Object.assign(ICONS, {"gauge": "<path d=\"m12 14 4-4\" /> <path d=\"M3.34 19a10 10 0 1 1 17.32 0\" />"});
 // судно (для тренажёра «Плавучесть и остойчивость» и флота класса)
 Object.assign(ICONS, {"ship": "<path d=\"M12 10.189V14\" /> <path d=\"M12 2v3\" /> <path d=\"M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6\" /> <path d=\"M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76\" /> <path d=\"M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\" />"});
+Object.assign(ICONS, {"triangle": "<path d=\"M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\" />"});
+Object.assign(ICONS, {"square": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" />", "toggle-left": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"6\" ry=\"6\" /> <circle cx=\"8\" cy=\"12\" r=\"2\" />"});
