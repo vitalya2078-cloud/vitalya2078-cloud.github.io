@@ -139,7 +139,7 @@ function netStart() {
 // включается само: есть сетевой модуль в программе - работаем по сети; демо - только для проверки экранов в браузере
 try { NET.demo = localStorage.getItem('fz-net-demo') === '1'; } catch (e) {}
 if (NET.demo) setTimeout(netStart, 50);
-else if (IS_TAURI) tauri('lan_status', { pk: TEACHER_PW.lanpk || '' }).then(st => { NET.lan = true; NET.peers = +(st || {}).peers || 0; netStart(); }).catch(e => { NET.lan = false; NET.lanErr = String(e || ''); });
+else if (IS_TAURI) tauri('lan_status', { pk: TEACHER_PW.lanpk || '' }).then(st => { NET.lan = true; NET.peers = +(st || {}).peers || 0; netStart(); }).catch(e => { NET.lan = false; const m = String(e || ''); NET.lanErr = /неизвестная команда/.test(m) ? '' : m; });   // старая программа без модуля - не ошибка, модуль придёт с установщиком
 
 /* обновить экран после новых данных, не мешая набору сообщения */
 function netRefresh() {
