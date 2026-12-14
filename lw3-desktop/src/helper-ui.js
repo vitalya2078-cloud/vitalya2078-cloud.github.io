@@ -102,7 +102,7 @@ function hpSend(text, shown) {
     hpWhere(); let r;
     if (needOcr) { const o = String(ocr || '').trim(); if (o) { r = hpOcrSay(o); t = (o + ' ' + t).trim(); } }
     try { r = !t ? { b: [{ p: 'Текст на картинке я не разобрал. Наберите, пожалуйста, условие словами (можно прямо с числами и единицами) - разберу задачу и запишу решение, как в тетради.' }], chips: [], links: [] }
-      : hpSolve(t, hpCtx(), r) || (r ? { b: r.b.concat([{ p: 'Задачу в этом тексте я не нашёл. Если это условие - проверьте, что числа и единицы прочитаны верно, и пришлите его текстом.' }]), chips: [], links: [] } : HP.answer(t, hpCtxFull())); } catch (e) { console.warn('Помощник', e); r = { b: [{ p: 'Что-то пошло не так с этим вопросом. Попробуйте сформулировать иначе.' }], chips: [], links: [] }; }
+      : (/^#q\s/.test(t) ? null : hpSolve(t, hpCtx(), r)) || (r ? { b: r.b.concat([{ p: 'Задачу в этом тексте я не нашёл. Если это условие - проверьте, что числа и единицы прочитаны верно, и пришлите его текстом.' }]), chips: [], links: [] } : HP.answer(t, hpCtxFull())); } catch (e) { console.warn('Помощник', e); r = { b: [{ p: 'Что-то пошло не так с этим вопросом. Попробуйте сформулировать иначе.' }], chips: [], links: [] }; }
     setTimeout(() => { hpAdd('a', r); const f = String((r.b[0] || {}).p || ''); hpMood(/^(\*\*)?(Верно|Правильно|Точно|Отлично|Да,)/.test(f) ? 'joy' : r.chips && r.chips.length ? 'tip' : 'idle', 4500); }, 120 + Math.min(500, JSON.stringify(r.b).length));   // «думает» - чуть дольше над длинным ответом
   });
 }

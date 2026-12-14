@@ -598,8 +598,8 @@ const HP = (() => {
     if (!t) return P(r0, say('empty'));
     M.hist.push(t); if (M.hist.length > 20) M.hist.shift();
     // «Спросить Помощника» из разбора теста: вопрос банка по номеру
-    const qm = /^#q\s+(\S+)/.exec(t);
-    if (qm) { const q = BANK && (BANK.byId ? BANK.byId[qm[1]] : (BANK.q || []).find(x => x.id === qm[1])); if (!q) return P(R(), 'Не нашёл этот вопрос.'); return bankTalk(q, ctx); }
+    const qm = /^#q\s+(\S+)(?:\s+#a\s+([\s\S]*))?$/.exec(t);
+    if (qm) { const q = BANK && (BANK.byId ? BANK.byId[qm[1]] : (BANK.q || []).find(x => x.id === qm[1])); if (!q) return P(R(), 'Не нашёл этот вопрос.'); return bankTalk(q, ctx, (qm[2] || '').trim()); }
     const it = intents(t); const has = k => it.includes(k);
     // ждём ответ на проверочный вопрос
     if (M.check && (/\?\s*$/.test(t) || ['who', 'greet', 'thanks', 'bye', 'plan', 'convert', 'define', 'formula', 'unit', 'derive', 'express', 'simpler', 'deeper', 'example'].some(has))) M.check = null;   // новый вопрос вместо ответа
@@ -707,18 +707,37 @@ const HP = (() => {
     return P(R(), say('offtopic', { w: ctx.where || 'работе' }));
   }
   // разбор вопроса теста: что спрашивают, идея, решение; дальше - разговор о главном понятии вопроса
-  function bankTalk(q, ctx) {
-    const r = R(), e = q.e || {};
-    P(r, 'Разберём вопрос № ' + q.id + '. Правильный ответ: **' + q.a + '**.');
-    if (e.s) P(r, '**Что спрашивают.** ' + e.s);
-    if (e.i) P(r, '**Идея.** ' + e.i);
-    if (e.r) P(r, '**Почему так.** ' + e.r);
-    const ent = entities(q.t + ' ' + q.a, ctx).map(x => x.e).find(x => x.kind === 'q' || x.kind === 'law');
-    if (!e.r && !e.s) P(r, ent ? 'Подробного разбора к этому вопросу у меня нет, но он о понятии «' + nm(ent) + '»: ' + defText(ent, 1) : 'Подробного разбора к этому вопросу у меня нет - посмотрите раздел конспекта ниже.');
-    if (ent) { M.ent = ent; M.level = 1; r.chips = [{ t: 'Что такое ' + nm(ent) + '?', q: 'что такое ' + nm(ent) }, { t: 'Пример', q: 'пример' }, { t: 'Похожий вопрос', q: 'проверь меня' }]; }
+  // разбор вопроса теста: верный ответ, разбор из банка (строкой или «условие / идея / решение»), чем плох выбранный ответ,
+  // а если разбор короткий - откуда это берётся (понятие или закон из карты знаний). Только для вопросов, на которые курсант уже ответил
+  function bankTalk(q, ctx, chosen) {
+    const r = R(), e = q.e, eo = e && typeof e === 'object' ? e : {}, es = typeof e === 'string' ? e.trim() : '';
+    const top = +String(q.id).split('.')[0], note = NOTES && (NOTES.notes || []).find(n => n.id === 't' + top);
+    if (ctx.qok && !ctx.qok(q.id)) { P(r, 'Вопрос № ' + q.id + ' Вы ещё не решали. Сначала ответьте на него сами в «Тестах» (самопроверка) - потом разберём, почему ответ такой.'); P(r, 'А пока могу объяснить физику по теме: спросите про величину, закон или явление.'); r.chips = [{ t: 'Проверь меня', q: 'проверь меня' }]; return r; }
+    const pick = (txt, kinds) => entities(txt, ctx).map(x => x.e).filter(x => kinds.includes(x.kind));
+    // главное понятие вопроса: сначала закон или величина из верного ответа и разбора, потом из условия
+    // понятие должно быть названо словами в вопросе или ответе: буква формулы (i, ρ) - не повод говорить о другом
+    // ищем в условии (в ответе - только если он короткий: «ампер», «свинец»), однословный синоним («угол») не в счёт - только главное имя
+    const why = [eo.i, eo.r, es].filter(Boolean).join(' '), src = String(q.t).replace(/<[^>]+>/g, ' ') + (words(q.a).length <= 2 ? ' ' + q.a : '');
+    const ent = pick(src, ['law', 'q', 'term']).find(x => (x.n || []).some((n, i) => (i === 0 || words(n).length >= 2) && overlap(n, src) >= 0.99));
+    P(r, 'Разберём вопрос № ' + q.id + '. Верный ответ: **' + q.a + '**.');
+    if (chosen && chosen !== q.a) {
+      // выбранный вариант - другое понятие? «ватт» - это единица мощности, а не силы
+      const ws = words(chosen).length, ce = ws && ws <= 4 ? pick(chosen, ['q', 'law', 'term', 'unit'])[0] : null, own = ce && overlap(nm(ce), chosen) > 0.5 && ce !== ent;
+      P(r, 'Вы выбрали «' + chosen + '».' + (own ? ' Это о другом: ' + first(defText(ce, 1)) : (why && norm(why).includes(norm(chosen).slice(0, 12)) ? ' Почему он не подходит - в разборе ниже.' : ' Разберём, почему верен другой.')));
+    }
+    if (eo.s) P(r, '**Что спрашивают.** ' + eo.s);
+    if (eo.i) P(r, '**Идея.** ' + eo.i);
+    if (eo.r) P(r, '**Почему так.** ' + eo.r);
+    if (es) P(r, '**Почему так.** ' + es);
+    // короткий разбор («Ампер - единица силы тока») или его нет - добавим, откуда это берётся
+    const brief = (eo.r || es || '').length < 100;
+    if (ent && brief) {
+      P(r, (why ? '**Откуда это.** ' : 'Отдельного разбора к этому вопросу в банке нет, но он про «' + nm(ent) + '». ') + defText(ent, 1));
+      if (ent.kind === 'law' && ent.f && !defText(ent, 1).includes('$')) F(r, ent.f);
+    } else if (!why) P(r, 'Отдельного разбора к этому вопросу у меня нет. Посмотрите раздел конспекта ниже - там объяснена эта тема.');
+    if (ent) { M.ent = ent; M.level = 2; M.whyDepth = 0; r.chips = [{ t: 'Что такое ' + nm(ent) + '?', q: 'что такое ' + nm(ent) }].concat((ent.why || []).length ? [{ t: 'А почему?', q: 'почему?' }] : [], [{ t: 'Пример', q: 'пример' }, { t: 'Похожий вопрос', q: 'проверь меня' }]).slice(0, 4); }
     else r.chips = [{ t: 'Похожий вопрос', q: 'проверь меня' }];
-    const top = +String(q.id).split('.')[0]; const note = NOTES && (NOTES.notes || []).find(n => n.id === 't' + top);
-    if (note) { const h = searchNotes(q.t, { note: note.id }).filter(x => x.note === note.id)[0]; r.links = [{ note: note.id, s: h ? h.s : '', h: h ? h.h : note.title }]; }
+    if (note) { const h = searchNotes(q.t + ' ' + q.a, { note: note.id }).filter(x => x.note === note.id)[0]; r.links = [{ note: note.id, s: h ? h.s : '', h: h ? h.h : note.title }]; }
     return r;
   }
   // личный план: просроченные и начатые работы, слабые темы, ошибки на повторение

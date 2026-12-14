@@ -166,7 +166,7 @@ function testScreen() {
       <span class="fz-cnt">Вопрос ${TQ.i + 1} из ${n}${self ? ` · верно ${solved}` : ''}</span></div>
     <div class="fz-prog"><i style="width:${Math.round(TQ.i / n * 100)}%"></i></div>`;
   const timer = self ? '' : `<div class="fz-timerbox"><span>${ic('timer')} На этот вопрос: <b id="fz-timer">${q.time}:00</b> из ${q.time} мин</span><span class="fz-tb2"><i id="fz-tbar"></i></span></div>`;
-  const after = self && a ? `<div class="fz-verdict ${a.ok ? 'ok' : 'bad'}">${a.ok ? `${ic('circle-check')} Верно` : `${ic('circle-x')} Неверно. Правильный ответ: <b>${esc(q.a)}</b>`}</div>${explainHtml(q)}${!a.ok && typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${!a.ok && typeof hpBtn === 'function' ? hpBtn(`Объясните вопрос теста: «${String(q.t || '').replace(/<[^>]+>/g, '').slice(0, 200)}». Верный ответ: «${String(q.a).slice(0, 120)}». Почему именно так?`, 'Почему верный ответ такой?', 'Почему так?') : ''}
+  const after = self && a ? `<div class="fz-verdict ${a.ok ? 'ok' : 'bad'}">${a.ok ? `${ic('circle-check')} Верно` : `${ic('circle-x')} Неверно. Правильный ответ: <b>${esc(q.a)}</b>`}</div>${explainHtml(q)}${!a.ok && typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (a.ok ? '' : ' #a ' + a.v), 'Почему верный ответ такой?', 'Почему так?') : ''}
       <button class="btn big fz-next" data-fz="next" data-primary>${TQ.i >= n - 1 ? 'Завершить' : 'Следующий вопрос'} ${ic('chevron-right')}</button>` : '';
   return top + `<div class="fz-qwrap">${timer}<div class="fz-qcard"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}<div class="fz-opts">${opts}</div>${after}</div>
     ${self ? '' : '<p class="mute small center">Ответ засчитывается сразу после выбора варианта. Вернуться к предыдущему вопросу нельзя.</p>'}</div>`;
@@ -181,7 +181,7 @@ function testResult() {
       <p class="mute">${esc(topicName(r.topic))}, попытка ${r.no || 1}${r.aborted ? ' (прервана)' : ''}. Верно ${r.right} из ${r.n}. Время — ${Math.floor(r.spent / 60)} мин ${r.spent % 60} с.</p>
       <div class="row center"><button class="btn" data-fz="examfile" data-v="${r.id}">${ic('graduation-cap')} Файл результата для преподавателя</button><button class="btn line" data-fz="back">${ic('chevron-left')} К тестам</button></div></div>
     ${wrong.length ? `<p class="fz-h">Разбор ошибок (${wrong.length})</p>${wrong.map(x => { const q = BANK.byId[x.id]; return `<div class="fz-qcard fz-rev"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}
-      <p class="fz-verdict bad">${x.v == null ? 'Нет ответа (время вышло)' : `Твой ответ: ${esc(x.v)}`}</p><p class="fz-verdict ok">Правильный ответ: <b>${esc(q.a)}</b></p>${explainHtml(q)}${typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id, 'Объясните вопрос № ' + q.id) : ''}</div>`; }).join('')}` : ''}</div>`;
+      <p class="fz-verdict bad">${x.v == null ? 'Нет ответа (время вышло)' : `Твой ответ: ${esc(x.v)}`}</p><p class="fz-verdict ok">Правильный ответ: <b>${esc(q.a)}</b></p>${explainHtml(q)}${typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (x.v != null ? ' #a ' + x.v : ''), 'Почему в вопросе № ' + q.id + ' верный ответ такой?', 'Почему так?') : ''}</div>`; }).join('')}` : ''}</div>`;
 }
 function resultsHtml(attr) {
   const T = tsLoad(), labs = labNums().map(n => { const S = labState(n, PROFILE.id); let res = ''; if (S && S.done) { try { res = withLabState(n, S, () => LABS[n].result()); } catch (e) {} }

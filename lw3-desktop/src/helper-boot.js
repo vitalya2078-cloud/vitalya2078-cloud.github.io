@@ -20,6 +20,8 @@ function hpCtx() {
   else if (SCREEN === 'teacher') { c.where = 'кабинету'; c.whereN = 'Кабинет преподавателя'; c.teacher = true; }
   // идёт решение (тест, лабораторная, открытая задача): решать задачи и открывать Помощника во весь экран нельзя - только наводки
   c.solving = !!c.locked || SCREEN === 'test' || SCREEN === 'work' || (SCREEN === 'labs' && PAGE === 'tasks' && typeof TK === 'string' && !!TK);
+  // разбирать вопрос теста по номеру можно, только если курсант на него уже отвечал (самопроверка, экзамен)
+  c.qok = id => { try { if (typeof TQ !== 'undefined' && TQ && TQ.ans && TQ.ans[id]) return true; const T = typeof tsLoad === 'function' ? tsLoad() : null; return !!T && (T.self[id] != null || (T.att || []).some(a => (a.items || []).some(x => x.id === id))); } catch (e) { return true; } };
   return c;
 }
 // подсказки по месту (буква в формуле, «Объяснить» у выделения, «Застряли?», «Почему?» в разборе) можно выключить в профиле

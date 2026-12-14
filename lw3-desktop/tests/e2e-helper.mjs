@@ -135,6 +135,17 @@ await page.keyboard.press('Control+Space'); await W(300); must(/ЛР 1/.test(awa
 a = await ask('что такое импульс'); must(/не подсказываю|молчу/.test(a), 'на допуске должен молчать: ' + a);
 must(await page.evaluate(() => { const L = curLab(), S = L.S(); return S.step; }) === st0, 'Enter в чате переключил шаг работы');
 await page.keyboard.press('Escape'); await W(200);
+// 6б. «Почему так?» в самопроверке: верный ответ и разбор из банка; вопрос, который курсант не решал, не разбирает
+await page.evaluate(() => { SCREEN = 'labs'; PAGE = 'tests'; render(); }); await page.waitForSelector('.fz-topic');
+await page.click('[data-fz="self"][data-v="1"]'); await W(400);
+{ const q = await page.evaluate(() => { const q = tCur(); return { id: q.id, a: q.a, w: TQ.opts[q.id].find(o => o !== q.a) }; });
+  await page.evaluate(w => { const b = [...document.querySelectorAll('[data-fz="ans"]')].find(x => x.dataset.v === w); b.click(); }, q.w); await W(300);
+  const k = await page.locator('.hp-m.a:not(.typing)').count(); await page.click('.fz-hpask'); await page.waitForFunction(k => document.querySelectorAll('.hp-m.a:not(.typing)').length > k, k, { timeout: 8000 }); await W(200);
+  a = await page.locator('.hp-m.a:not(.typing)').last().innerText();
+  must(a.includes('Верный ответ') && a.includes(q.a.slice(0, 20)) && /Почему так|Идея/.test(a) && a.includes('Вы выбрали'), '«Почему так?» в самопроверке не объясняет ответ: ' + a.slice(0, 300));
+  const other = await page.evaluate(id => BANK.q.find(x => x.id.startsWith('2.') && x.id !== id).id, q.id);
+  a = await ask('#q ' + other); must(/ещё не решали/.test(a) && !a.includes('Верный ответ'), 'Помощник разобрал вопрос, на который курсант не отвечал: ' + a.slice(0, 200)); }
+await page.keyboard.press('Escape'); await W(150); await page.click('[data-fz="quit"]'); await W(300);
 // 7. на экзамене молчит
 await page.evaluate(() => { window.FZ_AUTOASK = true; SCREEN = 'labs'; PAGE = 'tests'; render(); }); await page.waitForSelector('.fz-topic');
 await page.click('[data-fz="exam"][data-v="1"]'); await page.waitForSelector('#fz-timer');
