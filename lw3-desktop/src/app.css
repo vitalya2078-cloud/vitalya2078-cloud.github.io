@@ -1972,3 +1972,35 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
   #printroot .uk-paper h1.pb{break-before:page; page-break-before:always}
   #printroot .uk-paper table{font-size:12pt} #printroot .uk-paper tr{break-inside:avoid}
 }
+
+/* ---------- Оптическая скамья (optics.js) ---------- */
+.op-tabs{width:260px; margin:0}
+.op{display:grid; grid-template-columns:1fr 330px; gap:16px; height:calc(100vh - 170px); min-height:440px}
+.op-stage{position:relative; padding:0; overflow:hidden; display:flex}
+.op-stage canvas{flex:1; width:100%; height:100%; display:block; touch-action:none}
+.op.bench .op-stage{background:radial-gradient(120% 90% at 50% 20%, var(--panel2), var(--panel))}
+.op-tip{position:absolute; left:16px; top:12px; right:16px; font:500 13px var(--ui); color:var(--mute); pointer-events:none}
+.op-side{padding:16px; display:flex; flex-direction:column; gap:10px; overflow:auto}
+.op-side .fz-seg{margin:0}
+.op-s{display:grid; grid-template-columns:1fr 70px; gap:2px 8px; align-items:center; font:600 13px var(--ui)}
+.op-s input{grid-column:1/-1; grid-row:2; width:100%; accent-color:var(--acc); margin:0}
+.op-s b{text-align:right; font-variant-numeric:tabular-nums}
+.op.bench .op-hs{display:none}
+.op-l{display:block; font:600 13px var(--ui); margin-bottom:6px}
+.op-objs{display:grid; grid-template-columns:repeat(4,1fr); gap:6px}
+.op-objs button{border:1px solid var(--line); background:var(--card2); border-radius:12px; padding:4px 2px 5px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; font:600 11px var(--ui); color:var(--mute)}
+.op-objs button img{height:40px; width:40px; object-fit:contain; object-position:50% 0}
+.op-objs button.on{border-color:var(--acc); color:var(--tx); box-shadow:0 0 0 1px var(--acc) inset}
+.op-pre div{display:flex; flex-wrap:wrap; gap:5px}
+.op-pre button{border:1px solid var(--line); background:var(--card2); color:var(--tx); border-radius:9px; padding:5px 8px; font:600 12px var(--ui); cursor:pointer}
+.op-pre button:hover,.op-objs button:hover{border-color:var(--acc)}
+.op-res{border-top:1px solid var(--line); padding-top:10px; display:flex; flex-direction:column; gap:8px}
+.op-kind{display:flex; flex-wrap:wrap; gap:5px}
+.op-kind i{font:700 12px var(--ui); font-style:normal; padding:3px 9px; border-radius:99px; background:var(--card2); color:var(--tx)}
+.op-kind i.re{background:var(--acc); color:#fff} .op-kind i.vi{background:var(--violet); color:#fff} .op-kind i.no{background:var(--mute); color:var(--bg)}
+.op-nums{display:grid; grid-template-columns:1fr 1fr; gap:4px 12px}
+.op-nums div{display:flex; justify-content:space-between; gap:6px; font:500 12.5px var(--ui); color:var(--mute)}
+.op-nums b{color:var(--tx); font-variant-numeric:tabular-nums; white-space:nowrap}
+.op-f{margin:0; font:500 12.5px var(--ui); color:var(--mute)}
+.op-scr{margin:0; display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:12px; background:var(--card2); font:600 12.5px var(--ui)}
+.op-scr .ic{flex:none; width:18px; height:18px; color:var(--cold)} .op-scr.ok{background:rgba(46,160,67,.16)} .op-scr.ok .ic{color:var(--ok)}

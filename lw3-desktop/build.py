@@ -72,6 +72,7 @@ def teacher_pw():
 LAZY = {'rbmk': ('rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'wow-rbmk.js'),
         'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'tasks-autofill.js', 'teacher.js', 'notes-edit.js', 'wow-fleet.js', 'umk-docx.js', 'umk.js'),
         'calc': ('calc.js',),
+        'optics': ('optics.js',),
         'helper': ('helper-core.js', 'helper-solve.js', 'helper-phys.js', 'helper-ocr.js', 'helper-ui.js')}
 LAZY_OF = {f: k for k, fs in LAZY.items() for f in fs}
 
@@ -80,7 +81,7 @@ js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const TEACHER_PW =
                 'const LAB_BG2 = %s;' % json.dumps(bg_cfg('lab-bg2.webp', 'lab-bg2.json'), ensure_ascii=False),
                 'const RB3D_TEX = %s;' % json.dumps(sorted(f[:-5] for f in os.listdir(os.path.join(D, 'assets', 'rbmk3d')) if f.endswith('.webp')) if os.path.isdir(os.path.join(D, 'assets', 'rbmk3d')) else []),
                 'const LAB_BG2_LIGHT = %s;' % json.dumps(bg_cfg('lab-bg2-light.webp', 'lab-bg2-light.json'), ensure_ascii=False), helpers, icons, rd(os.path.join(D, 'src', 'icons-x.js')), core] +
-               [(rd(os.path.join(D, 'src', f)) if f not in LAZY_OF else '') for f in ('sha256.js', 'result.js', 'hints.js', 'summary-core.js', 'desktop.js', 'layout2.js', 'hod.js', 'extras.js', 'summary.js', 'labs-core.js', 'labs-e.js', 'le4.js', 'le5.js', 'le6.js', 'le7.js', 'le8.js', 'le-nuc.js', 'le9.js', 'le10.js', 'le11.js', 'le12.js', 'le13.js', 'le14.js', 'app-core.js', 'qpool.js', 'labs.js', 'rbmk-core.js', 'rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'notes.js', 'notes-md.js', 'tasks-math.js', 'tasks-bank.js', 'tasks.js', 'calc.js', 'tasks-editor.js', 'tasks-autofill.js', 'widgets.js', 'net.js', 'about-win.js', 'teacher.js', 'notes-edit.js', 'umk-docx.js', 'umk.js', 'guard.js', 'study.js', 'license-ui.js', 'wow-core.js', 'wow-lab.js', 'helper-boot.js', 'helper-core.js', 'helper-solve.js', 'helper-phys.js', 'helper-ocr.js', 'helper-ui.js')] + ['render();'])
+               [(rd(os.path.join(D, 'src', f)) if f not in LAZY_OF else '') for f in ('sha256.js', 'result.js', 'hints.js', 'summary-core.js', 'desktop.js', 'layout2.js', 'hod.js', 'extras.js', 'summary.js', 'labs-core.js', 'labs-e.js', 'le4.js', 'le5.js', 'le6.js', 'le7.js', 'le8.js', 'le-nuc.js', 'le9.js', 'le10.js', 'le11.js', 'le12.js', 'le13.js', 'le14.js', 'app-core.js', 'qpool.js', 'labs.js', 'rbmk-core.js', 'rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'notes.js', 'notes-md.js', 'tasks-math.js', 'tasks-bank.js', 'tasks.js', 'calc.js', 'tasks-editor.js', 'tasks-autofill.js', 'widgets.js', 'net.js', 'about-win.js', 'teacher.js', 'notes-edit.js', 'umk-docx.js', 'umk.js', 'guard.js', 'study.js', 'license-ui.js', 'wow-core.js', 'wow-lab.js', 'helper-boot.js', 'helper-core.js', 'helper-solve.js', 'helper-phys.js', 'helper-ocr.js', 'helper-ui.js', 'optics.js')] + ['render();'])
 html = rd(os.path.join(D, 'src', 'shell.html')).replace('/*{{REPORT_CSS}}*/', report_css + '\n' + rd(os.path.join(D, 'src', 'app.css'))).replace('{{JS}}', js.replace('</script', '<\\/script'))
 assert not re.search(r'\{\{[A-Z_]+\}\}', html), 'остались незаполненные метки'
 # тексты Windows-версии: обращение на «Вы», дефис вместо длинного тире (исходники общие с сайтом и телефоном не меняются)
@@ -150,7 +151,7 @@ if os.path.isdir(os.path.join(D, 'assets', 'video')):
     shutil.copytree(os.path.join(D, 'assets', 'video'), os.path.join(DIST, 'video'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('src*', '*.txt', '*.json'))
 # маскот Помощника (assets/hp → dist/img/hp): рисунки mascot.webp, mascot-think/-tip/-joy.webp; позы для анимаций - mascot-wave/-salute/-fly/-blink.webp
 if os.path.isdir(os.path.join(D, 'assets', 'hp')): shutil.copytree(os.path.join(D, 'assets', 'hp'), os.path.join(DIST, 'img', 'hp'), dirs_exist_ok=True)
-for k in ('rank', 'medal'):   # погоны званий и медали (2.14)
+for k in ('rank', 'medal', 'optics'):   # погоны званий и медали (2.14), приборы оптической скамьи (assets/optics)
     if os.path.isdir(os.path.join(D, 'assets', k)): shutil.copytree(os.path.join(D, 'assets', k), os.path.join(DIST, 'img', k), dirs_exist_ok=True)
 # иконка программы для интерфейса (assets/brand → dist/img/brand)
 shutil.copytree(os.path.join(D, 'assets', 'brand'), os.path.join(DIST, 'img', 'brand'), dirs_exist_ok=True)

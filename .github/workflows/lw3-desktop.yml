@@ -102,6 +102,7 @@ jobs:
           node lw3-desktop/tests/e2e-knotes.mjs
           node lw3-desktop/tests/e2e-wow.mjs
           node lw3-desktop/tests/e2e-umk.mjs
+          node lw3-desktop/tests/e2e-optics.mjs
 
       # лицензия на C++: ключи из генератора кафедры принимаются, чужие и испорченные — нет
       - name: License check in C++

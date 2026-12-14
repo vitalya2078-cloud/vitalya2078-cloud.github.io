@@ -10,7 +10,7 @@
    Клик по названию программы — на главную. Пока курсант не открыл «Что нового» этой версии, у названия метка «Новое». */
 let PAGE = 'main';
 /* Меню: главная, «Учёба», «Инструменты». Редкое (результаты, профиль, «О программе», выход) - в меню по клику на имя внизу. */
-const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['notes', 'Конспекты', 'notebook-pen'], ['tasks', 'Практические занятия', 'square-function'], ['labs', 'Лабораторные работы', 'flask-conical'], ['tests', 'Тесты и экзамены', 'graduation-cap']]], ['Связь', [['journal', 'Журнал', 'clipboard-list'], ['chat', 'Чат кафедры', 'message-square-text']]], ['Инструменты', [['ref', 'Справочник', 'library'], ['rbmk', 'Тренажёр РБМК', 'atom']]]];
+const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['notes', 'Конспекты', 'notebook-pen'], ['tasks', 'Практические занятия', 'square-function'], ['labs', 'Лабораторные работы', 'flask-conical'], ['tests', 'Тесты и экзамены', 'graduation-cap']]], ['Связь', [['journal', 'Журнал', 'clipboard-list'], ['chat', 'Чат кафедры', 'message-square-text']]], ['Инструменты', [['ref', 'Справочник', 'library'], ['rbmk', 'Тренажёр РБМК', 'atom'], ['optics', 'Оптическая скамья', 'optics']]]];
 const NAVME = [['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль и пароль', 'user'], ['about', 'О программе', 'book-open']];
 const NAV = [...NAVG.flatMap(g => g[1]), ...NAVME];
 let UMENU = false;
@@ -23,7 +23,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let NAVMINI = lsGet('fz-nav-mini', '1') === '1';
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
-  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, rbmk: () => fzNeed('rbmk', () => pgRbmk()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
+  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
   const tip = t => (NAVMINI || (PAGE === 'tasks' && TK)) ? ` title="${t}"` : '';
   const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
   PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
