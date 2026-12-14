@@ -18,7 +18,7 @@ await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(4
 // отдельный раздел «Тренажёры»: в меню нет РБМК и скамьи по отдельности, они - карточки витрины
 await page.click('.fz-nav [data-d="page"][data-v="sims"]'); await W(300);
 must(await page.locator('.fz-nav [data-v="rbmk"], .fz-nav [data-v="optics"]').count() === 0, 'тренажёры остались в меню отдельными пунктами');
-must(await page.locator('.sm-card').count() === 2, 'в «Тренажёрах» должно быть 2 карточки');
+must(await page.locator('.sm-card').count() === 3, 'в «Тренажёрах» должно быть 3 карточки');
 must(await noScroll(), 'прокрутка на витрине тренажёров');
 await shot('sims');
 // «Как пользоваться» - у каждого тренажёра, с карточки витрины

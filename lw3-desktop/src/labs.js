@@ -13,7 +13,8 @@ let PAGE = 'main';
 const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['notes', 'Конспекты', 'notebook-pen'], ['tasks', 'Практические занятия', 'square-function'], ['labs', 'Лабораторные работы', 'flask-conical'], ['tests', 'Тесты и экзамены', 'graduation-cap']]], ['Связь', [['journal', 'Журнал', 'clipboard-list'], ['chat', 'Чат кафедры', 'message-square-text']]], ['Инструменты', [['ref', 'Справочник', 'library'], ['sims', 'Тренажёры', 'gauge']]]];
 /* все тренажёры живут в разделе «Тренажёры»: новый - одна строка здесь (+ страница в page-карте vApp); k - страница, pic - картинка карточки */
 const SIMS = [['rbmk', 'Пульт РБМК-1000', 'Смены оператора, свободная смена и ночь 26 апреля 1986 г. · 2D и 3D', 'atom', 'cover-main.webp'],
-  ['optics', 'Оптическая скамья', 'Тонкая линза: ход лучей, изображение на экране, собирающая и рассеивающая · свободные опыты', 'optics', '']];
+  ['optics', 'Оптическая скамья', 'Тонкая линза: ход лучей, изображение на экране, собирающая и рассеивающая · свободные опыты', 'optics', ''],
+  ['ship', 'Плавучесть и остойчивость', 'Закон Архимеда и судно: осадка, грузовая марка, балласт, крен и опрокидывание · свободные опыты', 'ship', '']];
 const SIM_PAGES = SIMS.map(x => x[0]);
 const NAVME = [['results', 'Мои результаты', 'trophy'], ['profile', 'Профиль и пароль', 'user'], ['about', 'О программе', 'book-open']];
 const NAV = [...NAVG.flatMap(g => g[1]), ...NAVME];
@@ -27,7 +28,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let NAVMINI = lsGet('fz-nav-mini', '1') === '1';
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
-  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, sims: pgSims, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
+  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, sims: pgSims, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), ship: () => fzNeed('ship', () => pgShip()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
   const tip = t => (NAVMINI || (PAGE === 'tasks' && TK)) ? ` title="${t}"` : '';
   const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
   PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
@@ -49,8 +50,13 @@ function vApp() {
   fzAfter(); fzRailAfter();
 }
 /* «Тренажёры»: витрина карточек всех тренажёров */
+const SM_SHIP_ART = `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true"><defs><linearGradient id="smsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE6FA"/><stop offset="1" stop-color="#F2F8FD"/></linearGradient><linearGradient id="smsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E86AB"/><stop offset="1" stop-color="#12475E"/></linearGradient></defs>
+  <rect width="200" height="132" fill="url(#smsky)"/><g transform="rotate(-6 100 80)"><path d="M46 70 H154 V96 Q154 106 144 106 H56 Q46 106 46 96 Z" fill="#2B3A55"/><path d="M46 92 H154 V96 Q154 106 144 106 H56 Q46 106 46 96 Z" fill="#A3392C"/>
+  ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${52 + i * 16.5}" y="56" width="15" height="13" fill="${['#C94A3F', '#2F6FB0', '#E39A2D', '#3D8B5A', '#7A5AA6', '#1F8A8A'][i]}"/>`).join('')}${[1, 2, 3, 4].map(i => `<rect x="${52 + i * 16.5}" y="42" width="15" height="13" fill="${['#E39A2D', '#1F8A8A', '#C94A3F', '#2F6FB0'][i - 1]}"/>`).join('')}
+  <circle cx="100" cy="62" r="4" fill="#FF7A45" stroke="#fff" stroke-width="1.5"/><circle cx="100" cy="96" r="4" fill="#58A6FF" stroke="#fff" stroke-width="1.5"/></g>
+  <path d="M0 88 Q25 84 50 88 T100 88 T150 88 T200 88 V132 H0 Z" fill="url(#smsea)" opacity=".88"/></svg>`;
 function pgSims() {
-  const art = (k, pic) => pic ? `<img src="img/${k}/${pic}" alt="">` : k === 'optics' ? `<div class="sm-op"><img src="img/optics/candle.webp" alt=""><img src="img/optics/holder.webp" alt=""><img src="img/optics/screen.webp" alt=""></div>` : '';
+  const art = (k, pic) => pic ? `<img src="img/${k}/${pic}" alt="">` : k === 'ship' ? SM_SHIP_ART : k === 'optics' ? `<div class="sm-op"><img src="img/optics/candle.webp" alt=""><img src="img/optics/holder.webp" alt=""><img src="img/optics/screen.webp" alt=""></div>` : '';
   return pgHead('Тренажёры', 'Опыты и тренировки, где можно пробовать без оценок и без записи в журнал') +
     `<div class="sm-grid">${SIMS.map(([k, t, sub, i, pic]) => `<div class="sm-card" data-d="page" data-v="${k}" role="button" tabindex="0"><span class="sm-art">${art(k, pic)}</span><span class="sm-tx"><b>${ic(i)}${t}</b><small>${sub}</small>
       <span class="sm-act"><button class="btn" data-d="page" data-v="${k}">${ic('play')} Открыть</button><button class="btn line" data-d="simguide" data-v="${k}">${ic('book-open')} Как пользоваться</button></span></span></div>`).join('')}</div>`;

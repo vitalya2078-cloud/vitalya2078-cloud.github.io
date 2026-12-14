@@ -2029,3 +2029,11 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 .sg-try{margin:0; padding-left:22px} .sg-try li{margin:0 0 9px; padding-left:4px}
 .sg-note{font-size:13px; color:var(--mute)}
 .sg-hb{margin-right:10px}
+/* «Плавучесть и остойчивость» (ship.js): та же раскладка, что у оптической скамьи (.op) */
+.sh-seg{display:flex; margin:0} .sh-seg button{flex:1; padding:8px 6px; font-size:12.5px}
+.sh-mats{display:grid; grid-template-columns:repeat(4,1fr); gap:5px}
+.sh-mats button{border:1px solid var(--line); background:var(--card2); border-radius:10px; padding:5px 3px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:1px; font:600 11px var(--ui); color:var(--tx)}
+.sh-mats button i{width:22px; height:14px; border-radius:3px; border:1px solid rgba(0,0,0,.2)} .sh-mats button small{font-size:10px; color:var(--mute); font-weight:500}
+.sh-mats button.on{border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset} .sh-mats button:hover{border-color:var(--acc)}
+.sh-btns{display:grid; grid-template-columns:1fr 1fr; gap:6px} .sh-btns .btn{padding:7px 8px; font-size:12.5px; justify-content:center}
+.sm-svg{width:100%; height:100%; display:block}

@@ -117,7 +117,7 @@ function lwSideWrap() {
   const rest = [...sl.children].filter(x => !x.classList.contains('lw-stage')); if (rest.length < 2) return;
   const side = document.createElement('div'); side.className = 'lw-side lw-sidex'; rest[0].before(side); rest.forEach(x => side.appendChild(x));
 }
-function fzAfterRender() { fzPageAnim(); lwSideWrap(); repPager(); procPager(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (typeof opMount === "function") opMount(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
+function fzAfterRender() { fzPageAnim(); lwSideWrap(); repPager(); procPager(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (typeof opMount === "function") opMount(); if (typeof shMount === "function") shMount(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
 /* Свои выпадающие списки в стиле программы. Системный <select> остаётся источником значения (скрыт):
    выбор пункта ставит его value и посылает input/change - прежние обработчики работают без изменений. */
 let FZS = null;   // открытый список: { sel, btn, i }
