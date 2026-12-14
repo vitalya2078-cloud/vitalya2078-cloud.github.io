@@ -46,7 +46,7 @@ const tk = await p.evaluate(() => { const k = TK_BANK.find(x => /\{/.test(x.text
 await p.fill('#q', tk); await p.click('#send'); await waitAns(7);
 must(!(await p.$$('.m.a')).pop() || !/Ответ:/.test(await last()) || /Практических занятий|тест/.test(await last()), 'задача сборника - без готового ответа');
 // второй диалог, список, удаление
-await p.click('.top [data-a=new]'); await waitAns(1);
+await p.click('.top [data-a=menu]'); await p.click('.side-new'); await waitAns(1);
 await p.fill('#q', 'что такое импульс'); await p.click('#send'); await waitAns(2);
 await p.click('.top [data-a=menu]');
 must((await p.$$('.d')).length === 2, 'два диалога в меню');
@@ -56,8 +56,14 @@ await p.click('.top [data-a=menu]'); await p.click('.d.on .d-x'); await p.click(
 must((await p.$$('.d')).length === 1, 'удаление диалога');
 const back = await p.evaluate(() => { document.body.classList.add('side-on'); return [pmBack(), document.body.classList.contains('side-on'), pmBack()]; });
 must(back[0] === true && !back[1] && back[2] === false, '«Назад» закрывает меню, затем выход');
+// переименование: карандаш в шапке
+await p.click('.top [data-a=rename]'); must(await p.isVisible('#rn'), 'окно переименования');
+await p.fill('#rn', 'Импульс тела'); await p.click('#rnf .ok'); await p.waitForTimeout(200);
+must((await p.textContent('#title')) === 'Импульс тела' && !(await p.isVisible('#modal')), 'диалог переименован');
 await p.reload(); await p.waitForTimeout(800);
-must(/импульс/.test(await p.textContent('#title')), 'диалоги сохраняются');
+must((await p.textContent('#title')) === 'Импульс тела', 'диалоги и название сохраняются');
+await p.click('.top [data-a=menu]'); await p.click('.d.on .d-r'); await p.fill('#rn', ''); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+must(/импульс/.test(await p.textContent('#title')) && !(await p.isVisible('#modal')), 'пустое название - снова по первому вопросу');
 // фото условия - Помощник читает текст и решает
 const png = path.join(os.tmpdir(), 'pm-task.png');
 fs.writeFileSync(png, Buffer.from(await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 1000; c.height = 200; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1000, 200); x.fillStyle = '#000'; x.font = '34px sans-serif';

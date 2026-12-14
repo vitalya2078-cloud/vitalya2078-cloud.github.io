@@ -48,6 +48,7 @@ function saveSet() { SET.cur = CUR; try { localStorage.setItem(SKEY, JSON.string
 const cur = () => CH.find(c => c.id === CUR) || null;
 const uText = m => (typeof m === 'string' ? m : (m && m.t) || '');
 function title(c) {
+  if (c.name) return c.name;
   const u = c.log.find(x => x.w === 'u'); if (!u) return 'Новый диалог';
   const t = uText(u.m).replace(/\s+/g, ' ').trim(); return t ? (t.length > 48 ? t.slice(0, 46) + '…' : t) : 'Картинка';
 }
@@ -174,8 +175,8 @@ function draw() {
 }
 function side() {
   const when = at => { const d = new Date(at), n = new Date(); return d.toDateString() === n.toDateString() ? d.toTimeString().slice(0, 5) : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
-  const list = CH.filter(c => c.log.some(x => x.w === 'u') || c.id === CUR);
-  $('list').innerHTML = list.length ? list.map(c => `<div class="d${c.id === CUR ? ' on' : ''}"><button class="d-t" data-a="pick" data-id="${c.id}"><b>${esc(title(c))}</b><small>${when(c.at)}</small></button><button class="ib d-x" data-a="del" data-id="${c.id}" aria-label="Удалить диалог">${ic('trash')}</button></div>`).join('')
+  const list = CH.filter(c => c.log.some(x => x.w === 'u') || c.name || c.id === CUR);
+  $('list').innerHTML = list.length ? list.map(c => `<div class="d${c.id === CUR ? ' on' : ''}"><button class="d-t" data-a="pick" data-id="${c.id}"><b>${esc(title(c))}</b><small>${when(c.at)}</small></button><button class="ib d-r" data-a="rename" data-id="${c.id}" aria-label="Переименовать диалог">${ic('pen')}</button><button class="ib d-x" data-a="del" data-id="${c.id}" aria-label="Удалить диалог">${ic('trash')}</button></div>`).join('')
     : '<p class="empty">Пока нет диалогов</p>';
 }
 function mood(st, back) {
@@ -201,6 +202,20 @@ function del(id) {
     if (CUR === id) { CUR = CH[0] ? CH[0].id : 0; saveSet(); HP.reset && HP.reset(); if (!CUR) { ensure(); data().then(ok => { if (ok) add('a', hello()); }); } }
     draw(); side();
   });
+}
+// переименовать диалог: своё название вместо первого вопроса; пустое поле - снова по первому вопросу
+function rename(id) {
+  if (BUSY) return;
+  const c = id ? CH.find(x => x.id === id) : ensure(); if (!c) return;
+  const M = $('modal');
+  M.innerHTML = `<form class="dlg" role="dialog" id="rnf"><b>Название диалога</b><input id="rn" maxlength="60" autocomplete="off" value="${esc(c.name || (c.log.some(x => x.w === 'u') ? title(c) : ''))}" placeholder="Например: Газовые законы">
+    <div class="dlg-b"><button type="button" data-m="no">Отмена</button><button type="submit" class="ok">Сохранить</button></div></form>`;
+  M.hidden = false; menu(false); trayShow(false);
+  const close = () => { M.hidden = true; M.onclick = null; };
+  M.onclick = e => { if (e.target === M || e.target.closest('[data-m=no]')) close(); };
+  $('rnf').onsubmit = e => { e.preventDefault(); const v = $('rn').value.replace(/\s+/g, ' ').trim();
+    if (v) c.name = v; else delete c.name; close(); save(); side(); draw(); toast(v ? 'Диалог переименован' : 'Название - снова по первому вопросу'); };
+  const i = $('rn'); i.focus(); i.select();
 }
 function ask(h, p, yes, fn) {
   const M = $('modal');
@@ -269,6 +284,7 @@ document.addEventListener('click', e => {
   else if (a === 'new') newChat();
   else if (a === 'pick') pick(+b.dataset.id);
   else if (a === 'del') del(+b.dataset.id);
+  else if (a === 'rename') rename(+b.dataset.id || 0);
   else if (a === 'tray') trayShow();
   else if (a === 'chip') { if (b.dataset.q === '#fact') fact(); else send(b.dataset.q); }
   else if (a === 'camera') $('fCam').click();
