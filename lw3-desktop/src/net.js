@@ -16,7 +16,7 @@
    преподаватель видит предупреждение.
    В браузере сети нет; для проверки экранов есть демо-режим (fz-net-demo). */
 
-const NET = { lan: false, on: false, demo: false, users: {}, jrn: {}, at: 0, err: '', t: 0, sig: '' };
+const NET = { lan: false, lanErr: '', peers: 0, on: false, demo: false, users: {}, jrn: {}, at: 0, err: '', t: 0, sig: '' };
 const netTL = () => (typeof TLAB !== 'undefined' ? TLAB : '');
 const NET_POLL = { chat: 6000, other: 40000 };
 const netKeyOf = (fio, group) => String(fio || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ') + '|' + String(group || '').trim().toLowerCase();
@@ -97,7 +97,9 @@ async function netSync(force) {
     }
     const sig = sha256(JSON.stringify([Object.values(users).map(u => [u.id, u.at, u.msgs.length]), Object.values(jrn).flat().map(j => [j.tid, j.at]), Object.values(kn).map(k => [k.id, k.at]), Object.values(pl).map(x => [x.tid, x.at])]));
     const changed = sig !== NET.sig; NET.sig = sig;
-    NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.plans = pl; NET.on = true; NET.at = Date.now();
+    // сетевой модуль: сколько компьютеров с программой видно сейчас (без соседей - работаем с копиями на этом компьютере)
+    if (!NET.demo) { try { NET.peers = +((await tauri('lan_status', { pk: TEACHER_PW.lanpk || '' })) || {}).peers || 0; } catch (e) { NET.peers = 0; } }
+    NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.plans = pl; NET.on = NET.demo || NET.peers > 0; NET.at = Date.now();
     // отдать свои данные - после чтения сети, чтобы на новом компьютере не затереть свои прежние сообщения
     const first = !!me && NET.sent !== me.id; if (me) NET.sent = me.id;
     if (me && (force || first || netLoc('dirty', false))) {
@@ -137,7 +139,7 @@ function netStart() {
 // включается само: есть сетевой модуль в программе - работаем по сети; демо - только для проверки экранов в браузере
 try { NET.demo = localStorage.getItem('fz-net-demo') === '1'; } catch (e) {}
 if (NET.demo) setTimeout(netStart, 50);
-else if (IS_TAURI) tauri('lan_status', { pk: TEACHER_PW.lanpk || '' }).then(() => { NET.lan = true; netStart(); }).catch(() => { NET.lan = false; });
+else if (IS_TAURI) tauri('lan_status', { pk: TEACHER_PW.lanpk || '' }).then(st => { NET.lan = true; NET.peers = +(st || {}).peers || 0; netStart(); }).catch(e => { NET.lan = false; NET.lanErr = String(e || ''); });
 
 /* обновить экран после новых данных, не мешая набору сообщения */
 function netRefresh() {
@@ -185,7 +187,7 @@ function netMyDebts() { const me = netMe(); if (!me || me.role !== 's') return [
 const netWhen = ts => { if (!ts) return ''; const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
 const netTime = ts => { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
 function netStatus() {
-  if (NET.on) return `<span class="nt-st on" title="${NET.demo ? 'Демо-режим' : 'Локальная сеть училища'}">${ic('circle-check')} В сети училища · обновлено ${netTime(NET.at)}</span>`;
+  if (NET.on) return `<span class="nt-st on" title="${NET.demo ? 'Демо-режим' : `Локальная сеть училища: видно компьютеров с Физпрактикумом - ${NET.peers}`}">${ic('circle-check')} В сети училища · обновлено ${netTime(NET.at)}</span>`;
   return `<span class="nt-st off" title="Журнал и чат включатся сами, когда компьютер будет в локальной сети училища">${ic('circle-x')} Нет сети училища${NET.cacheAt ? ' · последняя копия ' + netWhen(NET.cacheAt) + ' ' + netTime(NET.cacheAt) : ''}</span>`;
 }
 function netOffCard(what) {
@@ -193,7 +195,7 @@ function netOffCard(what) {
   const t = SCREEN === 'teacher';
   return `<section class="nt-off"><span class="nt-offi">${ic('link')}</span><div><b>${what} включится сам, когда компьютер будет в сети училища</b>
     <p>${t ? 'Пока сети нет, всё, что вы выставляете, сохраняется на этом компьютере и уйдёт курсантам автоматически, как только сеть появится.' : 'Пока сети нет, показана последняя полученная копия.'}
-    ${NET.lan ? 'Сейчас программа не видит других компьютеров с Физпрактикумом. Проверьте сетевой кабель или Wi-Fi училища; при первом запуске Windows может спросить разрешение для сети - нужно разрешить для частной сети.' : 'Сетевой модуль появится в программе со следующим обновлением установщика - после этого всё включится само, настраивать ничего не нужно.'}</p></div></section>`;
+    ${NET.lanErr ? `${esc(NET.lanErr.replace(/^Error:\s*/, ''))}. Обычно помогает перезапуск программы; если не помогло - сообщите в ИТ-отдел, что программе нужны порты UDP 47321 и TCP 47322.` : NET.lan ? 'Сейчас программа не видит других компьютеров с Физпрактикумом. Проверьте сетевой кабель или Wi-Fi училища; при первом запуске Windows может спросить разрешение для сети - нужно разрешить для частной сети.' : 'Сетевой модуль появится в программе со следующим обновлением установщика - после этого всё включится само, настраивать ничего не нужно.'}</p></div></section>`;
 }
 const netChip = (m, col) => {
   const d = netDebt(col, m), s = m && m.s != null && m.s !== '' ? +m.s : null;
