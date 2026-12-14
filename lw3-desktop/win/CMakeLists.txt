@@ -18,14 +18,14 @@ if(NOT EXISTS "${WEBVIEW2_SDK}/include/WebView2.h")
 endif()
 string(REPLACE "." "," FZ_VER_COMMA "${FZ_VERSION},0")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")   # библиотека C++ внутри .exe: не нужен Visual C++ Redistributable
-add_executable(Fizpraktikum WIN32 main.cpp license.cpp patch.cpp tweetnacl.c app.rc)
+add_executable(Fizpraktikum WIN32 main.cpp license.cpp patch.cpp lan.cpp tweetnacl.c app.rc)
 set_property(TARGET Fizpraktikum PROPERTY CXX_STANDARD 17)
 target_include_directories(Fizpraktikum PRIVATE "${WEBVIEW2_SDK}/include" "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_definitions(Fizpraktikum PRIVATE UNICODE _UNICODE WINVER=0x0601 _WIN32_WINNT=0x0601 NOMINMAX
   FZ_VERSION="${FZ_VERSION}" $<$<BOOL:${FZ_LICENSE_PUBKEY}>:FZ_LICENSE_PUBKEY="${FZ_LICENSE_PUBKEY}"> $<$<BOOL:${FZ_TEST}>:FZ_TEST>)
 set_source_files_properties(app.rc PROPERTIES COMPILE_DEFINITIONS "FZ_VER_COMMA=${FZ_VER_COMMA};FZ_VER_STR=\"${FZ_VERSION}\"")
 target_compile_options(Fizpraktikum PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8 /W3 /EHsc> $<$<COMPILE_LANGUAGE:C>:/utf-8 /wd4146 /wd4244>)
-target_link_libraries(Fizpraktikum PRIVATE "${WEBVIEW2_SDK}/x86/WebView2LoaderStatic.lib" ole32 shell32 shlwapi uuid comdlg32 advapi32 version)
+target_link_libraries(Fizpraktikum PRIVATE "${WEBVIEW2_SDK}/x86/WebView2LoaderStatic.lib" ole32 shell32 shlwapi uuid comdlg32 advapi32 version ws2_32)
 # Windows 7: подсистема 6.01; манифест берём свой из app.rc
 target_link_options(Fizpraktikum PRIVATE /SUBSYSTEM:WINDOWS,6.01 /MANIFEST:NO)
 # проверочная сборка: подписыватель обновлений проверочным ключом (для e2e-win-patch.mjs)

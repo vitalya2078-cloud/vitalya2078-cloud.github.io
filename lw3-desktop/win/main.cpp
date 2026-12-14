@@ -19,6 +19,7 @@
 #include <vector>
 #include "WebView2.h"
 #include "json.h"
+#include "lan.h"
 #include "license.h"
 #include "patch.h"
 #include "platform.h"
@@ -371,6 +372,15 @@ static bool safe_lw3_name(const std::string& n) {
   return n.size() > 4 && n.size() < 200 && n.substr(n.size() - 4) == ".lw3" && n.find_first_of("/\\:") == std::string::npos && n[0] != '.';
 }
 
+// ---------- сеть училища (lan.cpp): узел запускается при первом lan_status из net.js ----------
+static lan::Node g_lan;
+static bool g_lan_on = false;
+static Json lan_status_json() {
+  lan::Status s = g_lan.status(); Json j = Json::obj();
+  j.o["on"] = Json::boolean(s.on); j.o["id"] = Json::str(s.id); j.o["tcp"] = Json::num(s.tcp); j.o["peers"] = Json::num(s.peers); j.o["files"] = Json::num(s.files);
+  return j;
+}
+
 // ---------- команды интерфейса (выполняются вне обработчиков WebView2: окна выбора файлов модальные) ----------
 static void run(const Req& q) {
   const Json& a = q.args; const std::string& c = q.cmd;
@@ -425,6 +435,29 @@ static void run(const Req& q) {
       } while (out.a.size() < 1000 && FindNextFileW(h, &fd));
       FindClose(h);
     }
+    reply(q.id, true, out);
+  } else if (c == "lan_status") {         // включить сеть (один раз) и сообщить, сколько соседей и файлов
+    if (a["pk"].t == Json::Str) g_lan.set_pubkey(a["pk"].s);
+    if (!g_lan_on) {
+      std::string dir = local_appdata() + "\\Fizpraktikum"; make_dir(dir); dir += "\\lan";
+      if (!g_lan.start(dir)) { fail(q.id, "Сеть училища недоступна: " + g_lan.status().err); return; }
+      g_lan_on = true;
+      // сети, где широковещание закрыто: адреса соседей «10.0.0.5:47322» по одному в строке в lan-peers.txt рядом с программой
+      std::string pl; if (read_file(exe_dir() + "\\lan-peers.txt", pl, 65536)) {
+        size_t p = 0; while (p < pl.size()) { size_t e = pl.find_first_of("\r\n", p); std::string h = pl.substr(p, e == std::string::npos ? std::string::npos : e - p);
+          if (!h.empty() && h[0] != '#') g_lan.add_peer(h.find(':') == std::string::npos ? h + ":47322" : h);
+          p = e == std::string::npos ? pl.size() : e + 1; }
+      }
+    }
+    reply(q.id, true, lan_status_json());
+  } else if (c == "lan_put") {            // свой файл в сеть; файлы преподавателя подписываются ключом кафедры (sign)
+    if (!g_lan_on) { fail(q.id, "сеть училища не включена"); return; }
+    std::string err, name = a["name"].text();
+    if (!g_lan.put(name, a["contents"].text(), a["sign"].text(), err)) { fail(q.id, name + ": " + err); return; }
+    reply(q.id, true, Json::str(name));
+  } else if (c == "lan_files") {          // все файлы сети: [[имя, текст], ...]
+    Json out = Json::arr();
+    if (g_lan_on) for (auto& f : g_lan.files()) { Json p = Json::arr(); p.a.push_back(Json::str(f.first)); p.a.push_back(Json::str(f.second)); out.a.push_back(p); }
     reply(q.id, true, out);
   } else if (c == "app_config") {
     std::string t; bool ok = read_file(exe_dir() + "\\adiabata.json", t, 1u << 20) && valid_utf8(t);

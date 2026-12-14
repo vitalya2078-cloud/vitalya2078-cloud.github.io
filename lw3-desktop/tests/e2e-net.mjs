@@ -1,5 +1,6 @@
 // Сеть училища (демо-режим вместо локальной сети): журнал курсанта, задолженности, сортировка, чат, выставление баллов преподавателем
 import { chromium } from 'playwright';
+import { execFileSync } from 'node:child_process';
 const SH = process.env.SHOTS;
 const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {}); const page = await b.newPage({ viewport: { width: 1366, height: 768 } });
 const errors = []; page.on('pageerror', e => errors.push(e.message)); const W = ms => page.waitForTimeout(ms);
@@ -67,6 +68,13 @@ const fs2 = await tp.evaluate(() => localStorage.getItem('fz-net-demo-fs'));
 await page.evaluate(fs => localStorage.setItem('fz-net-demo-fs', fs), fs2); await page.evaluate(() => netSync()); await W(400);
 await page.click('[data-d="page"][data-v="journal"]'); await W(300);
 ok((await page.textContent('.nj-t.bad b')).trim() === '1', 'после пересдачи (67) задолженность закрыта');
+// ключ подписи файлов преподавателя для сетевого модуля (win/lan.cpp): seed после входа с паролем, открытый ключ от build.py
+const [seed, lanpk] = execFileSync('python3', [new URL('../win/lan_key.py', import.meta.url).pathname, 'test-teacher']).toString().trim().split(' ');
+ok(await tp.evaluate(() => TSEED) === seed, 'seed подписи совпадает с win/lan_key.py');
+ok(await tp.evaluate(() => TEACHER_PW.lanpk) === lanpk, 'открытый ключ сети встроен в интерфейс');
+const puts = await tp.evaluate(async () => { const r = []; const was = window.__TAURI__; window.__TAURI__ = { core: { invoke: async (c, a) => { r.push([c, a.name, a.sign]); return a.name; } } }; NET.demo = false;
+  await NETFS.write('fzn-j-103-x.lw3', '{}'); await NETFS.write('fzn-u-x.lw3', '{}'); const s = TSEED; TSEED = ''; await NETFS.write('fzn-p-x.lw3', '{}'); TSEED = s; NET.demo = true; window.__TAURI__ = was; return r; });
+ok(puts.length === 2 && puts[0][2] === seed && puts[1][2] === '', 'журнал уходит в сеть с ключом подписи, файл курсанта - без, без ключа журнал не отправляется: ' + JSON.stringify(puts));
 ok(errors.length === 0, 'ошибки на странице: ' + errors.join('; '));
 console.log('PASS: сеть училища - журнал (весь класс, долги, сортировка, только мои, за что), чат, выставление баллов, новая колонка, обмен между компьютерами');
 await b.close();

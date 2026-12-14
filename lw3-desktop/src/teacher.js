@@ -180,8 +180,16 @@ async function teacherCheck(pw) {
   try {
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
     const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: hexBytes(TEACHER_PW.salt), iterations: TEACHER_PW.it, hash: 'SHA-256' }, key, 256);
-    return hex(new Uint8Array(bits)) === TEACHER_PW.hash;
+    if (hex(new Uint8Array(bits)) !== TEACHER_PW.hash) return false;
+    TSEED = await lanSeed(pw); return true;
   } catch (e) { return false; }
+}
+/* ключ подписи файлов преподавателя в сети училища (журнал, конспекты, план): seed Ed25519 из пароля кафедры.
+   Хранится только в памяти до закрытия программы; подписывает сетевой модуль (win/lan.cpp), открытый ключ - TEACHER_PW.lanpk. */
+let TSEED = '';
+async function lanSeed(pw) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return hex(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode('fz-lan-ed25519'), iterations: 150000, hash: 'SHA-256' }, key, 256)));
 }
 const TLOCK = { fails: 0, until: 0 };
 function vLock() {

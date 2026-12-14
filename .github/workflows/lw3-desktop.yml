@@ -117,6 +117,14 @@ jobs:
           /tmp/lictest $(node lw3-desktop/win/tests/keys.mjs FZ-XMX8-RQPD-QMDR-2H5C) | tee /tmp/lic.txt
           grep -q "machine_code=FZ-XMX8-RQPD-QMDR-2H5C" /tmp/lic.txt
 
+      # сеть училища (win/lan.cpp): два узла обмениваются файлами, новая копия побеждает, журнал без подписи кафедры не принимается
+      - name: School network in C++
+        run: |
+          clang -c -O1 lw3-desktop/win/tweetnacl.c -o /tmp/tn.o
+          clang++ -std=c++17 -O1 -Wall lw3-desktop/win/lan.cpp lw3-desktop/win/license.cpp lw3-desktop/win/tests/lan_test.cpp /tmp/tn.o -lpthread -o /tmp/lantest
+          timeout 120 /tmp/lantest $(python3 lw3-desktop/win/lan_key.py test-teacher) | tee /tmp/lan.txt
+          grep -q "PASS lan" /tmp/lan.txt
+
       # патч-обновления: подпись Ed25519, подделки, версии; файл от pack_patch.py, подписанный генератором, программа принимает
       - name: Patch updates in C++
         run: |

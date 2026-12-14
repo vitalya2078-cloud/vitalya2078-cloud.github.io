@@ -11,8 +11,10 @@
 extern "C" {
 #include "tweetnacl.h"
 int crypto_sign_ed25519_tweet_open(unsigned char*, unsigned long long*, const unsigned char*, unsigned long long, const unsigned char*);
-// случайные числа нужны TweetNaCl только для создания ключей; программа ключи лишь проверяет
-void randombytes(unsigned char* x, unsigned long long n) { memset(x, 0, (size_t)n); }
+// случайные числа нужны TweetNaCl только для создания ключей. Программа создаёт ключ один раз - ключ подписи
+// сети училища (lan.cpp) из seed, выведенного из пароля кафедры: seed и подставляется вместо случайных байтов.
+const unsigned char* fz_rand_seed = nullptr;
+void randombytes(unsigned char* x, unsigned long long n) { for (unsigned long long i = 0; i < n; i++) x[i] = fz_rand_seed ? fz_rand_seed[i] : 0; }
 }
 
 #ifndef FZ_LICENSE_PUBKEY

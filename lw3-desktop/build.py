@@ -65,7 +65,9 @@ def teacher_pw():
             raise SystemExit('нет пароля преподавателя: задайте секрет FZ_TEACHER_PASS в настройках репозитория')
         pw = 'test-teacher'
     salt = secrets.token_bytes(16); it = 150000
-    return {'salt': salt.hex(), 'it': it, 'hash': hashlib.pbkdf2_hmac('sha256', pw.encode('utf-8'), salt, it).hex()}
+    # lanpk - открытый ключ подписи файлов преподавателя в сети училища (win/lan_key.py; seed считает teacher.js при входе)
+    sys.path.insert(0, os.path.join(D, 'win')); import lan_key
+    return {'salt': salt.hex(), 'it': it, 'hash': hashlib.pbkdf2_hmac('sha256', pw.encode('utf-8'), salt, it).hex(), 'lanpk': lan_key.pubkey(lan_key.seed(pw))}
 
 
 # редко нужные части - отдельными файлами dist/js/<имя>.js, подгружаются при первом входе в раздел (fzChunk в desktop.js)

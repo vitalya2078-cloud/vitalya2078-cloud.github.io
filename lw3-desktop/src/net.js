@@ -8,8 +8,12 @@
    Каждый раздаёт ТОЛЬКО свои данные (никто не правит чужое):
      fzn-u-<id>.lw3          - участник: имя, класс, роль, его сообщения (последние 300)
      fzn-j-<класс>-<id>.lw3  - журнал класса от одного преподавателя: колонки (за что), баллы 0-100, комментарии
-   Курсант собирает журнал своего класса у всех преподавателей. Журнал подписан ключом преподавателя:
-   если копию подменили по дороге - преподаватель видит предупреждение.
+     fzn-k-<id>.lw3, fzn-p-<id>.lw3 - конспекты и план занятий преподавателя
+   Курсант собирает журнал своего класса у всех преподавателей. Файлы преподавателя сетевой модуль подписывает
+   Ed25519 ключом из пароля кафедры (TSEED в teacher.js) и без верной подписи не принимает: курсант не разошлёт
+   поддельный журнал. Каждый компьютер хранит и раздаёт копии всех файлов, так журнал доходит и при выключенном
+   компьютере преподавателя. Сверх того журнал подписан ключом самого преподавателя (sig): если копию подменили -
+   преподаватель видит предупреждение.
    В браузере сети нет; для проверки экранов есть демо-режим (fz-net-demo). */
 
 const NET = { lan: false, on: false, demo: false, users: {}, jrn: {}, at: 0, err: '', t: 0, sig: '' };
@@ -44,7 +48,10 @@ const NETFS = {
   },
   async write(name, text) {
     if (NET.demo) { let m = {}; try { m = JSON.parse(localStorage.getItem('fz-net-demo-fs') || '{}'); } catch (e) {} m[name] = text; try { localStorage.setItem('fz-net-demo-fs', JSON.stringify(m)); } catch (e) {} return name; }
-    return tauri('lan_put', { name, contents: text });
+    // файлы преподавателя (журнал, конспекты, план) сетевой модуль подписывает ключом кафедры; без ключа (не входили с паролем) - не отправляются
+    const sign = /^fzn-[jkp]-/.test(name) ? (typeof TSEED !== 'undefined' ? TSEED : '') : '';
+    if (/^fzn-[jkp]-/.test(name) && !sign) return null;
+    return tauri('lan_put', { name, contents: text, sign });
   }
 };
 
@@ -130,7 +137,7 @@ function netStart() {
 // включается само: есть сетевой модуль в программе - работаем по сети; демо - только для проверки экранов в браузере
 try { NET.demo = localStorage.getItem('fz-net-demo') === '1'; } catch (e) {}
 if (NET.demo) setTimeout(netStart, 50);
-else if (IS_TAURI) tauri('lan_status').then(() => { NET.lan = true; netStart(); }).catch(() => { NET.lan = false; });
+else if (IS_TAURI) tauri('lan_status', { pk: TEACHER_PW.lanpk || '' }).then(() => { NET.lan = true; netStart(); }).catch(() => { NET.lan = false; });
 
 /* обновить экран после новых данных, не мешая набору сообщения */
 function netRefresh() {
