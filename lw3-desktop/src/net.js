@@ -73,11 +73,12 @@ async function netSync(force) {
   if (NETBUSY || !(NET.lan || NET.demo)) return; NETBUSY = true;
   try {
     const me = netMe();
-    const list = await NETFS.list(), users = {}, jrn = {}, kn = {};
+    const list = await NETFS.list(), users = {}, jrn = {}, kn = {}, pl = {};
     for (const [name, text] of list) {
       if (!/^fzn-/.test(name)) continue;
       let d; try { d = JSON.parse(text); } catch (e) { continue; }
       if (d.kind === 'fzn-user' && d.id) users[d.id] = d;
+      else if (d.kind === 'fzn-plan' && d.tid) { if (!d.del) pl[d.tid] = d; }
       else if (d.kind === 'fzn-note' && d.id) { const c = kn[d.id]; if (!c || String(d.at || '') >= String(c.at || '')) kn[d.id] = d; }
       else if (d.kind === 'fzn-journal' && d.group) {
         const g = netGroup(d.group).toLowerCase(); (jrn[g] = jrn[g] || []).push(d);
@@ -87,9 +88,9 @@ async function netSync(force) {
         } else if (me && me.role === 't' && d.tid === me.id && d.sig !== netJSig(d, me.sec)) NET.err = `Копия журнала класса ${d.group} в сети отличается от вашей - похоже, её подменили. Ваша копия на этом компьютере верная и при следующей синхронизации заменит подменённую.`;
       }
     }
-    const sig = sha256(JSON.stringify([Object.values(users).map(u => [u.id, u.at, u.msgs.length]), Object.values(jrn).flat().map(j => [j.tid, j.at]), Object.values(kn).map(k => [k.id, k.at])]));
+    const sig = sha256(JSON.stringify([Object.values(users).map(u => [u.id, u.at, u.msgs.length]), Object.values(jrn).flat().map(j => [j.tid, j.at]), Object.values(kn).map(k => [k.id, k.at]), Object.values(pl).map(x => [x.tid, x.at])]));
     const changed = sig !== NET.sig; NET.sig = sig;
-    NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.on = true; NET.at = Date.now();
+    NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.plans = pl; NET.on = true; NET.at = Date.now();
     // отдать свои данные - после чтения сети, чтобы на новом компьютере не затереть свои прежние сообщения
     const first = !!me && NET.sent !== me.id; if (me) NET.sent = me.id;
     if (me && (force || first || netLoc('dirty', false))) {
@@ -107,7 +108,12 @@ async function netSync(force) {
       for (const id of netLoc('kdel', [])) await NETFS.write(`fzn-k-${netSafe(id)}.lw3`, JSON.stringify({ v: 1, kind: 'fzn-note', tid: me.id, id, del: true, at: new Date().toISOString() }));
       netLocSet('kdirty', false);
     }
-    netLocSet('cache', { users, jrn, kn, at: NET.at });
+    // план занятий преподавателя (plan.js): курсанты видят его во вкладке «На этой неделе»
+    if (me && me.role === 't' && (force || first || netLoc('pdirty', false)) && typeof plLocal === 'function') {
+      const p = plLocal(); await NETFS.write(`fzn-p-${me.id}.lw3`, JSON.stringify(p ? Object.assign({ v: 1 }, JSON.parse(plPack(p)), { kind: 'fzn-plan', tid: me.id, by: p.by || me.fio }) : { v: 1, kind: 'fzn-plan', tid: me.id, del: true, at: new Date().toISOString() }));
+      netLocSet('pdirty', false);
+    }
+    netLocSet('cache', { users, jrn, kn, pl, at: NET.at });
     if (changed || first) netRefresh(); else netBadges();
   } catch (e) {
     const was = NET.on; NET.on = false; NET.err = ''; if (was) netRefresh();
@@ -117,7 +123,7 @@ async function netSync(force) {
 function netKick() { const me = netMe(); if ((NET.lan || NET.demo) && me && NET.sent !== me.id) setTimeout(() => netSync(), 0); }
 function netStart() {
   clearTimeout(NET.t);
-  const c = netLoc('cache', null); if (c && !NET.at) { NET.users = c.users || {}; NET.jrn = c.jrn || {}; NET.knotes = c.kn || {}; NET.at = 0; NET.cacheAt = c.at; }
+  const c = netLoc('cache', null); if (c && !NET.at) { NET.users = c.users || {}; NET.jrn = c.jrn || {}; NET.knotes = c.kn || {}; NET.plans = c.pl || {}; NET.at = 0; NET.cacheAt = c.at; }
   const loop = async () => { await netSync(); NET.t = setTimeout(loop, (PAGE === 'chat' || netTL() === 'tchat') ? NET_POLL.chat : NET_POLL.other); };
   loop();
 }

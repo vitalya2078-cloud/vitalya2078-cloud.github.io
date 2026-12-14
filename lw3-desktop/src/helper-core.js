@@ -745,7 +745,8 @@ const HP = (() => {
     const p = ctx.plan, r = R();
     if (!p) return P(r, ctx.mobile ? 'Ваши работы и оценки хранятся в программе «Физпрактикум» - план подскажу там. А здесь давайте разберём тему или задачу: спросите, что непонятно.' : 'Войдите под своей учётной записью - тогда подскажу, что сделать в первую очередь.');
     const late = p.labs.filter(l => l.late && !l.done), go = p.labs.filter(l => l.go && !l.late), next = p.labs.find(l => !l.done && !l.go && !l.late), due = p.labs.filter(l => l.due && !l.done && !l.late).sort((a, b) => a.due.localeCompare(b.due))[0];
-    const items = [];
+    const items = [], wk = p.week && p.week.st === 'in' ? p.week.items.filter(x => !x.done && x.k !== 'x') : [];
+    if (wk.length) items.push(`По плану занятий на этой неделе (${p.week.n}-я): ${wk.slice(0, 3).map(x => x.s || x.t).join('; ')}${wk.length > 3 ? ' и ещё ' + (wk.length - 3) : ''}.`);
     late.forEach(l => items.push(`**ЛР ${l.n}** - срок сдачи прошёл (${l.due.split('-').reverse().join('.')}), работа ${l.st}. Это первым делом.`));
     go.slice(0, 2).forEach(l => items.push(`Закончить **ЛР ${l.n}** «${l.t}» - сейчас ${l.st}.`));
     if (due && !go.includes(due)) items.push(`Ближайший срок - **ЛР ${due.n}** до ${due.due.split('-').reverse().join('.')}.`);

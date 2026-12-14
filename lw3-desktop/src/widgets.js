@@ -152,7 +152,10 @@ function rpHtml() {
   const T = tsLoad(), ex = T.att.filter(a => a.kind === 'exam');
   const rows = BANK.topics.map(tp => { const q = bankTopic(tp.id), wrong = q.filter(x => T.self[x.id] === 0).length, ok = q.filter(x => T.self[x.id] === 1).length, b = ex.filter(a => a.topic === tp.id).reduce((m, a) => Math.max(m, a.score), -1);
     return { tp, wrong, ok, n: q.length, b, k: wrong * 3 + (b >= 0 ? (100 - b) / 10 : 4) - ok / 20 }; }).sort((a, b) => b.k - a.k).slice(0, 3);
-  return `<section class="fz-tile fz-w"><div class="fz-wh"><h2>${ic('target')} Что повторить</h2></div>
+  const P = typeof plEff === 'function' ? plEff() : null, tab = P && lsGet('fz-rptab', 'plan') === 'plan';
+  const head = P ? `<div class="fz-wh pl-tabs"><div class="pl-tb"><button class="${tab ? '' : 'on'}" data-pl="tab" data-v="rp">${ic('target')} Что повторить</button><button class="${tab ? 'on' : ''}" data-pl="tab" data-v="plan">${ic('calendar')} На этой неделе</button></div>${tab ? `<button class="btn ghost pl-allb" data-pl="all">Весь план</button>` : ''}</div>` : `<div class="fz-wh"><h2>${ic('target')} Что повторить</h2></div>`;
+  if (tab) return `<section class="fz-tile fz-w pl-tile">${head}${plTabHtml(P)}</section>`;
+  return `<section class="fz-tile fz-w">${head}
     ${rows.map(r => `<div class="fz-rp"><span class="fz-tn">${r.tp.id}</span><div><b>${esc(r.tp.title)}</b><small>${r.wrong ? `ошибок: ${r.wrong}` : `решено ${r.ok} из ${r.n}`}${r.b >= 0 ? ` · лучший экзамен ${r.b}` : ''}</small></div>
       ${r.wrong ? `<button class="btn line" data-fz="selfw" data-v="${r.tp.id}">Ошибки</button>` : `<button class="btn line" data-fz="self" data-v="${r.tp.id}">Решать</button>`}<button class="tb-ic" data-d="note" data-v="t${r.tp.id}" title="Конспект">${ic('notebook-pen')}</button></div>`).join('')}</section>`;
 }
