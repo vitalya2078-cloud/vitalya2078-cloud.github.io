@@ -55,14 +55,16 @@ function ecSolve() {
 }
 // за кадр: нагрев предохранителей, перегорание ламп, искры
 function ecStep(dt) {
-  let again = false; EC.warn = '';
+  let again = false; EC.warn = ''; const hot = [];
   for (const k in EC.el) {
     const e = EC.el[k], I = Math.abs(e.I);
     e.ph += Math.sign(e.I) * Math.min(90, I * 60) * dt;
-    if (e.t === 'fuse' && !e.blown) { e.heat = I > e.Im ? e.heat + dt * (I / e.Im) * (I / e.Im) : Math.max(0, e.heat - dt); if (e.heat > 0.35) { e.blown = true; again = true; ecSparks(k, 18); } }
+    if (e.t === 'fuse' && !e.blown) { e.heat = I > e.Im ? e.heat + dt * (I / e.Im) * (I / e.Im) : Math.max(0, e.heat - dt); if (e.heat > 0.35) hot.push([k, I / e.Im]); }
     if (e.t === 'lamp' && !e.burnt) { const P = e.U * e.U / ecR(e); e.heat = P > 2 * EC_PN ? e.heat + dt : 0; if (e.heat > 0.25) { e.burnt = true; again = true; ecSparks(k, 10); } }
     if (e.t === 'bat' && I > 8) EC.warn = 'short';
   }
+  // за один кадр сгорает только самый перегруженный предохранитель: цепь разорвана, остальные остаются горячими, но целыми (избирательность защиты)
+  if (hot.length) { hot.sort((a, b) => b[1] - a[1]); const [k] = hot[0]; EC.el[k].blown = true; again = true; ecSparks(k, 18); hot.slice(1).forEach(([q]) => { EC.el[q].heat = 0.3; }); }
   if (again) ecSolve();
   EC.sparks.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 300 * dt; s.l -= dt; }); EC.sparks = EC.sparks.filter(s => s.l > 0);
 }
@@ -89,6 +91,11 @@ function ecPreset(name) {
     line(1, 1, 8, 1); line(1, 1, 1, 5); line(1, 5, 8, 5);
     put(1, 2, 1, 3, 'bat', { flip: true, E: 24 }); put(2, 1, 3, 1, 'sw', { on: true }); put(3, 1, 4, 1, 'fuse', { Im: 3 }); put(2, 5, 3, 5, 'amm');
     [[4, 'r'], [6, 'g'], [8, 'w']].forEach(([i, c]) => { put(i, 1, i, 2, 'sw', { on: true }); put(i, 2, i, 3, 'wire'); put(i, 3, i, 4, 'lamp', { Un: 24, c }); put(i, 4, i, 5, 'wire'); });
+  } else if (name === 'board') {   // судовой щит: шины 24 В, общий предохранитель, три фидера со своими предохранителями и выключателями
+    line(1, 1, 7, 1); line(1, 1, 1, 5); line(1, 5, 7, 5); line(2, 2, 2, 5);
+    put(1, 2, 1, 3, 'bat', { flip: true, E: 24, r: 0.1 }); put(1, 1, 2, 1, 'fuse', { Im: 5 }); put(2, 5, 3, 5, 'amm'); put(2, 1, 2, 2, 'volt');
+    [[3, 'lamp', { Un: 24, c: 'w' }, 1, true], [5, 'res', { R: 48 }, 1, true], [7, 'res', { R: 8 }, 3, false]].forEach(([i, t, o, Im, on]) => {
+      put(i, 1, i, 2, 'fuse', { Im }); put(i, 2, i, 3, 'sw', { on }); put(i, 3, i, 4, t, o); put(i, 4, i, 5, 'wire'); });
   }
   return el;
 }
@@ -101,7 +108,7 @@ function pgCircuits() {
 }
 function ecPanel() {
   return `<div class="op-g"><span class="op-l">Инструмент</span><div class="ec-tools">${EC_TOOLS.map(([k, t, i]) => `<button data-ec="tool" data-v="${k}" class="${EC.tool === k ? 'on' : ''}">${ic(i)}<span>${t}</span></button>`).join('')}</div></div>
-    <div class="op-g"><span class="op-l">Готовые схемы</span><div class="ec-pre">${[['series', 'Последовательно'], ['parallel', 'Параллельно'], ['mixed', 'Смешанное'], ['short', 'Короткое замыкание'], ['lights', 'Ходовые огни']].map(([k, t]) => `<button class="btn line" data-ec="preset" data-v="${k}">${t}</button>`).join('')}</div>
+    <div class="op-g"><span class="op-l">Готовые схемы</span><div class="ec-pre">${[['series', 'Последовательно'], ['parallel', 'Параллельно'], ['mixed', 'Смешанное'], ['short', 'Короткое замыкание'], ['lights', 'Ходовые огни'], ['board', 'Судовой щит']].map(([k, t]) => `<button class="btn line" data-ec="preset" data-v="${k}">${t}</button>`).join('')}</div>
       <div class="sh-btns"><button class="btn line" data-ec="undo">${ic('undo-2')} Отменить</button><button class="btn line" data-ec="clear">${ic('trash-2')} Очистить</button></div></div>
     <div id="ec-selp">${ecSelPanel()}</div>
     <div class="op-res" id="ec-res">${ecRes()}</div>`;

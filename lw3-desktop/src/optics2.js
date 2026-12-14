@@ -5,12 +5,14 @@
      световод - стеклянный стержень с изгибом: луч бежит внутри, пока угол падения на стенку больше предельного.
    «Призма» - преломление на двух гранях, отклонение, разложение белого света (n зависит от длины волны).
    «Перископ» - два зеркала или две призмы полного отражения в трубе; луч от цели до глаза.
+   «Бинокль» - зрительная труба Кеплера (объектив + окуляр, Γ = Fоб/Fок) и призмы Порро, которые переворачивают изображение и складывают ход лучей.
    Лучи в «Преломлении», «Призме» и «Перископе» считает общий трассировщик (o2Trace): отражение и преломление на отрезках.
    ===================================================================== */
 const O2 = { mode: 'mirror', mt: 'concave', d: 30, F: 12, h: 6,
   n1: 'air', n2: 'water', ang: 40, side: 'top', ref: 'edge', fn: 'glass', fa: 30, fr: 120,
   pm: 'crown', A: 60, pi: 48, white: true,
   pk: 'mirror', pmat: 'glass', pa: 45,
+  bF: 17.5, bf: 2.5, bD: 50, bp: '1',
   cv: 'o2-cv', raf: 0, last: 0, t: 0, drag: null, on: 0, geo: null, uiT: 0, res: null };
 const O2_N = [['air', 'Воздух', 1.0003], ['water', 'Вода', 1.333], ['glass', 'Стекло', 1.5], ['diamond', 'Алмаз', 2.417]];
 // материалы призмы: показатель преломления для жёлтого света (589 нм) и коэффициент дисперсии B (мкм²): n(λ) = n + B·(1/λ² − 1/0,589²)
@@ -66,8 +68,8 @@ function o2Mirror() {
 
 /* ---------- страница ---------- */
 function pgOptics2() {
-  const sub = { mirror: 'Зеркала: плоское, вогнутое и выпуклое - ход лучей и изображение', refr: 'Преломление на границе сред, полное внутреннее отражение и световод', prism: 'Призма: отклонение луча и разложение белого света в спектр', peri: 'Перископ: два зеркала или две призмы полного отражения' }[O2.mode];
-  return pgHead('Оптика 2', sub, simGuideBtn('optics2') + simTabs('o2', [['mirror', 'Зеркала'], ['refr', 'Преломление'], ['prism', 'Призма'], ['peri', 'Перископ']], O2.mode)) +
+  const sub = { mirror: 'Зеркала: плоское, вогнутое и выпуклое - ход лучей и изображение', refr: 'Преломление на границе сред, полное внутреннее отражение и световод', prism: 'Призма: отклонение луча и разложение белого света в спектр', peri: 'Перископ: два зеркала или две призмы полного отражения' , bino: 'Бинокль: объектив, окуляр и призмы Порро - кратность и выходной зрачок' }[O2.mode];
+  return pgHead('Оптика 2', sub, simGuideBtn('optics2') + simTabs('o2', [['mirror', 'Зеркала'], ['refr', 'Преломление'], ['prism', 'Призма'], ['peri', 'Перископ'], ['bino', 'Бинокль']], O2.mode)) +
     `<div class="op o2 o2-${O2.mode}"><section class="fz-tile op-stage"><canvas id="o2-cv" aria-label="Оптика 2"></canvas><div class="op-tip" id="o2-tip"></div></section>
       <aside class="fz-tile op-side" id="o2-side">${o2Panel()}</aside></div>`;
 }
@@ -92,6 +94,12 @@ function o2Panel() {
     ${simRange('o2', 'pi', 'Угол падения <i class="m">i</i>', -20, 85, 1, O2.pi, O2.pi + '°')}
     <div class="op-g">${simSeg('o2', 'white', [['1', 'Белый свет'], ['0', 'Красный лазер']], O2.white ? '1' : '0')}</div>
     <button class="btn line" data-o2="mindev">${ic('crosshair')} Наименьшее отклонение</button>
+    <div class="op-res" id="o2-res">${o2Res()}</div>`;
+  if (m === 'bino') return `<div class="op-g"><span class="op-l">Готовые бинокли</span><div class="sh-btns o2-pos">${O2_BINO.map(([k, t]) => `<button class="btn line" data-o2="bpre" data-v="${k}">${t}</button>`).join('')}</div></div>
+    ${simRange('o2', 'bF', 'Фокусное расстояние объектива <i class="m">F</i><sub>об</sub>', 10, 30, 0.5, O2.bF, simN(O2.bF, 1) + ' см')}
+    ${simRange('o2', 'bf', 'Фокусное расстояние окуляра <i class="m">F</i><sub>ок</sub>', 1.5, 5, 0.1, O2.bf, simN(O2.bf, 1) + ' см')}
+    ${simRange('o2', 'bD', 'Диаметр объектива <i class="m">D</i>', 20, 60, 2, O2.bD, O2.bD + ' мм')}
+    <div class="op-g"><span class="op-l">Призмы Порро</span>${simSeg('o2', 'bp', [['1', 'Есть'], ['0', 'Убрать (труба Кеплера)']], O2.bp)}</div>
     <div class="op-res" id="o2-res">${o2Res()}</div>`;
   return `<div class="op-g"><span class="op-l">Отражатели</span>${simSeg('o2', 'pk', [['mirror', 'Зеркала'], ['prism', 'Призмы']], O2.pk)}</div>
     ${O2.pk === 'prism' ? `<div class="op-g"><span class="op-l">Призмы из</span>${simSeg('o2', 'pmat', [['glass', 'Стекла (n = 1,5)'], ['water', 'Воды (n = 1,33)']], O2.pmat)}</div>` : ''}
@@ -118,6 +126,11 @@ function o2Res() {
   if (O2.mode === 'prism') return kind([R.tir ? ['vi', 'Полное отражение на второй грани'] : ['re', 'Луч прошёл призму']], `<div class="op-nums">${simRow('<i class="m">n</i> (жёлтый)', simN(R.n, 3)) + simRow('Предельный угол', simN(R.crit, 1) + '°') + simRow('Угол падения <i class="m">i</i>', simN(O2.pi, 1) + '°') + simRow('Отклонение <i class="m">δ</i>', R.dev != null ? simN(R.dev, 1) + '°' : '-') +
       (O2.white && R.spread != null ? simRow('Ширина спектра', simN(R.spread, 2) + '°') : '') + simRow('Наименьшее <i class="m">δ</i>', simN(R.dmin, 1) + '°')}</div>
       <p class="op-f"><i class="m">n</i> зависит от длины волны: фиолетовый преломляется сильнее красного - это дисперсия. При наименьшем отклонении луч внутри призмы идёт параллельно основанию.</p>`);
+  if (O2.mode === 'bino') { const B = o2Bino();
+    return kind([[B.up ? 're' : 'vi', B.up ? 'Изображение прямое' : 'Изображение перевёрнутое'], ['no', B.pupil >= 5 ? 'годится для сумерек и ночи' : 'для дневного света']],
+      `<div class="op-nums">${simRow('Кратность <i class="m">Γ</i>', simN(B.G, 1) + '×') + simRow('Обозначение', simN(B.G, 0) + '×' + O2.bD) + simRow('Выходной зрачок', simN(B.pupil, 1) + ' мм') + simRow('Поле зрения', '≈ ' + simN(B.field, 1) + '°') +
+      simRow('Ход лучей', simN(O2.bF + O2.bf, 1) + ' см') + simRow('Светосила', simN(B.pupil * B.pupil, 0))}</div>
+      <p class="op-f"><i class="m">Γ = F<sub>об</sub> / F<sub>ок</sub></i> · выходной зрачок <i class="m">d = D / Γ</i>. Зрачок глаза ночью расширяется до 5-7 мм, поэтому вахтенный бинокль - 7×50: зрачок 7 мм, картинка яркая и не дрожит на качке.</p>`); }
   return kind([R.ok === 3 ? ['re', 'Цель видна'] : R.ok ? ['no', 'Видна частично'] : ['vi', 'Цель не видна']], `<div class="op-nums">${simRow('Лучей дошло до глаза', R.ok + ' из 3') + simRow('Наклон отражателя', simN(O2.pa, 1) + '°') + (O2.pk === 'prism' ? simRow('Предельный угол', simN(R.crit, 1) + '°') + simRow('Угол на гипотенузе', '45°') : '')}</div>
     <p class="op-f">${O2.pk === 'prism' ? 'Призма работает как зеркало, только если угол падения на гипотенузу (45°) больше предельного: у стекла 41,8° - отражение полное, у воды 48,8° - свет уходит насквозь.' : 'Зеркала стоят параллельно под 45°: луч поворачивает дважды на 90° и выходит параллельно входящему, изображение прямое.'}</p>`);
 }
@@ -125,7 +138,7 @@ function o2Res() {
 /* ---------- рисование ---------- */
 function o2Frame(dt, now, cv) {
   O2.t += dt; const { x, W, H } = simCanvas(cv), C = simCss();
-  ({ mirror: o2DrawMirror, refr: O2.ref === 'edge' ? o2DrawEdge : o2DrawFiber, prism: o2DrawPrism, peri: o2DrawPeri })[O2.mode](x, W, H, C);
+  ({ mirror: o2DrawMirror, refr: O2.ref === 'edge' ? o2DrawEdge : o2DrawFiber, prism: o2DrawPrism, peri: o2DrawPeri, bino: o2DrawBino })[O2.mode](x, W, H, C);
   if (now - O2.uiT > 180) { O2.uiT = now; const e = document.getElementById('o2-res'); if (e) { const h = o2Res(); if (e.innerHTML !== h) e.innerHTML = h; } }
 }
 const o2Tip = t => { const e = document.getElementById('o2-tip'); if (e && e.textContent !== t) e.textContent = t; };
@@ -309,6 +322,65 @@ function o2DrawPeri(x, W, H, C) {
   o2Tip(ok === 3 ? 'Лучи от цели дважды повернули на 90° и пришли в глаз: цель видна прямой.' : O2.pk === 'prism' && O2.pmat === 'water' ? 'Угол падения на гипотенузу меньше предельного: свет проходит призму насквозь и в глаз не попадает.' : 'Отражатель наклонён не под 45°: лучи уходят в стенку трубы. Поставьте 45°.');
 }
 
+/* ---------- бинокль ---------- */
+// готовые: [ключ, подпись, Fоб, Fок (см), D (мм)]
+const O2_BINO = [['m750', '7×50 морской', 17.5, 2.5, 50], ['t830', '8×30', 12, 1.5, 30], ['b1050', '10×50', 20, 2, 50]];
+const O2_FIELD = 50;   // видимое поле окуляра, °
+function o2Bino() { const G = O2.bF / O2.bf; return { G, pupil: O2.bD / G, field: O2_FIELD / G, up: O2.bp === '1' }; }
+function o2Lens(x, X, y0, R, col) {   // тонкая собирающая линза: двояковыпуклый контур
+  x.save(); x.fillStyle = 'rgba(120,190,240,.35)'; x.strokeStyle = col; x.lineWidth = 1.6; const w = Math.max(5, R * 0.16);
+  x.beginPath(); x.moveTo(X, y0 - R); x.quadraticCurveTo(X + w * 2, y0, X, y0 + R); x.quadraticCurveTo(X - w * 2, y0, X, y0 - R); x.fill(); x.stroke(); x.restore();
+}
+function o2DrawBino(x, W, H, C) {
+  const B = o2Bino(), up = B.up, y0 = H * 0.3, X0 = W * 0.13, s = Math.min((W * 0.62) / (O2.bF + O2.bf), 40), Xf = X0 + O2.bF * s, Xe = Xf + O2.bf * s;
+  const R = Math.max(16, Math.min(H * 0.13, O2.bD / 20 * s)), Re = Math.max(10, R * 0.45), ta = Math.tan(o2Rad(3));
+  // ось, объектив, окуляр, фокальная плоскость
+  x.save(); x.setLineDash([6, 5]); x.strokeStyle = C.mute; x.lineWidth = 1; x.beginPath(); x.moveTo(16, y0); x.lineTo(W - 16, y0); x.stroke();
+  x.beginPath(); x.moveTo(Xf, y0 - R * 1.1); x.lineTo(Xf, y0 + R * 1.1); x.stroke(); x.restore();
+  // призмы Порро - блок на пути между объективом и фокусом (на развёрнутой схеме)
+  const P0 = X0 + O2.bF * s * 0.3, P1 = X0 + O2.bF * s * 0.72;
+  if (up) { x.fillStyle = 'rgba(150,210,200,.35)'; x.strokeStyle = C.dark ? '#9FC3D6' : '#4F7E96'; x.lineWidth = 1.5; simRR(x, P0, y0 - R * 1.15, P1 - P0, R * 2.3, 6); x.fill(); x.stroke(); simLabel(x, 'призмы Порро', (P0 + P1) / 2, y0 - R * 1.15 - 8, C.mute, C, 'center'); }
+  // лучи: три параллельных от далёкой цели (угол для наглядности 3°), через объектив - в точку фокальной плоскости, дальше - через окуляр
+  const Yi = y0 + O2.bF * s * ta, col = '#FF9F0A', flip = (X, Y) => up && X > P1 ? 2 * y0 - Y : Y;
+  const lineY = (h, X) => { const ya = y0 + h, k = (Yi - ya) / (Xf - X0); return ya + k * (X - X0); };
+  const Yi2 = flip(Xf + 1, Yi), slope = (y0 - Yi2) / (O2.bf * s);   // выходит параллельный пучок под углом Γα
+  [-R * 0.8, 0, R * 0.8].forEach(h => {
+    const pts = [[16, y0 + h - (X0 - 16) * ta], [X0, y0 + h]];
+    if (up) { pts.push([P1, lineY(h, P1)]); pts.push([P1, flip(P1 + 1, lineY(h, P1))]); }
+    const ye = flip(Xe, lineY(h, Xe)); pts.push([Xe, ye]); const L = Math.min(W - 30 - Xe, 150); pts.push([Xe + L, ye + slope * L]);
+    o2Ray(x, pts, col, 2, 0.95);
+  });
+  o2Lens(x, X0, y0, R, C.tx); o2Lens(x, Xe, y0, Re, C.tx);
+  x.fillStyle = C.vio; x.beginPath(); x.arc(Xf, Yi2, 4.5, 0, 7); x.fill();
+  simLabel(x, 'объектив', X0, y0 + R + 18, C.tx, C, 'center'); simLabel(x, 'окуляр', Xe, y0 + Re + 18, C.tx, C, 'center');
+  simLabel(x, 'изображение в фокусе', Xf, y0 + R * 1.1 + 16, C.vio, C, 'center');
+  const sl = (a, b) => { x.strokeStyle = C.mute; x.lineWidth = 1; x.beginPath(); x.moveTo(a, y0 + R * 1.45); x.lineTo(b, y0 + R * 1.45); x.stroke(); [a, b].forEach(q => { x.beginPath(); x.moveTo(q, y0 + R * 1.45 - 4); x.lineTo(q, y0 + R * 1.45 + 4); x.stroke(); }); };
+  sl(X0, Xf); sl(Xf, Xe); x.font = '600 11.5px "Golos UI", sans-serif'; x.fillStyle = C.mute; x.textAlign = 'center';
+  x.fillText('Fоб = ' + simN(O2.bF, 1) + ' см', (X0 + Xf) / 2, y0 + R * 1.45 + 15); x.fillText('Fок', (Xf + Xe) / 2, y0 + R * 1.45 + 15);
+  // глаз
+  const gx = Math.min(W - 30, Xe + Math.min(W - 30 - Xe, 150)) - 4; x.save(); x.fillStyle = C.dark ? '#EDEFF3' : '#FFFFFF'; x.strokeStyle = C.tx; x.lineWidth = 1.5; x.beginPath(); x.ellipse(gx, y0, 11, 17, 0, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#3B6EA8'; x.beginPath(); x.arc(gx - 4, y0, 6, 0, 7); x.fill(); x.restore();
+  // внизу слева - как идёт свет в призмах Порро (вид сбоку: две призмы, 4 отражения)
+  const by = H * 0.6, bh = H - by - 20, bx = 24, bw = Math.min(W * 0.4, bh * 1.6);
+  x.fillStyle = C.dark ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.03)'; simRR(x, bx - 8, by - 8, bw + 16, bh + 12, 12); x.fill();
+  simLabel(x, up ? 'Призмы Порро: 4 отражения, изображение прямое' : 'Призм нет: изображение перевёрнутое', bx + bw / 2, by + 8, up ? C.ok : C.bad, C, 'center');
+  // две прямоугольные призмы: свет входит в гипотенузу, дважды отражается от катетов и идёт обратно; вторая призма возвращает его вперёд
+  const h = Math.min((bh - 34) / 3.2, bw / 5), A = bx + bw * 0.6, Bp = bx + bw * 0.4, ya = by + 26, y1 = ya + 0.5 * h, y2 = ya + 1.5 * h, y3 = ya + 2.5 * h;
+  if (up) {
+    const tri = pts => { x.fillStyle = 'rgba(150,210,200,.5)'; x.strokeStyle = C.dark ? '#9FC3D6' : '#4F7E96'; x.lineWidth = 1.5; x.beginPath(); pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); x.stroke(); };
+    tri([[A, ya], [A + h, ya + h], [A, ya + 2 * h]]); tri([[Bp, ya + h], [Bp - h, ya + 2 * h], [Bp, ya + 3 * h]]);
+    o2Ray(x, [[bx + 4, y1], [A + 0.5 * h, y1], [A + 0.5 * h, y2], [Bp - 0.5 * h, y2], [Bp - 0.5 * h, y3], [bx + bw - 4, y3]], col, 2, 0.95);
+    [[A + 0.5 * h, y1], [A + 0.5 * h, y2], [Bp - 0.5 * h, y2], [Bp - 0.5 * h, y3]].forEach(q => { x.fillStyle = col; x.beginPath(); x.arc(q[0], q[1], 3, 0, 7); x.fill(); });
+  } else o2Ray(x, [[bx + 4, y1], [bx + bw - 4, y1]], col, 2, 0.95);
+  // внизу справа: что видно глазом и в бинокль
+  const vr = Math.min(bh * 0.42, (W - bw - 60) / 5), cy = by + bh * 0.52, c1 = W * 0.6, c2 = W * 0.83;
+  const view = (cx, k, inv, t) => { x.save(); x.beginPath(); x.arc(cx, cy, vr, 0, 7); x.fillStyle = C.dark ? '#0B1422' : '#DDEBF7'; x.fill(); x.clip(); x.translate(cx, cy); if (inv) x.scale(1, -1);
+    x.fillStyle = C.dark ? '#14506A' : '#2E86AB'; x.fillRect(-vr, 4, 2 * vr, vr); o2Ship(x, 0, 2, Math.min(vr / 34, 0.12 * k), C.dark ? '#C9D3E0' : '#3A4A60'); x.restore();
+    x.strokeStyle = C.tx; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, vr, 0, 7); x.stroke(); simLabel(x, t, cx, cy + vr + 16, C.mute, C, 'center'); };
+  view(c1, 1, false, 'глазом'); view(c2, B.G, !up, 'в бинокль, ' + simN(B.G, 1) + '×');
+  O2.res = { G: B.G, pupil: B.pupil, up };
+  o2Tip(up ? 'Объектив строит перевёрнутое изображение, призмы Порро переворачивают его обратно, окуляр работает как лупа. Меняйте фокусные расстояния - следите за кратностью.' : 'Без призм это труба Кеплера: цель видна вверх ногами. Верните призмы Порро.');
+}
+
 /* ---------- управление ---------- */
 function o2Set(k, v) {
   if (k === 'mode') { O2.mode = v; O2.res = null; render(); return; }
@@ -319,6 +391,10 @@ function o2Set(k, v) {
   if (k === 'ang' || k === 'A' || k === 'pi' || k === 'fa') { O2[k] = +v; simOut('o2', k, v + '°'); }
   if (k === 'fr') { O2.fr = +v; simOut('o2', k, simN(v / 10, 1) + ' см'); }
   if (k === 'pa') { O2.pa = +v; simOut('o2', k, simN(+v, 1) + '°'); }
+  if (k === 'bF' || k === 'bf') { O2[k] = +v; simOut('o2', k, simN(+v, 1) + ' см'); }
+  if (k === 'bD') { O2.bD = +v; simOut('o2', k, v + ' мм'); }
+  if (k === 'bp') { O2.bp = v; simSegOn('o2', k, v); }
+  if (k === 'bpre') { const b = O2_BINO.find(q => q[0] === v); O2.bF = b[2]; O2.bf = b[3]; O2.bD = b[4]; o2Side(); }
   if (k === 'pos') { const F = O2.F; O2.d = Math.min(60, { far: 2.6 * F, '2f': 2 * F, mid: 1.5 * F, f: F, near: 0.55 * F }[v]); o2Side(); }
   if (k === 'mindev') { const m = O2_PM.find(q => q[0] === O2.pm), s = m[2] * Math.sin(o2Rad(O2.A) / 2); if (s >= 1) return toast('При таком угле призмы луч не выходит из неё'); O2.pi = Math.round(o2Deg(Math.asin(s))); o2Side(); }
 }

@@ -24,7 +24,7 @@ await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(4
 await page.click('.fz-nav [data-v="sims"]'); await W(300);
 
 // ---------- витрина и руководства ----------
-const GUIDES = { optics2: [6, /Перископ/], circuits: [5, /Как собирать/], gas: [4, /Цикл дизеля/], waves: [6, /Качка/], compass: [5, /Как уничтожить девиацию/] };
+const GUIDES = { optics2: [7, /Бинокль/], circuits: [5, /Как собирать/], gas: [4, /Цикл дизеля/], waves: [6, /Качка/], compass: [5, /Как уничтожить девиацию/] };
 for (const [k, [n, re]] of Object.entries(GUIDES)) {
   must(await page.locator(`.sm-card[data-v="${k}"]`).count() === 1, 'нет карточки тренажёра ' + k);
   await page.click(`.sm-card[data-v="${k}"] [data-d="simguide"]`); await W(400);
@@ -61,6 +61,11 @@ await set('o2', 'pa', 35); await W(300); must((await ev(() => O2.res)).ok < 3, '
 await set('o2', 'pa', 45); await tap('o2', 'pk', 'prism'); await tap('o2', 'pmat', 'glass'); await W(300); must((await ev(() => O2.res)).ok === 3, 'перископ со стеклянными призмами: цель видна');
 await tap('o2', 'pmat', 'water'); await W(300); must((await ev(() => O2.res)).ok === 0, 'призмы из воды: полного отражения нет - цель не видна');
 await shot('peri');
+await tap('o2', 'mode', 'bino'); await tap('o2', 'bpre', 'm750'); await W(300);
+let Bn = await ev(() => O2.res); must(near(Bn.G, 7, 1e-9) && near(Bn.pupil, 50 / 7, 1e-9) && Bn.up && /7×50/.test(await res('o2-res')) && /прямое/.test(await res('o2-res')), 'бинокль 7×50: Γ = Fоб/Fок = 7, зрачок D/Γ, изображение прямое: ' + JSON.stringify(Bn));
+await set('o2', 'bf', 2); await W(300); Bn = await ev(() => O2.res); must(near(Bn.G, 8.75, 1e-9), 'кратность не пересчиталась: ' + Bn.G);
+await tap('o2', 'bp', '0'); await W(300); must(!(await ev(() => O2.res)).up && /перевёрнутое/.test(await res('o2-res')), 'без призм Порро изображение должно быть перевёрнутым');
+await shot('bino');
 
 // ---------- Электрические цепи ----------
 await open('circuits'); must(await page.locator('#ec-cv').count() === 1, '«Электрические цепи» не открылись');
@@ -83,6 +88,15 @@ must(/Предохранитель сгорел/.test(await res('ec-res')), 'н�
 await shot('short');
 await tap('ec', 'preset', 'lights'); await W(400); am = (await el('amm'))[0];
 must(near(am.I, 3 * 5 / 24, 0.03) && (await el('lamp')).every(l => !l.burnt), 'ходовые огни 24 В: ток трёх ламп по 5 Вт: ' + JSON.stringify(am));
+await tap('ec', 'preset', 'board'); await W(300); am = (await el('amm'))[0];
+must(near(am.I, 24 / 0.1 > 0 ? 24 / (0.1 + 1 / (1 / 115.2 + 1 / 48)) : 0, 0.02), 'судовой щит: ток освещения и радиостанции: ' + JSON.stringify(am));
+const sws = await ev(() => Object.keys(EC.el).filter(k => EC.el[k].t === 'sw')); const pumpSw = sws.find(k => k.startsWith('25-') || k.endsWith('-25')) || sws[sws.length - 1];
+await ev(k => { EC.el[k].on = true; ecSolve(); }, pumpSw); await W(300); am = (await el('amm'))[0];
+must(am.I > 3 && am.I < 5 && !(await el('fuse')).some(f => f.blown), 'щит: насос включён, ток около 3,7 А, предохранители целы: ' + JSON.stringify(am));
+await ev(() => { const k = Object.keys(EC.el).find(k => EC.el[k].t === 'res' && EC.el[k].R === 8); EC.el[k].t = 'wire'; ecSolve(); }); await W(1500);
+const fz = await ev(() => Object.values(EC.el).filter(e => e.t === 'fuse').map(e => ({ Im: e.Im, blown: e.blown })));
+must(fz.find(f => f.Im === 3).blown && !fz.find(f => f.Im === 5).blown && (await el('lamp'))[0].I > 0.1, 'щит: при коротком замыкании насоса сгорает только его предохранитель, освещение горит: ' + JSON.stringify(fz));
+await shot('board');
 
 // ---------- Газ в цилиндре ----------
 await open('gas'); must(await page.locator('#gs-cv').count() === 1, '«Газ в цилиндре» не открылся');
@@ -145,7 +159,7 @@ await tap('cp', 'ship', 'none'); must(await ev(() => cpMaxDev()) === 0, 'у су
 await tap('cp', 'ship', 'new'); await shot('dev');
 
 // без прокрутки: два размера, две темы, все вкладки
-const TABS = { optics2: ['o2', ['mirror', 'refr', 'prism', 'peri']], circuits: ['ec', [null]], gas: ['gs', ['iso', 'diesel']], waves: ['wv', ['osc', 'res', 'roll', 'wave']], compass: ['cp', ['earth', 'dev']] };
+const TABS = { optics2: ['o2', ['mirror', 'refr', 'prism', 'peri', 'bino']], circuits: ['ec', [null]], gas: ['gs', ['iso', 'diesel']], waves: ['wv', ['osc', 'res', 'roll', 'wave']], compass: ['cp', ['earth', 'dev']] };
 for (const [w, h] of [[1366, 768], [1920, 1080]]) for (const th of ['light', 'dark']) {
   await page.setViewportSize({ width: w, height: h }); await page.evaluate(t => { document.documentElement.dataset.theme = t; render(); }, th); await W(200);
   for (const [k, [a, ms]] of Object.entries(TABS)) { await open(k); for (const m of ms) { if (m) { await page.click(`[data-${a}="mode"][data-v="${m}"]`); await W(250); } must(await noScroll(), `прокрутка страницы: ${w}×${h}, ${th}, ${k} ${m || ''}`); } }
