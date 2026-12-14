@@ -82,7 +82,7 @@ function pgRbmk() {
   const card = (k, s) => `<button class="rb-shc ${done(k) ? 'done' : ''} ${open(k) ? '' : 'rb-locked'}" data-rb="start" data-m="career" data-k="${k}" ${open(k) ? '' : 'disabled'}>
       <span class="rb-shn">${k + 1}</span><span class="rb-sht"><b>${esc(s.t)}</b><small>${s.history ? 'Реконструкция событий по шагам' : esc(s.goal)}</small></span>
       <span class="rb-shg">${done(k) ? `<i class="g-${done(k).g}" title="${done(k).hints ? 'с подсказками' : ''}">${done(k).g}</i>${done(k).hints ? '<small class="rb-hmk">подсказки</small>' : ''}` : open(k) ? ic('chevron-right') : ic('lock')}</span></button>`;
-  return pgHead('Тренажёр «Пульт РБМК-1000»') +
+  return pgHead('Тренажёр «Пульт РБМК-1000»', '', simGuideBtn('rbmk')) +
     `<div class="rb-hero"><img src="img/rbmk/cover-main.webp" alt=""><div><b>Пульт РБМК-1000</b><span>7 смен карьеры, свободная смена, ночь 26 апреля · 2D и 3D</span>
       <button class="btn rb-autobtn" data-rb="startauto" title="Проиграть сценарий взрыва автоматически">${ic('play')} Сценарий взрыва</button></div></div>
     <div class="rb-land">

@@ -21,9 +21,17 @@ must(await page.locator('.fz-nav [data-v="rbmk"], .fz-nav [data-v="optics"]').co
 must(await page.locator('.sm-card').count() === 2, 'в «Тренажёрах» должно быть 2 карточки');
 must(await noScroll(), 'прокрутка на витрине тренажёров');
 await shot('sims');
+// «Как пользоваться» - у каждого тренажёра, с карточки витрины
+for (const k of ['rbmk', 'optics']) {
+  await page.click(`.sm-card[data-v="${k}"] [data-d="simguide"]`); await W(500);
+  must(await page.evaluate(() => PAGE) === 'sims' && await page.locator('#modal .sg-art section').count() >= 5, 'нет руководства «Как пользоваться» у тренажёра ' + k);
+  await page.keyboard.press('Escape'); await W(150);
+}
 await page.click('.sm-card[data-v="optics"]'); await W(600);
 must(await page.locator('.fz-nav .fz-ni.on[data-v="sims"]').count() === 1, 'пункт «Тренажёры» не подсвечен внутри скамьи');
 must(/Тренажёры/.test(await page.locator('.fz-tbt b').textContent()), 'в шапке нет перехода «Тренажёры ›»');
+await page.click('.sg-hb'); await W(400); must(/Ход лучей/.test(await page.locator('#modal .sg-nav').textContent()), 'кнопка «Как пользоваться» в шапке скамьи не открывает руководство');
+await page.keyboard.press('Escape'); await W(150);
 must(await page.locator('#op-cv').count() === 1, 'не открылась оптическая скамья');
 let s = await st();
 must(Math.abs(s.c.f - 20) < 1e-9 && s.c.real && /Действительное/.test(s.kind) && /перевёрнутое/.test(s.kind) && /уменьшенное/.test(s.kind), 'd=30, F=12: ожидалось f=20, действительное, перевёрнутое, уменьшенное: ' + JSON.stringify(s));

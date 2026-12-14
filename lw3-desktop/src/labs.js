@@ -52,7 +52,16 @@ function vApp() {
 function pgSims() {
   const art = (k, pic) => pic ? `<img src="img/${k}/${pic}" alt="">` : k === 'optics' ? `<div class="sm-op"><img src="img/optics/candle.webp" alt=""><img src="img/optics/holder.webp" alt=""><img src="img/optics/screen.webp" alt=""></div>` : '';
   return pgHead('Тренажёры', 'Опыты и тренировки, где можно пробовать без оценок и без записи в журнал') +
-    `<div class="sm-grid">${SIMS.map(([k, t, sub, i, pic]) => `<button class="sm-card" data-d="page" data-v="${k}"><span class="sm-art">${art(k, pic)}</span><span class="sm-tx"><b>${ic(i)}${t}</b><small>${sub}</small></span><span class="sm-go">${ic('chevron-right')}</span></button>`).join('')}</div>`;
+    `<div class="sm-grid">${SIMS.map(([k, t, sub, i, pic]) => `<div class="sm-card" data-d="page" data-v="${k}" role="button" tabindex="0"><span class="sm-art">${art(k, pic)}</span><span class="sm-tx"><b>${ic(i)}${t}</b><small>${sub}</small>
+      <span class="sm-act"><button class="btn" data-d="page" data-v="${k}">${ic('play')} Открыть</button><button class="btn line" data-d="simguide" data-v="${k}">${ic('book-open')} Как пользоваться</button></span></span></div>`).join('')}</div>`;
+}
+// «Как пользоваться» тренажёром: окно с оглавлением слева (sims-guide.js, грузится при первом открытии)
+const simGuideBtn = k => `<button class="btn line sg-hb" data-d="simguide" data-v="${k}" title="Как пользоваться тренажёром">${ic('book-open')} Как пользоваться</button>`;
+function simGuide(k) {
+  fzChunk('simguide').then(ok => {
+    if (!ok) return toast('Не удалось открыть руководство: файл программы повреждён. Переустановите программу.', 'bad');
+    const x = SIMS.find(s => s[0] === k); modal(`${ic('book-open')} Как пользоваться: ${x ? x[1] : ''}`, simGuideHtml(k));
+  });
 }
 /* шапка страницы: одна панель с правой колонкой (буквой Г, как в работе); заголовок страницы - в шапке */
 function fzBar(H) {
@@ -357,6 +366,7 @@ document.addEventListener('click', e => {
     case 'umenu': fzUmenu(!UMENU); break;
     case 'ptab': PTAB = d.v; render(); break;
     case 'rtab': RTAB = d.v; render(); break;
+    case 'simguide': simGuide(d.v); break;
     case 'page': UMENU = false; PAGE = d.v; NOTE = ''; if (d.v === 'tasks') TK = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
     case 'brand': PAGE = 'main'; NOTE = ''; SCREEN = 'labs'; render(); ui.main.scrollTop = 0; break;
     case 'navmini': fzNav(); break;

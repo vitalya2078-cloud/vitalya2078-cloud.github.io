@@ -34,7 +34,7 @@ function opKind(c) {
 /* ---------- страница ---------- */
 function pgOptics() {
   const tabs = `<div class="fz-seg op-tabs">${[['ray', 'Ход лучей'], ['bench', 'Скамья']].map(([k, t]) => `<button data-op="mode" data-v="${k}" class="${OP.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  return pgHead('Оптическая скамья', 'Тонкая линза: ход лучей и изображение. Свободные опыты - двигайте предмет, линзу и экран.', tabs) +
+  return pgHead('Оптическая скамья', 'Тонкая линза: ход лучей и изображение. Свободные опыты - двигайте предмет, линзу и экран.', simGuideBtn('optics') + tabs) +
     `<div class="op ${OP.mode}">
       <section class="fz-tile op-stage"><canvas id="op-cv" aria-label="Оптическая скамья"></canvas><div class="op-tip" id="op-tip"></div></section>
       <aside class="fz-tile op-side">${opPanel()}</aside>

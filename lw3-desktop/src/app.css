@@ -2007,11 +2007,25 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 
 /* ---------- раздел «Тренажёры» (labs.js: pgSims) ---------- */
 .sm-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(420px,1fr)); gap:16px}
-.sm-card{display:grid; grid-template-columns:200px 1fr 28px; gap:18px; align-items:center; text-align:left; padding:14px 18px 14px 14px; border-radius:20px; border:1px solid var(--line); background:var(--card); color:var(--tx); cursor:pointer; font:inherit}
+.sm-card{display:grid; grid-template-columns:200px 1fr; gap:18px; align-items:center; text-align:left; padding:14px 18px 14px 14px; border-radius:20px; border:1px solid var(--line); background:var(--card); color:var(--tx); cursor:pointer; font:inherit}
+.sm-act{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px} .sm-act .btn{padding:7px 12px; font-size:13px}
 .sm-card:hover{border-color:var(--acc)}
 .sm-art{height:132px; border-radius:14px; background:var(--card2); overflow:hidden; display:flex; align-items:center; justify-content:center}
 .sm-art>img{width:100%; height:100%; object-fit:cover}
 .sm-op{display:flex; align-items:flex-end; gap:2px; height:100%; padding-top:10px} .sm-op img{height:100%; width:auto; object-fit:contain; object-position:50% 100%}
 .sm-tx b{display:flex; align-items:center; gap:8px; font:700 17px var(--ui)} .sm-tx b .ic{width:20px; height:20px; color:var(--acc)}
 .sm-tx small{display:block; margin-top:6px; font:500 13.5px/1.4 var(--ui); color:var(--mute)}
-.sm-go .ic{width:22px; height:22px; color:var(--mute)} .sm-card:hover .sm-go .ic{color:var(--acc)}
+/* «Как пользоваться» тренажёром (sims-guide.js) */
+.mbox:has(.sg){width:min(1080px, 94vw); max-width:1080px}
+.sg{display:grid; grid-template-columns:210px 1fr; gap:18px; height:min(600px, calc(100vh - 190px))}
+.sg-nav{display:flex; flex-direction:column; gap:2px; overflow:auto}
+.sg-nav button{border:0; background:none; text-align:left; padding:9px 12px; border-radius:10px; font:600 13.5px var(--ui); color:var(--mute); cursor:pointer}
+.sg-nav button:hover{color:var(--tx); background:var(--card2)} .sg-nav button.on{color:var(--tx); background:var(--card2); box-shadow:inset 3px 0 0 var(--acc)}
+.sg-art{overflow:auto; padding-right:10px; font:400 14.5px/1.55 var(--ui)}
+.sg-art section{padding-bottom:18px; margin-bottom:18px; border-bottom:1px solid var(--line)} .sg-art section:last-child{border-bottom:0; min-height:100%}
+.sg-art h3{margin:0 0 8px; font:700 17px var(--ui)} .sg-art p{margin:0 0 9px}
+.sg-t{width:100%; border-collapse:collapse; margin:4px 0 10px} .sg-t th,.sg-t td{padding:6px 10px; border-top:1px solid var(--line); text-align:left; vertical-align:top}
+.sg-t th{width:30%; font-weight:700} .sg-t th .ic{width:16px; height:16px; vertical-align:-3px} .sg-t tr:first-child th,.sg-t tr:first-child td{border-top:0}
+.sg-try{margin:0; padding-left:22px} .sg-try li{margin:0 0 9px; padding-left:4px}
+.sg-note{font-size:13px; color:var(--mute)}
+.sg-hb{margin-right:10px}
