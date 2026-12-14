@@ -94,12 +94,8 @@ function solve(t, pre) {
   const n = HPSOLVE.notebook(r);
   return { b: head.concat([{ nb: n }]), chips: [{ t: 'Откуда эта формула?', q: n.names[n.names.length - 1] }] };
 }
-// несколько задач на листе: «1) …  2) …» → отдельные условия
-function tasks(t) {
-  const parts = String(t).split(/(?:^|\s)(?=\d{1,2}\s?[).]\s+[А-ЯЁA-Z0-9])/).map(x => x.replace(/^\d{1,2}\s?[).]\s+/, '').trim())
-    .filter(x => x.length > 25 && /\d/.test(x) && /(определит|найдит|вычислит|рассчитайт|каков|какой|какая|какое|чему|сколько|во сколько|\?)/i.test(x));   // заголовок листа («Вариант 3») - не задача
-  return parts.length > 1 ? parts : [];
-}
+// несколько задач на листе - делит распознавание (helper-ocr.js): по номерам и по смыслу
+function tasks(t) { return typeof hpOcrTasks === 'function' ? hpOcrTasks(t) : []; }
 function reply(t) {
   try { return solve(t) || HP.answer(t, ctx()); }
   catch (e) { console.warn('Помощник', e); return { b: [{ p: 'Что-то пошло не так с этим вопросом. Попробуйте сформулировать иначе.' }], chips: [] }; }
@@ -132,11 +128,12 @@ function send(text, opts) {
   Promise.all([data(), read]).then(([ok, ocr]) => {
     if (!ok) { BUSY = false; inputs(); add('a', { b: [{ p: 'Не удалось прочитать записи Помощника. Переустановите приложение.' }], chips: [] }); return; }
     let r, pre = null;
-    if (needOcr) { const o = String(ocr || '').trim(); if (o) { const s = o.replace(/\s+/g, ' '); pre = { b: [{ p: 'Прочитал на картинке: «' + (s.length > 400 ? s.slice(0, 400) + '…' : s) + '»' }] }; t = (o + ' ' + t).trim(); } }
+    if (needOcr) { const o = String(ocr || '').trim(); if (o) { const s = o.replace(/\s+/g, ' '); pre = { b: [{ p: 'Прочитал на картинке: «' + (s.length > 400 ? s.slice(0, 400) + '…' : s) + '»', edit: s }] }; t = (o + ' ' + t).trim(); } }
     const many = pre ? tasks(t) : [];
-    if (many.length > 1) r = { b: [{ p: 'На листе ' + many.length + ' ' + (many.length < 5 ? 'задачи' : 'задач') + '. Какую разобрать? Нажмите на номер - проверьте только, что числа прочитаны верно.' }].concat(many.map((x, i) => ({ p: '**' + (i + 1) + ')** ' + x }))), chips: many.map((x, i) => ({ t: 'Задача ' + (i + 1), q: x })) };
+    if (many.length > 1) r = { b: [{ p: 'На листе ' + many.length + ' ' + (many.length < 5 ? 'задачи' : 'задач') + '. Какую разобрать? Нажмите на номер внизу.' }].concat(many.map((x, i) => ({ p: '**' + (i + 1) + ')** ' + x, edit: x })),
+      [{ p: 'Проверьте числа: фото читается не идеально (особенно степени в «10^5»). Если что-то не так - нажмите на текст задачи, он встанет в поле ввода: исправьте и отправьте.' }]), chips: many.map((x, i) => ({ t: 'Задача ' + (i + 1), q: x })) };
     else if (!t) r = { b: [{ p: 'Текст на картинке я не разобрал. Сфотографируйте условие ближе и ровнее, при хорошем свете, или наберите его словами - разберу задачу.' }], chips: [] };
-    else if (pre) r = solve(t, pre) || { b: pre.b.concat([{ p: 'Задачу в этом тексте я не нашёл. Если это условие - проверьте, что числа и единицы прочитаны верно, и пришлите его текстом.' }]), chips: [] };
+    else if (pre) r = (x => (x && x.b.length > 1 && x.b.push({ p: 'Если число прочитано неверно - нажмите на распознанный текст выше, исправьте его в поле ввода и отправьте.' }), x))(solve(t, pre)) || { b: pre.b.concat([{ p: 'Задачу в этом тексте я не нашёл. Если это условие - проверьте, что числа и единицы прочитаны верно, и пришлите его текстом.' }]), chips: [] };
     else r = opts.r ? opts.r() : reply(t);
     { const n = x => String(x || '').toLowerCase().replace(/ё/g, 'е').replace(/[^а-яa-z0-9 ]/g, '').trim(); if (r.chips) r.chips = r.chips.filter(c => n(c.t) !== n(t)); }   // не предлагать только что заданный вопрос
     setTimeout(() => {
@@ -168,7 +165,7 @@ function draw() {
   const user = m => { const t = uText(m), im = m && typeof m === 'object' && m.img;
     return `<div class="m u${im ? ' wimg' : ''}">${im === 1 ? `<span class="noimg">${ic('image')} картинка</span>` : im ? `<img src="${esc(im)}" alt="картинка">` : ''}${t ? `<p>${m.voice ? `<span class="vtag">${ic('mic')}</span>` : ''}${esc(t)}</p>` : ''}</div>`; };
   L.innerHTML = log.map((x, i) => x.w === 'u' ? user(x.m)
-    : `<div class="ma${(x.m.b || []).some(b => b.nb) ? ' wnb' : ''}">${MAV}<div class="m a${(x.m.b || []).some(b => b.nb) ? ' wnb' : ''}">${(x.m.b || []).map(b => b.nb ? nb(b.nb) : b.f ? `<div class="fm">${K(b.f, true)}</div>` : `<p>${tex(b.p || '')}</p>`).join('')}
+    : `<div class="ma${(x.m.b || []).some(b => b.nb) ? ' wnb' : ''}">${MAV}<div class="m a${(x.m.b || []).some(b => b.nb) ? ' wnb' : ''}">${(x.m.b || []).map(b => b.nb ? nb(b.nb) : b.f ? `<div class="fm">${K(b.f, true)}</div>` : b.edit ? `<p class="ed" data-a="edit" data-q="${esc(b.edit)}">${tex(b.p || '')}<span class="ed-i">${ic('pen')}</span></p>` : `<p>${tex(b.p || '')}</p>`).join('')}
       ${i === last && (x.m.chips || []).length ? `<div class="chips">${x.m.chips.map(h => `<button data-a="chip" data-q="${esc(h.q)}">${esc(h.t)}</button>`).join('')}</div>` : ''}</div></div>`).join('')
     + (BUSY ? `<div class="ma typing"><img class="mav" src="img/mascot-think.webp" alt="" width="34" height="34"><div class="m a typing"><i></i><i></i><i></i>${typeof BUSY === 'string' ? `<span>${esc(BUSY)}</span>` : ''}</div></div>` : '');
   const m = L.lastElementChild;
@@ -275,6 +272,7 @@ document.addEventListener('click', e => {
   else if (a === 'chip') { if (b.dataset.q === '#fact') fact(); else send(b.dataset.q); }
   else if (a === 'camera') $('fCam').click();
   else if (a === 'gallery') $('fGal').click();
+  else if (a === 'edit') { const q = $('q'); q.value = b.dataset.q; grow(); trayShow(false); q.focus(); toast('Исправьте условие и отправьте'); }
   else if (a === 'unatt') { ATT = null; attDraw(); }
   else if (a === 'task') { const q = $('q'); q.value = TASK; grow(); trayShow(false); q.focus(); q.setSelectionRange(0, q.value.length); }
   else if (a === 'quiz') send('Проверь меня');

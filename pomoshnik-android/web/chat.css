@@ -79,6 +79,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .katex { font-size: 1.08em; color: var(--tx); }
 .katex-display { margin: .4em 0; }
 code { font-family: inherit; background: var(--card2); padding: 0 4px; border-radius: 4px; }
+.ed { border-radius: 8px; margin-left: -6px !important; margin-right: -6px !important; padding: 2px 6px; background: rgba(255,255,255,.03); cursor: pointer; }
+.ed:active { background: var(--acc-soft); }
+.ed-i svg { width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px; color: var(--acc); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .chips button { border: 1px solid var(--line2); background: var(--panel); color: var(--tx); border-radius: 999px; padding: 7px 12px; font: 600 13.5px var(--ui); text-align: left; }
 .chips button:active { border-color: var(--acc); color: var(--acc); }
