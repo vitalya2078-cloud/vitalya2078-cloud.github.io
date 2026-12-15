@@ -77,19 +77,59 @@ const rbSnd = (() => {
 })();
 
 /* ---------- раздел программы: выбор режима ---------- */
+/* Обложки пульта и режимов - плоские рисунки кодом (viewBox 200×125), как у остальных тренажёров (п. 93); раньше - объёмные картинки */
+const RB_BTNS = (y, cols) => cols.map((c, i) => `<rect x="${14 + i * 25}" y="${y}" width="19" height="9" rx="2" fill="${c}"/>`).join('');
+const RB_ART = {
+  main: () => (typeof SM_ART !== 'undefined' && SM_ART.rbmk ? SM_ART.rbmk.replace('<svg class="sm-svg"', '<svg class="sm-svg" preserveAspectRatio="xMidYMid slice"') : ''),
+  // свободная смена: самописец мощности с заданием диспетчера, записка с заданием и сигнал неисправности
+  free: () => `<svg class="sm-svg" viewBox="0 0 200 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="125" fill="#1B2B3F"/><rect y="100" width="200" height="25" fill="#142233"/>
+    <rect x="12" y="12" width="112" height="80" rx="6" fill="#0E1A28" stroke="#3E5675" stroke-width="2"/>
+    ${[0, 1, 2, 3].map(i => `<path d="M20 ${28 + i * 16} H116" stroke="#1F3049" stroke-width="1"/>`).join('')}${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${30 + i * 16} 20 V84" stroke="#1F3049" stroke-width="1"/>`).join('')}
+    <path d="M20 44 H62 V60 H116" stroke="#F5B83D" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>
+    <path d="M20 46 Q34 42 46 45 T62 48 Q68 60 76 61 T96 59 T116 61" stroke="#3DD68C" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="116" cy="61" r="3" fill="#3DD68C"/>
+    <g transform="rotate(4 160 40)"><rect x="134" y="14" width="54" height="52" rx="3" fill="#F4F1E8"/><rect x="134" y="14" width="54" height="10" rx="3" fill="#2F6FB0"/>
+    <path d="M141 32 H181 M141 39 H172" stroke="#8CA3BF" stroke-width="2" stroke-linecap="round"/><text x="161" y="57" font-size="9.5" font-weight="800" text-anchor="middle" fill="#2B3A55" font-family="monospace">2400 МВт</text></g>
+    <path d="M161 74 L178 96 H144 Z" fill="#F5B83D" stroke="#0E1A28" stroke-width="1.5" stroke-linejoin="round"/><path d="M161 81 V89" stroke="#0E1A28" stroke-width="2.6" stroke-linecap="round"/><circle cx="161" cy="93" r="1.5" fill="#0E1A28"/>
+    ${RB_BTNS(108, ['#3DD68C', '#2F6FB0', '#3DD68C', '#F5B83D', '#2F6FB0', '#3DD68C', '#2B4160'])}</svg>`,
+  // ночь 25-26 апреля: часы 01:23, самописец со всплеском мощности, тревога и кнопка АЗ-5
+  night: () => `<svg class="sm-svg" viewBox="0 0 200 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="125" fill="#0D1220"/><rect y="100" width="200" height="25" fill="#090D18"/>
+    <circle cx="44" cy="40" r="28" fill="#F4F1E8" stroke="#8CA3BF" stroke-width="3"/>
+    ${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<path d="M${44 + 22 * Math.sin(a)} ${40 - 22 * Math.cos(a)} L${44 + 25 * Math.sin(a)} ${40 - 25 * Math.cos(a)}" stroke="#2B3A55" stroke-width="${i % 3 ? 1.2 : 2.2}"/>`; }).join('')}
+    <path d="M44 40 L${44 + 12 * Math.sin(Math.PI / 6 * (1 + 23 / 60))} ${40 - 12 * Math.cos(Math.PI / 6 * (1 + 23 / 60))}" stroke="#2B3A55" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M44 40 L${44 + 19 * Math.sin(Math.PI * 2 * 23 / 60)} ${40 - 19 * Math.cos(Math.PI * 2 * 23 / 60)}" stroke="#2B3A55" stroke-width="2" stroke-linecap="round"/><circle cx="44" cy="40" r="2.5" fill="#C94A3F"/>
+    <rect x="12" y="76" width="64" height="16" rx="3" fill="#0E1A28" stroke="#3E5675" stroke-width="1.5"/><text x="44" y="88" font-size="10" font-weight="800" text-anchor="middle" fill="#F5B83D" font-family="monospace">26.04.1986</text>
+    <rect x="88" y="12" width="98" height="64" rx="5" fill="#F4F1E8"/>${[0, 1, 2].map(i => `<path d="M92 ${28 + i * 15} H182" stroke="#D8D2C4" stroke-width="1"/>`).join('')}
+    <path d="M92 66 H128 Q134 66 138 62 L144 64 Q150 66 156 66 L160 64 L164 18 L168 66" stroke="#C94A3F" stroke-width="2.2" fill="none" stroke-linejoin="round"/>
+    <circle cx="112" cy="92" r="13" fill="#C94A3F" opacity=".25"/><circle cx="112" cy="92" r="7" fill="#FF5A4F"/>
+    <defs><clipPath id="rbaz"><rect x="132" y="82" width="54" height="22" rx="4"/></clipPath></defs><rect x="132" y="82" width="54" height="22" rx="4" fill="#F5B83D"/><g clip-path="url(#rbaz)">${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${128 + i * 11} 104 L${136 + i * 11} 82" stroke="#1B1B1B" stroke-width="4"/>`).join('')}</g>
+    <circle cx="159" cy="93" r="9" fill="#C94A3F" stroke="#F4F1E8" stroke-width="2"/><text x="159" y="96" font-size="6.5" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">АЗ-5</text>
+    ${RB_BTNS(110, ['#5A2430', '#2B4160', '#5A2430', '#2B4160', '#7A5A1E', '#2B4160', '#5A2430'])}</svg>`,
+  // как устроен: разрез активной зоны - графитовая кладка, технологический канал (вода снизу, пар сверху) и стержень СУЗ
+  help: () => `<svg class="sm-svg" viewBox="0 0 200 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="125" fill="#EEF3F8"/>
+    <rect x="22" y="22" width="156" height="82" rx="4" fill="#3C434E"/>
+    ${Array.from({ length: 6 }, (_, c) => Array.from({ length: 4 }, (_, r) => `<rect x="${25 + c * 25.5}" y="${25 + r * 19.5}" width="23" height="17.5" rx="2" fill="#555E6B"/>`).join('')).join('')}
+    <rect x="68" y="10" width="18" height="104" rx="3" fill="#CFE6FA" stroke="#2F6FB0" stroke-width="2"/>
+    ${[0, 1, 2].map(i => `<rect x="${72 + i * 4}" y="26" width="2.6" height="76" rx="1.2" fill="#FF8A3D"/>`).join('')}<rect x="70" y="26" width="14" height="76" fill="#FFB020" opacity=".22"/>
+    ${[[73, 92, 2.2], [81, 80, 1.8], [74, 66, 2.6], [80, 50, 2.2], [75, 38, 3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".9"/>`).join('')}
+    <path d="M77 124 V116" stroke="#2F6FB0" stroke-width="3" stroke-linecap="round"/><path d="M72 119 L77 114 L82 119" stroke="#2F6FB0" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M70 6 Q74 1 77 6 T84 6" stroke="#8CA3BF" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <rect x="126" y="10" width="14" height="94" rx="3" fill="#CFE6FA" stroke="#5D6B7E" stroke-width="2"/><rect x="128.5" y="4" width="9" height="62" rx="2" fill="#1B1F27"/><rect x="128.5" y="66" width="9" height="14" rx="2" fill="#9AA5B4"/>
+    <path d="M133 0 V4" stroke="#1B1F27" stroke-width="3"/></svg>`
+};
 function pgRbmk() {
   const R = rbLoad(), done = k => R.career[k], open = k => k === 0 || !!R.career[k - 1];
   const card = (k, s) => `<button class="rb-shc ${done(k) ? 'done' : ''} ${open(k) ? '' : 'rb-locked'}" data-rb="start" data-m="career" data-k="${k}" ${open(k) ? '' : 'disabled'}>
       <span class="rb-shn">${k + 1}</span><span class="rb-sht"><b>${esc(s.t)}</b><small>${s.history ? 'Реконструкция событий по шагам' : esc(s.goal)}</small></span>
       <span class="rb-shg">${done(k) ? `<i class="g-${done(k).g}" title="${done(k).hints ? 'с подсказками' : ''}">${done(k).g}</i>${done(k).hints ? '<small class="rb-hmk">подсказки</small>' : ''}` : open(k) ? ic('chevron-right') : ic('lock')}</span></button>`;
   return pgHead('Тренажёр «Пульт РБМК-1000»', '', simGuideBtn('rbmk')) +
-    `<div class="rb-hero"><img src="img/rbmk/cover-main.webp" alt=""><div><b>Пульт РБМК-1000</b><span>7 смен карьеры, свободная смена, ночь 26 апреля · 2D и 3D</span>
+    `<div class="rb-hero"><span class="rb-art">${RB_ART.main()}</span><div><b>Пульт РБМК-1000</b><span>7 смен карьеры, свободная смена, ночь 26 апреля · 2D и 3D</span>
       <button class="btn rb-autobtn" data-rb="startauto" title="Проиграть сценарий взрыва автоматически">${ic('play')} Сценарий взрыва</button></div></div>
     <div class="rb-land">
       <section class="fz-tile rb-modes">
-        <button class="rb-mode" data-rb="start" data-m="free"><img src="img/rbmk/cover-free.webp" alt="">${ic('atom')}<b>Свободная смена</b><span>Задания диспетчера и неисправности, без конца</span><em>${R.free ? 'Рекорд: ' + Math.floor(R.free / 60) + ' мин ' + (R.free % 60) + ' с' : 'Ещё не играли'}</em></button>
-        <button class="rb-mode hist" data-rb="start" data-m="history"><img src="img/rbmk/cover-night.webp" alt="">${ic('history')}<b>Ночь 25–26 апреля 1986 г.</b><span>Испытание выбега: как в 1986 г. или по регламенту</span><em>${R.history.played ? `Сыграно: ${R.history.played} · без аварии: ${R.history.safe}` : 'Ещё не играли'}</em></button>
-        <button class="rb-mode help" data-rb="help"><img src="img/rbmk/cover-help.webp" alt="">${ic('book-open')}<b>Как устроен РБМК</b><span>Стержни, ОЗР, ксенон, эффекты, защиты</span><em>Справка · клавиша H</em></button>
+        <button class="rb-mode" data-rb="start" data-m="free"><span class="rb-art">${RB_ART.free()}</span>${ic('atom')}<b>Свободная смена</b><span>Задания диспетчера и неисправности, без конца</span><em>${R.free ? 'Рекорд: ' + Math.floor(R.free / 60) + ' мин ' + (R.free % 60) + ' с' : 'Ещё не играли'}</em></button>
+        <button class="rb-mode hist" data-rb="start" data-m="history"><span class="rb-art">${RB_ART.night()}</span>${ic('history')}<b>Ночь 25–26 апреля 1986 г.</b><span>Испытание выбега: как в 1986 г. или по регламенту</span><em>${R.history.played ? `Сыграно: ${R.history.played} · без аварии: ${R.history.safe}` : 'Ещё не играли'}</em></button>
+        <button class="rb-mode help" data-rb="help"><span class="rb-art">${RB_ART.help()}</span>${ic('book-open')}<b>Как устроен РБМК</b><span>Стержни, ОЗР, ксенон, эффекты, защиты</span><em>Справка · клавиша H</em></button>
       </section>
       <section class="fz-tile"><h2>${ic('graduation-cap')} Карьера: 7 смен</h2><div class="rb-shifts">${RB_SHIFTS.map((s, k) => card(k, s)).join('')}</div></section>
     </div>`;
