@@ -153,6 +153,7 @@ await tap('cp', 'circ'); await W(10500); must((await ev(() => CP.pts.length)) ==
 must(/Девиация велика/.test(await res('cp-res')), 'до уничтожения девиация должна быть велика');
 await set('cp', 'Bc', 7); await set('cp', 'Cc', -5); await set('cp', 'Dc', 3); await W(300);
 must(await ev(() => cpMaxDev()) <= 1 && /Девиация уничтожена/.test(await res('cp-res')), 'магниты и шары не уничтожили девиацию: ' + await ev(() => cpMaxDev()));
+must(await ev(() => SIM_CH.compass[0].test()), 'задание «Уничтожьте девиацию» не засчитывается при уничтоженной девиации');
 await set('cp', 'K', 30); await W(300);
 const cr = await ev(() => { const dv = cpDev(30), d = cpD(), kk = 30 - dv; return { ik: kk + d + dv, d }; }); must(near(cr.ik, 30 + cr.d, 1e-9), 'ИК = КК + ΔК');
 await tap('cp', 'ship', 'none'); must(await ev(() => cpMaxDev()) === 0, 'у судна без железа девиации нет');
