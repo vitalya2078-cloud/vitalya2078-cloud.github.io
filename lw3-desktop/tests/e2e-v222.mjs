@@ -39,9 +39,9 @@ const rep = await page.evaluate(() => tReportHtml('103')); ok(/Итоговый 
 await page.evaluate(() => { SCREEN = 'home'; render(); }); await W(300);
 await page.fill('#np-fio', 'Первов Пётр Петрович'); await page.fill('#np-group', '103'); await page.fill('#np-pw', '1234'); await page.fill('#np-pw2', '1234');
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(600); await page.keyboard.press('Escape'); await W(300);
-// цвета: синий основной, оранжевый - только главная кнопка; фон-картинка только на главной; без стекла
+// цвета: основной - тёмная морская волна (с 2.24), терракотовый - только главная кнопка; фон-картинка только на главной; без стекла
 const col = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return { acc: s.getPropertyValue('--acc').trim(), hot: s.getPropertyValue('--hot').trim() }; });
-ok(/^#1F4E8C$/i.test(col.acc) && col.hot, 'основной цвет не синий: ' + JSON.stringify(col));
+ok(/^#0B5E51$/i.test(col.acc) && col.hot, 'основной цвет не тёмная морская волна (2.24): ' + JSON.stringify(col));
 const ctas = await page.evaluate(() => [...document.querySelectorAll('.btn.cta')].filter(e => e.offsetParent).length); ok(ctas === 1, 'на главной не одна оранжевая кнопка: ' + ctas);
 ok(await page.evaluate(() => document.body.classList.contains('fz-art')), 'на главной нет фона с формулами');
 ok(await page.evaluate(() => [...document.querySelectorAll('*')].every(e => { const v = getComputedStyle(e).backdropFilter; return !v || v === 'none'; })), 'осталось размытие (backdrop-filter)');

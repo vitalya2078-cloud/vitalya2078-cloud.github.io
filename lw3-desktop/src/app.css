@@ -1,6 +1,6 @@
 /* Полупрозрачные оттенки готовыми значениями: color-mix() нет в Chromium 109 (Windows 7) */
-:root, [data-theme="dark"]{--bg-84:rgba(14,16,19,0.84); --bg-55:rgba(14,16,19,0.55); --card-84:rgba(24,27,32,0.84); --card-90:rgba(24,27,32,0.9); --card-92:rgba(24,27,32,0.92); --cold-12:rgba(88,166,255,0.12); --acc-l45:#8A513D; --bad-l35:#753F4A; --ok-l45:#337A5D}
-[data-theme="light"]{--bg-84:rgba(238,240,243,0.84); --bg-55:rgba(238,240,243,0.55); --card-84:rgba(255,255,255,0.84); --card-90:rgba(255,255,255,0.9); --card-92:rgba(255,255,255,0.92); --cold-12:rgba(30,111,214,0.12); --acc-l45:#E2A58C; --bad-l35:#DCA2AC; --ok-l45:#84BCA5}
+:root, [data-theme="dark"]{--bg-84:rgba(20,19,31,0.84); --bg-55:rgba(20,19,31,0.55); --card-84:rgba(30,29,49,0.84); --card-90:rgba(30,29,49,0.9); --card-92:rgba(30,29,49,0.92); --cold-12:rgba(138,168,255,0.12); --acc-l45:#3C7D82; --bad-l35:#663446; --ok-l45:#3A6C5F}
+[data-theme="light"]{--bg-84:rgba(241,238,233,0.84); --bg-55:rgba(241,238,233,0.55); --card-84:rgba(255,255,255,0.84); --card-90:rgba(255,255,255,0.9); --card-92:rgba(255,255,255,0.92); --cold-12:rgba(35,105,176,0.12); --acc-l45:#8DB5AE; --bad-l35:#EAB4BB; --ok-l45:#95C3AD}
 /* ===== «Физпрактикум»: меню, разделы, карточки работ, тесты, «О программе» — общее для компьютера и телефона ===== */
 .fz-app{display:grid; grid-template-columns:264px minmax(0,1fr); min-height:100vh}
 .fz-app.mini{grid-template-columns:76px minmax(0,1fr)}

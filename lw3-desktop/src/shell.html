@@ -18,30 +18,31 @@
 @font-face{font-family:"F2 Math"; font-style:normal; font-weight:400 700; src:url(fonts/stix-cyrillic-600.woff2) format("woff2"); unicode-range:U+0400-045F}
 
 /* =====================================================================
-   Стиль программы «Показатель адиабаты»: графит + «тепло / холод».
+   Цвета «Физпрактикума» (2.24): светлая тема - тёмная морская волна и терракота на тёплом сером,
+   тёмная - индиго и бирюза, коралловая главная кнопка.
    Все цвета — токены; тёмная тема по умолчанию, светлая — для проектора.
    ===================================================================== */
 :root, [data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0E1013; --bg2:#121418; --panel:#181B20; --panel2:#1F232A; --hover:#242931; --line:#2A2F37; --line2:#38404B;
-  --tx:#ECEEF1; --tx2:#AEB4BE; --mute:#8D95A0;
-  --acc:#7FB0EE; --acc2:#9CC2F3; --acc-tx:#0A1628; --acc-soft:rgba(127,176,238,.14);
-  --hot:#FF7A45; --hot2:#FF9C70; --hot-tx:#1C0C04; --hot-soft:rgba(255,122,69,.13);
-  --cold:#58A6FF; --cold-soft:rgba(88,166,255,.13);
-  --ok:#3DD68C; --ok-soft:rgba(61,214,140,.12); --bad:#FF5D6C; --bad-soft:rgba(255,93,108,.12); --warn:#F5B83D; --warn-soft:rgba(245,184,61,.12);
+  --bg:#14131F; --bg2:#181726; --panel:#1E1D31; --panel2:#26253D; --hover:#2D2C48; --line:#32314D; --line2:#454466;
+  --tx:#EEEEF6; --tx2:#B8B7CE; --mute:#9897B3;
+  --acc:#66C6CD; --acc2:#8AD6DB; --acc-tx:#062226; --acc-soft:rgba(102,198,205,.15);
+  --hot:#FF9472; --hot2:#FFAD92; --hot-tx:#2A0D04; --hot-soft:rgba(255,148,114,.14);
+  --cold:#8AA8FF; --cold-soft:rgba(138,168,255,.13);
+  --ok:#68D9AE; --ok-soft:rgba(104,217,174,.13); --bad:#FF7290; --bad-soft:rgba(255,114,144,.13); --warn:#F0C46A; --warn-soft:rgba(240,196,106,.12);
   --sh:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.35); --sh-pop:0 24px 70px rgba(0,0,0,.6);
-  --paper-bg:#262A31; --scroll:#343A44; --overlay:rgba(6,7,9,.72);
+  --paper-bg:#2A2944; --scroll:#3E3D5E; --overlay:rgba(8,7,16,.72);
 }
 [data-theme="light"]{
   color-scheme:light;
-  --bg:#EEF0F3; --bg2:#FFFFFF; --panel:#FFFFFF; --panel2:#F6F7F9; --hover:#EEF0F4; --line:#E1E4E9; --line2:#C9CED6;
-  --tx:#14171C; --tx2:#454C57; --mute:#5E6672;
-  --acc:#1F4E8C; --acc2:#2B62AA; --acc-tx:#FFFFFF; --acc-soft:rgba(31,78,140,.09);
-  --hot:#C94A12; --hot2:#DA5A1E; --hot-tx:#FFFFFF; --hot-soft:rgba(228,87,27,.10);
-  --cold:#1E6FD6; --cold-soft:rgba(30,111,214,.10);
-  --ok:#128A52; --ok-soft:rgba(18,138,82,.10); --bad:#D2283C; --bad-soft:rgba(210,40,60,.09); --warn:#A86A0C; --warn-soft:rgba(200,130,20,.12);
+  --bg:#F1EEE9; --bg2:#FFFFFF; --panel:#FFFFFF; --panel2:#F7F4F0; --hover:#EEE9E2; --line:#E1DBD2; --line2:#C9C1B5;
+  --tx:#13201D; --tx2:#3D4A47; --mute:#596562;
+  --acc:#0B5E51; --acc2:#137465; --acc-tx:#FFFFFF; --acc-soft:rgba(11,94,81,.09);
+  --hot:#B5543A; --hot2:#C66549; --hot-tx:#FFFFFF; --hot-soft:rgba(181,84,58,.10);
+  --cold:#2369B0; --cold-soft:rgba(35,105,176,.10);
+  --ok:#137A4A; --ok-soft:rgba(19,122,74,.10); --bad:#C2283D; --bad-soft:rgba(194,40,61,.09); --warn:#975F00; --warn-soft:rgba(151,95,0,.12);
   --sh:0 1px 2px rgba(20,23,28,.06), 0 6px 18px rgba(20,23,28,.06); --sh-pop:0 24px 70px rgba(20,23,28,.25);
-  --paper-bg:#DADDE3; --scroll:#C3C8D0; --overlay:rgba(20,23,28,.45);
+  --paper-bg:#E2DBD1; --scroll:#CCC3B6; --overlay:rgba(19,32,29,.45);
 }
 *{box-sizing:border-box}
 html,body{height:100%; margin:0}
@@ -62,8 +63,8 @@ kbd{display:inline-flex; align-items:center; justify-content:center; min-width:2
 [data-theme="light"] body{background-image:url(img/bg/light.webp)}
 /* картинка с формулами - только на входе и главной, едва заметно; рабочие экраны - ровный фон */
 body:not(.fz-art){background-image:none !important}
-body.fz-art{background-image:linear-gradient(rgba(14,16,19,.55), rgba(14,16,19,.55)), url(img/bg/dark.webp)}
-[data-theme="light"] body.fz-art{background-image:linear-gradient(rgba(238,240,243,.55), rgba(238,240,243,.55)), url(img/bg/light.webp)}
+body.fz-art{background-image:linear-gradient(rgba(20,19,31,.62), rgba(20,19,31,.62)), url(img/bg/dark.webp)}
+[data-theme="light"] body.fz-art{background-image:linear-gradient(rgba(241,238,233,.62), rgba(241,238,233,.62)), url(img/bg/light.webp)}
 body.noside #app{grid-template-columns:1fr}
 body.fzapp #main{padding:0}
 body.noside #side{display:none}
