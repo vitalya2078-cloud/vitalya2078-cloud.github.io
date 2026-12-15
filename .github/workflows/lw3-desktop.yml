@@ -3,7 +3,7 @@ name: Физпрактикум для Windows 7 и новее
 # Сначала проверка (модель, полное прохождение в браузере, в том числе в движке Chromium 109), затем сборка на Windows:
 # программа на C++ (Win32 + WebView2 109, 32 бита: работает в 32- и 64-битной Windows 7, 8, 10, 11),
 # проверка запуска настоящего .exe, установщик NSIS (без прав администратора) и переносной zip.
-# Тег lw3-v*, ветка fizpraktikum (рабочая ветка программы) или main — ещё и релиз на GitHub.
+# Тег lw3-v* или ветка main (единственная рабочая ветка) — ещё и релиз на GitHub.
 # По умолчанию выпускается только патч .fzu (обновление интерфейса без переустановки).
 # Полный установщик и переносной zip собираются, только если в описании коммита есть «[установщик]»,
 # при запуске вручную (workflow_dispatch) или по тегу lw3-v*.
@@ -321,7 +321,7 @@ jobs:
 
   release:
     needs: [patch, windows]
-    if: ${{ always() && needs.patch.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fizpraktikum' || startsWith(github.ref, 'refs/tags/lw3-v')) }}
+    if: ${{ always() && needs.patch.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/lw3-v')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -374,7 +374,7 @@ jobs:
           fi
           } | sed 's/^          //' > body.md
           cat body.md
-      # релиз с прямыми ссылками: после каждой сборки на fizpraktikum или main (тег lw3-v<версия> создаётся здесь же)
+      # релиз с прямыми ссылками: после каждой сборки на main (тег lw3-v<версия> создаётся здесь же)
       - name: Release
         if: steps.chk.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
@@ -389,7 +389,7 @@ jobs:
             out/*.fzu
           body_path: body.md
 
-  # «Помощник для телефона» (pomoshnik-android): APK и выпуск pomoshnik-v<versionName> - только из ветки fizpraktikum и с постоянным ключом
+  # «Помощник для телефона» (pomoshnik-android): APK и выпуск pomoshnik-v<versionName> - только из ветки main и с постоянным ключом
   # подписи (секреты POMOSHNIK_KS - keystore .p12 в base64, POMOSHNIK_KS_PASS); без ключа APK только в артефактах.
   # Отдельным заданием здесь, а не своим файлом: CI не может ставить тег выпуска на коммит с новым файлом сборки.
   # Собирается только по просьбе владельца: «[апк]» в описании коммита или запуск вручную (workflow_dispatch).
@@ -474,7 +474,7 @@ jobs:
 
       - name: Release
         # выпуск - только с постоянным ключом: иначе обновление не встанет поверх (а переустановка стирает диалоги)
-        if: ${{ github.ref == 'refs/heads/fizpraktikum' && steps.rel.outputs.skip != '1' && steps.key.outputs.signed == '1' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.rel.outputs.skip != '1' && steps.key.outputs.signed == '1' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: pomoshnik-v${{ steps.ver.outputs.v }}

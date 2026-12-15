@@ -1,0 +1,18 @@
+# Сайт закрыт (15.12.2026): GitHub Pages ничего не публикует - все папки и файлы исключены.
+# Репозиторий остаётся открытым: из его выпусков (Releases) программа скачивает обновления.
+# Новую папку или файл в корне - дописать сюда же.
+exclude:
+  - CLAUDE.md
+  - index.html
+  - audio
+  - data
+  - fizika
+  - fizika-android
+  - fizika2
+  - fizpraktikum
+  - license-generator
+  - lw3-desktop
+  - pomoshnik-android
+  - promo
+  - scripts
+  - styles
