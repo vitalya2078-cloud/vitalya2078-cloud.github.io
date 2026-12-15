@@ -227,7 +227,7 @@ const [xl] = await Promise.all([page.waitForEvent('download'), page.click('[data
 must(xb[0] === 0x50 && xb[1] === 0x4b && xb.includes('xl/workbook.xml') && xb.includes('ЛР 5') && xb.includes('Экзамены'), 'журнал .xlsx неверный');
 if (SHOTS) fs.writeFileSync(path.join(SHOTS, 'journal.xlsx'), xb);
 await page.click('[data-t="tlab"][data-v="home"]'); await W(150); await page.click('.th-lab[data-v="1"]'); await W(150); must(await page.locator('input[data-tdue="1"]').inputValue() === '2099-01-01', 'срок сдачи не показан'); await shot(page, 'teacher-due');
-await page.click('[data-t="tlab"][data-v="files"]'); await W(150); must(await page.locator('.th-files button').count() >= 8, 'преподаватель: раздел файлов пуст');
+await page.click('.fz-nav [data-t="tlab"][data-v="home"]'); await W(150); await page.click('.tsec [data-t="tlab"][data-v="files"]'); await W(150); must(await page.locator('.th-files button').count() >= 8, 'преподаватель: раздел файлов пуст');
 if (errors.length) throw new Error('ошибки в браузере: ' + errors.join(' | '));
 console.log('PASS: Физпрактикум — выбор работы, ЛР 1, 2, 4–8 целиком, тесты (самопроверка, экзамен с таймером), учётные записи с паролем: допуск, подготовка, опыты, обработка, защита, сводка, отчёт, файл работы, продолжение из файла, режим преподавателя по работам.');
 await b.close();
