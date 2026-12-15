@@ -201,7 +201,7 @@ document.addEventListener('input', e => {
 function fzWidgets() {
   if (!BANK || !NOTES) { Promise.all([bankLoad(), notesLoad()]).then(() => { if (SCREEN === 'labs' && PAGE === 'main') render(); }); }
   const labs = labNums().map(n => { const S = labState(n, PROFILE.id), st = S && S.done ? 'done' : S && (S.max || 0) > 0 ? 'go' : '';
-    return `<button class="fz-ml ${st}" data-d="lab" data-v="${n}" title="${esc(labTitle(n))}"><img src="${cover(n)}" alt=""><span><b>ЛР ${n}</b><small>${st === 'done' ? 'защищена' : st === 'go' ? 'в работе' : 'не начата'}</small></span></button>`; }).join('');
+    return `<button class="fz-ml ${st}" data-d="lab" data-v="${n}" title="${esc(labTitle(n))}"><img src="${cover(n)}" alt=""><span><b>ЛР ${n}</b><i class="fz-mln">${esc(labTitle(n).replace(/\.+$/, ''))}</i><small>${st === 'done' ? 'защищена' : st === 'go' ? 'в работе' : 'не начата'}</small></span></button>`; }).join('');
   return `<p class="fz-h">Лабораторные работы</p><div class="fz-mlabs">${labs}</div>
     <div class="fz-widgets two">${wqHtml()}</div>`;
 }

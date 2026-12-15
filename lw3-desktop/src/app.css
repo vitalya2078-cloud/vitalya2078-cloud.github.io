@@ -2199,3 +2199,55 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 .sch-list{display:grid; gap:0; margin-top:8px; min-width:min(560px, 80vw)} .sch-it{display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line)}
 .sch-it b{display:block; font-size:14.5px} .sch-it small{display:block; font-size:12.5px; color:var(--mute); margin-top:2px} .sch-it em{font-style:normal; font-size:12px; color:var(--ok)}
 .sch-it.ok .fz-nic{background:var(--ok-soft); color:var(--ok)}
+
+/* ===== 2.22, п. 69 и 77: верхняя строка - инструменты с подписями рядом с темой и пользователем; меню с подписями ≈ 228 px ===== */
+body.fz-topbar .fz-right{display:none}
+.fz-cap:has(> .fz-rail){padding-left:6px; gap:6px}
+.fz-cap > .fz-rail{position:static; inset:auto; transform:none; display:flex; flex-direction:row; align-items:center; width:auto; height:auto; padding:0 8px 0 0; margin:0; gap:2px; border:0; border-right:1px solid var(--line); border-radius:0; background:none; box-shadow:none; overflow:visible}
+.fz-cap > .fz-rail::before, .fz-cap > .fz-rail::after, .fz-cap > .fz-rail .rl-sp{display:none}
+.fz-cap > .fz-rail .rl-b{width:auto; min-width:64px; height:46px; padding:4px 8px; flex-direction:column; justify-content:center; gap:3px; border-radius:12px; color:var(--tx2)}
+.fz-cap > .fz-rail .rl-b > span{display:block; font:600 12px/1 var(--ui); white-space:nowrap}
+.fz-cap > .fz-rail .rl-b .ic{width:18px; height:18px}
+.fz-cap > .fz-rail .rl-b:hover{background:var(--hover); color:var(--tx)}
+.fz-cap > .fz-rail .rl-b.on, .fz-cap > .fz-rail .rl-b.run{background:var(--acc-soft); color:var(--acc)}
+.fz-cap > .fz-rail .rl-b[data-tip]:hover::after{display:none}
+.fz-cap > .fz-rail .rl-hp{width:46px; height:46px; border-radius:50%}
+.fz-cap > .fz-acts{flex-direction:row; width:auto; padding:0 8px 0 0; gap:2px; border:0; border-right:1px solid var(--line); border-radius:0; background:none; box-shadow:none}
+.fz-cap > .fz-acts .fz-ab{width:42px; height:42px}
+.fz-cap > .fz-acts .fz-ab:hover::after{right:auto; left:50%; top:calc(100% + 8px); transform:translateX(-50%)}
+body.fz-topbar .rl-pops{right:16px; top:84px}
+.fz-app:not(.mini){grid-template-columns:228px minmax(0,1fr)}
+.fz-app:not(.mini) > .fz-nav{width:216px}
+body.fz-topbar .fz-page{padding-right:40px}
+body.fz-topbar .fz-page.hpxpage .hpx{padding-right:40px}
+.fz-app:not(.mini){grid-template-columns:252px minmax(0,1fr)} .fz-app:not(.mini) > .fz-nav{width:240px}
+/* практические занятия: длинный список задач темы прокручивается внутри, страница - нет */
+.tk-two > .tk-rp{max-height:calc(100vh - var(--tbh) - 60px); overflow:auto; padding-right:6px; overscroll-behavior:contain}
+.tk-rp .tk-grid{grid-template-columns:repeat(auto-fill, minmax(220px, 1fr))}
+/* витрина тренажёров на 768 по высоте: 4 ряда без прокрутки, кнопки в одну строку */
+@media (max-height:900px){
+  .sm-grid{gap:12px}
+  .sm-card{grid-template-columns:150px 1fr; gap:14px; padding:10px 14px 10px 10px; border-radius:16px}
+  .sm-art{height:100px; border-radius:12px}
+  .sm-tx b{font-size:16px}
+  .sm-tx small{font-size:13px; margin-top:4px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  .sm-act{margin-top:8px; flex-wrap:nowrap} .sm-act .btn{padding:6px 10px; white-space:nowrap}
+}
+/* главная на высоком экране: плитки ЛР крупнее и с названием */
+.fz-mln{display:none}
+@media (min-width:1101px) and (min-height:950px){
+  .fz-mainx .fz-ml span{flex-wrap:wrap; padding:8px 10px 10px} .fz-mainx .fz-ml b{order:0} .fz-mainx .fz-ml small{order:1}
+  .fz-mainx .fz-ml .fz-mln{display:-webkit-box; order:2; flex-basis:100%; font:500 12px/1.3 var(--ui); font-style:normal; color:var(--tx2); -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; min-height:3.9em; margin-top:4px}
+  .fz-mainx .fz-ml img{aspect-ratio:16/10}
+  .fz-mainx .fz-mlabs{gap:12px}
+}
+/* конструктор конспектов: пустой список - одной строкой, список курса прокручивается внутри */
+.kn-empty{flex-direction:row; justify-content:flex-start; text-align:left; padding:14px 18px !important; gap:12px} .kn-empty > .ic{width:24px; height:24px} .kn-empty b{font-size:14px} .kn-empty span{max-width:none}
+@media (min-width:1101px){
+  .tpage.kn-page{display:flex; flex-direction:column; height:calc(100vh - 50px); min-height:520px}
+  .kn-page > .kn-course{flex:1 1 auto; min-height:220px; overflow:auto}
+}
+/* кабинет: внизу меню «Преподаватель» целиком - без значка-аватара в развёрнутом меню */
+.fz-app.tch:not(.mini) .tme .tava{display:none} .fz-app.tch:not(.mini) .tme .fz-meb{padding-left:8px} .fz-app.tch:not(.mini) .tme .fz-mib .tb-ic{width:30px}
+.fz-app.tch:not(.mini) .tme .fz-meb{display:none} .fz-app.tch:not(.mini) .tme .fz-mib{display:flex; gap:4px; width:100%; justify-content:space-between}
+@media (max-height:820px){ .fz-app.tch .fz-nav a, .fz-app.tch .fz-nav button.fz-ni{padding-top:7px; padding-bottom:7px} .fz-app.tch .fz-ng{padding-top:10px} }

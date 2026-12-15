@@ -29,7 +29,7 @@ function vTeacherKNotes() {
   const pub = x => `<button class="kn-pub ${x.pub === false ? '' : 'on'}" data-t="kn-pub" data-v="${esc(x.id)}" title="${x.pub === false ? 'Курсанты не видят. Нажмите, чтобы опубликовать' : 'Курсанты видят. Нажмите, чтобы скрыть'}">${ic(x.pub === false ? 'eye' : 'share-2')} ${x.pub === false ? 'Скрыт' : 'Опубликован'}</button>`;
   const course = k => T.filter(n => n.kind === k).map(n => { const o = ovs[n.id];
     return `<div class="kn-crow ${o ? 'ov' : ''}"><span class="kn-cn">${n.kind === 'topic' ? n.n : 'ЛР ' + n.n}</span><b>${esc(n.title)}</b>${o ? `<em>${ic('notebook-pen')} изменён</em>${pub(o)}<button class="btn ghost" data-t="kn-orig" data-v="${n.id}" title="Убрать правку - курсанты снова увидят исходный конспект">Вернуть исходный</button>` : ''}<button class="btn ghost" data-t="kn-course" data-v="${n.id}">${ic('pencil')} Изменить</button></div>`; }).join('');
-  ui.main.innerHTML = `<div class="tpage"><div class="head"><div><h1>Конструктор конспектов</h1><p class="mute">Конспект набирается сразу в том виде, в каком его увидят курсанты: термины, законы и единицы цветом, рамки, цитаты, формулы любой сложности, картинки с подписями, видео в рамке. ${net ? 'Опубликованное курсанты получают по сети училища сами.' : 'Курсантам - по сети училища (включится сама) или файлом.'}</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="tpage kn-page"><div class="head"><div><h1>Конструктор конспектов</h1><p class="mute">Конспект набирается сразу в том виде, в каком его увидят курсанты: термины, законы и единицы цветом, рамки, цитаты, формулы любой сложности, картинки с подписями, видео в рамке. ${net ? 'Опубликованное курсанты получают по сети училища сами.' : 'Курсантам - по сети училища (включится сама) или файлом.'}</p></div><div class="sp"></div>
       <button class="btn line" data-t="kn-load">${ic('upload')} Открыть файл</button>
       <button class="btn line" data-t="kn-export" ${own.length ? '' : 'disabled'}>${ic('download')} Сохранить файл конспектов</button>
       <button class="btn" data-t="kn-new">${ic('plus')} Новый конспект</button></div>
@@ -41,7 +41,7 @@ function vTeacherKNotes() {
         <button class="btn ghost" data-t="kn-edit" data-v="${esc(x.id)}">${ic('pencil')} Изменить</button>
         <button class="btn ghost" data-t="kn-dup" data-v="${esc(x.id)}" title="Копия">${ic('copy')}</button>
         <button class="btn ghost" data-t="kn-del" data-v="${esc(x.id)}" title="Удалить">${ic('trash-2')}</button></div>`).join('')}</div>`
-    : `<div class="card kn-empty">${ic('notebook-pen')}<b>Своих конспектов пока нет</b><span>Нажмите «Новый конспект» и печатайте прямо в готовом виде.</span><button class="btn" data-t="kn-new">${ic('plus')} Создать конспект</button></div>`}
+    : `<div class="card kn-empty">${ic('notebook-pen')}<b>Своих конспектов пока нет</b><span>Нажмите «Новый конспект» и печатайте прямо в готовом виде.</span></div>`}
     <h2 class="kn-h">Конспекты курса <small class="mute">- можно дополнить или исправить; курсанты увидят изменённый вариант</small></h2>
     <div class="kn-course card"><div><small>Темы курса</small>${course('topic')}</div><div><small>Лабораторные работы</small>${course('lab')}</div></div></div>`;
 }

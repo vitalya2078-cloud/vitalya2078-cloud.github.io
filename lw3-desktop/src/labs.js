@@ -30,7 +30,7 @@ document.addEventListener('click', e => { if (UMENU && !(e.target.closest && e.t
 document.addEventListener('keydown', e => { if (UMENU && e.key === 'Escape') { e.stopImmediatePropagation(); fzUmenu(false); } }, true);
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-let NAVMINI = lsGet('fz-nav-mini', '1') === '1';
+let NAVMINI = lsGet('fz-nav-mini', '') ? lsGet('fz-nav-mini', '1') === '1' : window.innerWidth < 1280;   // 2.22: от 1280 px меню с подписями (п. 77)
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
   const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx v2">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, entry: pgEntry, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, sims: pgSims, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), ship: () => fzNeed('ship', () => pgShip()), optics2: () => fzNeed('optics2', () => pgOptics2()), circuits: () => fzNeed('circuits', () => pgCircuits()), gas: () => fzNeed('gas', () => pgGas()), waves: () => fzNeed('waves', () => pgWaves()), compass: () => fzNeed('compass', () => pgCompass()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
@@ -216,6 +216,9 @@ function fzActs() {
 }
 function fzRailAfter() {
   fzActs();
+  // 2.22 (п. 69, 77): инструменты с подписями - в верхней строке, в одной капсуле с темой и пользователем; правой плавающей панели нет
+  const cap = document.querySelector('.fz-cap'), rail = document.querySelector('.fz-right > .fz-rail'), acts = document.querySelector('.fz-right > .fz-acts');
+  if (cap && rail) { cap.prepend(rail); if (acts) rail.after(acts); document.body.classList.add('fz-topbar'); }
   fzCapW();
   document.querySelectorAll('.fz-right > .fz-rail .rl-b[title]').forEach(b => { const l = b.querySelector('span'); b.dataset.tip = (l && l.textContent.trim() && !b.classList.contains('rl-tmb') ? l.textContent.trim() : b.title.replace(/ \(.*\)$/, '')); b.setAttribute('aria-label', b.title); b.removeAttribute('title'); });
   const box = $('.rl-pops'); if (!box) return;
