@@ -41,9 +41,9 @@ async function folderLoad() {
   catch (e) { toast(`Папка недоступна: ${esc(String(e))}`, 'bad'); }
 }
 function folderCard() {
-  if (!IS_TAURI) return `<section class="card mt folder"><b>${ic('layers')} Папка класса для сдачи работ</b><p class="mute small">Доступно в программе для Windows: курсанты сдают работу в общую папку, а вы загружаете все работы одной кнопкой.</p></section>`;
+  if (!IS_TAURI) return `<section class="card mt folder"><b>${ic('layers')} Папка класса для сдачи работ</b><p class="mute small">Доступно в программе для Windows: ${who('np')} сдают работу в общую папку, а вы загружаете все работы одной кнопкой.</p></section>`;
   return `<section class="card mt folder"><div class="folder-row"><div><b>${ic('layers')} Папка класса для сдачи работ</b>
-      <p class="mute small">${FOLDER ? esc(FOLDER) : 'Не выбрана. Выберите общую сетевую папку класса — после защиты работа курсанта сама сохранится туда.'}${FOLDER_FIXED ? ' · задана в файле adiabata.json рядом с программой' : ''}</p></div>
+      <p class="mute small">${FOLDER ? esc(FOLDER) : 'Не выбрана. Выберите общую сетевую папку класса — после защиты работа ' + who('g') + ' сама сохранится туда.'}${FOLDER_FIXED ? ' · задана в файле adiabata.json рядом с программой' : ''}</p></div>
       ${FOLDER ? `<button class="btn" data-t="folder-load">${ic('rotate-cw')} Загрузить работы из папки</button>` : ''}
       ${FOLDER_FIXED ? '' : `<button class="btn line" data-t="folder-pick">${ic('layers')} ${FOLDER ? 'Другая папка' : 'Выбрать папку'}</button>${FOLDER ? `<button class="btn ghost" data-t="folder-clear">${ic('x')}</button>` : ''}`}</div>
     <p class="mute small">Папка запоминается на этом компьютере. Чтобы задать её сразу для всех компьютеров класса, положите рядом с программой файл <b>adiabata.json</b> с текстом <code>{"folder": "\\\\сервер\\папка"}</code>.</p></section>`;
@@ -62,7 +62,7 @@ function vTeacher() {
   document.body.classList.add('noside', 'fzapp'); ui.side.innerHTML = '';
   if (typeof TLAB === 'number') TLASTLAB = TLAB;
   TVIEW = tViewRows(TLAB);
-  ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat, asg: vTeacherAsg, qbank: vTeacherQBank })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat, asg: vTeacherAsg, qbank: vTeacherQBank })[TLAB]()
+  ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, org: vTeacherOrg, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat, asg: vTeacherAsg, qbank: vTeacherQBank })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, org: vTeacherOrg, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat, asg: vTeacherAsg, qbank: vTeacherQBank })[TLAB]()
     : TLAB !== 3 ? vTeacherLab() : vTeacher3();
   ui.main.innerHTML = tShell(ui.main.innerHTML);
   tCompact(); tSecTabs(); if (typeof tAfterView === 'function') tAfterView();
@@ -91,13 +91,13 @@ function vTeacher3() {
       <div class="stat"><small>Средний ⟨γ⟩ группы</small><b>${gms.length ? nf(mean, 3) : '—'}</b></div>
       <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
     ${gms.length ? `<section class="card"><h2>${ic('target')} ⟨γ⟩ по студентам <span class="pill">теория γ = 1,40</span></h2>${tStrip(fin)}</section>` : ''}
-    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Дата</th><th>Этап</th><th>Допуск</th><th>h₁ / h₂, мм</th><th>⟨γ⟩ ± ⟨Δγ⟩</th><th>ε, %</th><th>Защита</th><th>Попытки<br>доп. / обр. / защ.</th><th>Файл</th></tr>
+    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Дата</th><th>Этап</th><th>Допуск</th><th>h₁ / h₂, мм</th><th>⟨γ⟩ ± ⟨Δγ⟩</th><th>ε, %</th><th>Защита</th><th>Попытки<br>доп. / обр. / защ.</th><th>Файл</th></tr>
       ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<div><b>${esc(r.fio)}</b>${r.dx.device === 'android' ? ' <span class="pill">с телефона</span>' : r.dx.device === 'ios' ? ' <span class="pill">с iPhone</span>' : ''}${dups[i].length ? `<small class="dup">${ic('circle-x')} измерения совпадают: ${esc(dups[i].join(', '))}</small>` : ''}</div></div></td><td>${esc(r.group)}</td><td>${esc(r.date)}</td>
         <td><span class="pill ${r.done ? 'ok' : 'warn'}">${esc(r.stage)}</span>${tLate(r.n, r.done, TVIEW[i].d.saved) ? ` <span class="pill bad" title="Срок ${tDueTxt(r.n)}">${r.done ? 'сдана позже срока' : 'срок прошёл'}</span>` : ''}</td><td class="n">${r.adm}/8</td>
         <td>${r.runs.map(x => `${x.h1}/${x.h2}`).join(' · ') || '—'}</td><td class="n"><b>${r.o ? esc(l3Res(r.o)) : '—'}</b></td><td class="n">${r.o ? nf(r.o.e, 1) : '—'}</td>
         <td class="n">${r.done ? `${r.cq}/8` : '—'}</td><td class="n">${r.dx.admitTries || 0} / ${r.dx.procTries || 0} / ${r.dx.cqTries || 0}</td>
         <td>${r.demo ? `<span class="pill warn">демо</span>` : sigPill(r.auth, r.old)}</td></tr>`).join('')}</table>`
-      : '<p class="mute center" style="padding:30px">Пока пусто. Попроси курсантов сохранить работу (кнопка «Сохранить файл для преподавателя» или Ctrl+S) и собери файлы на флешку или в общую папку.</p>'}</section>
+      : '<p class="mute center" style="padding:30px">Пока пусто. Попроси ' + who('gp') + ' сохранить работу (кнопка «Сохранить файл для преподавателя» или Ctrl+S) и собери файлы на флешку или в общую папку.</p>'}</section>
     <p class="mute small mt">Цифровая подпись защищает результат от ручной правки. Файлы хранятся только на этом компьютере, пока вы не очистите список.</p>`;
 }
 function tStrip(fin) {
@@ -227,18 +227,19 @@ document.addEventListener('click', e => {
     case 'demo': teacherDemo(); break;
     case 'lprev': tLabPreview(+d.v || TLAB); break;
     case 'print': window.print(); break;
-    case 'pdf': savePdf(`Отчёт_ЛР3_${safeName(TPDF) || 'курсант'}.pdf`); break;
+    case 'pdf': savePdf(`Отчёт_ЛР3_${safeName(TPDF) || who('n')}.pdf`); break;
     case 'folder-pick': tauri('pick_folder').then(d => { if (d) { FOLDER = d; store.set('lw3d-folder', d); render(); folderLoad(); } }).catch(e => toast(esc(String(e)), 'bad')); break;
     case 'folder-load': folderLoad(); break;
     case 'folder-clear': FOLDER = ''; store.set('lw3d-folder', ''); render(); break;
     case 'tlab': if (d.v === 'tbank') { TBE = null; TBCHK = null; } TLAB = d.v === 'labs' ? (TLASTLAB || tCurLab()) : /^\d+$/.test(d.v) ? +d.v : d.v; render(); ui.main.scrollTop = 0; break;
+    case 'org-kind': orgSet('kind', d.v); render(); break;
     case 'tlab-open': TLAB = /^\d+$/.test(d.v) ? +d.v : d.v; render(); if (TLAB !== 'entry') setTimeout(() => tOpen(+d.i), 0); break;
     case 'theme': setTheme(isLight() ? 'dark' : 'light'); break;
     case 'navmini': NAVMINI = !NAVMINI; lsSet('fz-nav-mini', NAVMINI ? '1' : '0'); render(); break;
     case 'jcsv': saveFile(`Журнал_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}.csv`, tCsvJournal(), 'csv', 'Таблица для Excel'); break;
     case 'jgroup': TJG = d.v; render(); break;
     case 'ebonus': { const p = profiles().find(x => x.id === d.v); if (p && typeof examBonus === 'function') { examBonus(p.id); render(); toast(`«${p.fio}»: +1 попытка экзаменов`); } break; }
-    case 'pwreset': { const p = profiles().find(x => x.id === d.v); if (p) fzAsk('При следующем входе курсант задаст новый пароль. Работы и результаты сохранятся.', () => { acctResetPw(p.id); render(); toast('Пароль сброшен'); }, { title: `Сбросить пароль «${esc(p.fio)}»?`, yes: 'Сбросить', icon: 'key-round' }); break; }
+    case 'pwreset': { const p = profiles().find(x => x.id === d.v); if (p) fzAsk('При следующем входе ' + who('n') + ' задаст новый пароль. Работы и результаты сохранятся.', () => { acctResetPw(p.id); render(); toast('Пароль сброшен'); }, { title: `Сбросить пароль «${esc(p.fio)}»?`, yes: 'Сбросить', icon: 'key-round' }); break; }
     case 'tgrade': { const g = store.get(TGKEY, {}); if (+d.v) g[d.k] = +d.v; else delete g[d.k]; store.set(TGKEY, g); closeModal(); render(); toast(+d.v ? `Оценка «${d.v}» поставлена` : 'Оценка преподавателя убрана'); break; }
     case 'csv': if (TLAB === 'task') { saveFile(`Задачи_результаты_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}.csv`, tCsvTask(), 'csv', 'Таблица для Excel'); break; }
       if (TLAB === 'exam') { saveFile(`Экзамены_результаты_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}.csv`, tCsvExam(), 'csv', 'Таблица для Excel'); break; }
@@ -264,7 +265,7 @@ function vTeacherExam() {
       <button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
     <div class="stats${rows.length ? '' : ' none'}"><div class="stat"><small>Экзаменов</small><b>${rows.length}</b></div><div class="stat"><small>Средний балл</small><b>${rows.length ? avg : '—'}</b></div>
       <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
-    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Экзамен</th><th>Дата</th><th>Верно</th><th>Баллы</th><th>Оценка</th><th>Время</th><th>Подлинность</th></tr>
+    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Экзамен</th><th>Дата</th><th>Верно</th><th>Баллы</th><th>Оценка</th><th>Время</th><th>Подлинность</th></tr>
       ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<b>${esc(r.fio)}</b>${typeof tNotInRoster === 'function' && tNotInRoster(r.fio, r.group) ? ` <span class="pill warn" title="Такого ФИО нет в списке класса ${esc(r.group)}">нет в списке</span>` : ''}</div></td><td>${esc(r.group)}</td>
         <td>${esc(topicName(r.a.topic))}${r.a.no > 1 ? ` <span class="pill warn">попытка ${r.a.no}</span>` : ''}${r.a.aborted ? ' <span class="pill bad">прерван</span>' : ''}</td><td data-s="${r.a.date ? +new Date(r.a.date) : ''}">${r.a.date ? new Date(r.a.date).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</td>
         <td class="n">${r.a.right} из ${r.a.n}</td><td class="n"><b>${r.a.score}</b></td><td><span class="fz-best g${r.a.grade}">«${r.a.grade}»</span></td><td class="n">${Math.floor((r.a.spent || 0) / 60)} мин</td>
@@ -278,7 +279,7 @@ function tOpenExam(r) {
   modal(`${esc(row.fio)} · ${esc(row.group)} · ${esc(topicName(a.topic))}`, `${sigWarn(row.auth, row.old)}
     <div class="stats"><div class="stat"><small>Баллы</small><b>${a.score}</b></div><div class="stat"><small>Оценка</small><b>«${a.grade}» ${GRADE_T[a.grade] || ''}</b></div><div class="stat"><small>Верно</small><b>${a.right} из ${a.n}</b></div></div>
     ${a.topic === 'entry' && typeof entrySecHtml === 'function' ? `<div class="mt">${entrySecHtml(a.sec || entrySecStat(a.items))}</div>` : ''}
-    <table class="tt mt"><tr><th>№</th><th>Вопрос</th><th>Текст</th><th>Ответ курсанта</th><th></th><th>Время</th></tr>${items}</table>`);
+    <table class="tt mt"><tr><th>№</th><th>Вопрос</th><th>Текст</th><th>Ответ ${who('g')}</th><th></th><th>Время</th></tr>${items}</table>`);
 }
 function tCsvExam() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -289,13 +290,13 @@ function tCsvExam() {
 /* ---------- курсанты на этом компьютере: сброс пароля ---------- */
 function vTeacherAcc() {
   const ps = profiles();
-  ui.main.innerHTML = `<div class="head"><div><h1>Курсанты</h1><p class="mute">Учётные записи курсантов на этом компьютере (хранятся только здесь). Если курсант забыл пароль - сбросьте его: при следующем входе курсант задаст новый. Работы и результаты при этом сохраняются.</p></div></div>
-    <section class="card mt" style="padding:0; overflow:hidden">${ps.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Зарегистрирован</th><th>Пароль</th><th></th><th>Входной контроль</th><th>Экзамены</th></tr>
+  ui.main.innerHTML = `<div class="head"><div><h1>${who('np', 1)}</h1><p class="mute">Учётные записи ${who('gp')} на этом компьютере (хранятся только здесь). Если ${who('n')} забыл пароль - сбросьте его: при следующем входе ${who('n')} задаст новый. Работы и результаты при этом сохраняются.</p></div></div>
+    <section class="card mt" style="padding:0; overflow:hidden">${ps.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Зарегистрирован</th><th>Пароль</th><th></th><th>Входной контроль</th><th>Экзамены</th></tr>
       ${ps.map(p => `<tr><td><div style="display:flex; gap:10px; align-items:center">${ava(p.fio)}<b>${esc(p.fio)}</b></div></td><td>${esc(p.group || '')}</td><td data-s="${p.created ? +new Date(p.created) : ''}">${p.created ? new Date(p.created).toLocaleDateString('ru-RU') : ''}</td>
         <td>${acctHasPw(p) ? '<span class="pill ok">задан</span>' : `<span class="pill warn">${p.pwReset ? 'сброшен' : 'не задан'}</span>`}</td><td>${acctHasPw(p) ? `<button class="btn line" data-t="pwreset" data-v="${p.id}">${ic('rotate-ccw')} Сбросить пароль</button>` : ''}</td>
         <td>${(() => { const a = typeof entryOf === 'function' && entryOf(p.id); return a ? `<span class="fz-best g${a.grade}">${a.score}</span> <button class="btn ghost" data-t="ereset" data-v="${p.id}" title="Разрешить пройти ещё раз">${ic('rotate-ccw')} Заново</button>` : '<span class="mute">не пройден</span>'; })()}</td>
         <td>${(() => { const T = store.get(testKey(p.id), null) || {}; const b = +(T.bonus || 0); return `<button class="btn ghost" data-t="ebonus" data-v="${p.id}" title="Дать ещё одну попытку всех экзаменов">${ic('plus')} попытка</button>${b ? ` <span class="mute">+${b}</span>` : ''}`; })()}</td></tr>`).join('')}</table>`
-      : '<p class="mute center" style="padding:30px">На этом компьютере нет учётных записей курсантов.</p>'}</section>`;
+      : '<p class="mute center" style="padding:30px">На этом компьютере нет учётных записей ' + who('gp') + '.</p>'}</section>`;
 }
 function tRowLab(r) {
   const n = r.d.lab, L = LABS[n], S = r.d.state, demo = !!(S.demo || (S.dx && S.dx.demo)), done = !!S.done;
@@ -312,7 +313,7 @@ function vTeacherLab() {
       <button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
     <div class="stats${rows.length ? '' : ' none'}"><div class="stat"><small>Работ — ЛР ${TLAB}</small><b>${rows.length}</b></div><div class="stat"><small>Защищено</small><b style="color:var(--ok)">${rows.filter(r => r.done).length}</b></div>
       <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
-    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Дата</th><th>Этап</th><th>Допуск</th><th>Результат</th><th>Защита</th><th>Попытки<br>доп. / обр. / защ.</th><th>Файл</th></tr>
+    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Дата</th><th>Этап</th><th>Допуск</th><th>Результат</th><th>Защита</th><th>Попытки<br>доп. / обр. / защ.</th><th>Файл</th></tr>
       ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<div><b>${esc(r.fio)}</b>${r.dx.device === 'android' ? ' <span class="pill">с телефона</span>' : r.dx.device === 'ios' ? ' <span class="pill">с iPhone</span>' : ''}${dups[i].length ? `<small class="dup">${ic('circle-x')} измерения совпадают: ${esc(dups[i].join(', '))}</small>` : ''}</div></div></td><td>${esc(r.group)}</td><td>${esc(r.date)}</td>
         <td><span class="pill ${r.done ? 'ok' : 'warn'}">${esc(r.stage)}</span></td><td class="n">${r.adm}/8</td><td><b>${esc(r.res || '—')}</b></td><td class="n">${r.done ? `${r.cq}/${LABS[r.n].cq.length}` : '—'}</td>
         <td class="n">${r.dx.admitTries || 0} / ${r.dx.procTries || 0} / ${r.dx.cqTries || 0}</td><td>${r.demo ? '<span class="pill warn">демо</span>' : sigPill(r.auth, r.old)}</td></tr>`).join('')}</table>`
@@ -336,9 +337,9 @@ function tCsvLab() {
 /* ---------- кабинет преподавателя: меню слева и разделы ----------
    Обзор (сводка по всем загруженным файлам), Лабораторные работы (ЛР 1–8), Экзамены, Журнал (курсанты × работы + комментарии),
    Курсанты (учётные записи на этом компьютере), Файлы и папка (загрузка, папка класса, демо, очистка). */
-const TNAVG = [['', [['home', 'Обзор', 'house']]], ['Проверка', [['labs', 'Работы курсантов', 'flask-conical'], ['exam', 'Экзамены', 'graduation-cap'], ['entry', 'Входной контроль', 'list-checks'], ['task', 'Решения задач', 'square-function']]], ['Класс', [['grades', 'Журнал', 'clipboard-list'], ['acc', 'Курсанты', 'users'], ['tchat', 'Чат кафедры', 'message-square-text']]], ['Материалы', [['plan', 'План занятий', 'calendar'], ['tbank', 'Конструктор задач', 'pencil'], ['qbank', 'Вопросы тестов', 'list-checks'], ['knotes', 'Конструктор конспектов', 'notebook-pen'], ['umk', 'УМК дисциплины', 'library']]]];
+const TNAVG = [['', [['home', 'Обзор', 'house']]], ['Проверка', [['labs', 'Работы ' + who('gp'), 'flask-conical'], ['exam', 'Экзамены', 'graduation-cap'], ['entry', 'Входной контроль', 'list-checks'], ['task', 'Решения задач', 'square-function']]], ['Класс', [['grades', 'Журнал', 'clipboard-list'], ['acc', who('np', 1), 'users'], ['tchat', 'Чат кафедры', 'message-square-text']]], ['Материалы', [['plan', 'План занятий', 'calendar'], ['tbank', 'Конструктор задач', 'pencil'], ['qbank', 'Вопросы тестов', 'list-checks'], ['knotes', 'Конструктор конспектов', 'notebook-pen'], ['umk', 'УМК дисциплины', 'library']]]];
 /* разделы с вкладками: «Обзор» (обзор, сводка, файлы) и «Журнал» (оценки, сдача работ) - один пункт меню на раздел */
-const TSEC = { home: ['Обзор', [['home', 'Обзор'], ['summary', 'Сводка по классу'], ['files', 'Файлы и папка']]], grades: ['Журнал', [['grades', 'Оценки'], ['journal', 'Сдача работ'], ['asg', 'Задания']]] };
+const TSEC = { home: ['Обзор', [['home', 'Обзор'], ['summary', 'Сводка по классу'], ['files', 'Файлы и папка'], ['org', 'Учебное заведение']]], grades: ['Журнал', [['grades', 'Оценки'], ['journal', 'Сдача работ'], ['asg', 'Задания']]] };
 const tSecOf = k => Object.keys(TSEC).find(s => TSEC[s][1].some(x => x[0] === k)) || k;
 function tSecTabs() {
   const sec = tSecOf(TLAB), S = TSEC[sec]; if (!S) return;
@@ -349,6 +350,8 @@ function tSecTabs() {
   hd.after(t);
 }
 const TNAV = TNAVG.flatMap(g => g[1]);
+// подписи меню, зависящие от профиля заведения (TNAVG собран при загрузке, а профиль можно сменить)
+const tNavT = (k, t) => ({ labs: 'Работы ' + who('gp'), acc: who('np', 1) })[k] || t;
 /* спорные работы (файл изменён после сохранения) - первыми: их надо разобрать в первую очередь */
 const TBAD = new WeakMap();
 function tBad(r) { if (TBAD.has(r)) return TBAD.get(r); let b = false; try { const n = r.d.lab || 3, x = n === 'exam' ? tRowExam(r) : n === 'task' ? tRowTask(r) : tLabInfo(r); b = !x.auth && !x.demo; } catch (e) {} TBAD.set(r, b); return b; }
@@ -361,7 +364,7 @@ function tShell(inner) {
   const cnt = { labs: TROWS.filter(r => r.d.lab !== 'exam' && r.d.lab !== 'task').length, exam: tViewRows('exam').length, entry: tViewRows('entry').length, task: tLabRows('task').length, acc: profiles().length };
   return `<div class="fz-app tch ${NAVMINI ? 'mini' : ''}"><nav class="fz-nav">
       <div class="fz-brand">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>Кабинет преподавателя</small></span></div>
-      ${TNAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${cur === k ? 'on' : ''}" data-t="tlab" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${cnt[k] ? `<em class="fz-cnt-b">${cnt[k]}</em>` : ''}</button>`).join('')).join('')}
+      ${TNAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t0, i]) => { const t = tNavT(k, t0); return `<button class="fz-ni ${cur === k ? 'on' : ''}" data-t="tlab" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${cnt[k] ? `<em class="fz-cnt-b">${cnt[k]}</em>` : ''}</button>`; }).join('')).join('')}
       <span class="fz-sp"></span>
       <button class="fz-hpn" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.webp" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы по программе</small></span></button>
       <div class="fz-me tme"><span class="fz-meb"><span class="ava tava">${ic('graduation-cap')}</span><span class="fz-mt"><b>Преподаватель</b><small>кабинет</small></span></span>
@@ -386,11 +389,11 @@ function vTeacherHome() {
   tViewRows('exam').forEach((r, i) => { const x = tRowExam(r); if (!x.auth) issues.push({ n: 'exam', i, fio: x.fio, t: 'экзамен: файл изменён' }); else if (x.a.aborted) issues.push({ n: 'exam', i, fio: x.fio, t: `экзамен прерван (${topicName(x.a.topic)})` }); });
   tViewRows('entry').forEach((r, i) => { const x = tRowExam(r); if (!x.auth) issues.push({ n: 'entry', i, fio: x.fio, t: 'входной контроль: файл изменён' }); });
   const recent = TROWS.slice().sort((a, b) => String(b.d.saved || '').localeCompare(String(a.d.saved || ''))).slice(0, 6);
-  if (!TROWS.length) ui.main.innerHTML = `<div class="head"><div><h1>Обзор</h1><p class="mute">Загрузите файлы, которые сохранили курсанты: работы (.lw3) и результаты экзаменов.</p></div></div>
+  if (!TROWS.length) ui.main.innerHTML = `<div class="head"><div><h1>Обзор</h1><p class="mute">Загрузите файлы, которые сохранили ${who('np')}: работы (.lw3) и результаты экзаменов.</p></div></div>
     <div class="drop" data-t="add">${ic('file-text')} Перетащите сюда файлы <b>.lw3</b> или нажмите, чтобы выбрать.</div>
-    <div class="th-steps">${[['users', 'Курсанты выполняют работу', 'После защиты работа сохраняется в файл (Ctrl+S) или сразу в папку класса.'], ['inbox', 'Вы загружаете файлы', 'С флешки, перетаскиванием или одной кнопкой из папки класса.'], ['shield-check', 'Программа проверяет', 'Подпись файла показывает, менялся ли результат; совпадающие измерения отмечаются.'], ['clipboard-list', 'Журнал и отчёты', 'Сводный журнал, отчёт любого курсанта, выгрузка в Excel.']].map(([i, t, d], k) => `<div class="fz-tile"><span class="th-no">${k + 1}</span>${ic(i)}<b>${t}</b><p>${d}</p></div>`).join('')}</div>`;
+    <div class="th-steps">${[['users', who('np', 1) + ' выполняют работу', 'После защиты работа сохраняется в файл (Ctrl+S) или сразу в папку класса.'], ['inbox', 'Вы загружаете файлы', 'С флешки, перетаскиванием или одной кнопкой из папки класса.'], ['shield-check', 'Программа проверяет', 'Подпись файла показывает, менялся ли результат; совпадающие измерения отмечаются.'], ['clipboard-list', 'Журнал и отчёты', 'Сводный журнал, отчёт любого ' + who('g') + ', выгрузка в Excel.']].map(([i, t, d], k) => `<div class="fz-tile"><span class="th-no">${k + 1}</span>${ic(i)}<b>${t}</b><p>${d}</p></div>`).join('')}</div>`;
   else ui.main.innerHTML = `<div class="head"><div><h1>Обзор</h1><p class="mute">Сводка по всем загруженным файлам.</p></div><div class="sp"></div><button class="btn line" data-t="tlab" data-v="journal">${ic('clipboard-list')} Журнал</button><button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
-    <div class="fz-pstats"><div class="fz-pst">${ic('users')}<b>${studs.size}</b><span>курсантов в файлах</span></div><div class="fz-pst">${ic('flask-conical')}<b>${li.filter(x => x.done).length}<small> / ${li.length}</small></b><span>работ защищено</span></div>
+    <div class="fz-pstats"><div class="fz-pst">${ic('users')}<b>${studs.size}</b><span>${who('gp')} в файлах</span></div><div class="fz-pst">${ic('flask-conical')}<b>${li.filter(x => x.done).length}<small> / ${li.length}</small></b><span>работ защищено</span></div>
       <div class="fz-pst">${ic('graduation-cap')}<b>${ex.length}</b><span>${avg == null ? 'экзаменов' : `экзаменов, средний балл ${avg}`}</span></div><div class="fz-pst">${ic('shield-check')}<b style="color:${issues.length ? 'var(--bad)' : 'var(--ok)'}">${issues.length}</b><span>${issues.length ? 'требуют внимания' : 'замечаний нет'}</span></div></div>
     <p class="fz-h">Лабораторные работы</p><div class="th-labs">${labNums().map(n => { const rs = tLabRows(n).map(tLabInfo).filter(x => !x.demo), d = rs.filter(x => x.done).length;
       return `<button class="th-lab" data-t="tlab" data-v="${n}"><img src="${cover(n)}" alt=""><span><small>ЛР № ${n}</small><b>${esc(labTitle(n))}</b><i>${rs.length ? `${d} защищено из ${rs.length}` : 'файлов нет'}</i><span class="fz-bar"><i style="width:${rs.length ? Math.round(d / rs.length * 100) : 0}%"></i></span></span></button>`; }).join('')}</div>
@@ -410,17 +413,17 @@ function vTeacherJournal() {
   const all = tJournal(), groups = [...new Set(all.map(x => x.group).filter(Boolean))], rows = TJG ? all.filter(x => x.group === TJG) : all, notes = store.get(TNKEY, {});
   const cell = (x, n) => !x ? `<td class="tj-c none${tLate(n, false) ? ' late' : ''}"${tLate(n, false) ? ` title="Срок ${tDueTxt(n)} прошёл"` : ''}>—</td>` : `<td class="tj-c ${x.done ? 'ok' : 'go'}${x.auth || x.old ? '' : ' bad'}${tLate(n, x.done, x.saved) ? ' late' : ''}" title="${esc(x.stage)}${x.res ? ': ' + esc(x.res) : ''}${x.auth ? '' : x.old ? ' — подпись программы до 2.23' : ' — файл изменён'}">${x.done ? ic('check') : esc(x.stage.slice(0, 5))}${x.auth ? '' : ' !'}</td>`;
   const best = ex => ex.reduce((m, a) => (!m || a.a.score > m.a.score ? a : m), null);
-  ui.main.innerHTML = `<div class="head"><div><h1>Журнал</h1><p class="mute">Курсанты из загруженных файлов: работы, экзамены и ваши комментарии. Комментарии хранятся только на этом компьютере.</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Журнал</h1><p class="mute">${who('np', 1)} из загруженных файлов: работы, экзамены и ваши комментарии. Комментарии хранятся только на этом компьютере.</p></div><div class="sp"></div>
       ${rows.length ? `<button class="btn line" data-t="jcsv">${ic('download')} В Excel (CSV)</button><button class="btn" data-t="xlsx">${ic('grid-3x3')} Все работы в Excel (.xlsx)</button>` : ''}</div>
     ${groups.length > 1 ? `<div class="ttabs mb"><button data-t="jgroup" data-v="" class="${TJG ? '' : 'on'}">Все классы</button>${groups.map(g => `<button data-t="jgroup" data-v="${esc(g)}" class="${TJG === g ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>` : ''}
-    <section class="card" style="padding:0; overflow:auto">${rows.length ? `<table class="tt tj"><tr><th>Курсант</th><th>Класс</th>${labNums().map(n => `<th class="c" title="${esc(labTitle(n))}">ЛР ${n}</th>`).join('')}<th title="Входной контроль: физика 7–11 классов">Входной</th><th>Экзамены</th><th>Итоговый</th><th>Задачи</th><th>Комментарий</th></tr>
+    <section class="card" style="padding:0; overflow:auto">${rows.length ? `<table class="tt tj"><tr><th>${who('n', 1)}</th><th>Класс</th>${labNums().map(n => `<th class="c" title="${esc(labTitle(n))}">ЛР ${n}</th>`).join('')}<th title="Входной контроль: физика 7–11 классов">Входной</th><th>Экзамены</th><th>Итоговый</th><th>Задачи</th><th>Комментарий</th></tr>
       ${rows.map(x => { const b = best(x.ex.filter(e => e.a.topic !== 'final')), f = best(x.ex.filter(e => e.a.topic === 'final'));
         return `<tr><td><div style="display:flex; gap:10px; align-items:center">${ava(x.fio)}<b>${esc(x.fio)}</b></div></td><td>${esc(x.group)}</td>${labNums().map(n => cell(x.labs[n], n)).join('')}
         <td>${x.entry ? `<span class="fz-best g${x.entry.a.grade}">${x.entry.a.score}</span>` : '—'}</td><td>${x.ex.filter(e => e.a.topic !== 'final').length ? `${x.ex.filter(e => e.a.topic !== 'final').length} · лучший ${b.a.score}` : '—'}</td><td>${f ? `<span class="fz-best g${f.a.grade}">${f.a.score} · «${f.a.grade}»</span>` : '—'}</td>
         <td title="${esc(x.tk.map(t => `${t.x.title}: «${t.final}»`).join('\n'))}">${x.tk.length ? `${x.tk.length} · ср. ${(x.tk.reduce((s, t) => s + t.final, 0) / x.tk.length).toFixed(1).replace('.', ',')}` : '—'}</td>
         <td><input class="tj-note" data-k="${esc(x.k)}" value="${esc(notes[x.k] || '')}" placeholder="заметка…" autocomplete="off"></td></tr>`; }).join('')}</table>`
       : '<p class="mute center" style="padding:30px">Журнал пуст: загрузите файлы работ и экзаменов.</p>'}</section>
-    <p class="mute small mt">${ic('check')} — работа защищена; сокращение — этап, на котором остановился курсант; «!» — файл изменён после сохранения; красная рамка — срок сдачи прошёл.</p>`;
+    <p class="mute small mt">${ic('check')} — работа защищена; сокращение — этап, на котором остановился ${who('n')}; «!» — файл изменён после сохранения; красная рамка — срок сдачи прошёл.</p>`;
 }
 document.addEventListener('change', e => { const t = e.target; if (!t.classList || !t.classList.contains('tj-note')) return; const n = store.get(TNKEY, {}); n[t.dataset.k] = t.value.trim(); if (!n[t.dataset.k]) delete n[t.dataset.k]; store.set(TNKEY, n); toast('Комментарий сохранён'); });
 function tCsvJournal() {
@@ -431,15 +434,31 @@ function tCsvJournal() {
     return [x.fio, x.group, ...labNums().map(n => x.labs[n] ? (x.labs[n].done ? 'защищена' : x.labs[n].stage) + (x.labs[n].auth ? '' : x.labs[n].old ? ' (подпись до 2.23)' : ' (ИЗМЕНЁН)') : ''), x.entry ? `${x.entry.a.score} («${x.entry.a.grade}»)` : '', t.length, t.length ? Math.max(...t.map(e => e.a.score)) : '', f ? `${f.a.score} («${f.a.grade}»)` : '', x.tk.length, x.tk.length ? (x.tk.reduce((s, t) => s + t.final, 0) / x.tk.length).toFixed(1).replace('.', ',') : '', notes[x.k] || ''].map(q).join(';'); });
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
+/* «Учебное заведение» (TODO п. 117): тип и название - как называть обучающихся, шапка меню, титульные листы УМК */
+function vTeacherOrg() {
+  const P = orgP(), o = store.get(ORG_KEY, null) || {}, K = ORG_KINDS[P.kind];
+  const fld = (k, t, ph) => `<label class="field">${t}<input class="inp" data-org="${k}" value="${esc(o[k] || '')}" placeholder="${esc(K[k] || ph)}" autocomplete="off"></label>`;
+  const row = (t, v) => `<div class="org-r"><span>${t}</span><b>${v}</b></div>`;
+  ui.main.innerHTML = `<div class="head"><div><h1>Обзор</h1><p class="mute">Тип и название учебного заведения: как программа называет обучающихся, что пишет в шапке меню и на титульных листах УМК.</p></div></div>
+    <div class="fz-pgrid"><section class="fz-tile"><h2>${ic('school')} Учебное заведение</h2>
+      <div class="fz-seg org-k">${Object.entries(ORG_KINDS).map(([k, x]) => `<button class="${P.kind === k ? 'on' : ''}" data-t="org-kind" data-v="${k}">${x.t}</button>`).join('')}</div>
+      <div class="fz-form mt">${fld('short', 'Краткое название — в шапке меню', 'Например: Лицей № 1')}${fld('school', 'Полное название — для титульных листов', 'Полное название')}${fld('dept', 'Кафедра или методическое объединение', 'Не указано')}<div class="org-2">${fld('min', 'Ведомство', 'Не указано')}${fld('city', 'Город', 'Не указан')}</div></div>
+      <p class="mute small mt">Пустое поле — значение для выбранного типа (оно показано серым). Всё сохраняется само.</p></section>
+    <section class="fz-tile"><h2>${ic('eye')} Как будет в программе</h2>
+      ${row('Обучающиеся', `${who('np')} · нет ${who('gp')} · ${who('dp')}`)}${row('Учебная группа', grpW('n'))}${row('Меню кабинета', `«Работы ${who('gp')}», «${who('np', 1)}»`)}${row('Шапка меню', `Физпрактикум · ${esc(orgShort())}`)}
+      <p class="mute small mt">Пока профиль действует на этом компьютере. На компьютеры класса он будет попадать сам — это следующий шаг (TODO п. 118). Тексты конспектов, Помощника и руководств переведём позже, по этапам.</p></section></div>`;
+}
+document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('[data-org]'); if (!i) return; orgSet(i.dataset.org, i.value.trim()); render(); });
+
 function vTeacherFiles() {
   const by = labNums().map(n => [n, tLabRows(n).length]).filter(x => x[1]), ne = tLabRows('exam').length;
-  ui.main.innerHTML = `<div class="head"><div><h1>Файлы и папка</h1><p class="mute">Загрузка файлов курсантов, общая папка класса, демонстрация работы.</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Файлы и папка</h1><p class="mute">Загрузка файлов ${who('gp')}, общая папка класса, демонстрация работы.</p></div><div class="sp"></div>
       ${TROWS.length ? `<button class="btn line" data-t="clear">${ic('trash-2')} Очистить список</button>` : ''}<button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
-    <div class="drop" data-t="add">${ic('file-text')} Перетащите сюда файлы <b>.lw3</b>, которые сохранили курсанты, или нажмите, чтобы выбрать.</div>
+    <div class="drop" data-t="add">${ic('file-text')} Перетащите сюда файлы <b>.lw3</b>, которые сохранили ${who('np')}, или нажмите, чтобы выбрать.</div>
     ${folderCard()}
     <div class="fz-pgrid fz-pg3 mt"><section class="fz-tile"><h2>${ic('layers')} Загружено</h2>${TROWS.length ? `<div class="th-files">${by.map(([n, k]) => `<button data-t="tlab" data-v="${n}"><b>${k}</b><span>ЛР ${n}</span></button>`).join('')}${ne ? `<button data-t="tlab" data-v="exam"><b>${ne}</b><span>экзаменов</span></button>` : ''}${tLabRows('task').length ? `<button data-t="tlab" data-v="task"><b>${tLabRows('task').length}</b><span>решений задач</span></button>` : ''}</div>` : '<p>Файлов пока нет.</p>'}
-        <p>Файлы хранятся только на этом компьютере, пока вы не очистите список. Повторный файл того же курсанта заменяет прежний.</p></section>
-      ${typeof fzBackupTile === 'function' ? fzBackupTile() : ''}<section class="fz-tile"><h2>${ic('graduation-cap')} Демонстрация</h2><p>Программа сама выполняет ЛР 3 и показывает сводку и отчёт. В список группы это не попадает: удобно показать курсантам, как оформляется работа.</p><button class="btn line" data-t="demo">${ic('play')} Демо-прохождение ЛР 3</button></section></div>`;
+        <p>Файлы хранятся только на этом компьютере, пока вы не очистите список. Повторный файл того же ${who('g')} заменяет прежний.</p></section>
+      ${typeof fzBackupTile === 'function' ? fzBackupTile() : ''}<section class="fz-tile"><h2>${ic('graduation-cap')} Демонстрация</h2><p>Программа сама выполняет ЛР 3 и показывает сводку и отчёт. В список группы это не попадает: удобно показать ${who('dp')}, как оформляется работа.</p><button class="btn line" data-t="demo">${ic('play')} Демо-прохождение ЛР 3</button></section></div>`;
 }
 
 /* «Работы курсантов» открываются на ЛР, которая идёт сейчас по плану занятий (последняя ЛР до текущей недели), иначе - на ЛР 1 */

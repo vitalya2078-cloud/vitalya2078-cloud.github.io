@@ -172,7 +172,7 @@ function wowExamAfter() {
    ===================================================================== */
 function wowSplash() {
   if (!WOW_T || document.querySelector('.wow-spl')) return;
-  const o = wowEl('div', 'wow-spl' + (wowCalm() ? ' calm' : ''), `<canvas></canvas><div class="wow-slogo"><img src="img/brand/icon-128.png" alt=""><b>Физпрактикум</b><small>ЧВВМУ им. П.С. Нахимова</small></div>`);
+  const o = wowEl('div', 'wow-spl' + (wowCalm() ? ' calm' : ''), `<canvas></canvas><div class="wow-slogo"><img src="img/brand/icon-128.png" alt=""><b>Физпрактикум</b><small>${esc(orgShort())}</small></div>`);
   document.body.appendChild(o);
   const cv = o.querySelector('canvas'), c = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
   const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; const cx = W / 2, cy = H / 2 - 40, R = 84;

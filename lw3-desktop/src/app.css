@@ -2464,3 +2464,7 @@ body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
 .fz-lt.sel .fz-n, .fz-lt:hover .fz-n{color:var(--acc)} .fz-lt.done .fz-n{color:var(--ok)}
 .tk-card.ex{border-color:var(--line); background:var(--card)} .tk-card.ex:hover{border-color:var(--acc)}
 .tk-card.ex .tk-no{background:var(--acc-soft); color:var(--acc)} .tk-card.ex .tk-no .ic{color:var(--acc)}
+/* профиль учебного заведения (TODO п. 117) */
+.fz-seg.org-k{grid-template-columns:repeat(2, minmax(0,1fr))}
+.org-r{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line)} .org-r span{color:var(--mute)} .org-r b{text-align:right}
+.org-2{display:grid; grid-template-columns:minmax(0,1fr) 150px; gap:12px}

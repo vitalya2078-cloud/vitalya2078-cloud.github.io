@@ -11,7 +11,7 @@
 const UK_KEY = 'lw3d-umk', UK_QKEY = 'lw3d-umk-q', UKD = '\u2014';
 const UK_DEF = { min: 'Министерство обороны Российской Федерации', vuz: 'Черноморское высшее военно-морское училище имени П.С. Нахимова', kaf: 'Кафедра физики и общетехнических дисциплин', disc: 'Физика', spec: '', city: 'Севастополь', year: String(new Date().getFullYear()),
   author: '', pos: 'преподаватель кафедры физики и общетехнических дисциплин', head: 'Начальник кафедры физики и общетехнических дисциплин', lit: '', lit2: '', nT: 25, nQ: 2, task: 1, nTest: 0, seed: 1, prT: 0, prV: 1 };
-const ukData = () => Object.assign({}, UK_DEF, store.get(UK_KEY, {}));
+const ukData = () => { const P = orgP(); return Object.assign({}, UK_DEF, { min: P.min, vuz: P.school, kaf: P.dept, city: P.city }, store.get(UK_KEY, {})); };   // реквизиты по умолчанию - из профиля заведения (TODO п. 117)
 const ukSet = (k, v) => { const d = store.get(UK_KEY, {}); d[k] = v; store.set(UK_KEY, d); };
 let UKDOC = '', UKLAB = 0, UKEDIT = false, UKSRC = null, UKKB = null;
 const UK_DOCS = [
