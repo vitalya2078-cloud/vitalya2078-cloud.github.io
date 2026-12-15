@@ -41,7 +41,7 @@ await page.fill('#np-fio', 'Первов Пётр Петрович'); await page
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(600); await page.keyboard.press('Escape'); await W(300);
 // цвета: основной - тёмная морская волна (с 2.24), терракотовый - только главная кнопка; фон-картинка только на главной; без стекла
 const col = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return { acc: s.getPropertyValue('--acc').trim(), hot: s.getPropertyValue('--hot').trim() }; });
-ok(/^#0B5E51$/i.test(col.acc) && col.hot, 'основной цвет не тёмная морская волна (2.24): ' + JSON.stringify(col));
+ok(/^#C2410C$/i.test(col.acc) && col.hot, 'основной цвет не оранжевый (2.24.1, светлая тема): ' + JSON.stringify(col));
 const ctas = await page.evaluate(() => [...document.querySelectorAll('.btn.cta')].filter(e => e.offsetParent).length); ok(ctas === 1, 'на главной не одна оранжевая кнопка: ' + ctas);
 ok(await page.evaluate(() => document.body.classList.contains('fz-art')), 'на главной нет фона с формулами');
 ok(await page.evaluate(() => [...document.querySelectorAll('*')].every(e => { const v = getComputedStyle(e).backdropFilter; return !v || v === 'none'; })), 'осталось размытие (backdrop-filter)');

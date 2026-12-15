@@ -1,8 +1,8 @@
 /* Полупрозрачные оттенки готовыми значениями: color-mix() нет в Chromium 109 (Windows 7) */
-:root, [data-theme="dark"]{--bg-84:rgba(20,19,31,0.84); --bg-55:rgba(20,19,31,0.55); --card-84:rgba(30,29,49,0.84); --card-90:rgba(30,29,49,0.9); --card-92:rgba(30,29,49,0.92); --cold-12:rgba(138,168,255,0.12); --acc-l45:#3C7D82; --bad-l35:#663446; --ok-l45:#3A6C5F}
-[data-theme="light"]{--bg-84:rgba(241,238,233,0.84); --bg-55:rgba(241,238,233,0.55); --card-84:rgba(255,255,255,0.84); --card-90:rgba(255,255,255,0.9); --card-92:rgba(255,255,255,0.92); --cold-12:rgba(35,105,176,0.12); --acc-l45:#8DB5AE; --bad-l35:#EAB4BB; --ok-l45:#95C3AD}
+:root, [data-theme="dark"]{--bg-84:rgba(14,16,19,0.84); --bg-55:rgba(14,16,19,0.55); --card-84:rgba(24,27,32,0.84); --card-90:rgba(24,27,32,0.9); --card-92:rgba(24,27,32,0.92); --cold-12:rgba(88,166,255,0.12); --acc-l45:#8A513D; --bad-l35:#753F4A; --ok-l45:#337A5D}
+[data-theme="light"]{--bg-84:rgba(238,240,243,0.84); --bg-55:rgba(238,240,243,0.55); --card-84:rgba(255,255,255,0.84); --card-90:rgba(255,255,255,0.9); --card-92:rgba(255,255,255,0.92); --cold-12:rgba(30,111,214,0.12); --acc-l45:#E4AA92; --bad-l35:#DCA2AC; --ok-l45:#95C3AD}
 /* ===== «Физпрактикум»: меню, разделы, карточки работ, тесты, «О программе» — общее для компьютера и телефона ===== */
-.fz-app{display:grid; grid-template-columns:264px minmax(0,1fr); min-height:100vh}
+.fz-app{display:grid; grid-template-columns:264px minmax(0,1fr); min-height:100vh; --fz-navw:252px}
 .fz-app.mini{grid-template-columns:76px minmax(0,1fr)}
 .fz-nav{position:sticky; top:0; height:100vh; box-sizing:border-box; display:flex; flex-direction:column; gap:2px; padding:20px 14px 14px; background:var(--card); border-right:1px solid var(--line); overflow:auto; z-index:6}
 .fz-brand{display:flex; gap:12px; align-items:center; padding:6px 8px; margin:0 0 16px; border:0; border-radius:12px; background:none; color:var(--tx); font:inherit; text-align:left; cursor:pointer; position:relative}
@@ -164,12 +164,7 @@
 .fz-test.fz-phone .fz-cnt{grid-column:2; font-size:13px; color:var(--mute)}
 
 /* ---------- меню свёрнуто до значков ---------- */
-.fz-app.mini .fz-nav{padding:20px 12px 14px; align-items:center}
-.fz-app.mini .fz-bt, .fz-app.mini .fz-ni span{display:none}
-.fz-app.mini .fz-brand{padding:4px; justify-content:center}
-.fz-app.mini .fz-brand.new::after{content:''; position:absolute; top:0; right:0; width:11px; height:11px; border-radius:50%; background:var(--acc); border:2px solid var(--card)}
-.fz-app.mini .fz-ni{justify-content:center; width:48px; padding:12px 0}
-.fz-app.mini .fz-nav .fz-me{justify-content:center; padding:12px 0 2px; width:100%}
+.fz-app.mini .fz-brand.new::after{content:''; position:absolute; top:2px; left:44px; width:11px; height:11px; border-radius:50%; background:var(--acc); border:2px solid var(--card)}
 .fz-page{margin:0 auto}
 /* что нового */
 .fz-wn{display:flex; gap:16px; align-items:center; padding:16px 20px; margin-bottom:20px; border-radius:20px; background:linear-gradient(110deg, var(--acc-soft), var(--card-92)); border:1px solid var(--line)}
@@ -268,7 +263,6 @@
 /* поиск */
 .fz-sbtn{margin-bottom:8px; border:1px solid var(--line) !important; background:var(--card2) !important}
 .fz-sbtn kbd{margin-left:auto; font-size:13px}
-.fz-app.mini .fz-sbtn kbd{display:none}
 #fz-sr{position:fixed; inset:0; z-index:60; display:flex; justify-content:center; align-items:flex-start; padding-top:11vh; background:rgba(8,10,14,.45)}
 #fz-sr[hidden]{display:none}
 .fz-srbox{width:min(680px, calc(100vw - 32px)); max-height:72vh; display:flex; flex-direction:column; border-radius:20px; background:var(--card); border:1px solid var(--line2); box-shadow:var(--sh-pop); overflow:hidden}
@@ -318,7 +312,6 @@
 /* кабинет преподавателя */
 .tch .fz-brand{cursor:default} .tch .fz-brand:hover{background:none}
 .fz-cnt-b{margin-left:auto; font:700 13px var(--ui); font-style:normal; padding:1px 8px; border-radius:999px; background:var(--card2); color:var(--mute)} .fz-ni.on .fz-cnt-b{background:var(--acc); color:var(--acc-tx)}
-.fz-app.mini .fz-cnt-b{display:none}
 .tpage .head{display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:20px} .tpage .head h1{margin:2px 0 4px; font-size:28px} .tpage .head p{margin:0}
 .tpage .head .btn{width:auto}
 .tpage .ttabs{margin-top:12px} .mb{margin-bottom:14px}
@@ -474,7 +467,7 @@ body.drw #app{margin-right:460px}
 /* лицензия: срок в углу */
 .fz-licchip{display:inline-flex; gap:4px; align-items:center; margin-left:10px; font:600 13px var(--ui); color:var(--mute); white-space:nowrap}
 .fz-licchip .ic{width:13px; height:13px} .fz-licchip.soon{color:var(--warn)}
-.fz-nav .fz-licchip{margin:6px 0 0 14px} .fz-app.mini .fz-nav .fz-licchip{margin:6px 0 0; font-size:0; gap:0}
+.fz-nav .fz-licchip{margin:6px 0 0 14px}
 
 /* графики на экране обработки (живые лабораторные) */
 .le-graph{max-width:620px; margin:10px auto}
@@ -901,7 +894,6 @@ select.fzs-native{display:none !important}
 
 /* Меню курсанта: группы и меню по клику на имя */
 .fz-ng{padding:14px 14px 4px; font:700 13px var(--ui); letter-spacing:.09em; text-transform:uppercase; color:var(--mute)}
-.fz-app.mini .fz-ng{padding:8px 0 6px; width:28px} .fz-app.mini .fz-ng span{display:none} .fz-app.mini .fz-ng::before{content:''; display:block; height:1px; background:var(--line2)}
 .fz-me{position:relative; gap:6px; padding:10px 0 0}
 .fz-me .fz-meb{flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:6px; border-radius:12px; color:var(--tx); font:inherit; text-align:left}
 .fz-me .fz-meb:hover, .fz-me.open .fz-meb, .fz-me.on .fz-meb{background:var(--hover)} .fz-me .fz-meb:hover .ava{box-shadow:none}
@@ -913,8 +905,6 @@ select.fzs-native{display:none !important}
 .fz-ui{all:unset; box-sizing:border-box; display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:8px; cursor:pointer; font:600 14px var(--ui); color:var(--tx2)}
 .fz-ui .ic{width:18px; height:18px} .fz-ui:hover{background:var(--hover); color:var(--tx)} .fz-ui.on{color:var(--acc)}
 .fz-ui.out{margin-top:4px; border-top:1px solid var(--line); border-radius:0 0 8px 8px; color:var(--bad)}
-.fz-app.mini .fz-nav .fz-me{flex-direction:column; align-items:center} .fz-app.mini .fz-nav .fz-mt{display:none} .fz-app.mini .fz-nav .fz-me .fz-meb{flex:none; padding:4px}
-.fz-app.mini .fz-mib{flex-direction:column} .fz-app.mini .fz-nav .fz-umenu{right:auto; width:240px; left:0}
 .fz-me.tme .fz-meb{cursor:default; background:none} .tava{display:grid; place-items:center; background:var(--acc-soft); color:var(--acc)} .tava .ic{width:18px; height:18px}
 .fz-nav .fz-cnt-b{margin-left:auto; font-style:normal; font:700 13px var(--ui); min-width:22px; text-align:center; padding:2px 8px; border-radius:999px; background:var(--hover); color:var(--tx2)} .fz-nav .fz-ni.on .fz-cnt-b{background:var(--acc); color:var(--acc-tx)}
 .lw-ctl .le-dup{display:none !important}
@@ -1281,7 +1271,6 @@ body.full:has(#main > .rail) #hod.right{right:var(--rail)}
 .fz-hpn:hover{border-color:var(--acc); background:var(--acc-soft)} .fz-hpn:hover img{transform:translateY(-2px) rotate(-5deg)}
 .fz-hpn.on, .rl-hp.on{border-color:var(--acc); background:var(--acc-soft)}
 .fz-hpn:focus-visible{outline:2px solid var(--acc); outline-offset:2px}
-.fz-app.mini .fz-hpn{justify-content:center; padding:4px} .fz-app.mini .fz-hpn span{display:none} .fz-app.mini .fz-hpn img{width:34px; height:34px}
 /* выпадающие списки: пункт под мышью и под стрелками подсвечен заметно в обеих темах */
 #fzs-pop button{transition:background .12s ease, color .12s ease}
 #fzs-pop button.hi{background:var(--acc-soft); color:var(--tx)} #fzs-pop button.hi.on{color:var(--acc)}
@@ -1506,7 +1495,6 @@ body.full .btn.wide:is([data-lw="next"],[data-l2="next"],[data-le="next"],[data-
 .fz-hpn b{font-size:14px; font-weight:500; color:inherit} .fz-hpn small{display:none}
 .fz-hpn:hover{background:var(--card2); color:var(--tx)} .fz-hpn:hover img{transform:none}
 .fz-hpn.on{background:var(--acc-soft); color:var(--acc)} .fz-hpn.on b{font-weight:600}
-.fz-app.mini .fz-hpn{width:48px; padding:8px 0}
 /* меню свёрнуто: меню профиля открывается справа от аватарки и не обрезается */
 .fz-app.mini .fz-nav:has(.fz-me.open){overflow:visible}
 .fz-app.mini .fz-nav .fz-umenu{left:calc(100% + 22px); right:auto; bottom:0; width:240px}
@@ -1685,7 +1673,7 @@ body.fzapp{--rail:0px; --tbh:76px; --rpw:0px !important; --isl:var(--card); --is
 /* меню - остров со скруглёнными углами и рамкой */
 .fz-app > .fz-nav{top:12px; height:calc(100vh - 24px); margin:12px 0 12px 12px; border:var(--isl-b); border-radius:20px; background:var(--isl); box-shadow:var(--isl-sh)}
 .fz-app.mini > .fz-nav{margin-right:0}
-.fz-nav .fz-mib{justify-content:flex-end; padding-top:8px} .fz-app.mini .fz-nav .fz-mib{justify-content:center}
+.fz-nav .fz-mib{justify-content:flex-end; padding-top:8px}
 /* заголовок страницы - на странице, справа место под капсулу */
 .fz-col{padding-right:0}
 header.fz-tb{position:relative; top:auto; z-index:1; height:var(--tbh); margin:0; padding:14px calc(var(--capw, 300px) + 32px) 0 34px; background:none}
@@ -2216,11 +2204,11 @@ body.fz-topbar .fz-right{display:none}
 .fz-cap > .fz-acts .fz-ab{width:42px; height:42px}
 .fz-cap > .fz-acts .fz-ab:hover::after{right:auto; left:50%; top:calc(100% + 8px); transform:translateX(-50%)}
 body.fz-topbar .rl-pops{right:16px; top:84px}
-.fz-app:not(.mini){grid-template-columns:228px minmax(0,1fr)}
+.fz-app:not(.mini):not(.peek){grid-template-columns:228px minmax(0,1fr)} .fz-app{--fz-navw:216px}
 .fz-app:not(.mini) > .fz-nav{width:216px}
 body.fz-topbar .fz-page{padding-right:40px}
 body.fz-topbar .fz-page.hpxpage .hpx{padding-right:40px}
-.fz-app:not(.mini){grid-template-columns:252px minmax(0,1fr)} .fz-app:not(.mini) > .fz-nav{width:240px}
+.fz-app:not(.mini):not(.peek){grid-template-columns:252px minmax(0,1fr)} .fz-app:not(.mini) > .fz-nav{width:240px} .fz-app{--fz-navw:240px}
 /* практические занятия: длинный список задач темы прокручивается внутри, страница - нет */
 .tk-two > .tk-rp{max-height:calc(100vh - var(--tbh) - 60px); overflow:auto; padding-right:6px; overscroll-behavior:contain}
 .tk-rp .tk-grid{grid-template-columns:repeat(auto-fill, minmax(220px, 1fr))}
@@ -2248,8 +2236,8 @@ body.fz-topbar .fz-page.hpxpage .hpx{padding-right:40px}
   .kn-page > .kn-course{flex:1 1 auto; min-height:220px; overflow:auto}
 }
 /* кабинет: внизу меню «Преподаватель» целиком - без значка-аватара в развёрнутом меню */
-.fz-app.tch:not(.mini) .tme .tava{display:none} .fz-app.tch:not(.mini) .tme .fz-meb{padding-left:8px} .fz-app.tch:not(.mini) .tme .fz-mib .tb-ic{width:30px}
-.fz-app.tch:not(.mini) .tme .fz-meb{display:none} .fz-app.tch:not(.mini) .tme .fz-mib{display:flex; gap:4px; width:100%; justify-content:space-between}
+.fz-app.tch .tme .tava{display:none} .fz-app.tch .tme .fz-meb{padding-left:8px} .fz-app.tch .tme .fz-mib .tb-ic{width:30px}
+.fz-app.tch .tme .fz-meb{display:none} .fz-app.tch .tme .fz-mib{display:flex; gap:4px; width:100%; justify-content:space-between}
 @media (max-height:820px){ .fz-app.tch .fz-nav a, .fz-app.tch .fz-nav button.fz-ni{padding-top:8px; padding-bottom:8px} .fz-app.tch .fz-ng{padding-top:10px} }
 /* п. 76: цифры одинаковой ширины в таблицах, журнале и баллах */
 table, .tt, .fz-stat b, .fz-best, .stat b, .fz-tries, .rl-tml, .fz-ctm, .jr-g, .fz-tmr, .tk-tp, .fz-prog b{font-variant-numeric:tabular-nums}
@@ -2430,3 +2418,49 @@ small{font-size:max(13px, .833em)}
 .rb-hero .rb-art{width:150px; flex:none; aspect-ratio:16/10; border-radius:12px; overflow:hidden; display:block; background:#1B2B3F}
 .rb-mode .rb-art{grid-row:1 / span 3; width:96px; aspect-ratio:16/10; border-radius:8px; overflow:hidden; align-self:center; display:block}
 .rb-mode .rb-art svg, .rb-hero .rb-art svg{width:100%; height:100%; padding:0; border-radius:0; background:none; display:block; box-sizing:content-box}
+
+/* 2.24.1: свёрнутое меню - та же раскрытая панель, обрезанная по ширине; подписи прозрачные.
+   При раскрытии (наведение или закрепление) пункты не сдвигаются, страница под меню не меняет ширину. */
+.fz-app > .fz-nav{overflow-x:hidden}
+.fz-app.peek > .fz-nav{width:var(--fz-navw)}
+.fz-app.mini > .fz-nav{width:64px; overflow:hidden}
+.fz-app.mini > .fz-nav > *, .fz-app.peek > .fz-nav > *{width:calc(var(--fz-navw) - 26px); min-width:calc(var(--fz-navw) - 26px); flex:none; align-self:flex-start; box-sizing:border-box}
+.fz-app.peek{grid-template-columns:76px minmax(0,1fr) !important}
+.fz-app.peek > .fz-nav{animation:fzpeek2 .18s ease-out}
+@keyframes fzpeek2{from{width:64px}to{width:var(--fz-navw)}}
+.fz-app.mini .fz-nav :is(.fz-bt, .fz-ni > span, .fz-ng > span, .fz-sbtn kbd, .fz-cnt-b, .fz-hpn > span, .fz-mt, .fz-meb > :not(.fz-ava):not(.tava), .fz-licchip > span){opacity:0}
+.fz-app.peek .fz-nav :is(.fz-bt, .fz-ni > span, .fz-ng > span, .fz-sbtn kbd, .fz-cnt-b, .fz-hpn > span, .fz-mt, .fz-meb > *, .fz-licchip > span){transition:opacity .16s ease .04s}
+.fz-app.mini .fz-ng{position:relative} .fz-app.mini .fz-ng::before{content:''; position:absolute; left:12px; width:26px; bottom:9px; height:1px; background:var(--line2)}
+.fz-app.mini > .fz-nav .fz-ni, .fz-app.mini > .fz-nav .fz-hpn{width:38px; min-width:38px; white-space:nowrap; overflow:visible}
+.fz-app.peek > .fz-nav .fz-ni, .fz-app.peek > .fz-nav .fz-hpn{white-space:nowrap}
+/* название в меню целиком внутри подсветки: кнопка закрепления - поверх строки справа, текст до неё не доходит */
+.fz-brow .fz-brand{padding:6px 6px 6px 8px; gap:10px} .fz-brand .logo{width:42px; height:42px}
+.fz-brand b{font-size:18px} .fz-brand .fz-bt{overflow:hidden}
+.fz-brow:has(.fz-nmb) .fz-bt small{padding-right:28px}
+.fz-brow .fz-nmb{position:absolute; right:4px; bottom:6px}
+.fz-app.tch .fz-brand{padding:6px 4px; gap:8px}
+/* главная, лента ЛР кружками: при наведении подсвечивается сам кружок, а не прямоугольник вокруг него */
+.fz-mainx.v2 .fz-ml:hover b{border-color:var(--acc); color:var(--acc); background:var(--acc-soft)}
+.fz-mainx.v2 .fz-ml.done:hover b{background:var(--ok); color:#fff; border-color:var(--acc)}
+@media (max-height:900px), (max-width:1499px){ .fz-mainx.v2 .fz-ml:hover{background:none} }
+/* выбранный пункт оглавления (конспекты, руководства): ровная планка внутри подсветки, а не край рамки, загнутый скруглением */
+.fz-tl, .sg-nav button{position:relative}
+.fz-tl.on, .sg-nav button.on{box-shadow:none}
+.fz-tl.on::before, .sg-nav button.on::before{content:''; position:absolute; left:3px; top:7px; bottom:7px; width:3px; border-radius:3px; background:var(--acc)}
+.fz-note .nb, .rb-tgoal{border-top-left-radius:4px; border-bottom-left-radius:4px}
+/* панели инструментов (оглавление, шпаргалка, заметки) не уходят под кнопку-чайку в углу */
+body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
+/* «Компас»: кнопки портов не шире колонки (была горизонтальная прокрутка панели) */
+.cp-ports{grid-template-columns:repeat(2, minmax(0,1fr))} .cp-ports button{min-width:0; flex-wrap:wrap; column-gap:6px} .cp-ports button b{min-width:0; overflow-wrap:anywhere}
+/* «хлебные крошки» в заголовке: подсветка «Тренажёры» при наведении не срезается слева */
+.fz-tbt b{padding-left:4px; margin-left:-4px}
+
+/* 2.24.1: оранжевый в меру - повторяющиеся номера и подписи в списках нейтральные, оранжевый только у выбранного, при наведении и в кнопках */
+.fz-tn, .tk-tn, .uk-di, .rb-shn{background:var(--panel2); color:var(--tx2); box-shadow:inset 0 0 0 1px var(--line); transition:background .16s ease, color .16s ease, box-shadow .16s ease}
+.fz-ncard:hover .fz-tn, .fz-ncard.kn .fz-tn, .tk-ti:hover .tk-tn, .uk-doc:hover .uk-di, .fz-ttab tr:hover .fz-tn, .rb-shc:hover:not(:disabled):not(.done) .rb-shn{background:var(--acc-soft); color:var(--acc); box-shadow:none}
+.tk-ti.on .tk-tn{background:var(--acc); color:var(--acc-tx); box-shadow:none}
+.rb-shc.done .rb-shn{box-shadow:none}
+.fz-nct small, .fz-ltb .fz-n{color:var(--mute)}
+.fz-lt.sel .fz-n, .fz-lt:hover .fz-n{color:var(--acc)} .fz-lt.done .fz-n{color:var(--ok)}
+.tk-card.ex{border-color:var(--line); background:var(--card)} .tk-card.ex:hover{border-color:var(--acc)}
+.tk-card.ex .tk-no{background:var(--acc-soft); color:var(--acc)} .tk-card.ex .tk-no .ic{color:var(--acc)}
