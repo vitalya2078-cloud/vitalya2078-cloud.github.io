@@ -8,6 +8,11 @@ const errors = [];
 const mk = async (w = 1366, h = 768) => { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', e => errors.push(e.message)); return p; };
 const noScroll = p => p.evaluate(() => ui.main.scrollHeight <= ui.main.clientHeight + 2 && document.scrollingElement.scrollHeight <= innerHeight + 2);
 const page = await mk(), W = ms => page.waitForTimeout(ms);
+const uneven = () => page.evaluate(() => { const out = [];   // соседние колонки одной строки - одной высоты
+  document.querySelectorAll('.fz-labsx, .fz-testsx, .ec-wrap, .tk-two, .uk-grid, .fz-pgrid, .fz-refx.c2, .fz-res2').forEach(par => {
+    const k = [...par.children].filter(e => e.getBoundingClientRect().height > 60), r = k.map(e => e.getBoundingClientRect());
+    if (k.length > 1 && r.every(x => Math.abs(x.top - r[0].top) < 4) && Math.max(...r.map(x => x.height)) - Math.min(...r.map(x => x.height)) > 3) out.push(par.className + ': ' + r.map(x => Math.round(x.height)).join('/')); });
+  return out; });
 await page.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
 
 /* число вопросов */
@@ -22,7 +27,13 @@ await page.fill('#np-fio', 'Замечаев Зиновий Захарович')
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(500); await page.keyboard.press('Escape'); await W(300);
 const small = () => page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => { if (e.closest('svg,.lwp,#printroot,canvas,kbd,sup,sub')) return false; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
   return [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12.9; }).slice(0, 5).map(e => e.tagName + '.' + e.className + ' ' + getComputedStyle(e).fontSize));
-for (const pg of ['main', 'tests', 'notes', 'labs', 'profile']) { await page.evaluate(x => { PAGE = x; SCREEN = 'labs'; render(); }, pg); await W(250); const sm = await small(); ok(!sm.length, `шрифт мельче 13 px на «${pg}»: ${sm}`); }
+for (const pg of ['main', 'tests', 'notes', 'labs', 'profile', 'ref', 'entry', 'tasks']) { await page.evaluate(x => { PAGE = x; SCREEN = 'labs'; render(); }, pg); await W(250); const sm = await small(); ok(!sm.length, `шрифт мельче 13 px на «${pg}»: ${sm}`);
+  const un = await uneven(); ok(!un.length, `блоки разной высоты на «${pg}»: ${un}`); ok(await noScroll(page), `«${pg}» с прокруткой`); }
+// «Тесты»: «Самопроверка» и «Экзамен» на одной линии, попытки - внутри кнопки, таблица не шире карточки
+await page.evaluate(() => { PAGE = 'tests'; render(); }); await W(250);
+ok(await page.evaluate(() => [...document.querySelectorAll('tr.fz-topic')].every(r => { const [a, x] = [r.querySelector('[data-fz="self"]'), r.querySelector('[data-fz="exam"]')].map(e => e.getBoundingClientRect()); return Math.abs(a.top - x.top) < 1 && Math.abs(a.height - x.height) < 1; })), '«Самопроверка» и «Экзамен» на разной высоте');
+ok(await page.evaluate(() => /3\/3/.test(document.querySelector('[data-fz="exam"]').textContent) && /Осталось попыток/.test(document.querySelector('[data-fz="exam"]').title)), 'нет попыток в кнопке «Экзамен»');
+ok(await page.evaluate(() => document.querySelector('.fz-ttab').getBoundingClientRect().right <= document.querySelector('.fz-ttw').getBoundingClientRect().right + 1), 'таблица тем шире карточки');
 await page.evaluate(() => { PAGE = 'main'; render(); }); await W(200);
 ok(await page.evaluate(() => getComputedStyle(document.querySelector('.btn.cta')  || document.body).backgroundColor) !== 'rgba(0, 0, 0, 0)', 'нет главной кнопки');
 await page.evaluate(() => { PAGE = 'tests'; render(); }); await W(300); await page.click('.fz-tta button >> nth=0'); await W(400);
@@ -81,7 +92,8 @@ ok(await page.evaluate(() => fzStoreUse() > 0 && /Отчёт об ошибках
 /* резервная копия: плитка в «Файлы и папка», сохранение и восстановление */
 await page.evaluate(() => { TLAB = 'files'; render(); }); await W(300);
 ok(await page.locator('[data-fz="bk-save"]').count() === 1 && await page.locator('[data-fz="bk-load"]').count() === 1 && await page.locator('.fz-tile .fz-mem').count() === 1, 'нет плитки резервной копии');
-ok(await noScroll(page), '«Файлы и папка» с прокруткой');
+ok(await noScroll(page), '«Файлы и папка» с прокруткой'); ok(!(await uneven()).length, 'плитки «Файлы и папка» разной высоты: ' + await uneven());
+await page.evaluate(() => { TLAB = 'umk'; render(); }); await W(300); ok(!(await uneven()).length, 'блоки УМК разной высоты: ' + await uneven()); await page.evaluate(() => { TLAB = 'files'; render(); }); await W(300);
 const bk = await page.evaluate(() => { localStorage.setItem('fz-bk-mark', 'было'); return fzBackupPack(); });
 ok(await page.evaluate(t => !fzBackupParse(t.replace('было', 'стало')), bk), 'изменённая копия принята');
 await page.evaluate(() => { localStorage.setItem('fz-bk-mark', 'потом'); localStorage.setItem('fz-bk-new', '1'); });

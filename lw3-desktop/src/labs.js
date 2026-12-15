@@ -350,7 +350,7 @@ function pgTests() {
       <td class="fz-ttp"><span class="n">${solved}<small> из ${q.length}</small></span><span class="fz-bar"><i style="width:${Math.round(solved / Math.max(1, q.length) * 100)}%"></i></span></td>
       <td class="fz-ttb">${b ? `<span class="fz-best g${b.grade}" title="Лучший экзамен">${b.score} · «${b.grade}»</span>` : '<span class="mute">—</span>'}</td>
       <td class="fz-tta"><button class="btn line" data-fz="self" data-v="${t}" title="Самопроверка с разбором, без времени">${ic('book-open')} Самопроверка</button>${wrong ? `<button class="btn ghost fz-ib fz-wr" data-fz="selfw" data-v="${t}" title="Повторить ошибки темы">${ic('rotate-ccw')}<small>${wrong}</small></button>` : ''}
-        <span class="fz-exb"><button class="btn line ${lock ? 'off' : ''}" data-fz="exam" data-v="${t}">${ic('timer')} Экзамен</button>${typeof examBtnNote === 'function' ? examBtnNote(t) : ''}</span></td></tr>`; }).join('');
+        ${(xt => `<button class="btn line fz-xb ${lock ? 'off' : ''}" data-fz="exam" data-v="${t}" title="${esc(xt.title)}">${ic('timer')} Экзамен${xt.h}</button>`)(typeof examBtnTag === 'function' ? examBtnTag(t) : { h: '', title: '' })}</td></tr>`; }).join('');
   return pgHead('Тесты и экзамены') +
     `<div class="fz-testsx"><div class="fz-ttw"><table class="fz-ttab"><thead><tr><th></th><th>Тема <small>(нажмите - конспект)</small></th><th>Решено</th><th>Экзамен</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <aside class="fz-tside">${P.head}${P.study}</aside></div>`;

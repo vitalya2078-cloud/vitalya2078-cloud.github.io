@@ -61,7 +61,7 @@ ok(await page.evaluate(() => JSON.stringify(examTries(1))) === JSON.stringify({ 
 await page.evaluate(() => { const T = tsLoad(); for (let i = 0; i < 3; i++) T.att.unshift({ kind: 'exam', topic: 1, score: 40 + i, grade: 3, date: new Date().toISOString() }); tsSave(T); });
 ok(/закончились/.test(await page.evaluate(() => examLock(1))), 'после трёх экзаменов попытки не закончились');
 await page.evaluate(() => { PAGE = 'tests'; render(); }); await W(300);
-ok(/попытки закончились/.test(await page.locator('.fz-topic').first().textContent()), 'на «Тестах» нет «попытки закончились»');
+ok(/0\/3/.test(await page.locator('.fz-topic [data-fz="exam"]').first().textContent()) && /закончились/.test(await page.locator('.fz-topic [data-fz="exam"]').first().getAttribute('title')), 'на «Тестах» нет «попытки закончились» (0/3 в кнопке)');
 ok(await page.locator('.btn.cta').count() === 1 && /итоговый/i.test(await page.locator('.btn.cta').textContent()), 'на «Тестах» оранжевая не только кнопка итогового экзамена');
 await page.evaluate(() => examBonus(PROFILE.id)); ok(await page.evaluate(() => examTries(1).left) === 1 && !(await page.evaluate(() => examLock(1))), '«+1 попытка» не дала попытку');
 // задания в тренажёре «Электрические цепи»: амперметр 0,5 А - отметка сама

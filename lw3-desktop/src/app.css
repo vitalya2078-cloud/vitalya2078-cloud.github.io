@@ -2397,7 +2397,7 @@ body.fz-hc .fz-tile, body.fz-hc .fz-note, body.fz-hc .fz-opt, body.fz-hc .btn.li
 .fz-mem i{display:block; height:6px; border-radius:3px; background:linear-gradient(to right, var(--acc) var(--p), var(--hover) var(--p)); box-shadow:0 0 0 1px var(--line) inset}
 .fz-mem.hi i{background:linear-gradient(to right, var(--bad) var(--p), var(--hover) var(--p))}
 .fz-mem.hi b{color:var(--bad)}
-.fz-tile .fz-mem{margin:8px 0 10px}
+.fz-tile .fz-mem{margin:8px 0 10px; flex:none}
 .fz-pgrid.fz-pg3{grid-template-columns:repeat(3, minmax(0,1fr))}
 @media (max-width:1200px){ .fz-pgrid.fz-pg3{grid-template-columns:1fr} }
 .fz-row{display:flex; flex-wrap:wrap; gap:8px}
@@ -2405,3 +2405,23 @@ body.fz-hc .fz-tile, body.fz-hc .fz-note, body.fz-hc .fz-opt, body.fz-hc .btn.li
 /* шрифт не мельче 13 px и в общих стилях ЛР (печатный отчёт .lwp - бумага, свой размер) */
 .lw-tbl tr.sum td, .lw-pucks button small, .lw-pucks button i, .lw-hint, .lw-who, .lw-ctl-row label{font-size:13px}
 small{font-size:max(13px, .833em)}
+/* выравнивание блоков: колонки одного экрана - одной высоты (по самой высокой, страница не растёт),
+   в растянутой карточке кнопки прижаты к низу, в колонке из нескольких карточек растёт последняя */
+.fz-labsx, .fz-testsx, .ec-wrap, .tk-two, .uk-grid, .fz-pgrid, .fz-refx.c2, .fz-res2{align-items:stretch}
+.fz-lsb{flex:1} .fz-lsx{margin-top:auto}
+.fz-tside > :last-child{flex:1}
+.ec-start, .ec-side{display:flex; flex-direction:column} .ec-start > .btn:last-child{margin-top:auto; align-self:flex-start}
+.fz-refx.c2 > .fz-refc > section:last-child{flex:1}
+.fz-pcol{display:flex; flex-direction:column} .fz-pcol > :last-child{flex:1}
+.fz-pgrid > .fz-tile{display:flex; flex-direction:column} .fz-pgrid > .fz-tile > .fz-row:last-child, .fz-pgrid > .fz-tile > .btn:last-child{margin-top:auto; align-self:flex-start}
+.uk-form{display:flex; flex-direction:column} .uk-form > :last-child{margin-top:auto}
+.fz-pg3 .fz-row{flex-direction:column; align-self:stretch !important} .fz-pg3 .fz-tile .btn{justify-content:center} .fz-pg3 .fz-row .btn, .fz-pg3 .fz-tile > .btn:last-child{align-self:stretch !important}
+.uk-form > :last-child{padding-top:10px}
+/* «Тесты»: попытки экзамена - внутри кнопки, «Самопроверка» и «Экзамен» на одной линии */
+.fz-ttab .fz-tta{white-space:nowrap} .fz-ttab .fz-tta .btn{vertical-align:middle}
+.fz-xt{display:inline-flex; align-items:center; gap:3px; margin-left:2px; padding:1px 7px; border-radius:999px; background:var(--panel2); border:1px solid var(--line); color:var(--tx2); font:700 13px/1.3 var(--ui); font-variant-numeric:tabular-nums}
+.fz-xt.no{color:var(--bad); border-color:var(--bad-soft); background:var(--bad-soft)} .fz-xt .ic{width:12px; height:12px}
+.fz-ttab .fz-tta{padding-right:10px} .fz-ttab .fz-tta > *{margin-left:3px} .fz-ttab .fz-tta .btn{padding:4px 10px; gap:6px} .fz-ttab .fz-xt{padding:1px 6px}
+.fz-testsx:has(.fz-ttab){grid-template-columns:minmax(0,1fr) minmax(260px,300px)}
+.fz-ttab td{padding-left:6px; padding-right:6px} .fz-ttab .fz-ttn{padding-left:10px}
+.fz-ttab{height:100%} .fz-ttab thead tr{height:1px}

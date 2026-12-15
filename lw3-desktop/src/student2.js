@@ -37,6 +37,12 @@ function examBtnNote(topic) {
   const t = examTries(topic); if (!t) return '';
   return `<small class="fz-tries ${t.left ? '' : 'fzt-no'}" title="Попыток экзамена: ${t.lim}">${t.left ? `попыток: ${t.left} из ${t.lim}` : `${ic('lock')} попытки закончились`}</small>`;
 }
+// то же коротко - внутри кнопки «Экзамен» в таблице тем (кнопки «Самопроверка» и «Экзамен» на одной линии)
+function examBtnTag(topic) {
+  const w = examPlanWeek(topic); if (w) return { h: `<span class="fz-xt no">${ic('lock')}</span>`, title: `Экзамен откроется по плану занятий: ${w.txt}` };
+  const t = examTries(topic); if (!t) return { h: '', title: '' };
+  return { h: `<span class="fz-xt ${t.left ? '' : 'no'}">${t.left}/${t.lim}</span>`, title: t.left ? `Осталось попыток: ${t.left} из ${t.lim}` : 'Попытки экзамена закончились - ещё одну может дать преподаватель' };
+}
 // кабинет: +1 попытка всем экзаменам курсанта (учётная запись на этом компьютере)
 function examBonus(pid) { const k = testKey(pid), T = store.get(k, null) || { self: {}, att: [] }; T.bonus = (+(T.bonus || 0)) + 1; store.set(k, T); return T.bonus; }
 
