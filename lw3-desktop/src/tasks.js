@@ -59,7 +59,7 @@ function tkPackDefs(defs) { const body = { format: TK_FFORMAT, v: 1, app: APP_VE
 function tkUnpackDefs(text) {
   let d; try { d = JSON.parse(text); } catch (e) { return { err: 'Это не файл задач.' }; }
   if (!d || d.format !== TK_FFORMAT || !Array.isArray(d.tasks)) return { err: d && d.format === RESULT_FORMAT ? 'Это файл результата, а не файл задач преподавателя.' : 'Это не файл задач.' };
-  const { sig, ...body } = d; if (sig !== hmac256(SIG_KEY, JSON.stringify(body))) return { err: 'Файл задач изменён вручную - открыть его нельзя.' };
+  const { sig, ...body } = d; if (sig !== hmac256(SIG_KEY, JSON.stringify(body)) && sig !== hmac256(SIG_KEY_V1, JSON.stringify(body))) return { err: 'Файл задач изменён вручную - открыть его нельзя.' };
   const ok = d.tasks.filter(t => { try { tkHydrate(t); return true; } catch (e) { return false; } });
   return { defs: ok, bad: d.tasks.length - ok.length };
 }
@@ -523,9 +523,9 @@ document.addEventListener('keydown', e => {
 /* ---------- кабинет преподавателя: решения задач ---------- */
 const TGKEY = 'lw3d-tgrades';
 function tRowTask(r) {
-  const S = r.d.state, x = S.task || {}, ok = r.ok && !!r.d.summary && r.d.summary.grade === x.grade;
+  const S = r.d.state, x = S.task || {}, same = !!r.d.summary && r.d.summary.grade === x.grade, ok = r.ok && same;
   const man = store.get(TGKEY, {})[tKey(S.fio, S.group) + '|' + x.tid];
-  return { fio: S.fio || r.d.student.fio || '—', group: S.group || r.d.student.group || '', x, auth: ok, man, final: man || x.grade };
+  return { fio: S.fio || r.d.student.fio || '—', group: S.group || r.d.student.group || '', x, auth: ok, old: r.old && same, man, final: man || x.grade };
 }
 function vTeacherTask() {
   const rows = TVIEW.map(tRowTask), fake = rows.filter(r => !r.auth).length, avg = rows.length ? (rows.reduce((s, r) => s + (r.final || 0), 0) / rows.length).toFixed(1).replace('.', ',') : '—';
@@ -537,7 +537,7 @@ function vTeacherTask() {
       ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<b>${esc(r.fio)}</b></div></td><td>${esc(r.group)}</td>
         <td>${esc(r.x.title || r.x.tid)}${r.x.W && r.x.W.att > 1 ? ` <span class="pill warn">попытка ${r.x.W.att}</span>` : ''}</td><td class="n">${r.x.no || ''}</td><td>${r.x.W && r.x.W.at ? new Date(r.x.W.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</td>
         <td class="n">${r.x.W ? r.x.W.hints : ''}</td><td><span class="fz-best g${r.x.grade}">«${r.x.grade}»</span></td><td>${r.man ? `<span class="fz-best g${r.man}">«${r.man}»</span> <small class="mute">преп.</small>` : `<span class="fz-best g${r.final}">«${r.final}»</span>`}</td>
-        <td>${r.auth ? `<span class="pill ok">${ic('circle-check')} подлинный</span>` : `<span class="pill bad">${ic('circle-x')} изменён</span>`}</td></tr>`).join('')}</table>`
+        <td>${sigPill(r.auth, r.old)}</td></tr>`).join('')}</table>`
       : '<p class="mute center" style="padding:30px">Файлов решений пока нет. Курсант сохраняет файл после сдачи задачи (или он сам попадает в папку класса).</p>'}</section>`;
 }
 function tOpenTask(r) {
@@ -545,7 +545,7 @@ function tOpenTask(r) {
   if (!T || !x.W) return modal('Решение задачи', '<p>Эта задача отсутствует в сборнике этой версии программы.</p>');
   const V = tkVariant(T, x.W.seed), M = tkCheck(V, x.W, true);
   const k = tKey(row.fio, row.group) + '|' + x.tid;
-  const show = () => { modal(`${esc(row.fio)} · ${esc(row.group)} · ${esc(T.title)}`, `${row.auth ? '' : `<p class="pill bad" style="margin-bottom:12px">${ic('circle-x')} Файл изменён после сохранения в программе — результат не подтверждён</p>`}
+  const show = () => { modal(`${esc(row.fio)} · ${esc(row.group)} · ${esc(T.title)}`, `${sigWarn(row.auth, row.old)}
     <div class="stats"><div class="stat"><small>Оценка программы</small><b>«${x.grade}»</b></div><div class="stat"><small>Подсказки</small><b>${x.W.hints}</b></div><div class="stat"><small>Проверок</small><b>${x.W.checks}</b></div><div class="stat"><small>Вариант</small><b>${V.no}</b></div></div>
     <p class="mute small">${esc((x.why || []).join('; ') || 'Решено верно, без подсказок.')}</p>
     <div class="tk-cond mt">${tkText(V)}</div><div class="mt">${tkSheet(V, x.W, M, true)}</div>
@@ -556,7 +556,7 @@ function tOpenTask(r) {
 function tCsvTask() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const head = ['ФИО', 'Класс', 'Тема', 'Задача', 'Вариант', 'Попытка', 'Сдано', 'Подсказки', 'Оценка программы', 'Оценка преподавателя', 'Подлинность'];
-  const lines = TVIEW.map(tRowTask).map(r => [r.fio, r.group, (tkTopic(r.x.topic) || {}).t || '', r.x.title, r.x.no, r.x.W ? r.x.W.att : '', r.x.W && r.x.W.at ? new Date(r.x.W.at).toLocaleString('ru-RU') : '', r.x.W ? r.x.W.hints : '', r.x.grade, r.man || '', r.auth ? 'подлинный' : 'ИЗМЕНЁН'].map(q).join(';'));
+  const lines = TVIEW.map(tRowTask).map(r => [r.fio, r.group, (tkTopic(r.x.topic) || {}).t || '', r.x.title, r.x.no, r.x.W ? r.x.W.att : '', r.x.W && r.x.W.at ? new Date(r.x.W.at).toLocaleString('ru-RU') : '', r.x.W ? r.x.W.hints : '', r.x.grade, r.man || '', sigWord(r.auth, r.old)].map(q).join(';'));
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
 

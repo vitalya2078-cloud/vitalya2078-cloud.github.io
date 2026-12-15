@@ -9,8 +9,8 @@
    Тире в документах - длинное: в исходниках оно записано как — (сборка заменяет «—» на дефис для экрана).
    ===================================================================== */
 const UK_KEY = 'lw3d-umk', UK_QKEY = 'lw3d-umk-q', UKD = '\u2014';
-const UK_DEF = { min: 'Министерство обороны Российской Федерации', vuz: '', kaf: 'Кафедра физики', disc: 'Физика', spec: '', city: '', year: String(new Date().getFullYear()),
-  author: '', pos: 'преподаватель кафедры физики', head: 'Начальник кафедры физики', nT: 25, nQ: 2, task: 1, nTest: 0, seed: 1, prT: 0, prV: 1 };
+const UK_DEF = { min: 'Министерство обороны Российской Федерации', vuz: 'Черноморское высшее военно-морское училище имени П.С. Нахимова', kaf: 'Кафедра физики и общетехнических дисциплин', disc: 'Физика', spec: '', city: 'Севастополь', year: String(new Date().getFullYear()),
+  author: '', pos: 'преподаватель кафедры физики и общетехнических дисциплин', head: 'Начальник кафедры физики и общетехнических дисциплин', lit: '', lit2: '', nT: 25, nQ: 2, task: 1, nTest: 0, seed: 1, prT: 0, prV: 1 };
 const ukData = () => Object.assign({}, UK_DEF, store.get(UK_KEY, {}));
 const ukSet = (k, v) => { const d = store.get(UK_KEY, {}); d[k] = v; store.set(UK_KEY, d); };
 let UKDOC = '', UKLAB = 0, UKEDIT = false, UKSRC = null, UKKB = null;
@@ -22,8 +22,23 @@ const UK_DOCS = [
   ['gloss', 'Глоссарий', 'book-marked', 'Понятия, величины и законы курса с определениями']];
 const UK_FIELDS = [['min', 'Ведомство'], ['vuz', 'Полное наименование вуза'], ['kaf', 'Кафедра'], ['disc', 'Дисциплина'], ['spec', 'Специальность (код и название)'], ['city', 'Город'], ['year', 'Год'],
   ['author', 'Составитель: звание, Фамилия И. О.'], ['pos', 'Должность составителя'], ['head', 'Кто подписывает билеты (должность)']];
-const UK_LIT = ['Трофимова Т. И. Курс физики: учеб. пособие для вузов. \u2014 М.: Академия.', 'Савельев И. В. Курс общей физики: в 3 т. \u2014 СПб.: Лань.',
-  'Детлаф А. А., Яворский Б. М. Курс физики: учеб. пособие для втузов. \u2014 М.: Академия.'];
+/* список литературы: преподаватель правит в «УМК» → «Список литературы» (год, страницы, ЭБС - по фонду библиотеки училища) */
+const UK_LIT = ['Трофимова Т. И. Курс физики : учебник для вузов. \u2014 М. : Академия, [год]. \u2014 [число] с.',
+  'Савельев И. В. Курс общей физики : учебное пособие : в 3 т. \u2014 СПб. : Лань, [год].',
+  'Детлаф А. А., Яворский Б. М. Курс физики : учебное пособие для втузов. \u2014 М. : Академия, [год]. \u2014 [число] с.'];
+const UK_LIT2 = ['Чертов А. Г., Воробьёв А. А. Задачник по физике : учебное пособие для втузов. \u2014 М. : Физматлит, [год].',
+  'Волькенштейн В. С. Сборник задач по общему курсу физики. \u2014 СПб. : Книжный мир, [год].',
+  'Трофимова Т. И. Сборник задач по курсу физики с решениями : учебное пособие. \u2014 М. : Высшая школа, [год].',
+  'Электронно-библиотечная система училища: [название ЭБС, адрес в сети училища].'];
+const ukLines = s => String(s || '').split(/\r?\n/).map(x => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
+const ukLit = () => { const L = ukLines(ukData().lit); return L.length ? L : UK_LIT; };
+const ukLit2 = () => { const L = ukLines(ukData().lit2); return L.length ? L : UK_LIT2; };
+function ukLitModal() {
+  const D = ukData(), ta = (id, v) => `<textarea class="inp uk-lta" id="${id}" rows="6">${esc(v.join('\n'))}</textarea>`;
+  modal(`${ic('library')} Список литературы`, `<p class="mute small">По одному источнику в строке. Укажите год издания и число страниц по фонду библиотеки училища: основная литература обычно не старше 5-10 лет; добавьте электронно-библиотечную систему. Список попадёт в рабочую программу, методические указания и ФОС.</p>
+    <label class="field">Основная литература${ta('uk-lit', ukLit())}</label><label class="field">Дополнительная литература и ресурсы${ta('uk-lit2', ukLit2())}</label>`,
+    `<button class="btn ghost" data-t="uk-litreset">Вернуть исходный</button><button class="btn" data-t="uk-litsave">${ic('check')} Сохранить</button>`);
+}
 
 async function ukLoad(need) {
   const P = [notesLoad()];
@@ -116,7 +131,7 @@ function ukDocLabs() {
       `Все вычисления курсант выполняет самостоятельно: программа проверяет записанные значения, но не вычисляет их за курсанта. Результаты работы сохраняются в файл, защищённый цифровой подписью, ${UKD} файл сдаётся преподавателю или сохраняется в общую папку учебного класса.`,
       'В конце описания каждой работы приведены вопросы для самоконтроля, вопросы к допуску и контрольные вопросы к защите.'].map(t => ({ k: 'p', r: [t] })));
   ns.forEach(n => B.push(...ukLabBlocks(n)));
-  B.push({ k: 'h', l: 1, pb: 1, r: ['Список литературы'] }, ...UK_LIT.map((t, k) => ({ k: 'li', mk: (k + 1) + '.', r: [t] })));
+  B.push({ k: 'h', l: 1, pb: 1, r: ['Список литературы'] }, ...ukLit().map((t, k) => ({ k: 'li', mk: (k + 1) + '.', r: [t] })));
   return { title: one ? `Методические указания к ЛР № ${UKLAB}` : 'Методические указания к лабораторным работам', file: one ? `Методические_указания_ЛР${UKLAB}` : 'Методические_указания_ЛР_1-14', B, toc: !one };
 }
 
@@ -296,9 +311,9 @@ function vTeacherUmk() {
   ui.main.innerHTML = `<div class="head"><div><h1>УМК дисциплины</h1><p class="mute">Документы учебно-методического комплекса из содержания программы. В Word их можно доработать под формы вуза.</p></div></div>
     <div class="uk-grid"><section class="fz-tile uk-form"><h2>${ic('school')} Данные для титульных листов</h2>
       <div class="uk-fields">${UK_FIELDS.map(([k, t]) => `<label class="${k === 'vuz' || k === 'min' || k === 'spec' ? 'w' : ''}"><span>${t}</span><input class="inp" data-uk="${k}" value="${esc(D[k] || '')}" placeholder="${k === 'vuz' ? 'Например: Черноморское высшее военно-морское училище' : ''}" autocomplete="off"></label>`).join('')}</div>
-      <p class="mute small">Сохраняется само. Пустые поля в документах показаны в квадратных скобках.</p></section>
-      <section class="fz-tile uk-docs"><h2>${ic('library')} Документы</h2>${UK_DOCS.map(([k, t, i, d]) => `<div class="uk-doc"><span class="uk-di">${ic(i)}</span><span class="uk-dt" title="${esc(d)}"><b>${t}</b><small>${d}</small></span>
-        <span class="uk-da"><button class="btn line" data-t="uk-open" data-v="${k}">${ic('eye')} Открыть</button><button class="btn line" data-t="uk-word" data-v="${k}" title="Сохранить файл Word (.docx)">${ic('file-text')} Word</button></span></div>`).join('')}</section></div>`;
+      <div class="uk-foot"><p class="mute small" title="Пустые поля в документах показаны в квадратных скобках">Сохраняется само. Пустое - в [скобках].</p><button class="btn line" data-t="uk-lit">${ic('library')} Список литературы</button></div></section>
+      <section class="fz-tile uk-docs"><h2>${ic('library')} Документы</h2>${UK_DOCS.map(([k, t, i, d]) => `<div class="uk-doc"><span class="uk-di">${ic(i)}</span><span class="uk-dt" title="${esc(t + ': ' + d)}"><b>${t}</b><small>${d}</small></span>
+        <span class="uk-da"><button class="btn line uk-eye" data-t="uk-open" data-v="${k}" title="Открыть">${ic('eye')}</button><button class="btn line" data-t="uk-word" data-v="${k}" title="Сохранить файл Word (.docx)">${ic('file-text')} Word</button></span></div>`).join('')}</section></div>`;
 }
 function vUkDoc() {
   const doc = ukDocNow(), D = ukData(), t = UK_DOCS.find(x => x[0] === UKDOC);
@@ -335,6 +350,9 @@ document.addEventListener('click', async e => {
   else if (a === 'uk-lab') { UKLAB = +v; render(); }
   else if (a === 'uk-shuffle') { ukSet('seed', (+ukData().seed || 1) + 1); render(); }
   else if (a === 'uk-qedit') { UKEDIT = true; render(); }
+  else if (a === 'uk-lit') ukLitModal();
+  else if (a === 'uk-litsave') { ukSet('lit', ($('#uk-lit') || {}).value || ''); ukSet('lit2', ($('#uk-lit2') || {}).value || ''); $('#modal').hidden = true; toast(`${ic('circle-check')} Список литературы сохранён`); }
+  else if (a === 'uk-litreset') { ukSet('lit', ''); ukSet('lit2', ''); $('#modal').hidden = true; toast('Вернул исходный список литературы'); }
   else if (a === 'uk-qcancel') { UKEDIT = false; render(); }
   else if (a === 'uk-qsave') { const ta = $('#uk-qta'); const txt = ta ? ta.value : ''; if (!ukQParse(txt).length) return toast('В перечне нет ни одного вопроса', 'bad'); store.set(UK_QKEY, txt.trim() === ukQDefault().trim() ? '' : txt); UKEDIT = false; render(); toast(`${ic('circle-check')} Перечень сохранён`); }
   else if (a === 'uk-qreset') fzAsk('Ваши правки перечня будут удалены.', () => { store.set(UK_QKEY, ''); UKEDIT = false; render(); }, { title: 'Вернуть исходный перечень?', yes: 'Вернуть', danger: true });

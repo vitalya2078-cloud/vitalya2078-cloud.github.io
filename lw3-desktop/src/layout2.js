@@ -43,7 +43,7 @@ function vTrainer(S, st) {
   } else if (done) {
     title = 'Опыты завершены'; sub = `${L3.N} из ${L3.N}`;
     plan = runList(S, -1);
-    dock = `<p class="say">Переходи к обработке результатов.</p><div class="ctl"><button class="btn" data-l3="next" data-primary>К обработке ${kbd('Enter')}</button></div>`;
+    dock = `<p class="say">Переходите к обработке результатов.</p><div class="ctl"><button class="btn" data-l3="next" data-primary>К обработке ${kbd('Enter')}</button></div>`;
   } else {
     const ctl = expControls(S), at = PLAN_AT[L3V.phase] ?? 0;
     title = `Опыт ${n + 1} из ${L3.N}`; sub = `выполнено ${n} из ${L3.N}`;
@@ -55,7 +55,7 @@ function vTrainer(S, st) {
       <section class="card"><div class="tr-h"><b>${title}</b><span>${sub}</span></div>
         <ol class="plan">${plan}</ol></section>
       <section class="card meters"><div class="meter"><small>Δh, мм</small><b id="d-h">0</b></div><div class="meter"><small>Секундомер</small><b id="d-sw">—</b></div><div class="meter proc"><small>Процесс в баллоне</small><b id="d-proc">—</b></div></section>
-      <section class="card tr-tip">${ic('target')}<span>Раньше закроешь K₀ — h₂ больше и γ завышен; позже — h₂ меньше и γ занижен.</span></section>
+      <section class="card tr-tip">${ic('target')}<span>Раньше закроете K₀ — h₂ больше и γ завышен; позже — h₂ меньше и γ занижен.</span></section>
     </aside>
     <div class="tr-c"><div class="tr-stage"><canvas id="l3-cv" aria-label="Установка Клемана — Дезорма"></canvas></div>
       <div class="tr-dock">${dock}<p class="lw-msg" id="lw-msg"></p></div></div>

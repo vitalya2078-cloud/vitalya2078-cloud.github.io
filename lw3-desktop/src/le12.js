@@ -23,27 +23,27 @@ leRegister(12, (() => {
     rig0: () => ({ on: false, warm: 0, T: 100, run: null, last: null, src: false, pl: {} }),
     exps: [
       { id: 'bg', tab: 'Фон', need: 1, title: 'Опыт 1. Фон установки', tableTitle: 'Фон (без источника), t = 100 с',
-        desc: () => 'Контейнер с источником закрыт, пластинок нет. Включи счёт на 100 с и запиши число импульсов фона.',
-        cols: [{ k: 'N', label: 'Nф, имп', ph: '0', tol: .5, d: 0, err: 'N — перепиши число импульсов с табло' }],
+        desc: () => 'Контейнер с источником закрыт, пластинок нет. Включите счёт на 100 с и запишите число импульсов фона.',
+        cols: [{ k: 'N', label: 'Nф, имп', ph: '0', tol: .5, d: 0, err: 'N — перепишите число импульсов с табло' }],
         ctl: S => ctl(S, 'bg'), hint: () => 'Время 100 с, «Пуск».',
-        ready: S => { const m = stMsg(S); if (m) return m; const L = last(S); if (!L) return 'Нажми «Пуск».'; if (L.src) return 'Закрой контейнер с источником: нужен фон.'; if (L.T !== 100) return 'Время счёта - 100 с.'; return null; },
+        ready: S => { const m = stMsg(S); if (m) return m; const L = last(S); if (!L) return 'Нажмите «Пуск».'; if (L.src) return 'Закройте контейнер с источником: нужен фон.'; if (L.T !== 100) return 'Время счёта - 100 с.'; return null; },
         truth: S => ({ N: last(S).N }) },
       { id: 'abs', tab: 'Кривая поглощения', need: 8, title: 'Опыт 2. Кривая поглощения', tableTitle: 'Таблица 1. Поглощение β-излучения в алюминии (t = 100 с)',
-        desc: () => 'Открой контейнер. Первое измерение - без пластинок (ρd = 0). Затем клади алюминиевые пластинки между источником и детектором (толщина каждой - в мг/см²; на установке видна сумма) и каждый раз считай 100 с. Всего 8 толщин; к концу скорость счёта должна упасть в 3–4 раза.',
-        cols: [{ k: 'd', label: 'ρd, мг/см²', ph: '0', tol: .5, d: 0, err: 'ρd — перепиши суммарную толщину пластинок' }, { k: 'N', label: "N', имп", ph: '0', tol: .5, d: 0, err: 'N — перепиши число импульсов с табло' }],
-        ctl: S => ctl(S, 'abs'), hint: (S, k) => (k ? 'Добавь пластинку (толщина больше прежней), «Пуск» на 100 с, запиши ρd и N.' : 'Без пластинок: «Пуск» на 100 с, запиши ρd = 0 и N.'),
+        desc: () => 'Откройте контейнер. Первое измерение - без пластинок (ρd = 0). Затем кладите алюминиевые пластинки между источником и детектором (толщина каждой - в мг/см²; на установке видна сумма) и каждый раз считайте 100 с. Всего 8 толщин; к концу скорость счёта должна упасть в 3–4 раза.',
+        cols: [{ k: 'd', label: 'ρd, мг/см²', ph: '0', tol: .5, d: 0, err: 'ρd — перепишите суммарную толщину пластинок' }, { k: 'N', label: "N', имп", ph: '0', tol: .5, d: 0, err: 'N — перепишите число импульсов с табло' }],
+        ctl: S => ctl(S, 'abs'), hint: (S, k) => (k ? 'Добавьте пластинку (толщина больше прежней), «Пуск» на 100 с, запишите ρd и N.' : 'Без пластинок: «Пуск» на 100 с, запишите ρd = 0 и N.'),
         ready: S => { const m = stMsg(S); if (m) return m; const L = last(S), rows = S.rows.abs || [], k = rows.length;
-          if (!rd(S).src) return 'Открой контейнер с источником.'; if (!L) return 'Нажми «Пуск» (100 с).'; if (L.T !== 100) return 'Время счёта - 100 с.'; if (L.d !== d(S) || !L.src) return 'Пластинки изменены после счёта - нажми «Пуск» ещё раз.';
-          if (k === 0 && d(S) !== 0) return 'Первое измерение - без пластинок.'; if (k && d(S) <= rows[k - 1].d) return 'Толщина должна быть больше, чем в прошлом измерении: добавь пластинку.'; return null; },
-        check: (S, rows, row) => (rows.length === 7 && row.N > .35 * rows[0].N ? 'последняя толщина мала: интенсивность должна упасть в 3–4 раза - добавь пластинки' : null),
+          if (!rd(S).src) return 'Откройте контейнер с источником.'; if (!L) return 'Нажмите «Пуск» (100 с).'; if (L.T !== 100) return 'Время счёта - 100 с.'; if (L.d !== d(S) || !L.src) return 'Пластинки изменены после счёта - нажмите «Пуск» ещё раз.';
+          if (k === 0 && d(S) !== 0) return 'Первое измерение - без пластинок.'; if (k && d(S) <= rows[k - 1].d) return 'Толщина должна быть больше, чем в прошлом измерении: добавьте пластинку.'; return null; },
+        check: (S, rows, row) => (rows.length === 7 && row.N > .35 * rows[0].N ? 'последняя толщина мала: интенсивность должна упасть в 3–4 раза - добавьте пластинки' : null),
         truth: S => ({ d: last(S).d, N: last(S).N }) }
     ],
     act(S, c, v) {
       const R = rd(S);
       if (c === 'snd') { leMuteToggle(); return LEA.mute ? 'Звук выключен.' : 'Звук включён.'; }
       if (c === 'power') { R.on = !R.on; R.run = null; R.last = null; if (R.on) { R.warm = 5; leSndInit(); return 'Блок включён: высокое напряжение на ФЭУ, прогрев.'; } R.warm = 0; return; }
-      if (!R.on) return 'Сначала включи «Сеть».';
-      if (R.run && c !== 'reset') return 'Идёт счёт: дождись конца или нажми «Сброс».';
+      if (!R.on) return 'Сначала включите «Сеть».';
+      if (R.run && c !== 'reset') return 'Идёт счёт: дождитесь конца или нажмите «Сброс».';
       if (c === 'T') { R.T = +v; return; }
       if (c === 'start') { if (R.warm > 0) return 'Блок ещё прогревается.'; R.run = { T: R.T, t: 0, N: 0, src: R.src, d: d(S) }; R.last = null; leSndInit(); return; }
       if (c === 'reset') { R.run = null; R.last = null; return; }
@@ -52,9 +52,9 @@ leRegister(12, (() => {
       if (c === 'pl0') { R.pl = {}; R.last = null; return; }
     },
     prep: {
-      view: () => leCard('Подготовка установки', '<p class="mute small">Включи пересчётный блок «Сеть» (на ФЭУ подаётся высокое напряжение) и дождись конца прогрева. Пластинок между контейнером и детектором быть не должно, контейнер с источником пока закрыт.</p>'),
+      view: () => leCard('Подготовка установки', '<p class="mute small">Включите пересчётный блок «Сеть» (на ФЭУ подаётся высокое напряжение) и дождитесь конца прогрева. Пластинок между контейнером и детектором быть не должно, контейнер с источником пока закрыт.</p>'),
       ctl: S => ctl(S, 'prep'),
-      check(S) { const R = rd(S), b = []; if (!R.on) b.push('блок не включён'); else if (R.warm > 0) b.push('идёт прогрев'); if (d(S)) b.push('убери пластинки'); if (R.src) b.push('закрой контейнер'); return b; }
+      check(S) { const R = rd(S), b = []; if (!R.on) b.push('блок не включён'); else if (R.warm > 0) b.push('идёт прогрев'); if (d(S)) b.push('уберите пластинки'); if (R.src) b.push('закройте контейнер'); return b; }
     },
     live: {
       tick(S, dt) {
@@ -134,11 +134,11 @@ leRegister(12, (() => {
     tol: k => (/^[nm]\d/.test(k) ? { abs: .0051, rel: .001 } : /^nd/.test(k) ? { rel: .0015, abs: .0051 } : /^lg/.test(k) ? { abs: .006 } : { rel: .03 }),
     procView(S, o, I) {
       const rows = o.a.map((r, i) => `<tr><td>${i + 1}</td><td>${r.d}</td><td>${r.N}</td><td>${I('n' + i)}</td><td>${I('m' + i)}</td><td>${I('nd' + i)}</td><td>${I('lg' + i)}</td></tr>`).join('');
-      const t1 = leCard('Таблица 1. Кривая поглощения', `<p class="mute small">Фон N<sub>ф</sub> = ${leFix(o.Nf, 2)} имп/с. N' = N/100 — скорость счёта; N'' = N' − N<sub>ф</sub>; с поправкой на мёртвое время N<sub>d</sub> = N''/(1 − N''τ), τ = 10⁻⁴ с. Посчитайте N', N'' (два знака после запятой) и N<sub>d</sub> (четыре значащие цифры). Найди lg N<sub>d</sub> (три знака после запятой).</p>
+      const t1 = leCard('Таблица 1. Кривая поглощения', `<p class="mute small">Фон N<sub>ф</sub> = ${leFix(o.Nf, 2)} имп/с. N' = N/100 — скорость счёта; N'' = N' − N<sub>ф</sub>; с поправкой на мёртвое время N<sub>d</sub> = N''/(1 − N''τ), τ = 10⁻⁴ с. Посчитайте N', N'' (два знака после запятой) и N<sub>d</sub> (четыре значащие цифры). Найдите lg N<sub>d</sub> (три знака после запятой).</p>
         <div class="lw-scroll"><table class="lw-tbl"><tr><th>№</th><th>ρd, мг/см²</th><th>N за 100 с</th><th>N', имп/с</th><th>N'', имп/с</th><th>N<sub>d</sub>, имп/с</th><th>lg N<sub>d</sub></th></tr>${rows}</table></div>${lePCheck(1)}`);
       const ok1 = Object.keys(S.procOk).filter(k => /^lg/.test(k)).length && D.tables[1].every(k => S.procOk[k]);
       const g = ok1 ? `<div class="le-graph">${leGraphSvg({ series: [{ pts: o.a.map((r, i) => [r.d, o['lg' + i]]), col: '#1f4fd8', name: 'lg Nd' }, { pts: [[0, o.a0], [o.a[o.a.length - 1].d, o.a0 + o.b * o.a[o.a.length - 1].d]], col: '#c0392b', line: true, mark: 'none', name: 'прямая' }], xl: 'ρd, мг/см²', yl: 'lg Nd', ymin: Math.floor((o.a0 + o.b * o.a[o.a.length - 1].d) * 10) / 10 - .1, ymax: o.a0 + .15 })}</div>` : '';
-      const t2 = leCard('Таблица 2. Слой половинного ослабления и энергия', `${g}<p class="mute small">По графику (прямая в полулогарифмическом масштабе) найди Δ = ρd·lg2/(lg N₀ − lg N<sub>d</sub>), мг/см². E<sub>max</sub>: Δ = 55E<sup>1,66</sup> при 0,15–0,7 МэВ, Δ = 53E<sup>1,47</sup> при 0,7–2,5 МэВ (по твоему Δ). Пробег R = 412·E<sup>1,265 − 0,0954 ln E</sup> мг/см². Какой это изотоп?</p>
+      const t2 = leCard('Таблица 2. Слой половинного ослабления и энергия', `${g}<p class="mute small">По графику (прямая в полулогарифмическом масштабе) найдите Δ = ρd·lg2/(lg N₀ − lg N<sub>d</sub>), мг/см². E<sub>max</sub>: Δ = 55E<sup>1,66</sup> при 0,15–0,7 МэВ, Δ = 53E<sup>1,47</sup> при 0,7–2,5 МэВ (по вашему Δ). Пробег R = 412·E<sup>1,265 − 0,0954 ln E</sup> мг/см². Какой это изотоп?</p>
         <div class="lw-row three"><label>Δ, мг/см² ${I('D')}</label><label>E<sub>max</sub>, МэВ ${I('E')}</label><label>R, мг/см² ${I('Rm')}</label></div>
         <div class="lw-ctl-row"><span class="mute small">Изотоп:</span>${ISO.map(([k, n, E]) => `<button class="btn ${S.proc.iso === k ? '' : 'line'} lp-btn" data-le="pick" data-k="iso" data-v="${k}">${n} (${leFix(E, 2)} МэВ)</button>`).join('')}</div>${lePCheck(2)}`);
       return t1 + t2;
@@ -207,7 +207,7 @@ leRegister(12, (() => {
       ['Как по кривой найти N₀?', 'Продолжить прямую до ρd = 0', ['Взять последнюю точку', 'Взять фон', 'N₀ не нужен']]
     ]
   };
-  const stMsg = S => { const R = rd(S); if (!R.on) return 'Включи «Сеть».'; if (R.warm > 0) return 'Идёт прогрев.'; if (R.run) return 'Идёт счёт…'; return null; };
+  const stMsg = S => { const R = rd(S); if (!R.on) return 'Включите «Сеть».'; if (R.warm > 0) return 'Идёт прогрев.'; if (R.run) return 'Идёт счёт…'; return null; };
   function ctl(S, st) {
     const R = rd(S), run = !!R.run;
     const p1 = `<div class="lw-ctl-row">${leB('power', R.on ? `${ic('circle-check')} «Сеть»: ${R.warm > 0 ? 'прогрев…' : 'включено'}` : 'Включить «Сеть»', '', R.on ? '' : 'line')}${leB('snd', LEA.mute ? `${ic('volume-x')} Звук выключен` : `${ic('volume-2')} Звук`, '', 'line')}</div>`;

@@ -25,13 +25,13 @@ leRegister(11, (() => {
     const row = id ? `<div class="lw-ctl-row">${leB('series', z ? `${ic('timer')} Серия идёт: ${z.k.length} из ${SER[id].n}` : `${ic('play')} Серия: ${SER[id].n} измерений по ${SER[id].T} с`, id, z ? 'line' : '', !rd(S).on || rd(S).warm > 0 || !!z)}</div>` : '';
     return GM.ctl(S, GM.srcRow(S, [['none', 'источник убран'], ['G', 'γ-источник под счётчиком']]), row); };
   const stOk = (S, id) => { const m = GM.stateMsg(S); if (m) return m; const R = rd(S), E = SER[id];
-    if (R.U !== S.p.Up) return `Установи рабочее напряжение ${S.p.Up} В.`; if (R.src !== E.src) return `Под счётчиком должно быть: ${E.src === 'G' ? 'γ-источник' : 'ничего (фон)'}.`;
-    if (R.T !== E.T) return `Выбери время счёта ${E.T} с.`; return null; };
+    if (R.U !== S.p.Up) return `Установите рабочее напряжение ${S.p.Up} В.`; if (R.src !== E.src) return `Под счётчиком должно быть: ${E.src === 'G' ? 'γ-источник' : 'ничего (фон)'}.`;
+    if (R.T !== E.T) return `Выберите время счёта ${E.T} с.`; return null; };
   const exp = (id, tab, title, desc) => ({ id, tab, need: 1, title, tableTitle: `Результат серии: ${SER[id].name}`,
-    desc: S => desc + ` Запиши среднее число отсчётов k̄ = Σkᵢnᵢ/N (два знака после запятой) по таблице частот под установкой.`,
-    cols: [{ k: 'km', label: 'k̄', ph: '0,00', tol: .0051, d: 2, err: 'k̄ — пересчитай среднее по таблице частот: Σkᵢnᵢ/N' }],
-    ctl: S => ctl(S, id), hint: () => `Нажми «Серия»: ${SER[id].n} измерений по ${SER[id].T} с.`,
-    ready: S => { const a = ser(S, id); if (cur(S)) return 'Идёт серия измерений…'; if (!a) return stOk(S, id) || `Нажми «Серия»: ${SER[id].n} измерений по ${SER[id].T} с.`; return null; },
+    desc: S => desc + ` Запишите среднее число отсчётов k̄ = Σkᵢnᵢ/N (два знака после запятой) по таблице частот под установкой.`,
+    cols: [{ k: 'km', label: 'k̄', ph: '0,00', tol: .0051, d: 2, err: 'k̄ — пересчитайте среднее по таблице частот: Σkᵢnᵢ/N' }],
+    ctl: S => ctl(S, id), hint: () => `Нажмите «Серия»: ${SER[id].n} измерений по ${SER[id].T} с.`,
+    ready: S => { const a = ser(S, id); if (cur(S)) return 'Идёт серия измерений…'; if (!a) return stOk(S, id) || `Нажмите «Серия»: ${SER[id].n} измерений по ${SER[id].T} с.`; return null; },
     truth: S => ({ km: mean(ser(S, id)) }),
     below: S => freqCard(S, id) });
   const freqCard = (S, id) => { const a = ser(S, id); if (!a) return ''; const f = freqTbl(a);
@@ -43,16 +43,16 @@ leRegister(11, (() => {
     hidden() { const r = Math.random, Us = Math.round(320 + r() * 30), wB = 36, wP = 150;
       return { Us, wB, wP, sl: 3, tau: 1.8e-4, bg: +(.5 + r() * .25).toFixed(3), nG: +(2.6 + r() * 1.8).toFixed(3), Up: Math.round((Us + wB + wP / 2) / 10) * 10 }; },
     rig0: () => GM.rig0(250, 'none'),
-    exps: [exp('bg', 'Фон', 'Опыт 1. Фон: 200 измерений по 3 с', 'Убери источник. Блок сам повторит счёт 200 раз по 3 с: следи, как растёт гистограмма. Отсчётов мало (k̄ около 2), распределение несимметрично.'),
-      exp('src', 'Источник', 'Опыт 2. Источник: 500 измерений по 3 с', 'Поставь γ-источник под счётчик. 500 измерений по 3 с: гистограмма становится колоколом вокруг k̄.'),
+    exps: [exp('bg', 'Фон', 'Опыт 1. Фон: 200 измерений по 3 с', 'Уберите источник. Блок сам повторит счёт 200 раз по 3 с: следите, как растёт гистограмма. Отсчётов мало (k̄ около 2), распределение несимметрично.'),
+      exp('src', 'Источник', 'Опыт 2. Источник: 500 измерений по 3 с', 'Поставьте γ-источник под счётчик. 500 измерений по 3 с: гистограмма становится колоколом вокруг k̄.'),
       exp('long', '30 секунд', 'Опыт 3. Источник: 100 измерений по 30 с', 'Время счёта 30 с: отсчётов в 10 раз больше, распределение почти гауссово, а относительный разброс меньше примерно в √10 ≈ 3,2 раза.')],
     act(S, c, v) {
       if (c === 'series') { const m = stOk(S, v); if (m) return m; if (ser(S, v) && !S._again) { fzAsk('Прежние результаты этой серии будут заменены.', () => { S._again = 1; const m = leLiveAct('series', v); render(); if (m) lwMsg(m, 1); }, { title: 'Снять серию заново?', yes: 'Снять заново' }); return; } delete S._again; S.rig.series = { id: v, k: [] }; B.balls = []; GM.start(S, SER[v].speed); return; }
-      if (c === 'src' || c === 'T' || c === 'U') { if (cur(S)) return 'Идёт серия: дождись конца или нажми «Сброс».'; }
+      if (c === 'src' || c === 'T' || c === 'U') { if (cur(S)) return 'Идёт серия: дождитесь конца или нажмите «Сброс».'; }
       return GM.act(S, c, v);
     },
     prep: {
-      view: S => leCard('Подготовка установки', `<p class="mute small">Включи блок «Сеть», дай счётчику прогреться и установи рабочее напряжение <b>${S.p.Up} В</b> - середину плато счётчика (как в ЛР 10). Источник пока не ставь.</p>`),
+      view: S => leCard('Подготовка установки', `<p class="mute small">Включите блок «Сеть», дайте счётчику прогреться и установите рабочее напряжение <b>${S.p.Up} В</b> - середину плато счётчика (как в ЛР 10). Источник пока не ставьте.</p>`),
       ctl: S => ctl(S, 'prep'),
       check(S) { const R = rd(S), bad = []; if (!R.on) bad.push('блок не включён'); else if (R.warm > 0) bad.push('счётчик ещё прогревается'); else if (R.U !== S.p.Up) bad.push(`напряжение должно быть ${S.p.Up} В (сейчас ${R.U} В)`); return bad; }
     },
@@ -83,7 +83,7 @@ leRegister(11, (() => {
     tables: { 1: ['D_bg', 'D_src', 'D_long'], 2: ['f_src', 'd_src', 'd_long', 'r'] },
     tol: k => (/^D_/.test(k) ? { rel: .02 } : /^f_/.test(k) ? { abs: .6 } : { rel: .02 }),
     procView(S, o, I) {
-      const t1 = leCard('Таблица 1. Дисперсия и закон Пуассона', `<p class="mute small">Дисперсия D = Σ(kᵢ − k̄)²nᵢ/N по таблицам частот. Для закона Пуассона D = k̄: проверь, близки ли они.</p>
+      const t1 = leCard('Таблица 1. Дисперсия и закон Пуассона', `<p class="mute small">Дисперсия D = Σ(kᵢ − k̄)²nᵢ/N по таблицам частот. Для закона Пуассона D = k̄: проверьте, близки ли они.</p>
         ${['bg', 'src', 'long'].map(id => `<p class="small"><b>${SER[id].name}</b>: k̄ = ${leFix(o['m_' + id], 2)}</p><div class="lw-scroll">${freqTbl(o[id])}</div>`).join('')}
         <div class="lw-row three"><label>D фона ${I('D_bg')}</label><label>D (3 с) ${I('D_src')}</label><label>D (30 с) ${I('D_long')}</label></div>${lePCheck(1)}`);
       const t2 = leCard('Таблица 2. Флуктуации', `<p class="mute small">Доля измерений источника (3 с), у которых |kᵢ − k̄| ≤ √k̄, %: для большого k̄ около 68 %. Относительная флуктуация δ = 1/√k̄ · 100 % для 3 с и для 30 с и их отношение δ₃/δ₃₀ (ожидается ≈ √10 ≈ 3,16).</p>

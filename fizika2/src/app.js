@@ -49,20 +49,20 @@ const comboChip = () => `<span class="combo${S.combo >= 3 ? ' hot' : ''}" id="co
 
 /* ---------- значки ---------- */
 const BADGES = [
-  ['first', 'Первый шаг', 'Пройди первый урок', s => Object.keys(s.lessons).length >= 1],
-  ['ch1', 'Кинематик', 'Пройди финальное испытание главы 1', s => s.boss[1] >= 80],
+  ['first', 'Первый шаг', 'Пройдите первый урок', s => Object.keys(s.lessons).length >= 1],
+  ['ch1', 'Кинематик', 'Пройдите финальное испытание главы 1', s => s.boss[1] >= 80],
   ['c5', 'Разогрев', 'Комбо из 5 ответов', s => s.bestCombo >= 5],
   ['c10', 'В ударе', 'Комбо из 10 ответов', s => s.bestCombo >= 10],
   ['c20', 'Неудержимый', 'Комбо из 20 ответов', s => s.bestCombo >= 20],
   ['st3', 'Три дня подряд', 'Занимайся 3 дня подряд', () => streak() >= 3],
   ['st7', 'Неделя физики', 'Занимайся 7 дней подряд', () => streak() >= 7],
   ['lv5', 'Экспериментатор', 'Достигни 5 уровня', s => levelOf(s.xp).l >= 5],
-  ['q100', 'Сотня', 'Ответь на 100 вопросов', s => s.tot >= 100],
-  ['perfect', 'Без единой ошибки', 'Пройди проверку урока на 100%', s => Object.values(s.lessons).some(l => l.best === 100)],
-  ['q50', 'Практик', 'Ответь на 50 вопросов', s => s.tot >= 50],
+  ['q100', 'Сотня', 'Ответьте на 100 вопросов', s => s.tot >= 100],
+  ['perfect', 'Без единой ошибки', 'Пройдите проверку урока на 100%', s => Object.values(s.lessons).some(l => l.best === 100)],
+  ['q50', 'Практик', 'Ответьте на 50 вопросов', s => s.tot >= 50],
   ['xp500', 'Энергия знаний', 'Набери 500 XP', s => s.xp >= 500],
-  ['l10', 'Путь исследователя', 'Пройди 10 уроков', s => Object.keys(s.lessons).length >= 10],
-  ['perfect5', 'Точность', 'Пять раз пройди урок без ошибок', s => Object.values(s.lessons).filter(l => l.best === 100).length >= 5]
+  ['l10', 'Путь исследователя', 'Пройдите 10 уроков', s => Object.keys(s.lessons).length >= 10],
+  ['perfect5', 'Точность', 'Пять раз пройдите урок без ошибок', s => Object.values(s.lessons).filter(l => l.best === 100).length >= 5]
 ];
 function checkBadges() {
   BADGES.forEach(([id, t, , f]) => { if (!S.badges.includes(id) && f(S)) { S.badges.push(id); save(); setTimeout(() => toast(ic('award') + 'Новый значок: ' + t, 'gold'), 1200); } });
@@ -71,7 +71,7 @@ function checkBadges() {
 /* ---------- всплывашки ---------- */
 function toast(html, kind = '') { const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = html; $('#toasts').appendChild(t); setTimeout(() => t.classList.add('out'), 2300); setTimeout(() => t.remove(), 2800); }
 function floatXP(n) { const f = document.createElement('div'); f.className = 'fxp'; f.textContent = '+' + n + ' XP'; document.body.appendChild(f); setTimeout(() => f.remove(), 1200); }
-function levelUp(l) { const L = levelOf(S.xp); sheet(`<div class="lvup"><div class="lvnum">${l}</div><b>Новый уровень!</b><p>Ты теперь — <b>${L.title}</b>. До следующего уровня ${L.need} XP.</p><button class="btn wide" data-act="closeSheet">Дальше</button></div>`); buzz([20, 60, 20]); }
+function levelUp(l) { const L = levelOf(S.xp); sheet(`<div class="lvup"><div class="lvnum">${l}</div><b>Новый уровень!</b><p>Вы теперь — <b>${L.title}</b>. До следующего уровня ${L.need} XP.</p><button class="btn wide" data-act="closeSheet">Дальше</button></div>`); buzz([20, 60, 20]); }
 function sheet(html) { const s = $('#sheet'); s.innerHTML = `<div class="sbox">${html}</div>`; s.hidden = false; }
 const closeSheet = () => { const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; };
 
@@ -140,7 +140,7 @@ function vHome() {
   const hi = S.name ? `Привет, ${esc(S.name)}!` : 'Привет!';
   // экзамен — главное: готовность, ошибки, повторение
   const B = BANK || [], seen = B.filter(x => isSeen(x.key)).length, errs = B.filter(x => isErr(x.key)).length, due = B.filter(x => isDue(x.key)).length, rd = readiness();
-  const ready = `<section class="card exready"><div class="ext">${ringBig(rd ? rd.pct : (B.length ? Math.round(seen / B.length * 100) : 0))}<div><small class="mute">${rd ? 'Готовность к экзамену' : 'Подготовка к экзамену'}</small><b class="h">${rd ? `Прогноз — «${rd.mark}»` : 'Пройди пробный экзамен'}</b><small class="mute">${rd ? `средний балл ${rd.pct} · «3» — 60, «4» — 75, «5» — 90` : '30 вопросов — и я покажу прогноз оценки'}</small></div></div>` +
+  const ready = `<section class="card exready"><div class="ext">${ringBig(rd ? rd.pct : (B.length ? Math.round(seen / B.length * 100) : 0))}<div><small class="mute">${rd ? 'Готовность к экзамену' : 'Подготовка к экзамену'}</small><b class="h">${rd ? `Прогноз — «${rd.mark}»` : 'Пройдите пробный экзамен'}</b><small class="mute">${rd ? `средний балл ${rd.pct} · «3» — 60, «4» — 75, «5» — 90` : '30 вопросов — и я покажу прогноз оценки'}</small></div></div>` +
     `<button class="cta" data-act="examSetup">${ic('graduation-cap', 'big')}<span><b>Пробный экзамен</b><small>30 вопросов · оценка по шкале 60/75/90</small></span>${ic('chevron-right')}</button>` +
     `<div class="exstats"><a href="#train"><b>${seen}</b><small>из ${B.length || 900} решено</small></a><button data-act="errs"><b class="${errs ? 'pink' : ''}">${errs}</b><small>ошибок</small></button><button data-act="due"><b class="${due ? 'gold' : ''}">${due}</b><small>повторить</small></button></div></section>`;
   let cont = '';
@@ -197,7 +197,7 @@ const READER_NOTES = {
       {h:'Первый закон Ньютона. Инерция',p:'Тело сохраняет состояние покоя или равномерного прямолинейного движения, если внешние воздействия не заставляют его изменить это состояние. Это свойство называется инертностью. Закон формулируется для инерциальных систем отсчёта.',formula:'ΣF = 0  ⇒  a = 0',note:'Нулевое ускорение означает постоянную скорость, а не обязательно покой.'},
       {h:'Инерциальные системы отсчёта',p:'Инерциальной называют систему, в которой свободное тело покоится или движется равномерно и прямолинейно. Система, связанная с Землёй, во многих инженерных задачах считается приближённо инерциальной: небольшими эффектами вращения Земли пренебрегают.'},
       {h:'Масса и сила',p:'Масса характеризует инертные свойства тела: чем больше масса, тем меньше изменение скорости при одном и том же воздействии. Сила — векторная мера механического воздействия. Она может изменять скорость тела или вызывать деформацию. Силу характеризуют модуль, направление и точка приложения.',formula:'[F] = Н = кг·м/с²'},
-      {h:'Второй закон Ньютона',p:'Ускорение тела прямо пропорционально равнодействующей сил и обратно пропорционально массе. В уравнение входит именно векторная сумма всех сил, приложенных к телу. Закон применяют в инерциальной системе отсчёта.',formula:'ΣF⃗ = m a⃗',note:'Перед подстановкой выбери оси и разложи силы на проекции. Знаки проекций определяются выбранными положительными направлениями.'},
+      {h:'Второй закон Ньютона',p:'Ускорение тела прямо пропорционально равнодействующей сил и обратно пропорционально массе. В уравнение входит именно векторная сумма всех сил, приложенных к телу. Закон применяют в инерциальной системе отсчёта.',formula:'ΣF⃗ = m a⃗',note:'Перед подстановкой выберите оси и разложите силы на проекции. Знаки проекций определяются выбранными положительными направлениями.'},
       {h:'Импульс тела',p:'Импульс — векторная величина, равная произведению массы на скорость. Его направление совпадает с направлением скорости. Общая формулировка второго закона Ньютона связывает силу со скоростью изменения импульса.',formula:'p⃗ = m v⃗     ·     F⃗ = dp⃗/dt',note:'При постоянной массе F⃗ = m a⃗. Единица импульса — кг·м/с.'},
       {h:'Принцип независимости действия сил',p:'Если на тело одновременно действуют несколько сил, результат определяется их равнодействующей — геометрической суммой. Каждая сила вносит свой вклад в ускорение.',formula:'F⃗рез = F⃗₁ + F⃗₂ + … + F⃗ₙ'},
       {h:'Третий закон Ньютона',p:'Тела взаимодействуют попарно: силы, с которыми два тела действуют друг на друга, равны по модулю, противоположны по направлению и лежат на одной прямой. Эти силы приложены к разным телам, поэтому не компенсируют друг друга в уравнении движения одного тела.',formula:'F⃗₁₂ = −F⃗₂₁',note:'Не путай пару действия и противодействия с двумя силами, приложенными к одному телу.'},
@@ -206,7 +206,7 @@ const READER_NOTES = {
       {h:'Центр масс',p:'Центр масс — точка, положение которой отражает распределение массы системы. Для системы материальных точек его радиус-вектор равен взвешенному по массам среднему радиус-вектору.',formula:'r⃗с = (Σ mᵢr⃗ᵢ) / (Σ mᵢ)',note:'Для однородного симметричного тела центр масс совпадает с его геометрическим центром.'},
       {h:'Движение тела переменной массы',p:'Если масса тела меняется во время движения, как у ракеты при истечении газов, обычную запись второго закона Ньютона нужно дополнить реактивной силой. Направление ускорения зависит от направления выбрасываемого потока относительно ракеты.',formula:'m a⃗ = F⃗ + F⃗реакт\nпри F = 0:  v = u ln(m₀/m)',note:'Формула Циолковского относится к идеализированному нерелятивистскому движению при постоянной относительной скорости истечения газов.'}
     ],
-    summary:'Динамика связывает движение с причинами его изменения. Для решения задач сначала выдели тело, изобрази все действующие на него силы, выбери оси, запиши второй закон Ньютона в проекциях. Для системы тел проверь, можно ли применить закон сохранения импульса.'
+    summary:'Динамика связывает движение с причинами его изменения. Для решения задач сначала выделите тело, изобразите все действующие на него силы, выберите оси, запишите второй закон Ньютона в проекциях. Для системы тел проверьте, можно ли применить закон сохранения импульса.'
   },
   3: {
     lead: 'Работа описывает передачу энергии силами. Кинетическая и потенциальная энергии позволяют находить движение, а законы сохранения — анализировать столкновения.',
@@ -222,7 +222,7 @@ const READER_NOTES = {
       {h:'Абсолютно неупругий удар',p:'При абсолютно неупругом ударе тела после столкновения движутся вместе. Сохраняется импульс системы, но часть кинетической энергии переходит во внутреннюю энергию и деформацию. Скорость общего движения находят из закона сохранения импульса.',formula:'v = (m₁v₁ + m₂v₂)/(m₁ + m₂)',note:'Векторные скорости учитывают со знаками или проекциями на выбранную ось.'},
       {h:'Коэффициент восстановления',p:'Степень упругости реального удара характеризуют отношением нормальных составляющих относительной скорости после и до удара. В идеализированных предельных случаях коэффициент равен нулю для абсолютно неупругого и единице для абсолютно упругого удара.',formula:'e = vₙ′ / vₙ\n0 ≤ e ≤ 1'}
     ],
-    summary:'Для задач на работу и энергию определи, какие силы совершают работу и можно ли считать систему консервативной. Для столкновения сначала проверь сохранение импульса; кинетическую энергию дополнительно сохраняй только для абсолютно упругого удара.'
+    summary:'Для задач на работу и энергию определите, какие силы совершают работу и можно ли считать систему консервативной. Для столкновения сначала проверьте сохранение импульса; кинетическую энергию дополнительно сохраняйте только для абсолютно упругого удара.'
   }
 
 };
@@ -266,7 +266,7 @@ for(const [k,v] of Object.entries(READER_EXTRA)){
  {h:'Законы и закономерности',p:p2},
  {h:'Применение и важные следствия',p:p3},
  {h:'Основные формулы главы',p:'Используй формулы после определения физических величин, условий применимости и выбранных направлений отсчёта.',formula}
- ],summary:p3+' При решении задач сначала определи физическую модель, затем выпиши закон и проверь единицы измерения.'};
+ ],summary:p3+' При решении задач сначала определите физическую модель, затем выпишите закон и проверьте единицы измерения.'};
 }
 let readerFontSize = Number(localStorage.getItem('f2-reader-font') || 17);
 function readerStyles(){return `<style>
@@ -297,7 +297,7 @@ function readerStyles(){return `<style>
 function vReader(){
  frame('Читатель',{back:true,sub:'Конспекты по курсу Т. И. Трофимовой'});
  const chapters=CHAPTERS;
- setMain(readerStyles()+`<div class="reader-shell"><section class="reader-cover"><small>ФИЗИКА · БОЛЬШОЙ ЧИТАТЕЛЬ</small><h1>Читай и понимай</h1><p>Удобные конспекты по главам: определения, физический смысл, формулы и схемы. Размер текста адаптируется под экран.</p></section><div class="reader-top"><a href="#book">← Учебник</a><div class="reader-progress"><i style="width:3%"></i></div><button data-act="readerFont" data-delta="-1" aria-label="Уменьшить шрифт">A−</button><button data-act="readerFont" data-delta="1" aria-label="Увеличить шрифт">A+</button></div><h2 class="sec">Содержание</h2>${chapters.map(c=>`<a class="reader-chapter" href="#read-${c.n}"><span class="num">${String(c.n).padStart(2,'0')}</span><span><b>${esc(c.title)}</b><small>Глава ${c.n} · § ${c.a}–${c.b} · ${READER_NOTES[c.n]?'Конспект готов':'В очереди на конспект'}</small></span>${ic('chevron-right')}</a>`).join('')}</div>`);
+ setMain(readerStyles()+`<div class="reader-shell"><section class="reader-cover"><small>ФИЗИКА · БОЛЬШОЙ ЧИТАТЕЛЬ</small><h1>Читайте и понимайте</h1><p>Удобные конспекты по главам: определения, физический смысл, формулы и схемы. Размер текста адаптируется под экран.</p></section><div class="reader-top"><a href="#book">← Учебник</a><div class="reader-progress"><i style="width:3%"></i></div><button data-act="readerFont" data-delta="-1" aria-label="Уменьшить шрифт">A−</button><button data-act="readerFont" data-delta="1" aria-label="Увеличить шрифт">A+</button></div><h2 class="sec">Содержание</h2>${chapters.map(c=>`<a class="reader-chapter" href="#read-${c.n}"><span class="num">${String(c.n).padStart(2,'0')}</span><span><b>${esc(c.title)}</b><small>Глава ${c.n} · § ${c.a}–${c.b} · ${READER_NOTES[c.n]?'Конспект готов':'В очереди на конспект'}</small></span>${ic('chevron-right')}</a>`).join('')}</div>`);
 }
 // рисунок к главе в читателе: схема сил — для динамики, для остальных — иллюстрация главы
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -335,7 +335,7 @@ const stars = n => `<span class="stars">${[1, 2, 3].map(i => ic('star', i <= n ?
 /* ---------- Урок: Ролик · Конспект · Практика · Проверка ---------- */
 const STEPS = [['video', 'Ролик', 'clapperboard'], ['cards', 'Конспект', 'layers'], ['sim', 'Практика', 'sliders-horizontal'], ['quiz', 'Проверка', 'circle-check']];
 const curStep = {};
-// шаги урока: ролик — свой (L.video) или собранный из карточек; практика — симуляция или «Найди пару»
+// шаги урока: ролик — свой (L.video) или собранный из карточек; практика — симуляция или «Найдите пару»
 const lessonSteps = L => STEPS.filter(([k]) => k === 'video' ? !!(L.video || (L.cards && L.cards.length)) : k === 'sim' ? !!(L.sim || (L.pairs && L.pairs.length >= 4)) : true);
 function vLesson(r) {
   const ch = CHAPTERS[r.ch - 1], C1 = CONTENT[r.ch], L = C1 && C1.lessons[r.li - 1]; if (!L) { location.hash = 'c' + r.ch; return; }
@@ -417,14 +417,14 @@ let G = null;
 function simStart(sim, key, L) { G = { sim, key, L, round: 1, tries: 0, v: sim.param.init, res: null }; sim.newRound(G); simDraw(); }
 function simDraw() {
   const { sim } = G, p = sim.param, f = d => (d > 0 ? '+' : '−') + String(Math.abs(d)).replace('.', ',');
-  $('#simbox').innerHTML = `<section class="card sim"><div class="row"><b>${esc(sim.title)}</b><small>задание ${G.round} из ${sim.rounds}</small></div><p class="task">${esc(G.task)}</p><canvas id="sc" width="720" height="400"></canvas><p class="smsg ${G.res ? (G.res.ok ? 'ok' : 'bad') : ''}" id="smsg">${G.res ? esc(G.res.msg) : 'Меняй значение кнопками и жми «Проверить».'}</p>` +
+  $('#simbox').innerHTML = `<section class="card sim"><div class="row"><b>${esc(sim.title)}</b><small>задание ${G.round} из ${sim.rounds}</small></div><p class="task">${esc(G.task)}</p><canvas id="sc" width="720" height="400"></canvas><p class="smsg ${G.res ? (G.res.ok ? 'ok' : 'bad') : ''}" id="smsg">${G.res ? esc(G.res.msg) : 'Меняйте значение кнопками и жмите «Проверить».'}</p>` +
     `<div class="stp"><div class="stp-h"><span>${esc(p.label)}</span><b id="sval">${p.fmt(G.v)}</b></div><div class="stp-b"><button data-step="${-p.big}">${f(-p.big)}</button><button class="m" data-step="${-p.step}">−</button><button class="m" data-step="${p.step}">+</button><button data-step="${p.big}">${f(p.big)}</button></div></div>` +
     `<button class="btn wide mt" data-act="simGo">Проверить</button></section>`;
   sim.draw($('#sc').getContext('2d'), 720, 400, G, G.v, 0);
   if (sim === SIMS.wheel) { const t0 = performance.now(); const spin = now => { if (!G || G.sim !== SIMS.wheel || !$('#sc')) return; sim.draw($('#sc').getContext('2d'), 720, 400, G, G.v, (now - t0) / 1000); G.raf = requestAnimationFrame(spin); }; G.raf = requestAnimationFrame(spin); }
 }
 const snap = (v, step, min, max) => { const d = (String(step).split('.')[1] || '').length; return +Math.max(min, Math.min(max, Math.round(v / step) * step)).toFixed(d); };
-function simStep(d) { if (!G) return; const p = G.sim.param; G.v = snap(G.v + d, p.step, p.min, p.max); G.res = null; $('#sval').textContent = p.fmt(G.v); $('#smsg').className = 'smsg'; $('#smsg').textContent = 'Меняй значение кнопками и жми «Проверить».'; if (G.sim !== SIMS.wheel) G.sim.draw($('#sc').getContext('2d'), 720, 400, G, G.v, 0); }
+function simStep(d) { if (!G) return; const p = G.sim.param; G.v = snap(G.v + d, p.step, p.min, p.max); G.res = null; $('#sval').textContent = p.fmt(G.v); $('#smsg').className = 'smsg'; $('#smsg').textContent = 'Меняйте значение кнопками и жмите «Проверить».'; if (G.sim !== SIMS.wheel) G.sim.draw($('#sc').getContext('2d'), 720, 400, G, G.v, 0); }
 function simGo() {
   G.tries++; const res = G.sim.check(G, G.v); G.res = res; const m = $('#smsg'); m.className = 'smsg ' + (res.ok ? 'ok' : 'bad'); m.textContent = res.msg;
   if (!res.ok) { buzz(25); return; }
@@ -432,7 +432,7 @@ function simGo() {
   if (G.round >= G.sim.rounds) { const key = G.key; setTimeout(() => { stepDone(key, 'sim', 20); $('#simbox').innerHTML = `<section class="card center">${ic('trophy', 'big gold')}<b class="h">Практика пройдена!</b><p class="mute">${G.sim.rounds} задания за ${plural(G.tries, 'попытку', 'попытки', 'попыток')}.</p></section>` + nextStepBtn('sim', G.L); }, 700); return; }
   setTimeout(() => { if (!G) return; G.round++; G.res = null; G.sim.newRound(G); simDraw(); }, 1200);
 }
-/* ---------- «Найди пару»: понятие ↔ формула или определение ---------- */
+/* ---------- «Найдите пару»: понятие ↔ формула или определение ---------- */
 let PG = null;
 function pairStart(L, key) {
   const pairs = shuffle(L.pairs).slice(0, 5);
@@ -441,7 +441,7 @@ function pairStart(L, key) {
 }
 function pairDraw() {
   const b = (side, i) => `<button class="pc${side === 'r' && !/[а-яё]/i.test(PG.pairs[i][1]) ? ' math' : ''}${PG.done.has(i) ? ' done' : ''}${PG.sel && PG.sel.side === side && PG.sel.i === i ? ' sel' : ''}" data-act="pp" data-side="${side}" data-i="${i}"${PG.done.has(i) ? ' disabled' : ''}>${vx(PG.pairs[i][side === 'l' ? 0 : 1])}</button>`;
-  $('#simbox').innerHTML = `<section class="card sim"><div class="row"><b>Найди пару</b><small>пар ${PG.done.size} из ${PG.pairs.length} · ошибок ${PG.miss}</small></div><p class="task">Нажми понятие слева, потом подходящее справа.</p><div class="pairs"><div>${PG.left.map(i => b('l', i)).join('')}</div><div>${PG.right.map(i => b('r', i)).join('')}</div></div></section>`;
+  $('#simbox').innerHTML = `<section class="card sim"><div class="row"><b>Найдите пару</b><small>пар ${PG.done.size} из ${PG.pairs.length} · ошибок ${PG.miss}</small></div><p class="task">Нажмите понятие слева, потом подходящее справа.</p><div class="pairs"><div>${PG.left.map(i => b('l', i)).join('')}</div><div>${PG.right.map(i => b('r', i)).join('')}</div></div></section>`;
 }
 function pairPick(side, i) {
   if (!PG || PG.done.has(i)) return;
@@ -476,9 +476,9 @@ function labOpen(id){const x=LABS[id];if(!x)return;LAB={id:id,a:x.a0,b:x.b0,va:x
 function labTabs(active='experiments'){const b=(k,act,icon,t,n)=>'<button class="btn '+(active===k?'active':'line')+'" data-act="'+act+'" type="button">'+ic(icon)+' '+t+(n?' <small>'+n+'</small>':'')+'</button>';return '<div class="lab-switch three">'+b('works','lab','clipboard-list','Лабораторные',LW_LIST.length)+b('experiments','labExps','sparkles','Опыты',LAB_EXPERIMENTS.length)+b('games','labGames','swords','Игры',1)+'</div>';}
 function vLab(){
  frame('Практикум',{sub:'Опыты и свободная лаборатория'});
- setMain(labTabs()+'<a class="lab-chapter" href="#sandbox" style="margin:12px 0;border-color:rgba(90,210,220,.35);background:linear-gradient(110deg,#132d3b,#172b3c)"><span class="lab-chapter-num">'+ic('sliders-horizontal')+'</span><span class="lab-chapter-copy"><b>Свободная лаборатория</b><small>Создавай установки, соединяй объекты и запускай физику без готового сценария</small></span><span class="lab-chapter-count">ОТКРЫТЬ</span>'+ic('chevron-right')+'</a><section class="lab-intro"><b class="h">Виртуальные опыты</b><p class="mute">'+LAB_CHAPTERS.length+' разделов · '+LAB_EXPERIMENTS.length+' опытов. Выбирай опыт, меняй параметры кнопками − / + и смотри, как меняется результат.</p><div class="lab-total"><b>'+labDoneCount()+'</b><span>из '+LAB_EXPERIMENTS.length+' опытов пройдено</span><i><em style="width:'+(labDoneCount()/LAB_EXPERIMENTS.length*100)+'%"></em></i></div></section><div class="lab-chapters">'+LAB_CHAPTERS.map(ch=>{const n=LAB_EXPERIMENTS.filter(x=>x.ch===ch.n&&LAB_DONE.has(x.id)).length,total=labChapterCount(ch.n);return '<a class="lab-chapter" href="#lab-ch-'+ch.n+'"><span class="lab-chapter-num">'+String(ch.n).padStart(2,'0')+'</span><span class="lab-chapter-copy"><b>'+esc(ch.title)+'</b><small>'+esc(ch.desc)+'</small><i><em style="width:'+(n/total*100)+'%"></em></i></span><span class="lab-chapter-count">'+n+'/'+total+'</span>'+ic('chevron-right')+'</a>'}).join('')+'</div>');
+ setMain(labTabs()+'<a class="lab-chapter" href="#sandbox" style="margin:12px 0;border-color:rgba(90,210,220,.35);background:linear-gradient(110deg,#132d3b,#172b3c)"><span class="lab-chapter-num">'+ic('sliders-horizontal')+'</span><span class="lab-chapter-copy"><b>Свободная лаборатория</b><small>Создавай установки, соединяй объекты и запускай физику без готового сценария</small></span><span class="lab-chapter-count">ОТКРЫТЬ</span>'+ic('chevron-right')+'</a><section class="lab-intro"><b class="h">Виртуальные опыты</b><p class="mute">'+LAB_CHAPTERS.length+' разделов · '+LAB_EXPERIMENTS.length+' опытов. Выбирайте опыт, меняйте параметры кнопками − / + и смотрите, как меняется результат.</p><div class="lab-total"><b>'+labDoneCount()+'</b><span>из '+LAB_EXPERIMENTS.length+' опытов пройдено</span><i><em style="width:'+(labDoneCount()/LAB_EXPERIMENTS.length*100)+'%"></em></i></div></section><div class="lab-chapters">'+LAB_CHAPTERS.map(ch=>{const n=LAB_EXPERIMENTS.filter(x=>x.ch===ch.n&&LAB_DONE.has(x.id)).length,total=labChapterCount(ch.n);return '<a class="lab-chapter" href="#lab-ch-'+ch.n+'"><span class="lab-chapter-num">'+String(ch.n).padStart(2,'0')+'</span><span class="lab-chapter-copy"><b>'+esc(ch.title)+'</b><small>'+esc(ch.desc)+'</small><i><em style="width:'+(n/total*100)+'%"></em></i></span><span class="lab-chapter-count">'+n+'/'+total+'</span>'+ic('chevron-right')+'</a>'}).join('')+'</div>');
 }
-function vLabGames(){frame('Лаборатория',{back:true,sub:'Игры'});setMain(labTabs('games')+'<section class="bridge-lobby-v2"><div class="bridge-lobby-visual"><div class="bridge-visual-top"><span>ЛАБОРАТОРИЯ · ВЫЕЗД</span><b>01</b></div><svg viewBox="0 0 760 310" role="img" aria-label="Стальной мост над водой"><defs><linearGradient id="bridgeSky" x2="0" y2="1"><stop stop-color="#142d4b"/><stop offset="1" stop-color="#091522"/></linearGradient><linearGradient id="bridgeSteel"><stop stop-color="#6fe2c6"/><stop offset="1" stop-color="#4b88a7"/></linearGradient></defs><rect width="760" height="310" fill="url(#bridgeSky)"/><circle cx="600" cy="75" r="48" fill="#64d6ca" opacity=".08"/><path d="M0 210 Q180 185 360 215 T760 205 V310 H0Z" fill="#0b4056"/><path d="M0 245 Q180 230 360 248 T760 240" stroke="#4b9db0" opacity=".35" fill="none" stroke-width="3"/><path d="M55 195H705" stroke="#8ca5b8" stroke-width="13"/><path d="M55 184H705" stroke="#d5e7e8" stroke-width="3"/><g stroke="url(#bridgeSteel)" stroke-width="8" stroke-linecap="round" fill="none"><path d="M80 184L160 65 240 184 320 65 400 184 480 65 560 184 660 80"/><path d="M80 184L240 184 400 184 560 184 705 184"/><path d="M160 65V184M320 65V184M480 65V184M660 80V184"/></g><path d="M400 184L480 65" stroke="#ff9b61" stroke-width="10" stroke-linecap="round" stroke-dasharray="13 9"/><path d="M130 205h500" stroke="#e8bb70" stroke-width="2" stroke-dasharray="20 16"/><g transform="translate(345 143)"><rect width="92" height="30" rx="7" fill="#e9a84f"/><rect x="17" y="-16" width="38" height="19" rx="5" fill="#b9d4dd"/><circle cx="20" cy="31" r="10" fill="#101a2b"/><circle cx="72" cy="31" r="10" fill="#101a2b"/></g></svg><div class="bridge-visual-bottom"><span><i></i> ИДЁТ ОБСЛЕДОВАНИЕ</span><span>УЧАСТОК 4 · МОСТ 01</span></div></div><div class="bridge-lobby-copy-v2"><div class="bridge-lobby-meta"><span>ИНЖЕНЕРНЫЙ КВЕСТ</span><b><i></i> ДОСТУПНО</b></div><h2>Инженер катастроф</h2><p>Расследуй аварии, восстанавливай конструкции и проверяй свои решения в динамических испытаниях.</p><div class="bridge-lobby-mission"><span>ПЕРВАЯ МИССИЯ</span><b>Мост на грани обрушения</b><small>Механика · равновесие · прочность материалов</small></div><div class="bridge-lobby-foot"><span>◈ 3 ЭТАПА</span><span>◈ СЛОЖНОСТЬ: СРЕДНЯЯ</span><span>◈ 5–8 МИН</span></div><button type="button" class="btn wide bridge-lobby-cta" data-act="bridgeLaunch">Начать миссию <span aria-hidden="true">→</span></button></div></section>');}
+function vLabGames(){frame('Лаборатория',{back:true,sub:'Игры'});setMain(labTabs('games')+'<section class="bridge-lobby-v2"><div class="bridge-lobby-visual"><div class="bridge-visual-top"><span>ЛАБОРАТОРИЯ · ВЫЕЗД</span><b>01</b></div><svg viewBox="0 0 760 310" role="img" aria-label="Стальной мост над водой"><defs><linearGradient id="bridgeSky" x2="0" y2="1"><stop stop-color="#142d4b"/><stop offset="1" stop-color="#091522"/></linearGradient><linearGradient id="bridgeSteel"><stop stop-color="#6fe2c6"/><stop offset="1" stop-color="#4b88a7"/></linearGradient></defs><rect width="760" height="310" fill="url(#bridgeSky)"/><circle cx="600" cy="75" r="48" fill="#64d6ca" opacity=".08"/><path d="M0 210 Q180 185 360 215 T760 205 V310 H0Z" fill="#0b4056"/><path d="M0 245 Q180 230 360 248 T760 240" stroke="#4b9db0" opacity=".35" fill="none" stroke-width="3"/><path d="M55 195H705" stroke="#8ca5b8" stroke-width="13"/><path d="M55 184H705" stroke="#d5e7e8" stroke-width="3"/><g stroke="url(#bridgeSteel)" stroke-width="8" stroke-linecap="round" fill="none"><path d="M80 184L160 65 240 184 320 65 400 184 480 65 560 184 660 80"/><path d="M80 184L240 184 400 184 560 184 705 184"/><path d="M160 65V184M320 65V184M480 65V184M660 80V184"/></g><path d="M400 184L480 65" stroke="#ff9b61" stroke-width="10" stroke-linecap="round" stroke-dasharray="13 9"/><path d="M130 205h500" stroke="#e8bb70" stroke-width="2" stroke-dasharray="20 16"/><g transform="translate(345 143)"><rect width="92" height="30" rx="7" fill="#e9a84f"/><rect x="17" y="-16" width="38" height="19" rx="5" fill="#b9d4dd"/><circle cx="20" cy="31" r="10" fill="#101a2b"/><circle cx="72" cy="31" r="10" fill="#101a2b"/></g></svg><div class="bridge-visual-bottom"><span><i></i> ИДЁТ ОБСЛЕДОВАНИЕ</span><span>УЧАСТОК 4 · МОСТ 01</span></div></div><div class="bridge-lobby-copy-v2"><div class="bridge-lobby-meta"><span>ИНЖЕНЕРНЫЙ КВЕСТ</span><b><i></i> ДОСТУПНО</b></div><h2>Инженер катастроф</h2><p>Расследуй аварии, восстанавливайте конструкции и проверяйте свои решения в динамических испытаниях.</p><div class="bridge-lobby-mission"><span>ПЕРВАЯ МИССИЯ</span><b>Мост на грани обрушения</b><small>Механика · равновесие · прочность материалов</small></div><div class="bridge-lobby-foot"><span>◈ 3 ЭТАПА</span><span>◈ СЛОЖНОСТЬ: СРЕДНЯЯ</span><span>◈ 5–8 МИН</span></div><button type="button" class="btn wide bridge-lobby-cta" data-act="bridgeLaunch">Начать миссию <span aria-hidden="true">→</span></button></div></section>');}
 function vLabChapter(r){
  const ch=LAB_CHAPTERS[r.ch-1];if(!ch){location.hash='lab';return;}
  const list=LAB_EXPERIMENTS.filter(x=>x.ch===r.ch),done=list.filter(x=>LAB_DONE.has(x.id)).length;
@@ -491,10 +491,10 @@ function vLabTopic(r){const g=labTopic(r.ch,r.topic);location.replace('#'+(g&&g.
 function vProfile() {
   frame('Профиль');
   const L = levelOf(S.xp), acc = S.tot ? Math.round(S.ok / S.tot * 100) : 0, nl_ = Object.keys(S.lessons).length;
-  setMain(`<section class="card prof"><button class="pava" data-act="ava">${avatarSvg(S.ava, 84)}<span>${ic('pencil')}</span></button><div><input id="pname" value="${esc(S.name)}" placeholder="Как тебя зовут?" maxlength="24" aria-label="Имя"><p><b>${esc(L.title)}</b> · уровень ${L.l}</p><div class="bar"><i style="width:${L.cur / L.need * 100}%"></i></div><small class="mute">${L.cur} / ${L.need} XP до уровня ${L.l + 1}</small></div></section>` +
+  setMain(`<section class="card prof"><button class="pava" data-act="ava">${avatarSvg(S.ava, 84)}<span>${ic('pencil')}</span></button><div><input id="pname" value="${esc(S.name)}" placeholder="Как вас зовут?" maxlength="24" aria-label="Имя"><p><b>${esc(L.title)}</b> · уровень ${L.l}</p><div class="bar"><i style="width:${L.cur / L.need * 100}%"></i></div><small class="mute">${L.cur} / ${L.need} XP до уровня ${L.l + 1}</small></div></section>` +
     `<section class="stats"><div><b>${S.xp}</b><span>опыт</span></div><div><b>${streak()}</b><span>дней подряд</span></div><div><b>${S.bestCombo}</b><span>лучшее комбо</span></div><div><b>${acc}%</b><span>точность</span></div><div><b>${nl_}</b><span>уроков</span></div><div><b>${S.badges.length}/${BADGES.length}</b><span>значков</span></div></section>` +
     `<h2 class="sec">Значки</h2><div class="badges">${BADGES.map(([id, t, d]) => `<div class="bdg${S.badges.includes(id) ? ' on' : ''}">${ic(S.badges.includes(id) ? 'award' : 'lock')}<b>${t}</b><small>${d}</small></div>`).join('')}</div>` +
-    `<h2 class="sec">Коллекция учёных</h2><div class="sci">${Object.values(CONTENT).flatMap(c => c.scientists).map(x => `<div class="scard${S.sci.includes(x.id) ? '' : ' locked'}"><b>${S.sci.includes(x.id) ? esc(x.name) : '???'}</b><small>${S.sci.includes(x.id) ? esc(x.years) : 'пройди финал главы'}</small></div>`).join('')}</div>` +
+    `<h2 class="sec">Коллекция учёных</h2><div class="sci">${Object.values(CONTENT).flatMap(c => c.scientists).map(x => `<div class="scard${S.sci.includes(x.id) ? '' : ' locked'}"><b>${S.sci.includes(x.id) ? esc(x.name) : '???'}</b><small>${S.sci.includes(x.id) ? esc(x.years) : 'пройдите финал главы'}</small></div>`).join('')}</div>` +
     `<button class="btn line wide mt danger" data-act="reset">Сбросить прогресс</button><p class="mute small">Пилотная версия: открыта глава 1. Конспекты, ролики и задания — собственные, по программе учебника Т. И. Трофимовой «Курс физики». Озвучка роликов — ElevenLabs (elevenlabs.io). Значки — Lucide (ISC).</p>`);
 }
 
@@ -534,13 +534,13 @@ document.addEventListener('click', async e => {
     case 'labHome': labStop(); location.hash='lab'; break;
     case 'labStart': case 'labPause': case 'labReset': case 'labAdjust': case 'labSpeed': labAction(d.act, d); break;
     case 'trainBack': location.hash = 'train'; break;
-    case 'ava': sheet(`<b class="h">Выбери аватар</b><div class="avas">${AVATARS.map((_, i) => `<button data-act="setAva" data-v="${i}" class="${i === S.ava ? 'on' : ''}">${avatarSvg(i, 60)}</button>`).join('')}</div>`); break;
+    case 'ava': sheet(`<b class="h">Выберите аватар</b><div class="avas">${AVATARS.map((_, i) => `<button data-act="setAva" data-v="${i}" class="${i === S.ava ? 'on' : ''}">${avatarSvg(i, 60)}</button>`).join('')}</div>`); break;
     case 'setAva': S.ava = +d.v; save(); closeSheet(); render(); break;
     case 'reset': if (confirm('Сбросить весь прогресс, опыт и значки?')) { S = Object.assign({}, S0); save(); render(); } break;
   }
   } catch (err) {
     console.error('Fizika action failed:', d.act, err);
-    toast('Не удалось выполнить действие. Попробуй ещё раз.', 'bad');
+    toast('Не удалось выполнить действие. Попробуйте ещё раз.', 'bad');
   } finally {
     if (b.dataset.busy === '1') { b.disabled = false; delete b.dataset.busy; }
   }

@@ -268,7 +268,7 @@ const L3_TEXT = {
     <p><b>Показатель адиабаты</b> γ = Cₘₚ/Cₘᵥ = (i + 2)/i. Для воздуха (двухатомные молекулы, i = 5) γ = 1,4. Адиабата: PVᵞ = const — теплообмена нет, работа идёт за счёт внутренней энергии.</p>
     <p><b>Метод.</b> В баллон накачивают воздух и ждут, пока он остынет до комнатной температуры: избыточное давление h₁. Быстро выпускают воздух до атмосферного давления (адиабатное расширение — газ охлаждается), закрывают кран и ждут: газ нагревается обратно, давление растёт до h₂. Из уравнения Пуассона и закона Бойля — Мариотта: γ = h₁/(h₁ − h₂).</p>`,
   equip: `<p>Б — большой стеклянный баллон; K — кран, соединяющий баллон с компрессором Н; K₀ — кран, соединяющий баллон с атмосферой; М — U-образный жидкостный манометр (избыточное давление — разность уровней в коленах, мм); секундомер. Кран K открыт в горизонтальном положении ручки, K₀ — в вертикальном.</p>`,
-  safety: `<p>Работу начинают с разрешения преподавателя. Компрессор и секундомер питаются от сети: не касайся проводов и токоведущих частей, при неисправности отключи питание и сообщи преподавателю. Баллон стеклянный — не накачивай выше 220 мм по манометру, не ставь на него предметы и не перемещай. Компрессор работает, пока нажата кнопка: не оставляй его включённым.</p>`
+  safety: `<p>Работу начинают с разрешения преподавателя. Компрессор и секундомер питаются от сети: не касайся проводов и токоведущих частей, при неисправности отключите питание и сообщите преподавателю. Баллон стеклянный — не накачивайте выше 220 мм по манометру, не ставьте на него предметы и не перемещайте. Компрессор работает, пока нажата кнопка: не оставляй его включённым.</p>`
 };
 const L3_AIM = () => LW_LIST[2].aim;
 
@@ -385,13 +385,13 @@ document.addEventListener('click', e => {
     case 'next': S.max = Math.max(S.max, S.step + 1); S.step++; l3Save(); l3Reset(); render(); ui.main.scrollTop = 0; break;
     case 'admit': S.admit[d.q] = d.v; S.admitChecked = false; l3Save(); render(); break;
     case 'admitCheck': { const n = L3_ADMIT.filter(([, a], i) => S.admit[i] === a).length; S.admitChecked = true; S.admitOk = n >= 6; l3Save(); render();
-      toast(S.admitOk ? `Допуск сдан: ${n} из 8` : `Верно ${n} из 8 — нужно 6. Перечитай теорию и попробуй снова.`, S.admitOk ? '' : 'bad'); break; }
+      toast(S.admitOk ? `Допуск сдан: ${n} из 8` : `Верно ${n} из 8 — нужно 6. Перечитайте теорию и попробуйте снова.`, S.admitOk ? '' : 'bad'); break; }
     case 'power': S.power = !S.power; l3Save(); render(); break;
     case 'kv': S.kOpen = !S.kOpen; l3Save(); if (l3St() === 'exp' && V.phase === 'ready' && S.kOpen && !S.k0Open) V.phase = 'pump'; render(); break;
     case 'k0': S.k0Open = !S.k0Open; l3Save(); if (l3St() === 'exp' && V.phase === 'ready' && S.kOpen && !S.k0Open) V.phase = 'pump'; render(); break;
     case 'closeK': {
       if (V.p < 205) { lwMsg(`Мало: ${Math.round(V.p)} мм. Накачай до 210…220 мм.`, 1); break; }
-      if (V.p > 228) { lwMsg(`Перекачано: ${Math.round(V.p)} мм. Открой K₀, выпусти воздух и начни опыт заново.`, 1); S.k0Open = true; S.kOpen = true; l3Save(); V.phase = 'ready'; setTimeout(render, 900); break; }
+      if (V.p > 228) { lwMsg(`Перекачано: ${Math.round(V.p)} мм. Откройте K₀, выпустите воздух и начните опыт заново.`, 1); S.k0Open = true; S.kOpen = true; l3Save(); V.phase = 'ready'; setTimeout(render, 900); break; }
       S.kOpen = false; V.sw = 0; V.swOn = true; V.th += .0001 * lwGauss(); l3Save(); l3Phase('wait1'); break;
     }
     case 'waitMin': V.speed = L3.speed; V.swOn = true; render(); break;
@@ -409,7 +409,7 @@ document.addEventListener('click', e => {
       l3Phase('vented'); break; }
     case 'startSw': V.sw = 0; V.swOn = true; l3Phase('wait2'); break;
     case 'pcheck': { const o = l3Calc(); let bad = 0; L3_KEYS.forEach(k => { const ok = l3Ok(k, lwNum(S.proc[k]), o); S.procOk[k] = ok; if (!ok) bad++; }); l3Save(); render();
-      toast(bad ? `Ошибок — ${bad}. Красные ячейки пересчитай.` : 'Все значения верны', bad ? 'bad' : ''); break; }
+      toast(bad ? `Ошибок — ${bad}. Красные ячейки пересчитайте.` : 'Все значения верны', bad ? 'bad' : ''); break; }
     case 'reconcl': S.concl = l3AutoConcl(l3Calc()); l3Save(); render(); break;
     case 'cq': S.cq[d.q] = d.v; S.cqChecked = false; l3Save(); render(); break;
     case 'cqCheck': { const n = L3_CQ.filter(([, a], i) => S.cq[i] === a).length; S.cqChecked = true; S.cqOk = n >= 6; l3Save(); render();

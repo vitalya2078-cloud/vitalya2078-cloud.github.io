@@ -67,7 +67,9 @@ def teacher_pw():
     salt = secrets.token_bytes(16); it = 150000
     # lanpk - открытый ключ подписи файлов преподавателя в сети училища (win/lan_key.py; seed считает teacher.js при входе)
     sys.path.insert(0, os.path.join(D, 'win')); import lan_key
-    return {'salt': salt.hex(), 'it': it, 'hash': hashlib.pbkdf2_hmac('sha256', pw.encode('utf-8'), salt, it).hex(), 'lanpk': lan_key.pubkey(lan_key.seed(pw))}
+    return {'salt': salt.hex(), 'it': it, 'hash': hashlib.pbkdf2_hmac('sha256', pw.encode('utf-8'), salt, it).hex(), 'lanpk': lan_key.pubkey(lan_key.seed(pw)),
+            # sk - ключ подписи файлов результатов (result.js): из пароля кафедры, в открытом коде его нет
+            'sk': hashlib.pbkdf2_hmac('sha256', pw.encode('utf-8'), b'fz-result-hmac-v2', it).hex()}
 
 
 # редко нужные части - отдельными файлами dist/js/<имя>.js, подгружаются при первом входе в раздел (fzChunk в desktop.js)

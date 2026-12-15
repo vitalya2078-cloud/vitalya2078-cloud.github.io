@@ -25,20 +25,20 @@ function gmRig(cfg) {
   const G = {
     V, SPEED, TIMES, eff, disch, trueRate, obsRate, srcName,
     rig0: (U = 250, src = 'none') => ({ on: false, warm: 0, U, T: cfg.T0 || 60, run: null, last: null, src, over: 0 }),
-    stateMsg(S) { const R = rd(S); if (!R.on) return 'Включи «Сеть».'; if (R.warm > 0) return 'Счётчик прогревается - подожди.'; if (R.run) return 'Идёт счёт импульсов…'; return null; },
-    lastOk(S, T, src) { const R = rd(S), L = R.last; if (!L) return `Нажми «Пуск»: счёт ${T} с.`; if (L.U !== R.U) return 'Напряжение изменено после счёта - нажми «Пуск» ещё раз.';
-      if (L.T !== T) return `Время счёта должно быть ${T} с - выбери ${T} с и нажми «Пуск».`; if (L.src !== src) return `Под счётчиком должно быть: ${srcName(src)}.`; return null; },
+    stateMsg(S) { const R = rd(S); if (!R.on) return 'Включите «Сеть».'; if (R.warm > 0) return 'Счётчик прогревается - подождите.'; if (R.run) return 'Идёт счёт импульсов…'; return null; },
+    lastOk(S, T, src) { const R = rd(S), L = R.last; if (!L) return `Нажмите «Пуск»: счёт ${T} с.`; if (L.U !== R.U) return 'Напряжение изменено после счёта - нажмите «Пуск» ещё раз.';
+      if (L.T !== T) return `Время счёта должно быть ${T} с - выберите ${T} с и нажмите «Пуск».`; if (L.src !== src) return `Под счётчиком должно быть: ${srcName(src)}.`; return null; },
     start(S, speed) { const R = rd(S); R.run = { U: R.U, T: R.T, t: 0, N: 0, src: R.src, speed: speed || SPEED }; R.last = null; leSndInit(); },
     act(S, c, v) {
       const R = rd(S);
       if (c === 'snd') { leMuteToggle(); return LEA.mute ? 'Звук выключен.' : 'Звук включён: щелчки счётчика.'; }
       if (c === 'power') { R.on = !R.on; R.run = null; R.last = null; if (R.on) { R.warm = 6; R.U = cfg.U0 || 250; leSndInit(); return 'Блок включён. Счётчик прогревается (на занятии - 10–15 минут).'; } R.warm = 0; return; }
-      if (!R.on) return 'Сначала включи «Сеть».';
-      if (c === 'U') { if (R.run) return 'Идёт счёт: дождись конца или нажми «Сброс».'; R.U = Math.max(250, Math.min(700, R.U + +v)); if (disch(S.p, R.U)) return 'Непрерывный разряд! Немедленно снизь напряжение - рабочая смесь счётчика портится.'; return; }
-      if (c === 'T') { if (R.run) return 'Идёт счёт: дождись конца или нажми «Сброс».'; R.T = +v; return; }
+      if (!R.on) return 'Сначала включите «Сеть».';
+      if (c === 'U') { if (R.run) return 'Идёт счёт: дождитесь конца или нажмите «Сброс».'; R.U = Math.max(250, Math.min(700, R.U + +v)); if (disch(S.p, R.U)) return 'Непрерывный разряд! Немедленно снизь напряжение - рабочая смесь счётчика портится.'; return; }
+      if (c === 'T') { if (R.run) return 'Идёт счёт: дождитесь конца или нажмите «Сброс».'; R.T = +v; return; }
       if (c === 'start') { if (R.warm > 0) return 'Счётчик ещё прогревается.'; if (R.run) return; G.start(S); return; }
       if (c === 'reset') { R.run = null; R.last = null; if (cfg.onReset) cfg.onReset(S); return; }
-      if (c === 'src') { if (R.run) return 'Идёт счёт: дождись конца или нажми «Сброс».'; R.src = v; R.last = null; return; }
+      if (c === 'src') { if (R.run) return 'Идёт счёт: дождитесь конца или нажмите «Сброс».'; R.src = v; R.last = null; return; }
     },
     tick(S, dt) {
       const R = rd(S), p = S.p; let ret;

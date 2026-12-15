@@ -23,7 +23,7 @@ const acctCheck = (p, pw) => !!p && acctHasPw(p) && pwHash(p.salt, pw) === p.has
 function acctResetPw(id) { const list = profiles(), p = list.find(x => x.id === id); if (!p) return; delete p.hash; delete p.salt; p.pwReset = new Date().toISOString(); store.set(PKEY, list); }
 function acctValidate(fio, group, pw, pw2) {
   if (fio.trim().split(/\s+/).length < 2 || fio.trim().length < 5) return 'Впиши фамилию и инициалы или ФИО полностью, например: Иванов И. И.';
-  if (!group.trim()) return 'Укажи класс (учебную группу).';
+  if (!group.trim()) return 'Укажите класс (учебную группу).';
   if (pw.length < 4) return 'Пароль — не короче 4 символов.';
   if (pw !== pw2) return 'Пароли не совпадают.';
   const nk = (f, g) => String(f || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ') + '|' + String(g || '').trim().toLowerCase().replace(/\s+/g, '');
@@ -78,7 +78,7 @@ function tRecover() {   // при входе: незавершённый экз�
 /* ---------- сеанс теста: самопроверка или экзамен ---------- */
 let TQ = null;          // { kind: 'self'|'exam', topic: 1..9|'final', ids: [...], i, opts: {id: [...]}, ans: {id: {v, ok, t}}, start, qStart, deadline }
 function tStart(kind, topic, onlyWrong) {
-  if (!BANK) return toast('Банк вопросов ещё загружается — попробуй через секунду.', 'bad');
+  if (!BANK) return toast('Банк вопросов ещё загружается — попробуйте через секунду.', 'bad');
   const T = tsLoad(); let ids;
   if (topic === 'entry' && (typeof entryAtt !== 'function' || entryAtt())) return toast('Входной контроль уже пройден: попытка одна.', 'bad');
   if (topic === 'exit' && (typeof exitCan !== 'function' || !exitCan())) return toast('Выходной контроль откроется в конце курса: после итогового экзамена или когда его откроет преподаватель.', 'bad');
@@ -116,6 +116,7 @@ function tFinish(aborted) {
     const att = { id: Date.now().toString(36), kind: 'exam', topic: TQ.topic, no, aborted: !!aborted, date: new Date().toISOString(), n, right, score, grade: examGrade(score), spent: Math.round((Date.now() - TQ.start) / 1000),
       items: TQ.ids.map(id => ({ id, v: TQ.ans[id] ? TQ.ans[id].v : null, ok: !!(TQ.ans[id] && TQ.ans[id].ok), t: TQ.ans[id] ? TQ.ans[id].t : null })) };
     if (TQ.topic === 'entry' || TQ.topic === 'exit') { att.kind = TQ.topic; att.no = 1; att.sec = entrySecStat(att.items); }   // входной контроль: отдельная запись, в «Работу над ошибками» не идёт
+    if (att.kind === 'exam' && typeof exLogAdd === 'function') att.no = exLogAdd(att.topic, no - 1);   // попытки - по ФИО и классу на этом компьютере (student2.js)
     const T = tsLoad(); T.att.unshift(att); if (att.kind === 'exam') att.items.forEach(x => { if (!x.ok) T.self[x.id] = 0; }); tsSave(T); TQ.result = att;   // ошибки экзамена — в «Работу над ошибками»
     if (typeof fzExamAuto === 'function') fzExamAuto(att);
     if (typeof netLocSet === 'function') netLocSet('dirty', true);   // сеть училища: обновить сводку курсанта (входной контроль, баллы)   // компьютер: результат сам уходит в папку класса, если она выбрана
@@ -188,7 +189,7 @@ function testResult() {
       <p class="mute">${esc(topicName(r.topic))}, попытка ${r.no || 1}${r.aborted ? ' (прервана)' : ''}. Верно ${r.right} из ${r.n}. Время — ${Math.floor(r.spent / 60)} мин ${r.spent % 60} с.</p>
       <div class="row center"><button class="btn" data-fz="examfile" data-v="${r.id}">${ic('graduation-cap')} Файл результата для преподавателя</button><button class="btn line" data-fz="back">${ic('chevron-left')} К тестам</button></div></div>
     ${wrong.length ? `<p class="fz-h">Разбор ошибок (${wrong.length})</p>${wrong.map(x => { const q = BANK.byId[x.id]; return `<div class="fz-qcard fz-rev"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}
-      <p class="fz-verdict bad">${x.v == null ? 'Нет ответа (время вышло)' : `Твой ответ: ${esc(x.v)}`}</p><p class="fz-verdict ok">Правильный ответ: <b>${esc(q.a)}</b></p>${explainHtml(q)}${typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (x.v != null ? ' #a ' + x.v : ''), 'Почему в вопросе № ' + q.id + ' верный ответ такой?', 'Почему так?') : ''}</div>`; }).join('')}` : ''}</div>`;
+      <p class="fz-verdict bad">${x.v == null ? 'Нет ответа (время вышло)' : `Ваш ответ: ${esc(x.v)}`}</p><p class="fz-verdict ok">Правильный ответ: <b>${esc(q.a)}</b></p>${explainHtml(q)}${typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (x.v != null ? ' #a ' + x.v : ''), 'Почему в вопросе № ' + q.id + ' верный ответ такой?', 'Почему так?') : ''}</div>`; }).join('')}` : ''}</div>`;
 }
 function resultsHtml(attr) {
   const T = tsLoad(), labs = labNums().map(n => { const S = labState(n, PROFILE.id); let res = ''; if (S && S.done) { try { res = withLabState(n, S, () => LABS[n].result()); } catch (e) {} }

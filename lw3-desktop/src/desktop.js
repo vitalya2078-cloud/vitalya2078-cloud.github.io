@@ -16,7 +16,7 @@ const store = {
 
 /* ---------- то, чего ядро ждёт от оболочки ---------- */
 function toast(html, kind = '') { const box = $('#toasts'); while (box.children.length >= 3) box.firstChild.remove(); const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = html; $('#toasts').appendChild(t); setTimeout(() => t.classList.add('out'), 3200); setTimeout(() => t.remove(), 3700); }
-function addXP() { toast(`${ic('award')} Работа защищена. Сохрани файл результата для преподавателя на шаге «Отчёт».`); }
+function addXP() { toast(`${ic('award')} Работа защищена. Сохраните файл результата для преподавателя на шаге «Отчёт».`); }
 /* Редко нужные части программы (тренажёр РБМК; практические занятия и кабинет преподавателя) лежат отдельными
    файлами js/*.js и подгружаются при первом входе в раздел: при запуске браузеру меньше разбирать. */
 const FZ_LAZY = {}, FZ_LAZY_P = {};
@@ -185,7 +185,7 @@ const initials = fio => String(fio || '?').trim().split(/\s+/).slice(0, 2).map(w
 const hue = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 const ava = (fio, size = '') => `<span class="ava ${size}" style="background:hsl(${hue(fio)} 70% 68%)">${esc(initials(fio))}</span>`;
 /* отметка о принятии лицензионного соглашения (редакция и дата) */
-function acctEula(id) { const list = profiles(), p = list.find(x => x.id === id); if (!p) return; p.eula = { v: '1.0', at: new Date().toISOString() }; store.set(PKEY, list); }
+function acctEula(id) { const list = profiles(), p = list.find(x => x.id === id); if (!p) return; p.eula = { v: '1.1', at: new Date().toISOString() }; store.set(PKEY, list); }
 function addProfile(fio, group) {
   const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fio: fio.trim(), group: group.trim(), created: new Date().toISOString() };
   store.set(PKEY, [p, ...profiles()]); return p;
@@ -215,9 +215,9 @@ function vHome() {
   const sel = ps.find(p => p.id === ASEL) || null;
   const pwField = (id, lab, ac = 'current-password') => `<label class="field">${lab}<input type="password" id="${id}" autocomplete="${ac}"></label>`;
   const login = !ps.length ? `<p class="mute">На этом компьютере ещё нет учётных записей. Зарегистрируйтесь, это займёт минуту.</p>`
-    : `<p class="mute small">Выбери свою учётную запись:</p><div class="fz-acc">${ps.map(p => `<button data-d="acc" data-v="${p.id}" class="${p.id === ASEL ? 'on' : ''}">${ava(p.fio)}<span><b>${esc(p.fio)}</b><small>${esc(p.group || 'класс не указан')}</small></span></button>`).join('')}</div>
+    : `<p class="mute small">Выберите свою учётную запись:</p><div class="fz-acc">${ps.map(p => `<button data-d="acc" data-v="${p.id}" class="${p.id === ASEL ? 'on' : ''}">${ava(p.fio)}<span><b>${esc(p.fio)}</b><small>${esc(p.group || 'класс не указан')}</small></span></button>`).join('')}</div>
       ${sel ? (acctHasPw(sel) ? `${pwField('au-pw', 'Пароль')}<button class="btn cta wide big mt" data-d="login" data-primary>Войти ${kbd('Enter')}</button><p class="mute small" style="margin-top:10px">Забыли пароль? Его сбросит преподаватель в режиме преподавателя.</p>`
-        : `<p class="mute small">${sel.pwReset ? 'Пароль сброшен преподавателем.' : 'У этой учётной записи ещё нет пароля.'} Придумай новый:</p>${pwField('au-n1', 'Новый пароль', 'new-password')}${pwField('au-n2', 'Ещё раз', 'new-password')}<button class="btn wide big mt" data-d="setpw" data-primary>Сохранить и войти ${kbd('Enter')}</button>`) : ''}
+        : `<p class="mute small">${sel.pwReset ? 'Пароль сброшен преподавателем.' : 'У этой учётной записи ещё нет пароля.'} Придумайте новый:</p>${pwField('au-n1', 'Новый пароль', 'new-password')}${pwField('au-n2', 'Ещё раз', 'new-password')}<button class="btn wide big mt" data-d="setpw" data-primary>Сохранить и войти ${kbd('Enter')}</button>`) : ''}
       ${sel ? `<button type="button" class="fz-lnk fz-dell" data-d="acc-del" data-v="${sel.id}">${ic('trash-2')} Удалить эту учётную запись</button>` : ''}`;
   const reg = `<div style="display:grid; gap:12px"><label class="field">ФИО<input id="np-fio" placeholder="Иванов Иван Иванович" autocomplete="off"></label>
       <label class="field">Класс<input id="np-group" placeholder="103" autocomplete="off"></label><div class="fz-pw2">${pwField('np-pw', 'Пароль', 'new-password')}${pwField('np-pw2', 'Пароль ещё раз', 'new-password')}</div>
@@ -290,22 +290,22 @@ function expControls(S) {
   const V = L3V, n = S.runs.length + 1;
   if (V.phase === 'ready' && S.kOpen && !S.k0Open) V.phase = 'pump';     // как на сайте: краны уже готовы — сразу накачка
   const ph = V.phase;
-  if (ph === 'ready') return `<p class="say">Опыт ${n}. Открой кран <b>K</b> и закрой кран <b>K₀</b>.</p><div class="ctl">
+  if (ph === 'ready') return `<p class="say">Опыт ${n}. Откройте кран <b>K</b> и закройте кран <b>K₀</b>.</p><div class="ctl">
       <button class="btn ${S.kOpen ? 'on' : 'off'}" data-l3="kv" data-key="K">Кран K: ${S.kOpen ? 'открыт' : 'закрыт'} ${kbd('K')}</button>
       <button class="btn ${!S.k0Open ? 'on' : 'off'}" data-l3="k0" data-key="O">Кран K₀: ${S.k0Open ? 'открыт' : 'закрыт'} ${kbd('O')}</button></div>`;
-  if (ph === 'pump') return `<p class="say">Держи компрессор, пока разность уровней не станет <b>210…220 мм</b>. Сейчас: <b id="l3-h">${Math.round(V.p)}</b> мм</p>
+  if (ph === 'pump') return `<p class="say">Держите компрессор, пока разность уровней не станет <b>210…220 мм</b>. Сейчас: <b id="l3-h">${Math.round(V.p)}</b> мм</p>
       <div class="bar zone"><div id="d-pbar" style="width:0%"></div></div><div class="ctl">
-      <button class="btn big hold" id="l3-pump" data-l3="nop">${ic('zap')} Компрессор — держи ${kbd('Пробел')}</button>
+      <button class="btn big hold" id="l3-pump" data-l3="nop">${ic('zap')} Компрессор — держите ${kbd('Пробел')}</button>
       <button class="btn line" data-l3="closeK" data-primary>${ic('timer')} Закрыть K и пустить секундомер ${kbd('Enter')}</button></div>`;
-  if (ph === 'wait1' || ph === 'wait2') return `<p class="say">Секундомер идёт. Выжди <b>1 минуту</b>: температура газа сравняется с комнатной, и давление установится.</p>
+  if (ph === 'wait1' || ph === 'wait2') return `<p class="say">Секундомер идёт. Выждите <b>1 минуту</b>: температура газа сравняется с комнатной, и давление установится.</p>
       <div class="bar"><div id="d-wbar" style="width:0%"></div></div>
       <div class="ctl"><button class="btn big" data-l3="waitMin" data-primary ${V.speed > 1 ? 'disabled' : ''}>${ic('timer')} Ждать 1 минуту (ускоренно) ${kbd('Enter')}</button></div>`;
   if (ph === 'read1' || ph === 'read2') { const j = ph === 'read1' ? '₁' : '₂';
-    return `<p class="say">Секундомер остановлен. По лупам на схеме прочитай уровни в <b>обоих коленах</b> и запиши <b>h${j}</b> — разность уровней (правое минус левое), мм.</p>
+    return `<p class="say">Секундомер остановлен. По лупам на схеме прочитайте уровни в <b>обоих коленах</b> и запишите <b>h${j}</b> — разность уровней (правое минус левое), мм.</p>
       <div class="read-in"><input class="inp l3i" data-k3="ch" inputmode="decimal" autocomplete="off" value="${esc(V.cur[ph === 'read1' ? 'r1' : 'r2'] || '')}" placeholder="h${j}, мм" id="d-read"><button class="btn" data-l3="rec${ph === 'read1' ? 1 : 2}" data-primary>${ic('pencil')} Записать ${kbd('Enter')}</button></div>`; }
-  if (ph === 'vent') return `<p class="say">h₁ = <b>${l3Fix(V.cur.h1, 0)} мм</b> записано. Открой кран <b>K₀</b> и закрой его, как только давление сравняется с атмосферным: уровни выровняются, шипение прекратится.</p>
+  if (ph === 'vent') return `<p class="say">h₁ = <b>${l3Fix(V.cur.h1, 0)} мм</b> записано. Откройте кран <b>K₀</b> и закройте его, как только давление сравняется с атмосферным: уровни выровняются, шипение прекратится.</p>
       <div class="ctl"><button class="btn" data-l3="k0open" data-key="O" ${S.k0Open ? 'disabled' : ''}>Открыть K₀ ${kbd('O')}</button><button class="btn line" data-l3="k0close" data-key="O" ${S.k0Open ? '' : 'disabled'}>Закрыть K₀ ${kbd('O')}</button></div>`;
-  if (ph === 'vented') return `<p class="say">Кран K₀ закрыт. Запусти секундомер и выжди <b>1 минуту</b>, пока газ нагреется до комнатной температуры.</p>
+  if (ph === 'vented') return `<p class="say">Кран K₀ закрыт. Запустите секундомер и выждите <b>1 минуту</b>, пока газ нагреется до комнатной температуры.</p>
       <div class="ctl"><button class="btn big" data-l3="startSw" data-primary>${ic('timer')} Пуск секундомера ${kbd('Enter')}</button></div>`;
   return '';
 }
@@ -336,7 +336,7 @@ function wConcl(S) {
   if (!S.concl) { S.concl = l3AutoConcl(l3Calc()); l3Save(); }
   const n = Object.keys(S.cq).length;
   return head(S, S.cqOk ? `<span class="pill ok">${ic('circle-check')} защита принята</span>` : '') + `<div class="grid2 even">
-    <section class="card sticky"><h2>${ic('pencil')} Выводы</h2><p class="mute small">Черновик собран по твоим результатам. Проверь и допиши своими словами — он попадёт в отчёт.</p>
+    <section class="card sticky"><h2>${ic('pencil')} Выводы</h2><p class="mute small">Черновик собран по вашим результатам. Проверьте и допишите своими словами — он попадёт в отчёт.</p>
       <textarea class="inp l3i" data-k3="concl" rows="12">${esc(S.concl)}</textarea>
       <button class="btn line wide mt" data-l3="reconcl">${ic('rotate-ccw')} Собрать черновик заново</button></section>
     <section class="card"><h2>${ic('graduation-cap')} Контрольные вопросы <span class="pill ${n === L3_CQ.length ? 'ok' : ''}">${n} из ${L3_CQ.length}</span></h2><p class="mute small">Защита работы: нужно не меньше 6 верных ответов.</p>
@@ -467,7 +467,7 @@ function continueFrom(text) {
   if (/"format"\s*:\s*"fz-tasks"/.test(text.slice(0, 200))) return fzChunk('work').then(() => SCREEN === 'teacher' ? tbImportFile(text) : tkImportFile(text));
   const r = unpackResult(text);
   if (r.err) return toast(r.err, 'bad');
-  if (!r.ok) return toast('Файл изменён вручную — продолжить по нему нельзя.', 'bad');
+  if (!r.ok && !r.old) return toast('Файл изменён вручную — продолжить по нему нельзя.', 'bad');
   if (r.d.kind === 'task') return toast('Это файл решения задачи - его открывает преподаватель в режиме преподавателя.', 'bad');
   if (r.d.kind === 'exam') return toast('Это файл результата экзамена — его открывает преподаватель в режиме преподавателя.', 'bad');
   const S = r.d.state; if (S.v !== 1) return toast('Файл от другой версии работы.', 'bad');
@@ -526,7 +526,7 @@ const INTRO = [
     art: () => `<div class="isteps">${[['Допуск', '8 вопросов'], ['Подготовка', 'установка и приборы'], ['Опыты', 'измерения'], ['Обработка', 'таблицы и расчёты'], ['Защита', 'выводы и вопросы'], ['Отчёт', 'печать или PDF']].map(([b, sm], i) => `<div><i>${i + 1}</i><b>${b}</b><small>${sm}</small></div>`).join('')}</div>` },
   { t: 'Клавиши', p: 'Работать можно мышью или клавишами. Кнопка с подсказкой Enter выполняет главное действие на экране.',
     art: () => `<div class="keys">${[['Enter', 'главное действие'], ['1 – 4', 'ответ в тесте'], ['Ctrl+S', 'сохранить файл работы'], ['H', 'ход работы (порядок по методичке)'], ['Пробел', 'компрессор (ЛР 3)'], ['F1', 'это знакомство'], ['Ctrl + / −', 'крупнее / мельче (Ctrl 0 — как было)'], ['F11', 'во весь экран']].map(([k, t]) => `${kbd(k)}<span>${t}</span>`).join('')}</div>` },
-  { t: 'Как сдать работу', p: 'В конце работы нажми «Сохранить файл для преподавателя» (Ctrl+S) и передай файл на флешке или через общую папку. Результат экзамена сохраняется так же — в разделе «Мои результаты».', art: () => introFile() }
+  { t: 'Как сдать работу', p: 'В конце работы нажмите «Сохранить файл для преподавателя» (Ctrl+S) и передайте файл на флешке или через общую папку. Результат экзамена сохраняется так же — в разделе «Мои результаты».', art: () => introFile() }
 ];
 let INTRO_AT = 0;
 function showIntro(i = 0) {

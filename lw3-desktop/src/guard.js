@@ -37,7 +37,7 @@ const qKind = b => { const a = b.dataset.lw || b.dataset.l2 || b.dataset.l3 || b
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest(Q_ACT); if (!b || SCREEN !== 'work') return; const kind = qKind(b); if (!kind) return;
   const S = curLab().S(), left = qWaitLeft(S, kind);
-  if (left > 0) { e.stopImmediatePropagation(); e.preventDefault(); toast(`Новая попытка — через ${qWaitText(left)}. Пока повтори теорию: вопросы будут другие.`, 'bad'); }
+  if (left > 0) { e.stopImmediatePropagation(); e.preventDefault(); toast(`Новая попытка — через ${qWaitText(left)}. Пока повторите теорию: вопросы будут другие.`, 'bad'); }
 }, true);
 // после обработчика работы (тот же клик, до отрисовки): неудача — сброс без подсказок
 document.addEventListener('click', e => {
@@ -46,9 +46,9 @@ document.addEventListener('click', e => {
   S[kind] = {}; S[kind + 'Checked'] = false; S[kind + 'Set'] = qPick(LAB, kind); S[kind + 'Wait'] = Date.now() + Q_WAIT;
   S.dx = S.dx || {}; (S.dx.fails = S.dx.fails || {})[kind] = ((S.dx.fails || {})[kind] || 0) + 1;
   L.save(); qApply(LAB, S); if (kind === 'admit') AQ = 0; else CQI = 0; render();
-  toast(`Новая попытка — через 2 минуты, с другими вопросами. Повтори теорию.`, 'bad');
+  toast(`Новая попытка — через 2 минуты, с другими вопросами. Повторите теорию.`, 'bad');
 });
 // таймер на экране допуска / защиты во время паузы
 setInterval(() => { const el = document.getElementById('q-wait'); if (!el || SCREEN !== 'work') return; const S = curLab().S(), left = qWaitLeft(S, el.dataset.kind);
   if (left > 0) el.textContent = qWaitText(left); else render(); }, 1000);
-const qWaitBox = (S, kind) => { const left = qWaitLeft(S, kind); return left > 0 ? `<div class="pill bad q-wait">${ic('timer')} Новая попытка через <b id="q-wait" data-kind="${kind}">${qWaitText(left)}</b>. Повтори теорию — вопросы будут другие.</div>` : ''; };
+const qWaitBox = (S, kind) => { const left = qWaitLeft(S, kind); return left > 0 ? `<div class="pill bad q-wait">${ic('timer')} Новая попытка через <b id="q-wait" data-kind="${kind}">${qWaitText(left)}</b>. Повторите теорию — вопросы будут другие.</div>` : ''; };

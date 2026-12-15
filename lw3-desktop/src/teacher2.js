@@ -18,6 +18,8 @@ function tClass(group) {
   let L = [...M.values()]; if (group) L = L.filter(x => x.group.toLowerCase() === String(group).toLowerCase());
   return L.sort((a, b) => a.group.localeCompare(b.group, 'ru', { numeric: true }) || a.fio.localeCompare(b.fio, 'ru'));
 }
+// курсант не из списка своего класса (список задан): так видно «запасные» учётные записи и опечатки в ФИО
+const tNotInRoster = (fio, group) => { try { const j = netTJ(netGroup(group)); return !!(j.roster.length && !j.roster.some(r => r.key === netKeyOf(fio, netGroup(group)))); } catch (e) { return false; } };
 const tRosterHas = () => { try { return netTGroups().some(g => netTJ(g).roster.length); } catch (e) { return false; } };
 // разбор вставленного списка: номера, табуляции, лишние столбцы - прочь; остаётся «Фамилия Имя Отчество»
 function tRosterParse(text) {

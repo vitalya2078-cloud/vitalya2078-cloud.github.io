@@ -228,7 +228,7 @@ document.addEventListener('click', e => {
     case 'next': leAdvance(); break;
     case 'admit': S.admit[d.q] = d.v; S.admitChecked = false; leSave(); render(); break;
     case 'admitCheck': { const n2 = D.admit.filter(([, a], i) => S.admit[i] === a).length; S.admitChecked = true; S.admitOk = n2 >= 6; leSave(); render();
-      toast(S.admitOk ? `Допуск сдан: ${n2} из ${D.admit.length}` : `Верно ${n2} из ${D.admit.length} — нужно 6. Перечитай теорию и попробуй снова.`, S.admitOk ? '' : 'bad'); break; }
+      toast(S.admitOk ? `Допуск сдан: ${n2} из ${D.admit.length}` : `Верно ${n2} из ${D.admit.length} — нужно 6. Перечитайте теорию и попробуйте снова.`, S.admitOk ? '' : 'bad'); break; }
     case 'ctl': { const st = leSt(S), msg = D.act(S, d.c, d.v, st); leSave(); render(); if (msg) lwMsg(msg, 1); break; }
     case 'prepCheck': { const bad = D.prep.check(S); if (bad.length) { S.prepOk = false; leSave(); render(); lwMsg('Не совпадает: ' + bad.join('; ') + '.', 1); break; }
       S.prepOk = true; leSave(); render(); toast('Подготовка выполнена'); break; }
@@ -236,7 +236,7 @@ document.addEventListener('click', e => {
       const id = d.v, E = D.exps.find(x => x.id === id), rows = leRows(S, id), why = E.ready ? E.ready(S) : null; if (why) { lwMsg(why, 1); break; }
       const tru = E.truth(S), bad = [], row = {};
       E.cols.forEach(c => { const u = lwNum(S.inp['r_' + id + '_' + c.k]); row[c.k] = u;
-        if (!(Math.abs(u - tru[c.k]) <= c.tol + 1e-9)) bad.push(c.err || `${c.label.replace(/,.*$/, '')} — перепиши показание прибора`); });
+        if (!(Math.abs(u - tru[c.k]) <= c.tol + 1e-9)) bad.push(c.err || `${c.label.replace(/,.*$/, '')} — перепишите показание прибора`); });
       if (!bad.length && E.check) { const m = E.check(S, rows, row); if (m) bad.push(m); }
       if (bad.length) { S.recErr = (S.recErr || 0) + 1; lwMsg('Не совпадает: ' + bad.join('; ') + '.', 1);
         const hb = S.recErr >= 2 && typeof hpBtn === 'function' ? hpBtn(`ЛР ${S.n}, опыт: запись в таблицу не совпадает с прибором (${bad.join('; ')}). Как правильно снимать показания?`, 'Не получается записать показание', 'Спросить Помощника') : '';
@@ -250,7 +250,7 @@ document.addEventListener('click', e => {
     case 'pick': S.proc[d.k] = d.v; delete S.procOk[d.k]; leSave(); render(); break;
     case 'pcheck': { const o = D.calc(S), keys = D.tables[d.v]; let bad = 0;
       keys.forEach(k => { const ok = D.check && D.check(k, S, o) !== undefined ? D.check(k, S, o) : leOk(D, k, lwNum(S.proc[k]), o); S.procOk[k] = ok; if (!ok) bad++; }); S.procErr = S.procErr || {}; S.procErr[d.v] = bad ? (S.procErr[d.v] || 0) + 1 : 0; leSave(); render();
-      toast(bad ? `Таблица ${d.v}: ошибок — ${bad}. Красные ячейки пересчитай.` : `Таблица ${d.v} заполнена верно`, bad ? 'bad' : ''); break; }
+      toast(bad ? `Таблица ${d.v}: ошибок — ${bad}. Красные ячейки пересчитайте.` : `Таблица ${d.v} заполнена верно`, bad ? 'bad' : ''); break; }
     case 'reconcl': S.concl = D.concl(S, D.calc(S)); leSave(); render(); break;
     case 'cq': S.cq[d.q] = d.v; S.cqChecked = false; leSave(); render(); break;
     case 'cqCheck': { const n2 = D.cq.filter(([, a], i) => S.cq[i] === a).length; S.cqChecked = true; S.cqOk = n2 >= 6; leSave(); render();

@@ -4,11 +4,17 @@
    без плана - EXAM_TRIES попытки. Дополнительную попытку даёт преподаватель («Курсанты» → «+1 попытка»): T.bonus.
    ===================================================================== */
 const EXAM_TRIES = 3;
+/* 2.23: учёт попыток на компьютере ведётся по ФИО и классу, а не по учётной записи - новая (или удалённая и
+   заведённая заново) запись того же курсанта лишних попыток не даёт; номер попытки уходит в файл экзамена */
+const EXLOG = 'lw3d-exlog';
+const exWho = (fio, group) => String(fio || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim() + '|' + String(group || '').trim().toLowerCase();
+function exLogN(topic) { return PROFILE ? +(store.get(EXLOG, {})[exWho(PROFILE.fio, PROFILE.group) + '|' + topic] || 0) : 0; }
+function exLogAdd(topic, used) { if (!PROFILE) return 0; const L = store.get(EXLOG, {}), k = exWho(PROFILE.fio, PROFILE.group) + '|' + topic; L[k] = Math.max(+(L[k] || 0), used || 0) + 1; store.set(EXLOG, L); return L[k]; }
 function examTries(topic) {
   if (topic === 'entry' || topic === 'exit') return null;
   let p = null; try { p = typeof plEff === 'function' ? plEff() : null; } catch (e) {}
   const lim = p && p.tries != null ? +p.tries : EXAM_TRIES; if (!lim) return null;
-  const T = tsLoad(), used = T.att.filter(a => a.kind === 'exam' && String(a.topic) === String(topic)).length;
+  const T = tsLoad(), used = Math.max(T.att.filter(a => a.kind === 'exam' && String(a.topic) === String(topic)).length, exLogN(topic));
   return { lim: lim + (+(T.bonus || 0)), used, left: Math.max(0, lim + (+(T.bonus || 0)) - used) };
 }
 // неделя, с которой экзамен открыт по плану (null - открыт)

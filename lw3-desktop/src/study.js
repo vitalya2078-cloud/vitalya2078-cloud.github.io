@@ -66,7 +66,7 @@ document.addEventListener('change', e => { const t = e.target; if (!t.dataset ||
 function tSummaryData(rows) {
   const exp = labNums().filter(n => tDue(n) || rows.some(x => x.labs[n]));   // работы, которые класс сдаёт: есть срок или хоть один файл
   const miss = rows.map(x => ({ x, list: exp.filter(n => !(x.labs[n] && x.labs[n].done)).map(n => ({ n, late: tLate(n, false), stage: x.labs[n] ? x.labs[n].stage : '' })) })).filter(m => m.list.length);
-  const items = rows.flatMap(x => x.ex.flatMap(e => e.auth ? (e.a.items || []) : []));
+  const items = rows.flatMap(x => x.ex.flatMap(e => e.auth || e.old ? (e.a.items || []) : []));
   const byQ = {}, byT = {};
   items.forEach(it => { const q = byQ[it.id] || (byQ[it.id] = { id: it.id, n: 0, bad: 0 }); q.n++; if (!it.ok) q.bad++; const t = String(it.id).split('.')[0], z = byT[t] || (byT[t] = { t, n: 0, ok: 0 }); z.n++; if (it.ok) z.ok++; });
   const hard = Object.values(byQ).filter(q => q.n >= 2 && q.bad).sort((a, b) => b.bad / b.n - a.bad / a.n || b.n - a.n).slice(0, 8);

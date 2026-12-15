@@ -60,7 +60,7 @@ const docx = fs.readFileSync(await dl.path());
 ok(docx.length > 3000 && docx[0] === 0x50 && docx[1] === 0x4b && /Календарно.*\.docx$/.test(await page.evaluate(() => window.__plName || '')), 'КТП в Word не сохранился');
 // КТП среди документов УМК
 await page.click('[data-t="tlab"][data-v="umk"]'); await page.waitForSelector('.uk-docs');
-ok(await page.locator('.uk-doc').count() === 10 && await page.locator('.uk-doc', { hasText: 'Календарно-тематический план' }).count() === 1, 'КТП нет в УМК');
+ok(await page.locator('.uk-doc').count() === 11 && await page.locator('.uk-doc', { hasText: 'Календарно-тематический план' }).count() === 1, 'КТП нет в УМК');
 await page.click('[data-t="uk-open"][data-v="ktp"]'); await page.waitForSelector('.uk-paper table');
 const ktp = await page.locator('.uk-paper').textContent();
 ok(/КАЛЕНДАРНО-ТЕМАТИЧЕСКИЙ ПЛАН/.test(ktp) && /Лабораторная работа/.test(ktp) && /Практическое занятие/.test(ktp) && /Контрольная работа по теме 1/.test(ktp) && /Аудиторных часов: \d+/.test(ktp), 'документ КТП неполный');

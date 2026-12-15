@@ -89,7 +89,7 @@ def color_tex(tex):
     return ''.join(parts)
 
 
-BOX = {'Определение': 'def', 'Закон': 'law', 'Важно': 'warn', 'Пример': 'ex', 'Запомни': 'warn'}
+BOX = {'Определение': 'def', 'Закон': 'law', 'Важно': 'warn', 'Пример': 'ex', 'Запомни': 'warn', 'Запомните': 'warn'}
 
 
 def parse(path, nid):

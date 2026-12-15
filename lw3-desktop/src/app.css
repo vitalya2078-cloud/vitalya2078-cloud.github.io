@@ -2278,3 +2278,13 @@ body.fz-topbar:has(header.fz-tb > .fz-tbx) .fz-cap > .fz-rail .rl-b > span{displ
 body.fz-topbar:has(header.fz-tb > .fz-tbx) .fz-cap .fz-mt{display:none !important}
 body.fz-topbar header.fz-tb > .fz-tbx{margin-left:0 !important; justify-content:flex-start; flex:0 1 auto}
 body.fz-topbar header.fz-tb:has(.fz-tbx){justify-content:flex-start}
+.fz-nlit{margin:16px 2px 0; display:flex; gap:8px; align-items:flex-start; max-width:900px}
+.fz-nlit .ic{flex:none; margin-top:2px}
+.uk-foot{display:flex; gap:12px; align-items:center; justify-content:space-between; margin-top:12px}
+.uk-foot p{margin:0}
+.uk-foot .btn{flex:none}
+.uk-lta{width:100%; min-height:120px; font:inherit; font-weight:400; font-size:14px; resize:vertical; margin-top:4px}
+/* 2.23: 11 документов УМК без прокрутки - название в одну строку (полное - в подсказке) */
+.uk-da .btn.uk-eye{padding:6px 8px}
+.uk-foot .btn{padding:6px 12px; font-size:14px}
+.uk-foot p.small{margin:0; flex:1; min-width:0}

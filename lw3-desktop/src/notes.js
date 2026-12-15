@@ -59,6 +59,7 @@ function pgNotes() {
       <span class="fz-ntags">${x.video ? `<i>${ic('video')} Видео</i>` : ''}${x.by ? `<i>${esc(x.by)}</i>` : ''}${R[x.id] ? `<i class="ok">${ic('check')} Прочитано</i>` : ''}</span></span></button>`;
   return pgHead('Конспекты', '', `<div class="fz-pt">${tb('topic', 'Темы курса', T)}${tb('lab', 'Лабораторные работы', L)}${K.length ? tb('kn', 'От преподавателя', K) : ''}</div><button class="btn line kn-load" data-d="knload" title="Открыть файл конспектов от преподавателя">${ic('upload')} Файл конспектов</button>`) +
     `<div class="fz-ngrid fz-ngt" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${T.map(card).join('')}</div>
+     <p class="mute small fz-nlit" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${ic('book-open')} Конспекты — краткое изложение тем для подготовки к занятиям и экзаменам. Полный курс — в учебниках из рабочей программы дисциплины: Т. И. Трофимова, И. В. Савельев, А. А. Детлаф и Б. М. Яворский.</p>
      <div class="fz-ngrid fz-ngl" data-ntab="lab"${tab === 'lab' ? '' : ' hidden'}>${L.map(card).join('')}</div>
      ${K.length ? `<div class="fz-ngrid fz-ngt" data-ntab="kn"${tab === 'kn' ? '' : ' hidden'}>${K.map(kcard).join('')}</div>` : ''}`;
 }

@@ -82,7 +82,7 @@ function procHintsHtml(S) {
   const o = l3Calc(), pk = (S.dx && S.dx.pk) || {};
   const empty = bad.filter(k => !String(S.proc[k] ?? '').trim()), wrong = bad.filter(k => !empty.includes(k));   // пустые — одной строкой, подсказки — только к ошибкам
   return `<section class="card hints"><h2>${ic('target')} Подсказки</h2>${wrong.map(k => `<p><b>${PK_NAME[k]}</b> ${esc(procHint(k, lwNum(S.proc[k]), o, S, pk[k] || 0))}</p>`).join('')}
-    ${empty.length ? `<p class="mute">Заполни пустые ячейки: ${empty.map(k => PK_NAME[k]).join(', ')}.</p>` : ''}
+    ${empty.length ? `<p class="mute">Заполните пустые ячейки: ${empty.map(k => PK_NAME[k]).join(', ')}.</p>` : ''}
     ${typeof hpBtn === 'function' && wrong.length ? hpBtn('как найти показатель адиабаты', 'Как считать γ в ЛР 3?', 'Разобрать формулу с Помощником') : ''}
     <p class="mute small">После трёх неверных попыток по ячейке появится пример расчёта.</p></section>`;
 }

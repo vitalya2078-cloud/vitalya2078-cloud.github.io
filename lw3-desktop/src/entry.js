@@ -117,7 +117,7 @@ function tEntryList() {
   const X = new Map();
   tViewRows('entry').forEach((r, i) => { const x = tRowExam(r), k = tKey(x.fio, x.group);
     if (x.a.topic === 'exit') { const q = X.get(k); if (!q || String(x.a.date) > String(q.a.date)) X.set(k, { a: x.a, i }); return; }
-    const p = M.get(k); if (!p || String(x.a.date) > String(p.a.date)) M.set(k, { k, fio: x.fio, group: x.group, a: x.a, auth: x.auth, src: 'file', i }); });
+    const p = M.get(k); if (!p || String(x.a.date) > String(p.a.date)) M.set(k, { k, fio: x.fio, group: x.group, a: x.a, auth: x.auth, old: x.old, src: 'file', i }); });
   if (typeof NET !== 'undefined' && NET.users) Object.values(NET.users).forEach(u => { if (!u || u.role !== 's' || !u.entry) return; const k = tKey(u.fio, u.group);
     if (!M.has(k)) M.set(k, { k, fio: u.fio, group: u.group || '', a: u.entry, auth: null, src: 'net', res: u.res || null }); else if (u.res) M.get(k).res = u.res;
     if (u.exit && !X.has(k)) X.set(k, { a: u.exit, net: true }); });
@@ -147,7 +147,7 @@ function vTeacherEntry() {
       <div class="stat"><small>Динамика: выходной или экзамены</small><b>${dAvg == null ? '—' : tDelta(dAvg)}</b></div><div class="stat"><small>Слабые разделы класса</small><b class="ec-wk">${weak.length ? weak.map(c => `<span title="${esc(c.s.t)}">${esc(c.s.t.split(/[,:]/)[0])} · ${c.p} %</span>`).join('<br>') : '—'}</b></div></div>
     ${rows.length ? `<div class="ec-tgrid mt"><section class="card ec-tbl" style="padding:0"><table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Дата</th><th>Входной</th><th title="Цвет — доля верных ответов по разделам с 7 по 11 класс">По разделам</th><th title="Выходной контроль в конце курса: те же разделы, другие вопросы">Выходной</th><th title="Итоговый экзамен, а если его нет — средний лучший балл по экзаменам тем">Курс</th><th title="Выходной минус входной, а пока выходного нет - экзамены курса минус входной">Динамика</th></tr>
       ${rows.map(x => `<tr class="r" data-t="eopen" data-v="${esc(x.k)}"><td><div style="display:flex; gap:10px; align-items:center">${ava(x.fio)}<b>${esc(x.fio)}</b></div></td><td>${esc(x.group)}</td><td>${x.a.date ? new Date(x.a.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : ''}</td>
-        <td><div class="ec-in"><span class="fz-best g${x.a.grade}">${x.a.score} · «${x.a.grade}»</span>${x.src === 'net' ? ' <span class="pill" title="Сводка пришла по сети училища, без файла с подписью">сеть</span>' : x.auth ? '' : ' <span class="pill bad">изменён</span>'}${x.a.aborted ? ' <span class="pill bad">прерван</span>' : ''}</div></td>
+        <td><div class="ec-in"><span class="fz-best g${x.a.grade}">${x.a.score} · «${x.a.grade}»</span>${x.src === 'net' ? ' <span class="pill" title="Сводка пришла по сети училища, без файла с подписью">сеть</span>' : x.auth ? '' : x.old ? ' <span class="pill warn" title="Файл подписан программой версии до 2.23">до 2.23</span>' : ' <span class="pill bad">изменён</span>'}${x.a.aborted ? ' <span class="pill bad">прерван</span>' : ''}</div></td>
         <td>${cells(x)}</td><td>${x.exit ? `<span class="fz-best g${x.exit.grade}">${x.exit.score}</span>` : '<span class="mute">—</span>'}</td><td class="n">${x.course == null ? '<span class="mute">—</span>' : `${x.course}<small class="mute"> ${x.fin != null ? 'итог.' : 'темы'}</small>`}</td><td>${tDelta(x.delta)}</td></tr>`).join('')}</table></section>
       <section class="card ec-cls"><h3>Класс по разделам</h3>${C.map(c => `<div class="ec-sec ${entryLvl(c.p)}"><span class="ec-g">${c.s.g}</span><span class="ec-t" title="${esc(entrySecName(c.s))}">${esc(c.s.t)}</span><b>${c.p == null ? '—' : c.p + ' %'}</b><span class="fz-bar"><i style="width:${c.p == null ? 0 : Math.max(3, c.p)}%"></i></span></div>`).join('')}
         <p class="mute small">Зелёный — 75 % и выше, жёлтый — 50–74 %, красный — меньше половины верных ответов.</p></section></div>`
@@ -162,7 +162,7 @@ function tEntryOpen(k) {
 function tCsvEntry() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, all = tEntryList(), rows = TEG ? all.filter(x => x.group === TEG) : all;
   const head = ['ФИО', 'Класс', 'Дата', 'Верно', 'Вопросов', 'Баллы', 'Оценка', ...ENTRY_SEC.map(s => `${s.g} кл. ${s.t}, %`), 'Выходной контроль', 'Итоговый экзамен', 'Средний по экзаменам тем', 'Динамика', 'Источник'];
-  const lines = rows.map(x => [x.fio, x.group, x.a.date ? new Date(x.a.date).toLocaleString('ru-RU') : '', x.a.right, x.a.n, x.a.score, x.a.grade, ...ENTRY_SEC.map(s => { const p = entryPct(x.sec[s.id]); return p == null ? '' : p; }), x.exit ? x.exit.score : '', x.fin ?? '', x.tavg ?? '', x.delta ?? '', x.src === 'net' ? 'сеть училища' : x.auth ? 'файл, подлинный' : 'файл ИЗМЕНЁН'].map(q).join(';'));
+  const lines = rows.map(x => [x.fio, x.group, x.a.date ? new Date(x.a.date).toLocaleString('ru-RU') : '', x.a.right, x.a.n, x.a.score, x.a.grade, ...ENTRY_SEC.map(s => { const p = entryPct(x.sec[s.id]); return p == null ? '' : p; }), x.exit ? x.exit.score : '', x.fin ?? '', x.tavg ?? '', x.delta ?? '', x.src === 'net' ? 'сеть училища' : 'файл, ' + sigWord(x.auth, x.old)].map(q).join(';'));
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
 // повторная попытка (только на компьютере, где учётная запись курсанта): прежний результат сохраняется в истории

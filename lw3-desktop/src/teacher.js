@@ -16,7 +16,7 @@ function tRow(r) {
   const demo = !!(S.demo || (S.dx && S.dx.demo));   // демо-прохождение — не работа курсанта
   const stage = demo ? 'демо' : done ? 'защищена' : L3.steps[Math.min(S.max || 0, L3.steps.length - 1)][1].toLowerCase();
   const adm = qCount(3, S, 'admit'), cq = qCount(3, S, 'cq');
-  return { fio: S.fio || r.d.student.fio || '—', group: S.group || r.d.student.group || '', date: S.date || '', stage, done, runs, o, adm, cq, dx: S.dx || {}, auth: r.ok && consistent && !demo, demo, saved: r.d.saved };
+  return { fio: S.fio || r.d.student.fio || '—', group: S.group || r.d.student.group || '', date: S.date || '', stage, done, runs, o, adm, cq, dx: S.dx || {}, auth: r.ok && consistent && !demo, old: r.old && consistent && !demo, demo, saved: r.d.saved };
 }
 async function teacherAdd(files) {
   const list = []; for (const f of files) list.push({ name: f.name, text: await readFile(f) });
@@ -29,7 +29,7 @@ function teacherAddTexts(list, quiet) {
     if (r.err) { bad++; continue; }
     const kf = x => (x.d.state.fio || '') + '|' + (x.d.state.group || '') + '|' + (x.d.lab || 3) + (x.d.kind === 'exam' ? '|' + x.d.state.exam.id : x.d.kind === 'task' ? '|' + x.d.state.task.tid : ''), key = kf(r);
     TROWS = TROWS.filter(x => kf(x) !== key); TLAB = r.d.lab || 3;   // повторный файл того же курсанта (той же попытки экзамена) заменяет прежний
-    TROWS.push({ name, ok: r.ok, d: r.d }); added++;
+    TROWS.push({ name, ok: r.ok, old: r.old, d: r.d }); added++;
   }
   TROWS.sort((a, b) => String(a.d.state.fio).localeCompare(String(b.d.state.fio), 'ru'));
   tSave(); render();
@@ -96,7 +96,7 @@ function vTeacher3() {
         <td><span class="pill ${r.done ? 'ok' : 'warn'}">${esc(r.stage)}</span>${tLate(r.n, r.done, TVIEW[i].d.saved) ? ` <span class="pill bad" title="Срок ${tDueTxt(r.n)}">${r.done ? 'сдана позже срока' : 'срок прошёл'}</span>` : ''}</td><td class="n">${r.adm}/8</td>
         <td>${r.runs.map(x => `${x.h1}/${x.h2}`).join(' · ') || '—'}</td><td class="n"><b>${r.o ? esc(l3Res(r.o)) : '—'}</b></td><td class="n">${r.o ? nf(r.o.e, 1) : '—'}</td>
         <td class="n">${r.done ? `${r.cq}/8` : '—'}</td><td class="n">${r.dx.admitTries || 0} / ${r.dx.procTries || 0} / ${r.dx.cqTries || 0}</td>
-        <td>${r.demo ? `<span class="pill warn">демо</span>` : r.auth ? `<span class="pill ok">${ic('circle-check')} подлинный</span>` : `<span class="pill bad">${ic('circle-x')} изменён</span>`}</td></tr>`).join('')}</table>`
+        <td>${r.demo ? `<span class="pill warn">демо</span>` : sigPill(r.auth, r.old)}</td></tr>`).join('')}</table>`
       : '<p class="mute center" style="padding:30px">Пока пусто. Попроси курсантов сохранить работу (кнопка «Сохранить файл для преподавателя» или Ctrl+S) и собери файлы на флешку или в общую папку.</p>'}</section>
     <p class="mute small mt">Цифровая подпись защищает результат от ручной правки. Файлы хранятся только на этом компьютере, пока вы не очистите список.</p>`;
 }
@@ -129,7 +129,7 @@ function tOpen0(i) {
   const r = TVIEW[i]; if (!r) return; if (r.d.lab === 'exam') return tOpenExam(r); if (r.d.lab === 'task') return tOpenTask(r); if ((r.d.lab || 3) !== 3) return tOpenLab(r); const row = tRow(r);
   const keep = L3S; L3S = r.d.state; let html; try { html = row.runs.length === L3.N && r.d.state.concl ? l3ReportHtml() : ''; } finally { L3S = keep; }
   $('#printroot').innerHTML = html; TPDF = row.fio;
-  modal(`${esc(row.fio)} · ${esc(row.group)}`, `${row.auth ? '' : `<p class="pill bad" style="margin-bottom:12px">${ic('circle-x')} Файл изменён после сохранения в программе — результат не подтверждён</p>`}
+  modal(`${esc(row.fio)} · ${esc(row.group)}`, `${sigWarn(row.auth, row.old)}
     ${tDetails(r.d.state)}
     ${html ? `<div class="paper" style="max-height:none">${html}</div>` : `<p class="mute">Работа не доведена до отчёта: этап — ${esc(row.stage)}. Опытов выполнено: ${row.runs.length} из ${L3.N}.</p>`}`,
     html ? `<button class="btn" data-t="pdf">${ic('file-text')} Сохранить PDF</button><button class="btn line" data-t="print">${ic('printer')} Печать</button>` : '');
@@ -168,7 +168,7 @@ function tCsv() {
   const all = TVIEW.map(tRow), dd = tDups(all);
   const lines = all.map((r, k) => [r.fio, r.group, r.date, r.stage, r.adm, ...[0, 1, 2].flatMap(i => r.runs[i] ? [r.runs[i].h1, r.runs[i].h2] : ['', '']),
     r.o ? nf(r.o.gm, 3) : '', r.o ? nf(r.o.dg, 3) : '', r.o ? nf(r.o.eg, 1) : '', r.o ? nf(r.o.e, 1) : '', r.done ? r.cq : '',
-    r.dx.admitTries || 0, r.dx.procTries || 0, r.dx.cqTries || 0, r.demo ? 'ДЕМО' : r.auth ? 'подлинный' : 'ИЗМЕНЁН', dd[k].join(', ')].map(q).join(';'));
+    r.dx.admitTries || 0, r.dx.procTries || 0, r.dx.cqTries || 0, r.demo ? 'ДЕМО' : sigWord(r.auth, r.old), dd[k].join(', ')].map(q).join(';'));
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
 /* ---------- вход преподавателя ----------
@@ -254,7 +254,7 @@ document.addEventListener('drop', () => { const z = $('.drop'); if (z) z.classLi
 /* ---------- экзамены (файлы результата из раздела «Тесты») ---------- */
 function tRowExam(r) {
   const a = r.d.state.exam || {}, S = r.d.state;
-  return { fio: S.fio || r.d.student.fio || '—', group: S.group || r.d.student.group || '', a, auth: r.ok && !!r.d.summary && r.d.summary.score === a.score };
+  return { fio: S.fio || r.d.student.fio || '—', group: S.group || r.d.student.group || '', a, auth: r.ok && !!r.d.summary && r.d.summary.score === a.score, old: r.old && !!r.d.summary && r.d.summary.score === a.score };
 }
 function vTeacherExam() {
   const rows = TVIEW.map(tRowExam), fake = rows.filter(r => !r.auth).length;
@@ -265,17 +265,17 @@ function vTeacherExam() {
     <div class="stats${rows.length ? '' : ' none'}"><div class="stat"><small>Экзаменов</small><b>${rows.length}</b></div><div class="stat"><small>Средний балл</small><b>${rows.length ? avg : '—'}</b></div>
       <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
     <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Экзамен</th><th>Дата</th><th>Верно</th><th>Баллы</th><th>Оценка</th><th>Время</th><th>Подлинность</th></tr>
-      ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<b>${esc(r.fio)}</b></div></td><td>${esc(r.group)}</td>
+      ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<b>${esc(r.fio)}</b>${typeof tNotInRoster === 'function' && tNotInRoster(r.fio, r.group) ? ` <span class="pill warn" title="Такого ФИО нет в списке класса ${esc(r.group)}">нет в списке</span>` : ''}</div></td><td>${esc(r.group)}</td>
         <td>${esc(topicName(r.a.topic))}${r.a.no > 1 ? ` <span class="pill warn">попытка ${r.a.no}</span>` : ''}${r.a.aborted ? ' <span class="pill bad">прерван</span>' : ''}</td><td>${r.a.date ? new Date(r.a.date).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</td>
         <td class="n">${r.a.right} из ${r.a.n}</td><td class="n"><b>${r.a.score}</b></td><td><span class="fz-best g${r.a.grade}">«${r.a.grade}»</span></td><td class="n">${Math.floor((r.a.spent || 0) / 60)} мин</td>
-        <td>${r.auth ? `<span class="pill ok">${ic('circle-check')} подлинный</span>` : `<span class="pill bad">${ic('circle-x')} изменён</span>`}</td></tr>`).join('')}</table>`
+        <td>${sigPill(r.auth, r.old)}</td></tr>`).join('')}</table>`
       : '<p class="mute center" style="padding:30px">Файлов экзаменов пока нет.</p>'}</section>`;
 }
 function tOpenExam(r) {
   const row = tRowExam(r), a = row.a;
   const items = (a.items || []).map((x, k) => { const q = BANK && BANK.byId[x.id];
     return `<tr><td class="n">${k + 1}</td><td>№ ${esc(x.id)}</td><td>${q ? esc(q.t.slice(0, 120)) + (q.t.length > 120 ? '…' : '') : ''}</td><td>${x.v == null ? '<span class="mute">нет ответа</span>' : esc(x.v)}${!x.ok && q ? `<br><small class="mute">верно: ${esc(q.a)}</small>` : ''}</td><td>${x.ok ? `<span class="pill ok">верно</span>` : `<span class="pill bad">неверно</span>`}</td><td class="n">${x.t != null ? x.t + ' с' : ''}</td></tr>`; }).join('');
-  modal(`${esc(row.fio)} · ${esc(row.group)} · ${esc(topicName(a.topic))}`, `${row.auth ? '' : `<p class="pill bad" style="margin-bottom:12px">${ic('circle-x')} Файл изменён после сохранения в программе — результат не подтверждён</p>`}
+  modal(`${esc(row.fio)} · ${esc(row.group)} · ${esc(topicName(a.topic))}`, `${sigWarn(row.auth, row.old)}
     <div class="stats"><div class="stat"><small>Баллы</small><b>${a.score}</b></div><div class="stat"><small>Оценка</small><b>«${a.grade}» ${GRADE_T[a.grade] || ''}</b></div><div class="stat"><small>Верно</small><b>${a.right} из ${a.n}</b></div></div>
     ${a.topic === 'entry' && typeof entrySecHtml === 'function' ? `<div class="mt">${entrySecHtml(a.sec || entrySecStat(a.items))}</div>` : ''}
     <table class="tt mt"><tr><th>№</th><th>Вопрос</th><th>Текст</th><th>Ответ курсанта</th><th></th><th>Время</th></tr>${items}</table>`);
@@ -283,7 +283,7 @@ function tOpenExam(r) {
 function tCsvExam() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const head = ['ФИО', 'Класс', 'Экзамен', 'Дата', 'Верно', 'Вопросов', 'Баллы', 'Оценка', 'Время, мин', 'Подлинность'];
-  const lines = TVIEW.map(tRowExam).map(r => [r.fio, r.group, topicName(r.a.topic), r.a.date ? new Date(r.a.date).toLocaleString('ru-RU') : '', r.a.right, r.a.n, r.a.score, r.a.grade, Math.round((r.a.spent || 0) / 60), r.auth ? 'подлинный' : 'ИЗМЕНЁН'].map(q).join(';'));
+  const lines = TVIEW.map(tRowExam).map(r => [r.fio, r.group, topicName(r.a.topic), r.a.date ? new Date(r.a.date).toLocaleString('ru-RU') : '', r.a.right, r.a.n, r.a.score, r.a.grade, Math.round((r.a.spent || 0) / 60), sigWord(r.auth, r.old)].map(q).join(';'));
   return '\ufeff' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
 /* ---------- курсанты на этом компьютере: сброс пароля ---------- */
@@ -302,7 +302,7 @@ function tRowLab(r) {
   let res = ''; if (done) { try { res = withLabState(n, S, () => L.result()); } catch (e) { res = ''; } }
   const adm = qCount(n, S, 'admit'), cq = qCount(n, S, 'cq');
   const stage = demo ? 'демо' : done ? 'защищена' : L.steps[Math.min(S.max || 0, L.steps.length - 1)][1].toLowerCase();
-  return { fio: S.fio || r.d.student.fio || '—', group: S.group || r.d.student.group || '', date: S.date || '', stage, done, res, adm, cq, dx: S.dx || {}, auth: r.ok && !demo, demo, sig: L.sig(S), n };
+  return { fio: S.fio || r.d.student.fio || '—', group: S.group || r.d.student.group || '', date: S.date || '', stage, done, res, adm, cq, dx: S.dx || {}, auth: r.ok && !demo, old: r.old && !demo, demo, sig: L.sig(S), n };
 }
 function vTeacherLab() {
   const rows = TVIEW.map(tRowLab), dups = rows.map((r, i) => rows.filter((x, j) => j !== i && r.sig && x.sig === r.sig).map(x => x.fio)), fake = rows.filter((r, i) => !r.auth || dups[i].length).length;
@@ -315,21 +315,21 @@ function vTeacherLab() {
     <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Дата</th><th>Этап</th><th>Допуск</th><th>Результат</th><th>Защита</th><th>Попытки<br>доп. / обр. / защ.</th><th>Файл</th></tr>
       ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<div><b>${esc(r.fio)}</b>${r.dx.device === 'android' ? ' <span class="pill">с телефона</span>' : r.dx.device === 'ios' ? ' <span class="pill">с iPhone</span>' : ''}${dups[i].length ? `<small class="dup">${ic('circle-x')} измерения совпадают: ${esc(dups[i].join(', '))}</small>` : ''}</div></div></td><td>${esc(r.group)}</td><td>${esc(r.date)}</td>
         <td><span class="pill ${r.done ? 'ok' : 'warn'}">${esc(r.stage)}</span></td><td class="n">${r.adm}/8</td><td><b>${esc(r.res || '—')}</b></td><td class="n">${r.done ? `${r.cq}/${LABS[r.n].cq.length}` : '—'}</td>
-        <td class="n">${r.dx.admitTries || 0} / ${r.dx.procTries || 0} / ${r.dx.cqTries || 0}</td><td>${r.demo ? '<span class="pill warn">демо</span>' : r.auth ? `<span class="pill ok">${ic('circle-check')} подлинный</span>` : `<span class="pill bad">${ic('circle-x')} изменён</span>`}</td></tr>`).join('')}</table>`
+        <td class="n">${r.dx.admitTries || 0} / ${r.dx.procTries || 0} / ${r.dx.cqTries || 0}</td><td>${r.demo ? '<span class="pill warn">демо</span>' : sigPill(r.auth, r.old)}</td></tr>`).join('')}</table>`
       : `<p class="mute center" style="padding:30px">Работ по ЛР ${TLAB} пока нет.</p>`}</section>`;
 }
 function tOpenLab(r) {
   const n = r.d.lab, L = LABS[n], row = tRowLab(r), S = r.d.state;
   let html = ''; if (S.done) { try { html = withLabState(n, S, () => L.report()); } catch (e) { html = ''; } }
   $('#printroot').innerHTML = html; TPDF = row.fio;
-  modal(`${esc(row.fio)} · ${esc(row.group)} · ЛР ${n}`, `${row.auth || row.demo ? '' : `<p class="pill bad" style="margin-bottom:12px">${ic('circle-x')} Файл изменён после сохранения в программе — результат не подтверждён</p>`}
+  modal(`${esc(row.fio)} · ${esc(row.group)} · ЛР ${n}`, `${row.demo ? '' : sigWarn(row.auth, row.old)}
     ${tDetails(S, n)}${html ? `<div class="paper" style="max-height:none"><div class="lwr">${html}</div></div>` : `<p class="mute">Работа не доведена до отчёта: этап — ${esc(row.stage)}.</p>`}`,
     html ? `<button class="btn" data-t="pdf">${ic('file-text')} Сохранить PDF</button><button class="btn line" data-t="print">${ic('printer')} Печать</button>` : '');
 }
 function tCsvLab() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const head = ['ФИО', 'Класс', 'Дата', 'Этап', 'Допуск (верно из 8)', 'Результат', 'Защита (верно)', 'Попыток допуска', 'Попыток обработки', 'Попыток защиты', 'Подлинность'];
-  const lines = TVIEW.map(tRowLab).map(r => [r.fio, r.group, r.date, r.stage, r.adm, r.res, r.done ? r.cq : '', r.dx.admitTries || 0, r.dx.procTries || 0, r.dx.cqTries || 0, r.demo ? 'ДЕМО' : r.auth ? 'подлинный' : 'ИЗМЕНЁН'].map(q).join(';'));
+  const lines = TVIEW.map(tRowLab).map(r => [r.fio, r.group, r.date, r.stage, r.adm, r.res, r.done ? r.cq : '', r.dx.admitTries || 0, r.dx.procTries || 0, r.dx.cqTries || 0, r.demo ? 'ДЕМО' : sigWord(r.auth, r.old)].map(q).join(';'));
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
 
@@ -375,13 +375,13 @@ function tTitle() {
   return '<div><h1>Результаты группы</h1></div>';
 }
 /* сводка по одному файлу работы: этап, защищена ли, подлинность */
-function tLabInfo(r) { const n = r.d.lab || 3; try { const x = n === 3 ? tRow(r) : tRowLab(r); return { n, fio: x.fio, group: x.group, done: x.done, stage: x.stage, auth: x.auth, demo: x.demo, res: n === 3 ? (x.o ? l3Res(x.o) : '') : x.res }; } catch (e) { return { n, fio: r.d.state.fio || '—', group: r.d.state.group || '', done: false, stage: '?', auth: false, demo: false, res: '' }; } }
+function tLabInfo(r) { const n = r.d.lab || 3; try { const x = n === 3 ? tRow(r) : tRowLab(r); return { n, fio: x.fio, group: x.group, done: x.done, stage: x.stage, auth: x.auth, old: x.old, demo: x.demo, res: n === 3 ? (x.o ? l3Res(x.o) : '') : x.res }; } catch (e) { return { n, fio: r.d.state.fio || '—', group: r.d.state.group || '', done: false, stage: '?', auth: false, demo: false, res: '' }; } }
 function vTeacherHome() {
   const labs = TROWS.filter(r => r.d.lab !== 'exam' && r.d.lab !== 'task'), ex = tViewRows('exam').map(tRowExam), li = labs.map(tLabInfo).filter(x => !x.demo);
   const studs = new Set([...li.map(x => tKey(x.fio, x.group)), ...ex.map(x => tKey(x.fio, x.group))]);
   const avg = ex.length ? Math.round(ex.reduce((s, x) => s + (x.a.score || 0), 0) / ex.length) : null;
   const issues = [];
-  labNums().forEach(n => tLabRows(n).forEach((r, i) => { const x = tLabInfo(r); if (!x.auth && !x.demo) issues.push({ n, i, fio: x.fio, t: `ЛР ${n}: файл изменён после сохранения` }); }));
+  labNums().forEach(n => tLabRows(n).forEach((r, i) => { const x = tLabInfo(r); if (!x.auth && !x.demo) issues.push({ n, i, fio: x.fio, t: x.old ? `ЛР ${n}: подпись программы до 2.23 - сверить` : `ЛР ${n}: файл изменён после сохранения` }); }));
   tLabRows('task').forEach((r, i) => { const x = tRowTask(r); if (!x.auth) issues.push({ n: 'task', i, fio: x.fio, t: 'решение задачи: файл изменён' }); });
   tViewRows('exam').forEach((r, i) => { const x = tRowExam(r); if (!x.auth) issues.push({ n: 'exam', i, fio: x.fio, t: 'экзамен: файл изменён' }); else if (x.a.aborted) issues.push({ n: 'exam', i, fio: x.fio, t: `экзамен прерван (${topicName(x.a.topic)})` }); });
   tViewRows('entry').forEach((r, i) => { const x = tRowExam(r); if (!x.auth) issues.push({ n: 'entry', i, fio: x.fio, t: 'входной контроль: файл изменён' }); });
@@ -408,7 +408,7 @@ function tJournal() {
 }
 function vTeacherJournal() {
   const all = tJournal(), groups = [...new Set(all.map(x => x.group).filter(Boolean))], rows = TJG ? all.filter(x => x.group === TJG) : all, notes = store.get(TNKEY, {});
-  const cell = (x, n) => !x ? `<td class="tj-c none${tLate(n, false) ? ' late' : ''}"${tLate(n, false) ? ` title="Срок ${tDueTxt(n)} прошёл"` : ''}>—</td>` : `<td class="tj-c ${x.done ? 'ok' : 'go'}${x.auth ? '' : ' bad'}${tLate(n, x.done, x.saved) ? ' late' : ''}" title="${esc(x.stage)}${x.res ? ': ' + esc(x.res) : ''}${x.auth ? '' : ' — файл изменён'}">${x.done ? ic('check') : esc(x.stage.slice(0, 5))}${x.auth ? '' : ' !'}</td>`;
+  const cell = (x, n) => !x ? `<td class="tj-c none${tLate(n, false) ? ' late' : ''}"${tLate(n, false) ? ` title="Срок ${tDueTxt(n)} прошёл"` : ''}>—</td>` : `<td class="tj-c ${x.done ? 'ok' : 'go'}${x.auth || x.old ? '' : ' bad'}${tLate(n, x.done, x.saved) ? ' late' : ''}" title="${esc(x.stage)}${x.res ? ': ' + esc(x.res) : ''}${x.auth ? '' : x.old ? ' — подпись программы до 2.23' : ' — файл изменён'}">${x.done ? ic('check') : esc(x.stage.slice(0, 5))}${x.auth ? '' : ' !'}</td>`;
   const best = ex => ex.reduce((m, a) => (!m || a.a.score > m.a.score ? a : m), null);
   ui.main.innerHTML = `<div class="head"><div><h1>Журнал</h1><p class="mute">Курсанты из загруженных файлов: работы, экзамены и ваши комментарии. Комментарии хранятся только на этом компьютере.</p></div><div class="sp"></div>
       ${rows.length ? `<button class="btn line" data-t="jcsv">${ic('download')} В Excel (CSV)</button><button class="btn" data-t="xlsx">${ic('grid-3x3')} Все работы в Excel (.xlsx)</button>` : ''}</div>
@@ -428,7 +428,7 @@ function tCsvJournal() {
   const rows = TJG ? tJournal().filter(x => x.group === TJG) : tJournal();
   const head = ['ФИО', 'Класс', ...labNums().map(n => `ЛР ${n}`), 'Входной контроль', 'Экзаменов по темам', 'Лучший балл по темам', 'Итоговый экзамен', 'Задач решено', 'Средняя оценка за задачи', 'Комментарий'];
   const lines = rows.map(x => { const t = x.ex.filter(e => e.a.topic !== 'final'), f = x.ex.filter(e => e.a.topic === 'final').sort((a, b) => b.a.score - a.a.score)[0];
-    return [x.fio, x.group, ...labNums().map(n => x.labs[n] ? (x.labs[n].done ? 'защищена' : x.labs[n].stage) + (x.labs[n].auth ? '' : ' (ИЗМЕНЁН)') : ''), x.entry ? `${x.entry.a.score} («${x.entry.a.grade}»)` : '', t.length, t.length ? Math.max(...t.map(e => e.a.score)) : '', f ? `${f.a.score} («${f.a.grade}»)` : '', x.tk.length, x.tk.length ? (x.tk.reduce((s, t) => s + t.final, 0) / x.tk.length).toFixed(1).replace('.', ',') : '', notes[x.k] || ''].map(q).join(';'); });
+    return [x.fio, x.group, ...labNums().map(n => x.labs[n] ? (x.labs[n].done ? 'защищена' : x.labs[n].stage) + (x.labs[n].auth ? '' : x.labs[n].old ? ' (подпись до 2.23)' : ' (ИЗМЕНЁН)') : ''), x.entry ? `${x.entry.a.score} («${x.entry.a.grade}»)` : '', t.length, t.length ? Math.max(...t.map(e => e.a.score)) : '', f ? `${f.a.score} («${f.a.grade}»)` : '', x.tk.length, x.tk.length ? (x.tk.reduce((s, t) => s + t.final, 0) / x.tk.length).toFixed(1).replace('.', ',') : '', notes[x.k] || ''].map(q).join(';'); });
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
 function vTeacherFiles() {

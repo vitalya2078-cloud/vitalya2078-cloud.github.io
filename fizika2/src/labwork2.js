@@ -210,7 +210,7 @@ const L2_TEXT = {
     <p><b>Момент инерции</b> — мера инертности тела при вращении. Для точки J = mr², для тела J = Σmᵢrᵢ². Он зависит от того, как масса распределена относительно оси: сдвинув цилиндры дальше от оси, мы увеличиваем J.</p>
     <p><b>Метод.</b> Груз m опускается равноускоренно: a = 2h/t², ε = a/r = 2h/(rt²). Момент силы натяжения нити M = Tr, T = m(g − a). Отсюда J = mr²(gt²/(2h) − 1).</p>`,
   equip: `<p>Маятник Обербека: крестовина с четырьмя стержнями, по которым перемещаются цилиндры массой m₀; на оси — два шкива разного радиуса. Нить, намотанная на шкив, перекинута через блок, на ней — груз (подвес и накладные грузы). Маятник удерживает электромагнит; при нажатии «Пуск» груз начинает опускаться и включается секундомер, датчик внизу его останавливает. Высоту h читают по линейке на колонне. Также нужны штангенциркуль и линейка.</p>`,
-  safety: `<p>Работу начинают с разрешения преподавателя. Установка включается в сеть (электромагнит и секундомер): не касайся токоведущих частей и проводов; при неисправности отключи установку и сообщи преподавателю. Следи, чтобы груз не падал на пол и на ноги, а нить не задевала неподвижных частей. Не раскручивай крестовину рукой с большой скоростью — на стержнях тяжёлые цилиндры.</p>`
+  safety: `<p>Работу начинают с разрешения преподавателя. Установка включается в сеть (электромагнит и секундомер): не касайся токоведущих частей и проводов; при неисправности отключите установку и сообщите преподавателю. Следите, чтобы груз не падал на пол и на ноги, а нить не задевала неподвижных частей. Не раскручивай крестовину рукой с большой скоростью — на стержнях тяжёлые цилиндры.</p>`
 };
 const L2_ADMIT = [
   ['Как записывается основной закон динамики вращательного движения?', 'M = Jε', ['F = ma', 'M = Jω', 'L = Jε']],
@@ -229,22 +229,22 @@ function l2Admit() {
     <details><summary>Кратко из теории</summary>${L2_TEXT.theory}</details>
     <details><summary>Оборудование и установка</summary>${L2_TEXT.equip}</details>
     <details><summary>Техника безопасности</summary>${L2_TEXT.safety}</details></section>
-    <section class="card"><b class="h">Допуск к работе</b><p class="mute">Ответь на вопросы. Нужно не меньше 6 верных из 8.</p>${qs}
+    <section class="card"><b class="h">Допуск к работе</b><p class="mute">Ответьте на вопросы. Нужно не меньше 6 верных из 8.</p>${qs}
     <button class="btn wide mt" data-l2="admitCheck">${ic('circle-check')} Сдать допуск</button>${S.admitOk ? l2Next('К подготовке') : ''}</section>`;
 }
 
 /* 2. Подготовка: шкив (штангенциркуль), цилиндры, высота h */
 function l2Prep() {
   const S = L2S;
-  return `<section class="card"><b class="h">1. Шкив и его радиус</b><p class="mute small">Выбери шкив, на который будешь наматывать нить, и измерь его диаметр штангенциркулем с точностью 0,1 мм. Радиус r = d/2 запиши в метрах.</p>
+  return `<section class="card"><b class="h">1. Шкив и его радиус</b><p class="mute small">Выберите шкив, на который будете наматывать нить, и измерьте его диаметр штангенциркулем с точностью 0,1 мм. Радиус r = d/2 запишите в метрах.</p>
     <div class="seg">${[1, 2].map(p => `<button type="button" data-l2="pul" data-v="${p}" aria-pressed="${S.pul === p}">Шкив ${p} — ${p === 1 ? 'малый' : 'большой'}</button>`).join('')}</div>
     <canvas id="l2-cal" class="l2-cal" aria-label="Штангенциркуль"></canvas>
     <p class="mute small">Как читать: целые миллиметры — последний штрих основной шкалы перед нулём нониуса; десятые доли — номер штриха нониуса, который точно совпал со штрихом основной шкалы.</p>
     <div class="lw-row"><label>d, мм ${l2In('rd', S.rd, '0,0')}</label><label>r, м ${l2In('rr', S.rr, '0,0000')}</label></div></section>
-    <section class="card"><b class="h">2. Цилиндры на крестовине</b><p class="mute small">Установи центры всех четырёх цилиндров на одинаковом расстоянии l от оси (шкала на стержнях — через 1 см) и запиши l в метрах.</p>
+    <section class="card"><b class="h">2. Цилиндры на крестовине</b><p class="mute small">Установите центры всех четырёх цилиндров на одинаковом расстоянии l от оси (шкала на стержнях — через 1 см) и запишите l в метрах.</p>
     <div class="lw-screw"><span>Расстояние l, см</span><button class="lp-btn" data-l2="l1" data-d="-1">−</button><b>${S.l1}</b><button class="lp-btn" data-l2="l1" data-d="1">+</button></div>
     <div class="lw-row"><label>l, м ${l2In('rl1', S.rl1, '0,00')}</label></div></section>
-    <section class="card"><b class="h">3. Высота h</b><p class="mute small">Груз поднят к верхнему положению. По лупе у линейки на колонне прочитай, на какой высоте над датчиком находится нижний край груза, — это путь h. Запиши h в метрах с точностью до 1 мм.</p></section>
+    <section class="card"><b class="h">3. Высота h</b><p class="mute small">Груз поднят к верхнему положению. По лупе у линейки на колонне прочитайте, на какой высоте над датчиком находится нижний край груза, — это путь h. Запишите h в метрах с точностью до 1 мм.</p></section>
     ${l2Field(`<div class="lw-ctl-row">${l2CtlIn('rh', 'h, м', S.rh, '0,000')}<button class="btn" data-l2="prepCheck">${ic('circle-check')} Проверить</button></div><p class="lw-msg" id="lw-msg"></p>${S.prepOk ? l2Next('К опыту 1') : ''}`)}`;
 }
 
@@ -253,14 +253,14 @@ function l2Exp(n) {
   const S = L2S, rows = n === 1 ? S.runs : S.ex2, need = n === 1 ? L2.N : 1, k = rows.length, cur = S.cur && S.cur.exp === n, busy = !!L2V.anim;
   const minPl = n === 1 && k ? rows[k - 1].plates + 1 : 0;
   const head = n === 1
-    ? `<section class="card lw-cond"><b class="h">Опыт 1. Зависимость ε от M</b><p class="mute small">Шкив ${S.pul}, цилиндры на l = ${S.l1} см. Сделай ${L2.N} пуска, каждый раз увеличивая массу груза. После пуска запиши m (кг) и время t по секундомеру.</p>`
-    : `<section class="card lw-cond"><b class="h">Опыт 2. Другое распределение масс</b><p class="mute small">Передвинь цилиндры, чтобы изменился момент инерции (не меньше чем на 3 см от прежних ${S.l1} см), запиши новое l. Затем один пуск с тем же шкивом ${S.pul}.</p>
+    ? `<section class="card lw-cond"><b class="h">Опыт 1. Зависимость ε от M</b><p class="mute small">Шкив ${S.pul}, цилиндры на l = ${S.l1} см. Сделайте ${L2.N} пуска, каждый раз увеличивая массу груза. После пуска запишите m (кг) и время t по секундомеру.</p>`
+    : `<section class="card lw-cond"><b class="h">Опыт 2. Другое распределение масс</b><p class="mute small">Передвинь цилиндры, чтобы изменился момент инерции (не меньше чем на 3 см от прежних ${S.l1} см), запишите новое l. Затем один пуск с тем же шкивом ${S.pul}.</p>
       <div class="lw-screw"><span>Новое l, см</span><button class="lp-btn" data-l2="l2" data-d="-1" ${k || S.wound ? 'disabled' : ''}>−</button><b>${S.l2}</b><button class="lp-btn" data-l2="l2" data-d="1" ${k || S.wound ? 'disabled' : ''}>+</button></div>
       <div class="lw-row"><label>l, м ${l2In('rl2', S.rl2, '0,00')}</label></div>`;
   const massRow = k < need && !cur ? `<div class="lw-screw"><span>Груз: подвес 50 г + накладные по 50 г</span><button class="lp-btn" data-l2="pl" data-d="-1" ${S.wound || S.plates <= minPl ? 'disabled' : ''}>−</button><b>${S.plates}</b><button class="lp-btn" data-l2="pl" data-d="1" ${S.wound || S.plates >= L2.maxPlates ? 'disabled' : ''}>+</button></div><p class="mute small">Масса указана на грузах: подвес — 50 г, каждый накладной — 50 г.</p>` : '';
   const ctl = (cur ? `<div class="lw-ctl-row">${l2CtlIn('cm', 'm, кг', S.cur.rm, '0,000')}${l2CtlIn('ct', 't, с', S.cur.rt, '0,000')}<button class="btn" data-l2="record">${ic('pencil')} Записать</button></div>`
       : k < need ? (S.wound ? `<button class="btn wide" data-l2="go1" ${busy ? 'disabled' : ''}>${ic('play')} Пуск</button>` : `<button class="btn wide line" data-l2="wind">${ic('rotate-ccw')} Намотать нить и включить электромагнит</button>`)
-      : l2Next(n === 1 ? 'К опыту 2' : 'К обработке')) + `<p class="lw-msg" id="lw-msg">${cur ? 'Груз дошёл до датчика. Запиши его массу и время с секундомера.' : S.wound && k < need ? 'Нить намотана в один слой, груз не качается. Нажми «Пуск».' : ''}</p>`;
+      : l2Next(n === 1 ? 'К опыту 2' : 'К обработке')) + `<p class="lw-msg" id="lw-msg">${cur ? 'Груз дошёл до датчика. Запишите его массу и время с секундомера.' : S.wound && k < need ? 'Нить намотана в один слой, груз не качается. Нажмите «Пуск».' : ''}</p>`;
   const tbl = `<table class="lw-tbl"><tr><th>№</th><th>r, м</th><th>m, кг</th><th>h, м</th><th>t, с</th></tr>${Array.from({ length: need }, (_, i) => rows[i] ? `<tr><td>${i + 1}</td><td>${S.rr}</td><td>${l2Fix(rows[i].m, 3)}</td><td>${S.rh}</td><td>${l2Fix(rows[i].rt, 3)}</td></tr>` : `<tr class="${i === k && cur ? 'now' : ''}"><td>${i + 1}</td><td></td><td></td><td></td><td>${i === k && cur ? '…' : ''}</td></tr>`).join('')}</table>`;
   return head + massRow + '</section>' + l2Field(ctl) + `<section class="card"><b class="h">Таблица ${n} (измерения)</b><div class="lw-scroll">${tbl}</div></section>`;
 }
@@ -323,7 +323,7 @@ function l2Concl() {
   const S = L2S; if (!S.concl) { S.concl = l2AutoConcl(l2Calc()); l2Save(); }
   const qs = L2_CQ.map(([q, a, x], i) => { const opts = lwShuf(i + 60, [a, ...x]), ch = S.cq[i];
     return `<div class="lw-q"><b>${i + 1}. ${esc(q)}</b>${opts.map(op => `<button data-l2="cq" data-q="${i}" data-v="${esc(op)}" class="${ch === op ? (S.cqChecked ? (op === a ? 'ok' : 'bad') : 'pick') : ''}">${esc(op)}</button>`).join('')}</div>`; }).join('');
-  return `<section class="card"><b class="h">Выводы</b><p class="mute small">Черновик собран по твоим результатам. Проверь и допиши своими словами.</p>
+  return `<section class="card"><b class="h">Выводы</b><p class="mute small">Черновик собран по вашим результатам. Проверьте и допишите своими словами.</p>
     <textarea class="lw-ta l2i" data-k2="concl" rows="9">${esc(S.concl)}</textarea>
     <button class="btn line wide mt" data-l2="reconcl">${ic('rotate-ccw')} Собрать черновик заново</button></section>
     <section class="card"><b class="h">Контрольные вопросы (защита)</b>${qs}<button class="btn wide mt" data-l2="cqCheck">${ic('circle-check')} Проверить ответы</button>${S.cqOk ? l2Next('К отчёту') : ''}</section>`;
@@ -332,7 +332,7 @@ function l2Concl() {
 /* 7. Отчёт */
 function l2ReportStep() {
   const S = L2S;
-  return `<section class="card"><b class="h">Отчёт готов</b><p class="mute">Отчёт оформлен по бланку кафедры (4 листа А4). Заполни шапку и сохрани PDF: в окне печати выбери «Сохранить как PDF».</p>
+  return `<section class="card"><b class="h">Отчёт готов</b><p class="mute">Отчёт оформлен по бланку кафедры (4 листа А4). Заполните шапку и сохраните PDF: в окне печати выберите «Сохранить как PDF».</p>
     <div class="lw-row"><label>ФИО ${l2In('fio', S.fio, 'Иванов И. И.', 'txt')}</label><label>Класс ${l2In('group', S.group, '', 'txt')}</label><label>Дата ${l2In('date', S.date, '', 'txt')}</label></div>
     <a class="btn wide mt" href="#lw-2-report">${ic('file-text')} Открыть отчёт</a>
     <button class="btn line wide mt" data-l2="restart">${ic('rotate-ccw')} Выполнить работу заново</button></section>`;
@@ -422,15 +422,15 @@ document.addEventListener('click', e => {
     case 'next': l2Advance(); break;
     case 'admit': S.admit[d.q] = d.v; S.admitChecked = false; l2Save(); render(); break;
     case 'admitCheck': { const n = L2_ADMIT.filter(([, a], i) => S.admit[i] === a).length; S.admitChecked = true; S.admitOk = n >= 6; l2Save(); render();
-      toast(S.admitOk ? `Допуск сдан: ${n} из 8` : `Верно ${n} из 8 — нужно 6. Перечитай теорию и попробуй снова.`, S.admitOk ? '' : 'bad'); break; }
+      toast(S.admitOk ? `Допуск сдан: ${n} из 8` : `Верно ${n} из 8 — нужно 6. Перечитайте теорию и попробуйте снова.`, S.admitOk ? '' : 'bad'); break; }
     case 'pul': S.pul = +d.v; S.prepOk = false; l2Save(); render(); break;
     case 'l1': S.l1 = Math.max(L2.lMin, Math.min(L2.lMax, S.l1 + +d.d)); S.prepOk = false; l2Save(); render(); break;
     case 'prepCheck': {
       const dTrue = S.d[S.pul - 1], bad = [];
-      if (!(Math.abs(lwNum(S.rd) - dTrue) <= .051)) bad.push('диаметр d — прочитай по штангенциркулю: целые миллиметры до нуля нониуса, десятые — по совпавшему штриху');
+      if (!(Math.abs(lwNum(S.rd) - dTrue) <= .051)) bad.push('диаметр d — прочитайте по штангенциркулю: целые миллиметры до нуля нониуса, десятые — по совпавшему штриху');
       else if (!(Math.abs(lwNum(S.rr) - dTrue / 2000) <= .00006)) bad.push('радиус r — это половина диаметра, переведённая в метры');
       if (!(Math.abs(lwNum(S.rl1) - S.l1 / 100) <= .0006)) bad.push(`l — ${S.l1} см нужно записать в метрах`);
-      if (!(Math.abs(lwNum(S.rh) - S.h) <= .0011)) { S.hTries = (S.hTries || 0) + 1; bad.push(S.hTries >= 3 ? `h — подсказка: около ${l2Fix(Math.round(S.h * 1000) / 1000, 3)} м` : 'h — посмотри в лупу, где жёлтая линия (низ груза) пересекает шкалу; 1 деление = 1 мм'); }
+      if (!(Math.abs(lwNum(S.rh) - S.h) <= .0011)) { S.hTries = (S.hTries || 0) + 1; bad.push(S.hTries >= 3 ? `h — подсказка: около ${l2Fix(Math.round(S.h * 1000) / 1000, 3)} м` : 'h — посмотрите в лупу, где жёлтая линия (низ груза) пересекает шкалу; 1 деление = 1 мм'); }
       if (bad.length) { l2Save(); lwMsg('Не совпадает: ' + bad.join('; ') + '.', 1); break; }
       S.prepOk = true; S.wound = false; S.plates = 0; l2Save(); render(); toast('Подготовка выполнена'); break;
     }
@@ -438,10 +438,10 @@ document.addEventListener('click', e => {
     case 'l2': if (!S.wound && !S.ex2.length) { S.l2 = Math.max(L2.lMin, Math.min(L2.lMax, S.l2 + +d.d)); l2Save(); render(); } break;
     case 'wind': {
       const st = l2St();
-      if (st === 'exp1' && S.runs.length && S.plates <= S.runs[S.runs.length - 1].plates) { lwMsg('Увеличь массу груза: в каждом следующем пуске она должна быть больше.', 1); break; }
+      if (st === 'exp1' && S.runs.length && S.plates <= S.runs[S.runs.length - 1].plates) { lwMsg('Увеличьте массу груза: в каждом следующем пуске она должна быть больше.', 1); break; }
       if (st === 'exp2') {
         if (Math.abs(S.l2 - S.l1) < 3) { lwMsg(`Передвинь цилиндры хотя бы на 3 см от прежних ${S.l1} см — иначе момент инерции почти не изменится.`, 1); break; }
-        if (!(Math.abs(lwNum(S.rl2) - S.l2 / 100) <= .0006)) { lwMsg(`Запиши новое l в метрах: ${S.l2} см = ? м.`, 1); break; }
+        if (!(Math.abs(lwNum(S.rl2) - S.l2 / 100) <= .0006)) { lwMsg(`Запишите новое l в метрах: ${S.l2} см = ? м.`, 1); break; }
       }
       S.wound = true; L2V.s = 0; L2V.tShow = null; l2Save(); render(); break;
     }
@@ -454,14 +454,14 @@ document.addEventListener('click', e => {
     case 'record': {
       const cur = S.cur; if (!cur) break; const bad = [];
       if (!(Math.abs(lwNum(cur.rm) - cur.m) <= .0005)) bad.push(`m — масса груза ${f1(cur.m * 1000, 0)} г в килограммах`);
-      if (!(Math.abs(lwNum(cur.rt) - cur.t) <= .0015)) bad.push('t — перепиши показание секундомера (три знака после запятой)');
+      if (!(Math.abs(lwNum(cur.rt) - cur.t) <= .0015)) bad.push('t — перепишите показание секундомера (три знака после запятой)');
       if (bad.length) { lwMsg('Не совпадает: ' + bad.join('; ') + '.', 1); break; }
       (cur.exp === 2 ? S.ex2 : S.runs).push({ m: cur.m, rt: lwNum(cur.rt), plates: cur.plates });
       S.cur = null; if (cur.exp === 1 && S.plates < L2.maxPlates) S.plates++; l2Save(); render(); toast('Записано'); break;
     }
     case 'pcheck': { const o = l2Calc(), keys = L2_TABLES[d.v]; let bad = 0;
       keys.forEach(k => { const ok = l2Ok(k, lwNum(S.proc[k]), o); S.procOk[k] = ok; if (!ok) bad++; }); l2Save(); render();
-      toast(bad ? `Таблица ${d.v}: ошибок — ${bad}. Красные ячейки пересчитай.` : `Таблица ${d.v} заполнена верно`, bad ? 'bad' : ''); break; }
+      toast(bad ? `Таблица ${d.v}: ошибок — ${bad}. Красные ячейки пересчитайте.` : `Таблица ${d.v} заполнена верно`, bad ? 'bad' : ''); break; }
     case 'reconcl': S.concl = l2AutoConcl(l2Calc()); l2Save(); render(); break;
     case 'cq': S.cq[d.q] = d.v; S.cqChecked = false; l2Save(); render(); break;
     case 'cqCheck': { const n = L2_CQ.filter(([, a], i) => S.cq[i] === a).length; S.cqChecked = true; S.cqOk = n >= 6; l2Save(); render();

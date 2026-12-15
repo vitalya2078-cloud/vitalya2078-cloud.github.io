@@ -13,7 +13,7 @@ const noScroll = () => page.evaluate(() => ui.main.scrollHeight <= ui.main.clien
 await page.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(400); await page.keyboard.press('Escape');
 await page.click('[data-t="tlab"][data-v="umk"]'); await page.waitForSelector('.uk-docs'); await W(300);
-ok(await page.locator('.uk-doc').count() === 10, 'не десять документов УМК');
+ok(await page.locator('.uk-doc').count() === 11, 'не одиннадцать документов УМК');
 ok(await noScroll(), 'список документов УМК не помещается на 1366×768'); await shot('list');
 // данные вуза сохраняются сами и попадают на титульный лист
 await page.fill('[data-uk="vuz"]', 'Тестовое высшее военно-морское училище'); await page.fill('[data-uk="city"]', 'Севастополь'); await page.fill('[data-uk="author"]', 'капитан 3 ранга Иванов И. И.');

@@ -279,7 +279,7 @@ const LW_TEXT = {
     <p><b>Упругий удар:</b> сохраняются импульс и кинетическая энергия. <b>Неупругий:</b> импульс сохраняется, часть энергии уходит на деформацию и нагрев. Коэффициент восстановления энергии k = E_кон/E_нач.</p>
     <p><b>Как измерить скорость без секундомера.</b> Шайба тормозится трением: работа силы трения равна изменению кинетической энергии, μmgl = mv²/2, откуда v = √(2μgl). Значит, импульс ∝ m√l, энергия ∝ m·l, а направление движения даёт отношение Δx/l, Δy/l.</p>`,
   equip: `<p>Горизонтальное поле с координатной сеткой, набор шайб с указанной массой, ударный пружинный механизм с винтом для изменения силы удара, направляющие для шайбы 1, закрашенные круги для установки шайбы-мишени. Тело 1 из направляющих ударяет тело 2, установленное в закрашенном круге; тела примерно одинаковой массы.</p>`,
-  safety: `<p>Работу начинают только с разрешения преподавателя. Перед выстрелом убедись, что шайба стоит в направляющих, а руки и посторонние предметы убраны с поля. Винт ударного механизма вращают плавно, не затягивая до упора. Шайбы не бросают и не толкают руками по полю — только ударным механизмом. При неисправности установки прекрати опыт и сообщи преподавателю.</p>`
+  safety: `<p>Работу начинают только с разрешения преподавателя. Перед выстрелом убедитесь, что шайба стоит в направляющих, а руки и посторонние предметы убраны с поля. Винт ударного механизма вращают плавно, не затягивая до упора. Шайбы не бросают и не толкают руками по полю — только ударным механизмом. При неисправности установки прекратите опыт и сообщите преподавателю.</p>`
 };
 const LW_ADMIT = [
   ['Что называют импульсом тела?', 'Произведение массы тела на его скорость', ['Произведение силы на путь', 'Половину произведения массы на квадрат скорости', 'Отношение силы к массе']],
@@ -299,7 +299,7 @@ function lwAdmit() {
     <details><summary>Кратко из теории</summary>${LW_TEXT.theory}</details>
     <details><summary>Оборудование и установка</summary>${LW_TEXT.equip}</details>
     <details><summary>Техника безопасности</summary>${LW_TEXT.safety}</details></section>
-    <section class="card"><b class="h">Допуск к работе</b><p class="mute">Ответь на вопросы. Нужно не меньше 6 верных из 8.</p>${qs}
+    <section class="card"><b class="h">Допуск к работе</b><p class="mute">Ответьте на вопросы. Нужно не меньше 6 верных из 8.</p>${qs}
     <button class="btn wide mt" data-lw="admitCheck">${ic('circle-check')} Сдать допуск</button>${S.admitOk ? lwNext('К подготовке') : ''}</section>`;
 }
 function lwShuf(seed, arr) { const a = arr.slice(); let s = seed * 9301 + 49297; for (let i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -308,9 +308,9 @@ function lwShuf(seed, arr) { const a = arr.slice(); let s = seed * 9301 + 49297;
 function lwPrep() {
   const S = LWS, role = id => S.p1 === id ? 1 : S.p2 === id ? 2 : 0;
   const pk = LW1.pucks.map(p => { const r = role(p.id); return `<button data-lw="puck" data-v="${p.id}" class="${r ? 'p' + r : ''}"><b>${p.id}</b><small>${f1(p.m * 1000, 1)} г</small>${r ? `<i>тело ${r}</i>` : ''}</button>`; }).join('');
-  return `<section class="card"><b class="h">1. Выбери два тела</b><p class="mute small">По методичке — два тела примерно одинаковой массы (масса указана на шайбе). Первое касание — тело 1 (ударяющее, в направляющих), второе — тело 2 (мишень, ставится в закрашенный круг).</p><div class="lw-pucks">${pk}</div>
+  return `<section class="card"><b class="h">1. Выберите два тела</b><p class="mute small">По методичке — два тела примерно одинаковой массы (масса указана на шайбе). Первое касание — тело 1 (ударяющее, в направляющих), второе — тело 2 (мишень, ставится в закрашенный круг).</p><div class="lw-pucks">${pk}</div>
     <div class="lw-row">${[1, 2].map(j => { const pk = lwPuck(S['p' + j]); return `<label>m${LW_SUB[j]}, кг <small class="lw-who">${pk ? `тело ${j} — шайба ${pk.id}, ${f1(pk.m * 1000, 1)} г` : `тело ${j} — не выбрано`}</small>${lwIn('m' + j, S['m' + j], '0,0000')}</label>`; }).join('')}</div></section>
-    <section class="card"><b class="h">2. Начальные координаты тела 1</b><p class="mute small">Шайба 1 стоит в направляющих. Нажми «Шайба 1» под полем — лупа наведётся на красную метку её крайней точки (справа, по ходу движения). Запиши координаты с точностью до 1 мм в поля под установкой и нажми «Проверить».</p></section>
+    <section class="card"><b class="h">2. Начальные координаты тела 1</b><p class="mute small">Шайба 1 стоит в направляющих. Нажмите «Шайба 1» под полем — лупа наведётся на красную метку её крайней точки (справа, по ходу движения). Запишите координаты с точностью до 1 мм в поля под установкой и нажмите «Проверить».</p></section>
     ${lwField('', `<div class="lw-ctl-row">${lwCtlIn('rx01', 'x₀₁', S.rx01)}${lwCtlIn('ry01', 'y₀₁', S.ry01)}<button class="btn" data-lw="prepCheck">${ic('circle-check')} Проверить</button></div><p class="lw-msg" id="lw-msg"></p>${S.prepOk ? lwNext('К опыту 1') : ''}`)}`;
 }
 
@@ -318,10 +318,10 @@ function lwPrep() {
 function lwFreeStep() {
   const S = LWS, rows = S.free, n = rows.length, cur = S.cur && S.cur.kind === 'free';
   const tbl = `<table class="lw-tbl"><tr><th>№</th><th>x, мм</th></tr>${Array.from({ length: LW1.N }, (_, i) => `<tr class="${i === n && cur ? 'now' : ''}"><td>${i + 1}</td><td>${rows[i] ? f1(rows[i].r, 1) : i === n && cur ? '…' : ''}</td></tr>`).join('')}</table>`;
-  return `<section class="card lw-cond"><b class="h">Опыт 1. Свободное движение тела 1</b><p class="mute small">Тела 2 на поле нет. Пружинный механизм взведён и зафиксирован в первом пазу. Сделай ${LW1.N} выстрела при тех же условиях, после каждого запиши координату x крайней точки шайбы 1.</p></section>
+  return `<section class="card lw-cond"><b class="h">Опыт 1. Свободное движение тела 1</b><p class="mute small">Тела 2 на поле нет. Пружинный механизм взведён и зафиксирован в первом пазу. Сделайте ${LW1.N} выстрела при тех же условиях, после каждого запишите координату x крайней точки шайбы 1.</p></section>
     ${lwField('', (cur ? `<div class="lw-ctl-row">${lwCtlIn('cx', `x (выстрел ${n + 1})`, S.cur.r ?? '')}<button class="btn" data-lw="record">${ic('pencil')} Записать</button></div>`
       : n < LW1.N ? `<button class="btn wide" data-lw="shoot" data-v="free">${ic('target')} Выстрел ${n + 1} из ${LW1.N}</button>` : lwNext('К опыту 2')) +
-      `<p class="lw-msg" id="lw-msg">${cur ? 'Шайба остановилась. Нажми «Шайба 1» и сними x красной метки.' : ''}</p>`)}
+      `<p class="lw-msg" id="lw-msg">${cur ? 'Шайба остановилась. Нажмите «Шайба 1» и снимите x красной метки.' : ''}</p>`)}
     <section class="card"><b class="h">Записи опыта 1</b>${tbl}</section>`;
 }
 
@@ -330,16 +330,16 @@ function lwCollStep(j) {
   const S = LWS, E = S.ex[j], rows = E.rows, n = rows.length, cur = S.cur && S.cur.kind === 'coll' && S.cur.j === j, sj = LW_SUB[j], mj = lwPuck(S['p' + j]);
   const head = `Опыт ${j}. Соударение с телом ${j}`;
   if (!E.placeOk) {
-    return `<section class="card"><b class="h">${head}: установка тела ${j}</b><p class="mute small">Шайба ${j} (${mj ? f1(mj.m * 1000, 1) + ' г' : ''}). Выбери один из закрашенных кругов (смещённый даёт нецентральный удар), поставь в него шайбу ${j} и запиши координаты её крайней точки.</p>
+    return `<section class="card"><b class="h">${head}: установка тела ${j}</b><p class="mute small">Шайба ${j} (${mj ? f1(mj.m * 1000, 1) + ' г' : ''}). Выберите один из закрашенных кругов (смещённый даёт нецентральный удар), поставьте в него шайбу ${j} и запишите координаты её крайней точки.</p>
       <div class="seg">${LW1.circles.map((c, i) => `<button type="button" data-lw="circle" data-j="${j}" data-v="${i + 1}" aria-pressed="${E.circle === i + 1}">${['Нижний', 'Центр', 'Верхний'][i]}</button>`).join('')}</div></section>
       ${lwField('', `<div class="lw-ctl-row">${lwCtlIn('rx0' + j, 'x₀' + sj, E.rx)}${lwCtlIn('ry0' + j, 'y₀' + sj, E.ry)}<button class="btn" data-lw="placeCheck" data-j="${j}">${ic('circle-check')} Проверить</button></div><p class="lw-msg" id="lw-msg"></p>`)}`;
   }
   const cell = (i, k) => rows[i] ? f1(rows[i].r[k], 1) : i === n && cur ? '…' : '';
   const tbl = `<table class="lw-tbl"><tr><th>№</th><th>x₁</th><th>y₁</th><th>x${sj}</th><th>y${sj}</th></tr>${Array.from({ length: LW1.N }, (_, i) => `<tr class="${i === n && cur ? 'now' : ''}"><td>${i + 1}</td>${['x1', 'y1', 'x2', 'y2'].map(k => `<td>${cell(i, k)}</td>`).join('')}</tr>`).join('')}</table>`;
-  return `<section class="card lw-cond"><b class="h">${head}</b><p class="mute small">Тело ${j} — в круге (x₀${sj} = ${f1(lwNum(E.rx), 1)}, y₀${sj} = ${f1(lwNum(E.ry), 1)} мм), m${sj} = ${f1(mj.m, 4)} кг. Тело 1 и винт (${S.screw}) — те же, что в опыте 1. Сделай ${LW1.N} выстрелов; после каждого запиши координаты обеих шайб (мм).</p></section>
+  return `<section class="card lw-cond"><b class="h">${head}</b><p class="mute small">Тело ${j} — в круге (x₀${sj} = ${f1(lwNum(E.rx), 1)}, y₀${sj} = ${f1(lwNum(E.ry), 1)} мм), m${sj} = ${f1(mj.m, 4)} кг. Тело 1 и винт (${S.screw}) — те же, что в опыте 1. Сделайте ${LW1.N} выстрелов; после каждого запишите координаты обеих шайб (мм).</p></section>
     ${lwField('', (cur ? `<div class="lw-ctl-row four">${['x1', 'y1', 'x2', 'y2'].map(k => lwCtlIn('c' + k, k[0] + (k[1] === '1' ? '₁' : sj), (S.cur.r || {})[k] ?? '')).join('')}</div><button class="btn wide" data-lw="record">${ic('pencil')} Записать выстрел ${n + 1}</button>`
       : n < LW1.N ? `<button class="btn wide" data-lw="shoot" data-v="coll" data-j="${j}">${ic('target')} Выстрел ${n + 1} из ${LW1.N}</button>` : lwNext(j === 2 ? 'К опыту 3' : 'К обработке')) +
-      `<p class="lw-msg" id="lw-msg">${cur ? `Шайбы остановились. Кнопками «Шайба 1» и «Шайба ${j}» наведи лупу и сними координаты меток.` : ''}</p>`)}
+      `<p class="lw-msg" id="lw-msg">${cur ? `Шайбы остановились. Кнопками «Шайба 1» и «Шайба ${j}» наведите лупу и снимите координаты меток.` : ''}</p>`)}
     <section class="card"><b class="h">Записи опыта ${j}</b><div class="lw-scroll">${tbl}</div></section>`;
 }
 
@@ -431,7 +431,7 @@ function lwConcl() {
   const S = LWS; if (!S.concl) { S.concl = lwAutoConcl(lwCalcAll()); lwSave(); }
   const qs = LW_CQ.map(([q, a, x], i) => { const opts = lwShuf(i + 20, [a, ...x]); const ch = S.cq[i];
     return `<div class="lw-q"><b>${i + 1}. ${esc(q)}</b>${opts.map(op => `<button data-lw="cq" data-q="${i}" data-v="${esc(op)}" class="${ch === op ? (S.cqChecked ? (op === a ? 'ok' : 'bad') : 'pick') : ''}">${esc(op)}</button>`).join('')}</div>`; }).join('');
-  return `<section class="card"><b class="h">Выводы</b><p class="mute small">Черновик собран по твоим результатам. Проверь его и допиши своими словами — так выводы и защищают.</p>
+  return `<section class="card"><b class="h">Выводы</b><p class="mute small">Черновик собран по вашим результатам. Проверьте его и допишите своими словами — так выводы и защищают.</p>
     <textarea class="lw-ta" data-k="concl" rows="9">${esc(S.concl)}</textarea>
     <button class="btn line wide mt" data-lw="reconcl">${ic('rotate-ccw')} Собрать черновик заново</button></section>
     <section class="card"><b class="h">Контрольные вопросы (защита)</b>${qs}<button class="btn wide mt" data-lw="cqCheck">${ic('circle-check')} Проверить ответы</button>${S.cqOk ? lwNext('К отчёту') : ''}</section>`;
@@ -440,7 +440,7 @@ function lwConcl() {
 /* 7. Отчёт */
 function lwReportStep() {
   const S = LWS;
-  return `<section class="card"><b class="h">Отчёт готов</b><p class="mute">Отчёт оформлен по бланку кафедры (4 листа А4). Заполни шапку и сохрани PDF: в окне печати выбери «Сохранить как PDF».</p>
+  return `<section class="card"><b class="h">Отчёт готов</b><p class="mute">Отчёт оформлен по бланку кафедры (4 листа А4). Заполните шапку и сохраните PDF: в окне печати выберите «Сохранить как PDF».</p>
     <div class="lw-row"><label>ФИО ${lwIn('fio', S.fio, 'Иванов И. И.', 'txt')}</label><label>Класс ${lwIn('group', S.group, '', 'txt')}</label><label>Дата ${lwIn('date', S.date, '', 'txt')}</label></div>
     <a class="btn wide mt" href="#lw-1-report">${ic('file-text')} Открыть отчёт</a>
     <button class="btn line wide mt" data-lw="restart">${ic('rotate-ccw')} Выполнить работу заново</button></section>`;
@@ -539,20 +539,20 @@ document.addEventListener('click', e => {
     case 'next': lwAdvance(); break;
     case 'admit': S.admit[d.q] = d.v; S.admitChecked = false; lwSave(); render(); break;
     case 'admitCheck': { const n = LW_ADMIT.filter(([, a], i) => S.admit[i] === a).length; S.admitChecked = true; S.admitOk = n >= 6; lwSave(); render();
-      toast(S.admitOk ? `Допуск сдан: ${n} из 8` : `Верно ${n} из 8 — нужно 6. Перечитай теорию и попробуй снова.`, S.admitOk ? '' : 'bad'); break; }
+      toast(S.admitOk ? `Допуск сдан: ${n} из 8` : `Верно ${n} из 8 — нужно 6. Перечитайте теорию и попробуйте снова.`, S.admitOk ? '' : 'bad'); break; }
     case 'puck': {
       const ks = ['p1', 'p2'], has = ks.find(k => S[k] === d.v);
       if (has) S[has] = null; else { const free = ks.find(k => !S[k]); if (free) S[free] = d.v; else { S.p1 = d.v; S.p2 = null; } }
       S.prepOk = false; lwSave(); render(); break;
     }
     case 'prepCheck': {
-      if (!S.p1 || !S.p2) { lwMsg('Выбери два тела: тело 1 (ударяющее) и тело 2 (мишень).', 1); break; }
+      if (!S.p1 || !S.p2) { lwMsg('Выберите два тела: тело 1 (ударяющее) и тело 2 (мишень).', 1); break; }
       const ms = [1, 2].map(j => lwPuck(S['p' + j]).m);
-      if (Math.abs(ms[0] - ms[1]) > .0025) { lwMsg('По методичке тела должны быть примерно одинаковой массы — выбери шайбы с разницей не больше 2,5 г.', 1); break; }
+      if (Math.abs(ms[0] - ms[1]) > .0025) { lwMsg('По методичке тела должны быть примерно одинаковой массы — выберите шайбы с разницей не больше 2,5 г.', 1); break; }
       const badM = [1, 2].filter(j => Math.abs(lwNum(S['m' + j]) - ms[j - 1]) > .00006);
       if (badM.length) { lwMsg('Неверно записано: ' + badM.map(j => { const pk = lwPuck(S['p' + j]); return `m${LW_SUB[j]} (тело ${j} — шайба ${pk.id}, ${f1(pk.m * 1000, 1)} г)`; }).join('; ') + '. Масса в килограммах: граммы ÷ 1000, например 20,1 г = 0,0201 кг.', 1); break; }
       if (!(Math.abs(lwNum(S.rx01) - (S.x01 + LW1.R)) <= 1.2 && Math.abs(lwNum(S.ry01) - S.y01) <= 1.2)) { S.prepTries = (S.prepTries || 0) + 1; lwSave();
-        lwMsg(S.prepTries >= 3 ? `Не совпадает. Подсказка: x₀₁ ≈ ${Math.round(S.x01 + LW1.R)} мм, y₀₁ ≈ ${Math.round(S.y01)} мм — найди это место в лупе.` : 'Координаты не совпадают с установкой. Наведи лупу на красную метку крайней точки шайбы 1 и посчитай миллиметровые деления.', 1); break; }
+        lwMsg(S.prepTries >= 3 ? `Не совпадает. Подсказка: x₀₁ ≈ ${Math.round(S.x01 + LW1.R)} мм, y₀₁ ≈ ${Math.round(S.y01)} мм — найдите это место в лупе.` : 'Координаты не совпадают с установкой. Наведите лупу на красную метку крайней точки шайбы 1 и посчитайте миллиметровые деления.', 1); break; }
       S.prepOk = true; lwSave(); render(); toast('Подготовка выполнена'); break;
     }
     case 'screw': if (!S.free.length) { S.screw = Math.max(1, Math.min(5, S.screw + +d.d)); lwSave(); render(); } break;
@@ -560,7 +560,7 @@ document.addEventListener('click', e => {
     case 'placeCheck': {
       const E = S.ex[d.j], c = LW1.circles[E.circle - 1];
       if (!(Math.abs(lwNum(E.rx) - (c[0] + LW1.R)) <= 1.2 && Math.abs(lwNum(E.ry) - c[1]) <= 1.2)) { E.tries = (E.tries || 0) + 1; lwSave();
-        lwMsg(E.tries >= 3 ? `Подсказка: x₀${LW_SUB[d.j]} ≈ ${c[0] + LW1.R} мм, y₀${LW_SUB[d.j]} ≈ ${c[1]} мм.` : `Координаты шайбы ${d.j} не совпадают. Нажми «Шайба ${d.j}» под полем или наведи лупу на красную метку её крайней точки.`, 1); break; }
+        lwMsg(E.tries >= 3 ? `Подсказка: x₀${LW_SUB[d.j]} ≈ ${c[0] + LW1.R} мм, y₀${LW_SUB[d.j]} ≈ ${c[1]} мм.` : `Координаты шайбы ${d.j} не совпадают. Нажмите «Шайба ${d.j}» под полем или наведите лупу на красную метку её крайней точки.`, 1); break; }
       E.place = c.slice(); E.placeOk = true; lwSave(); render(); break;
     }
     case 'shoot': {
@@ -571,8 +571,8 @@ document.addEventListener('click', e => {
       b.disabled = true; lwMsg('Выстрел…');
       lwAnimate(shot, () => {
         const fin = shot.at(shot.T);
-        if (!lwInField(fin.p1) || (fin.p2 && !lwInField(fin.p2))) { LWV.pos = null; lwDraw(); lwMsg('Шайба ушла за край поля — опыт не засчитан. Повтори выстрел' + (S.free.length ? '.' : ' или уменьши силу удара винтом.'), 1); b.disabled = false; return; }
-        if (shot.miss) { LWV.pos = null; lwDraw(); lwMsg(`Шайба 1 прошла мимо шайбы ${j} — опыт не засчитан, повтори выстрел.`, 1); b.disabled = false; return; }
+        if (!lwInField(fin.p1) || (fin.p2 && !lwInField(fin.p2))) { LWV.pos = null; lwDraw(); lwMsg('Шайба ушла за край поля — опыт не засчитан. Повторите выстрел' + (S.free.length ? '.' : ' или уменьшите силу удара винтом.'), 1); b.disabled = false; return; }
+        if (shot.miss) { LWV.pos = null; lwDraw(); lwMsg(`Шайба 1 прошла мимо шайбы ${j} — опыт не засчитан, повторите выстрел.`, 1); b.disabled = false; return; }
         S.cur = d.v === 'free' ? { kind: 'free', t: fin.p1[0] + LW1.R, r: '' } : { kind: 'coll', j, t: { x1: fin.p1[0] + LW1.R, y1: fin.p1[1], x2: fin.p2[0] + LW1.R, y2: fin.p2[1] }, r: {} };
         S.curPos = fin; lwSave(); render(); LWV.pos = fin; lwDraw();
       });
@@ -581,7 +581,7 @@ document.addEventListener('click', e => {
     case 'record': {
       const cur = S.cur; if (!cur) break;
       if (cur.kind === 'free') {
-        const v = lwNum(cur.r); if (!(Math.abs(v - cur.t) <= 1.2)) { cur.tries = (cur.tries || 0) + 1; lwSave(); lwMsg(cur.tries >= 3 ? `Подсказка: x ≈ ${Math.round(cur.t)} мм.` : 'Отсчёт не совпадает. Наведи лупу на красную метку крайней точки шайбы 1.', 1); break; }
+        const v = lwNum(cur.r); if (!(Math.abs(v - cur.t) <= 1.2)) { cur.tries = (cur.tries || 0) + 1; lwSave(); lwMsg(cur.tries >= 3 ? `Подсказка: x ≈ ${Math.round(cur.t)} мм.` : 'Отсчёт не совпадает. Наведите лупу на красную метку крайней точки шайбы 1.', 1); break; }
         S.free.push({ r: v, t: cur.t });
       } else {
         const ks = ['x1', 'y1', 'x2', 'y2'], bad = ks.filter(k => !(Math.abs(lwNum(cur.r[k]) - cur.t[k]) <= 1.2));
@@ -595,7 +595,7 @@ document.addEventListener('click', e => {
       const O = lwCalcAll(), keys = LW_TABLES[d.v]; let bad = 0;
       keys.forEach(k => { const ok = lwOk(k, lwNum(S.proc[k]), O); S.procOk[k] = ok; if (!ok) bad++; });
       lwSave(); render();
-      toast(bad ? `Таблица ${d.v}: ошибок — ${bad}. Красные ячейки пересчитай.` : `Таблица ${d.v} заполнена верно`, bad ? 'bad' : ''); break;
+      toast(bad ? `Таблица ${d.v}: ошибок — ${bad}. Красные ячейки пересчитайте.` : `Таблица ${d.v} заполнена верно`, bad ? 'bad' : ''); break;
     }
     case 'reconcl': S.concl = lwAutoConcl(lwCalcAll()); lwSave(); render(); break;
     case 'cq': S.cq[d.q] = d.v; S.cqChecked = false; lwSave(); render(); break;
