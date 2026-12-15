@@ -86,7 +86,7 @@ function pgSims() {
       <span class="sm-act"><button class="btn" data-d="page" data-v="${k}">${ic('play')} Открыть</button><button class="btn line" data-d="simguide" data-v="${k}">${ic('book-open')} Как пользоваться</button></span></span></div>`).join('')}</div>`;
 }
 // «Как пользоваться» тренажёром: окно с оглавлением слева (sims-guide.js, грузится при первом открытии)
-const simGuideBtn = k => `<button class="btn line sg-hb" data-d="simguide" data-v="${k}" title="Как пользоваться тренажёром">${ic('book-open')} Как пользоваться</button>`;
+const simGuideBtn = k => `<button class="btn line sg-hb" data-d="simguide" data-v="${k}" title="Как пользоваться тренажёром">${ic('book-open')} Как пользоваться</button>` + (typeof simChBtn === 'function' ? simChBtn(k) : '');
 function simGuide(k) {
   fzChunk('simguide').then(ok => {
     if (!ok) return toast('Не удалось открыть руководство: файл программы повреждён. Переустановите программу.', 'bad');

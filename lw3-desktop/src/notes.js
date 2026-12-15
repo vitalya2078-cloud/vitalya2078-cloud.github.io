@@ -68,10 +68,12 @@ function noteView(x0) {
   const vid = !ov || (ov.video && ov.video.k === 'course' && ov.video.id === x.id);
   const acts = x.kind === 'topic'
     ? `<button class="btn line" data-fz="self" data-v="${x.n}">${ic('book-open')} Самопроверка по теме</button><button class="btn line" data-fz="exam" data-v="${x.n}">${ic('timer')} Экзамен по теме</button>`
-    : `<button class="btn line" data-d="lab" data-v="${x.n}">${ic('flask-conical')} Открыть работу</button>`;
+    : `<button class="btn line" data-d="lab" data-v="${x.n}">${ic('flask-conical')} Открыть работу</button>`
+  const tp = x.kind === 'topic' ? x.n : x.kind === 'lab' && typeof LAB_TOPIC !== 'undefined' ? LAB_TOPIC[x.n] : 0, hasV = !!(x.video && vid);
+  const acts2 = (hasV ? `<button class="btn line" data-d="vshow">${ic('video')} Видеоурок</button>` : '') + (typeof simTryBtns === 'function' && tp ? simTryBtns(tp) : '');
   return `<div class="fz-nview"><div class="fz-nmain">
-      <div class="fz-nhead"><span class="fz-n">${nKind(x)}${ov ? ` · ${ic('notebook-pen')} дополнен преподавателем` : ''}</span><h1>${esc(x.title)}</h1><div class="row">${acts}<span class="mute small">${ic('clock')} ${nMin(x)} мин чтения</span></div></div>
-      ${ov && !vid ? knVideoHtml(ov.video) : ''}${x.video && vid ? `<div class="fz-video"><div class="fz-board"><video controls preload="metadata" poster="video/${x.id}.jpg" src="${vsrc(x.id)}"></video><img class="fz-bframe" src="img/frame/board.webp" alt=""></div>
+      <div class="fz-nhead"><span class="fz-n">${nKind(x)}${ov ? ` · ${ic('notebook-pen')} дополнен преподавателем` : ''}</span><h1>${esc(x.title)}</h1><div class="row">${acts}${acts2}<span class="mute small">${ic('clock')} ${nMin(x)} мин чтения</span></div></div>
+      ${ov && !vid ? knVideoHtml(ov.video) : ''}${x.video && vid ? `<div class="fz-video off" id="fz-video"><div class="fz-board"><video controls preload="metadata" poster="video/${x.id}.jpg" src="${vsrc(x.id)}"></video><img class="fz-bframe" src="img/frame/board.webp" alt=""></div>
         ${(x.chapters || []).length ? `<div class="fz-chap"><b>${ic('video')} Видеоурок: главы</b><div style="grid-template-rows:repeat(${Math.ceil(x.chapters.length / 2)}, auto)">${x.chapters.map(([t, h]) => `<button data-d="vchap" data-v="${t}"><i>${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}</i><span>${esc(h)}</span></button>`).join('')}</div></div>` : ''}</div>` : ''}
       <div class="fz-legend"><span class="tm">термин</span><span class="lw">закон, правило</span><span class="un">единица измерения</span><span class="wv">главная мысль</span><span class="fq">искомая величина</span><span class="fc">постоянная</span></div>
       <article class="fz-note">${x.html}</article>
@@ -95,6 +97,7 @@ document.addEventListener('click', e => {
     case 'note': openNote(d.v); break;
     case 'ntoc': noteScroll(d.v); break;
     case 'knload': pickFiles('knotes'); break;
+    case 'vshow': { const v = $('#fz-video'); if (v) { const on = v.classList.toggle('off'); b.classList.toggle('on', !on); if (!on) { v.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const vv = v.querySelector('video'); if (vv) vv.play().catch(() => {}); } else { const vv = v.querySelector('video'); if (vv) vv.pause(); } } break; }
     case 'vchap': { const v = $('.fz-board video'); if (v) { v.currentTime = +d.v; v.play().catch(() => {}); v.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } break; }
   }
 });

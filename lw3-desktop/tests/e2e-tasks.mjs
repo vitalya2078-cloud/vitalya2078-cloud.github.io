@@ -30,7 +30,7 @@ must(parse.err.startsWith('ERR') && parse.err.includes('скобка'), 'оши�
 must(await page.evaluate(() => !fzHas('work') && typeof TK_BANK === 'undefined'), 'задачи загружены при запуске, а должны - при входе в раздел');
 must(await page.evaluate(() => fzChunk('work')) === true && await page.evaluate(() => fzHas('work') && TK_BANK.length > 0), 'файл задач не подгрузился');
 const all = await page.evaluate(() => {
-  const SIU = { 'см': 'м', 'мм': 'м', 'км': 'м', 'см²': 'м²', 'мм²': 'м²', 'кПа': 'Па', 'МПа': 'Па', 'л': 'м³', '°C': 'К', 'г': 'кг', 'мин': 'с', 'нКл': 'Кл', 'мТл': 'Тл', 'нм': 'м', 'мс': 'с', 'мкг': 'кг', 'сут': 'с', 'год': 'с', 'эВ': 'Дж', 'а.е.м.': 'кг', '°': 'рад', 'мм⁻¹': 'м⁻¹', 'г/моль': 'кг/моль' };
+  const SIU = { 'см': 'м', 'мм': 'м', 'км': 'м', 'см²': 'м²', 'мм²': 'м²', 'кПа': 'Па', 'МПа': 'Па', 'л': 'м³', '°C': 'К', 'г': 'кг', 'мин': 'с', 'нКл': 'Кл', 'мТл': 'Тл', 'нм': 'м', 'мс': 'с', 'мкг': 'кг', 'сут': 'с', 'год': 'с', 'эВ': 'Дж', 'а.е.м.': 'кг', '°': 'рад', 'мм⁻¹': 'м⁻¹', 'г/моль': 'кг/моль', 'т': 'кг', 'кН': 'Н', 'мГн': 'Гн', 'нФ': 'Ф', 'кГц': 'Гц', 'мкм': 'м', 'мВт': 'Вт', 'МэВ': 'Дж', 'МВт': 'Вт' };
   const num = v => { if (v === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(v))); if (e >= -2 && e < 6) return String(+v.toPrecision(6)).replace('.', ','); const m = v / Math.pow(10, e); return String(+m.toPrecision(6)).replace('.', ',') + '·10^' + e; };
   const out = [];
   for (const T of TK_BANK) {
@@ -63,7 +63,7 @@ const all = await page.evaluate(() => {
   }
   return { n: TK_BANK.length, out };
 });
-must(all.n >= 41, 'в сборнике меньше 41 задачи');
+must(all.n >= 68, 'в сборнике меньше 68 задач');
 must(!all.out.length, 'проверка сборника:\n  ' + all.out.join('\n  '));
 
 // 2б. образцы решения: формулы шагов верны, результат расчёта совпадает с ответом, всё рисуется
@@ -215,7 +215,7 @@ must(await page.locator('.tk-card:not(.ex)').count() === all.n + 1 && await page
 await page.click('[data-tk="flt"][data-v="1"]'); await W(200);
 must(await page.locator('.tk-topic').count() === 1 && (await page.textContent('.tk-topic')).includes('Законы сохранения · от преподавателя'), 'фильтр по теме / подраздел преподавателя');
 await page.click('[data-tk="flt"][data-v="2"]'); await W(200);
-must(await page.locator('.tk-card:not(.ex)').count() === 3 && await page.locator('.tk-card.ex').count() === 2, 'в теме 2 должно быть 3 задачи и 2 образца');
+must(await page.locator('.tk-card:not(.ex)').count() === 6 && await page.locator('.tk-card.ex').count() === 2, 'в теме 2 должно быть 6 задач и 2 образца');
 await page.click('[data-tk="flt"][data-v="0"]'); await W(200);
 await shot('list-all');
 await page.click('.tk-card.cust'); await W(500);

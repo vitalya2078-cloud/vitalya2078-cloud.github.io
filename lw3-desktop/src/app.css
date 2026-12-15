@@ -2159,11 +2159,11 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 .ec-xlock{display:flex; gap:8px; align-items:flex-start; margin:12px 0 0} .ec-xlock .ic{flex:none; width:15px; height:15px; margin-top:2px}
 /* главная курсанта 2.22: «Что делать сейчас» - одна крупная область, остальное строками (п. 66, 70, 78) */
 .fz-now .fz-wh h2{font-size:18px; font-weight:700; margin:0}
-.fz-nmain{display:grid; grid-template-columns:130px minmax(0,1fr); gap:16px; align-items:center; padding:4px 0 12px}
-.fz-nmain img{width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:12px}
+.fz-nwm{display:grid; grid-template-columns:130px minmax(0,1fr); gap:16px; align-items:center; padding:4px 0 12px}
+.fz-nwm img{width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:12px}
 .fz-nbig{display:grid; place-items:center; aspect-ratio:16/10; border-radius:12px; background:var(--acc-soft); color:var(--acc)} .fz-nbig .ic{width:40px; height:40px}
-.fz-nmain h2{font-size:18px; font-weight:700; margin:2px 0} .fz-nmain p{margin:2px 0 10px; color:var(--mute); font-size:14px}
-.fz-nmain.late .fz-n{color:var(--bad)}
+.fz-nwm h2{font-size:18px; font-weight:700; margin:2px 0} .fz-nwm p{margin:2px 0 10px; color:var(--mute); font-size:14px}
+.fz-nwm.late .fz-n{color:var(--bad)}
 .fz-nact{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
 .fz-nrows{display:grid; border-top:1px solid var(--line)}
 .fz-nrow{display:grid; grid-template-columns:32px minmax(0,1fr) auto auto; gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line)}
@@ -2191,3 +2191,11 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 /* п. 68: названия ЛР в списке полностью - без многоточий */
 .fz-ltc{aspect-ratio:16/7} .fz-ltb b{font-size:12px; line-height:1.25; display:block; -webkit-line-clamp:unset; overflow:visible; min-height:5em}
 @media (min-width:1600px){ .fz-ltc{aspect-ratio:16/8} .fz-ltb b{font-size:13.5px; min-height:3.75em} }
+
+/* п. 81: конспект - сначала текст, видеоурок по кнопке */
+.fz-video.off{display:none}
+/* п. 71: задания в тренажёрах */
+.sch-b small{font-weight:700; color:var(--mute); margin-left:2px} .sch-b.all{color:var(--ok); border-color:var(--ok)} .sch-b.all small{color:var(--ok)}
+.sch-list{display:grid; gap:0; margin-top:8px; min-width:min(560px, 80vw)} .sch-it{display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line)}
+.sch-it b{display:block; font-size:14.5px} .sch-it small{display:block; font-size:12.5px; color:var(--mute); margin-top:2px} .sch-it em{font-style:normal; font-size:12px; color:var(--ok)}
+.sch-it.ok .fz-nic{background:var(--ok-soft); color:var(--ok)}
