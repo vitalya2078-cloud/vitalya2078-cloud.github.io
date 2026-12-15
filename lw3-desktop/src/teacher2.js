@@ -225,3 +225,33 @@ document.addEventListener('click', e => {
     case 'trppdf': savePdf(`Отчёт_по_классу_${safeName(TPDF)}.pdf`); break;
   }
 }, true);
+
+/* п. 96: таблицы кабинета - сортировка по щелчку на заголовке (ещё раз - обратно), порядок запоминается и переживает
+   перерисовку; строка подсвечивается под мышью; шапка закреплена при прокрутке. Только простые таблицы:
+   одна строка заголовков без объединений и одинаковое число ячеек во всех строках. */
+const TSORT = {};   // подпись таблицы (заголовки через |) -> [столбец, 1 | -1]
+function tsKey(t) { return [...t.rows[0].cells].map(c => c.textContent.trim()).join('|'); }
+function tsVal(td) { let s = td.dataset.s != null ? td.dataset.s : [...td.childNodes].map(function t(n) { return n.nodeType === 3 ? n.nodeValue : n.nodeType === 1 && !n.classList.contains('ava') ? [...n.childNodes].map(t).join('') : ''; }).join('').replace(/\s+/g, ' ').trim(); const d = /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:,? (\d{1,2}):(\d{2}))?/.exec(s); if (d) s = String(+d[3] * 1e8 + +d[2] * 1e6 + +d[1] * 1e4 + +(d[4] || 0) * 100 + +(d[5] || 0)); const m = /^[«"]?(-?\d+(?:[.,]\d+)?)/.exec(s); return { s, n: m ? parseFloat(m[1].replace(',', '.')) : NaN }; }
+function tsApply(t) {
+  const st = TSORT[tsKey(t)]; [...t.rows[0].cells].forEach((c, i) => { c.classList.toggle('ts-up', !!st && st[0] === i && st[1] > 0); c.classList.toggle('ts-dn', !!st && st[0] === i && st[1] < 0); });
+  if (!st) return; const [k, dir] = st, body = t.rows[0].parentNode, rows = [...t.rows].slice(1);
+  const v = rows.map(r => ({ r, v: tsVal(r.cells[k]) })), num = v.every(x => !isNaN(x.v.n) || !x.v.s || x.v.s === '-' || x.v.s === '—');
+  v.sort((a, b) => { if (num) { const A = isNaN(a.v.n) ? -Infinity : a.v.n, B = isNaN(b.v.n) ? -Infinity : b.v.n; if (A !== B) return (A - B) * dir; } return a.v.s.localeCompare(b.v.s, 'ru') * dir; });
+  v.forEach(x => body.appendChild(x.r));
+}
+function tsInit() {
+  if (typeof SCREEN === 'undefined' || SCREEN !== 'teacher' || !ui.main) return;
+  ui.main.querySelectorAll('table.tt:not([data-ts])').forEach(t => {
+    t.dataset.ts = '0'; if (t.matches('.tk-howto, .trp-t, .tb-q, .sum-t') || t.rows.length < 3) return;
+    const h = t.rows[0], n = h.cells.length; if ([...h.cells].some(c => c.tagName !== 'TH' || c.colSpan > 1)) return;
+    if ([...t.rows].slice(1).some(r => r.cells.length !== n || [...r.cells].some(c => c.tagName !== 'TD' || c.colSpan > 1))) return;
+    t.dataset.ts = '1'; t.classList.add('tt-s'); [...h.cells].forEach(c => { if (c.textContent.trim()) { c.classList.add('ts'); c.title = c.title || 'Упорядочить по этому столбцу'; } });
+    tsApply(t);
+  });
+}
+document.addEventListener('click', e => {
+  const th = e.target.closest && e.target.closest('table.tt-s th.ts'); if (!th || e.target.closest('button, a, input, select')) return;
+  const t = th.closest('table'), k = tsKey(t), i = th.cellIndex, st = TSORT[k];
+  TSORT[k] = st && st[0] === i ? (st[1] > 0 ? [i, -1] : null) : [i, 1]; if (!TSORT[k]) delete TSORT[k]; tsApply(t);
+});
+if (window.MutationObserver && ui.main) { let q = 0; new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; tsInit(); }); }).observe(ui.main, { childList: true, subtree: true }); }

@@ -2288,3 +2288,82 @@ body.fz-topbar header.fz-tb:has(.fz-tbx){justify-content:flex-start}
 .uk-da .btn.uk-eye{padding:6px 8px}
 .uk-foot .btn{padding:6px 12px; font-size:14px}
 .uk-foot p.small{margin:0; flex:1; min-width:0}
+/* 2.23: «Тесты» - таблицей (TODO п. 95) */
+.fz-ttw{background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--sh); overflow:hidden}
+.fz-ttab{width:100%; border-collapse:collapse}
+.fz-ttab th{font:600 12px var(--ui); color:var(--mute); text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); white-space:nowrap}
+.fz-ttab td{padding:7px 8px; border-top:1px solid var(--line); vertical-align:middle}
+.fz-ttab tbody tr:first-child td{border-top:0}
+.fz-ttab tbody tr:hover td{background:var(--card2)}
+.fz-ttab .fz-ttn{width:34px; padding-left:14px} .fz-ttab .fz-tn{width:30px; height:30px; border-radius:8px; font-size:14px}
+.fz-ttab .fz-ttt b{font-size:14px; line-height:1.3; display:block}
+.fz-ttab .fz-ttp{width:96px} .fz-ttab .fz-ttp .n{font:700 14px var(--ui); white-space:nowrap} .fz-ttab .fz-ttp small{font-weight:400; color:var(--mute); font-size:12px}
+.fz-ttab .fz-ttp .fz-bar{display:block; height:4px; margin-top:4px}
+.fz-ttab .fz-ttb{width:96px; white-space:nowrap}
+.fz-ttab .fz-tta{white-space:nowrap; text-align:right; padding-right:12px}
+.fz-ttab .fz-tta > *{vertical-align:middle; margin-left:4px}
+.fz-ttab .fz-tta .btn{height:34px; min-height:0; padding:4px 12px; font-size:14px}
+.fz-ttab .fz-tta .fz-ib{padding:4px 8px}
+.fz-ttab .fz-wr small{font:700 12px var(--ui); margin-left:2px; color:var(--bad)}
+.fz-ttab .fz-exb{display:inline-grid; justify-items:center; gap:0; vertical-align:middle}
+.fz-ttab .fz-tries{font-size:12px; line-height:1.2}
+.fz-ttab tr.fz-topic{display:table-row; padding:0; border:0; border-radius:0; background:none; box-shadow:none; gap:0}
+.fz-testsx:has(.fz-ttab){grid-template-columns:minmax(0,1fr) minmax(260px,300px)}
+.fz-ttab th small{font-weight:400}
+.fz-ttab .fz-ttp{width:84px} .fz-ttab .fz-ttb{width:72px}
+.fz-ttl{all:unset; cursor:pointer; font:700 14px/1.3 var(--ui); color:var(--tx)} .fz-ttl:hover{color:var(--acc); text-decoration:underline}
+.fz-ttl:focus-visible{outline:2px solid var(--acc); outline-offset:2px; border-radius:4px}
+/* 2.23: главная - «Что делать сейчас» и карточка «Лабораторные работы» слева, «Вопрос дня» справа (TODO п. 94) */
+@media (min-width:1101px){
+  .fz-mainx.v2{grid-template-areas:"next wq" "labs wq"; grid-template-rows:auto 1fr; gap:16px}
+  .fz-mainx.v2 .fz-labst{grid-area:labs; align-self:start}
+  .fz-mainx.v2 .fz-widgets>:nth-child(1){grid-area:wq; margin-top:0; align-self:start}
+}
+.fz-labst{display:flex; flex-direction:column; gap:10px}
+.fz-lsh{display:flex; align-items:baseline; gap:16px; flex-wrap:wrap} .fz-lsh h2{font-size:16px; margin:0}
+.fz-lsp{font-size:14px; color:var(--tx2)} .fz-lsp b{font-size:16px; color:var(--tx)}
+.fz-lss{margin-left:auto; display:flex; gap:14px; font-size:14px; color:var(--tx2)} .fz-lss span{display:inline-flex; gap:4px; align-items:center} .fz-lss .ic{width:16px; height:16px; color:var(--mute)}
+.fz-lsbar{height:4px; margin:0; max-width:none}
+.fz-mainx.v2 .fz-mlabs{grid-template-columns:repeat(7, minmax(0,1fr)); gap:8px}
+.fz-mainx.v2 .fz-ml{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:0 10px; padding:8px 10px; border-radius:12px; transform:none}
+.fz-mainx.v2 .fz-ml:hover{transform:none; border-color:var(--acc); background:var(--acc-soft)}
+.fz-mainx.v2 .fz-ml b{grid-row:1 / span 2; width:34px; height:34px; display:grid; place-items:center; border-radius:50%; font:700 14px var(--ui); background:var(--card2); color:var(--tx2); border:2px solid transparent; white-space:nowrap}
+.fz-mainx.v2 .fz-ml.go b{background:var(--card); color:var(--acc); border-color:var(--acc)}
+.fz-mainx.v2 .fz-ml.done b{background:var(--ok); color:#fff}
+.fz-mainx.v2 .fz-ml.done{border-color:var(--line)}
+.fz-mainx.v2 .fz-ml small{font-size:12px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fz-mainx.v2 .fz-ml small::before{display:none}
+.fz-mainx.v2 .fz-ml.go small{color:var(--acc)} .fz-mainx.v2 .fz-ml.done small{color:var(--ok)}
+.fz-mainx.v2 .fz-ml .fz-mln{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font:600 12px/1.3 var(--ui); font-style:normal; color:var(--tx); min-height:0; margin:0; order:0; flex-basis:auto}
+.fz-mainx.v2 .fz-ml span{display:none}
+@media (max-width:1499px){ .fz-mainx.v2 .fz-ml .fz-mln{display:none} .fz-mainx.v2 .fz-ml{grid-template-columns:1fr; justify-items:center; text-align:center; gap:4px; padding:8px 4px} .fz-mainx.v2 .fz-ml b{grid-row:auto} }
+.fz-wq .fz-wrow{flex-wrap:nowrap; gap:8px; margin-top:12px} .fz-wq .fz-wrow .btn{flex:1 1 0; white-space:nowrap; padding:6px 8px; font-size:14px; justify-content:center}
+/* п. 94: на невысоких экранах (1366×768) - работы одной строкой, состояние цветом кружка (подпись в подсказке) */
+@media (max-height:900px), (max-width:1499px){
+  .fz-mainx.v2 .fz-mlabs{grid-template-columns:repeat(14, minmax(0,1fr)); gap:6px}
+  .fz-mainx.v2 .fz-ml{padding:6px 0; border-color:transparent; background:none}
+  .fz-mainx.v2 .fz-ml:hover{background:var(--acc-soft); border-color:transparent}
+  .fz-mainx.v2 .fz-ml small, .fz-mainx.v2 .fz-ml .fz-mln{display:none}
+  .fz-mainx.v2 .fz-ml b{width:36px; height:36px; border-color:var(--line)}
+  .fz-mainx.v2 .fz-ml.done b{border-color:var(--ok)}
+}
+/* п. 98: доступность - видимый фокус с клавиатуры, крупный текст, контраст для проектора */
+:focus-visible{outline:3px solid var(--acc); outline-offset:2px}
+body.fz-hc :focus-visible{outline-width:4px}
+body.fz-lg .fz-note{font-size:19px} body.fz-lg #fz-drw .fz-note, body.fz-lg .fz-note.kne-wy{font-size:17px}
+body.fz-lg .fz-q{font-size:22px} body.fz-lg .fz-opt{font-size:18px}
+body.fz-lg .tk-cond{font-size:19px} body.fz-lg .hp-m{font-size:18px}
+body.fz-hc{--tx:#FFFFFF; --tx2:#DCE0E6; --mute:#C3C9D2; --line:#4C5562; --line2:#6E7886; background-image:none}
+[data-theme="light"] body.fz-hc{--tx:#000000; --tx2:#1B2027; --mute:#333A44; --line:#AEB6C1; --line2:#7D8795; --acc:#123C73; --ok:#0B6B3E; --bad:#B0182B; background-image:none}
+body.fz-hc .fz-tile, body.fz-hc .fz-note, body.fz-hc .fz-opt, body.fz-hc .btn.line{border-width:1.5px}
+/* п. 96: таблицы кабинета - сортировка, подсветка строки, закреплённая шапка */
+.card:has(> table.tt){overflow:clip !important}
+.tt th{z-index:2}
+.tt th.ts{cursor:pointer; user-select:none; white-space:nowrap}
+.tt th.ts:hover{color:var(--tx)}
+.tt th.ts::after{content:''; display:inline-block; width:0; height:0; margin-left:6px; vertical-align:2px; border:4px solid transparent; opacity:0}
+.tt th.ts:hover::after{opacity:.4; border-top-color:currentColor; border-bottom:0}
+.tt th.ts-up, .tt th.ts-dn{color:var(--acc)}
+.tt th.ts-up::after{opacity:1; border-bottom:5px solid currentColor; border-top:0}
+.tt th.ts-dn::after{opacity:1; border-top:5px solid currentColor; border-bottom:0}
+.tt.tt-s tr:hover td{background:var(--hover)}

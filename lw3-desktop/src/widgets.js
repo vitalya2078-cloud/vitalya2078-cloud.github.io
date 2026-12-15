@@ -198,11 +198,19 @@ document.addEventListener('input', e => {
 });
 
 /* ---------- блоки главной ---------- */
+// 2.23 (TODO п. 94): без картинок - номерки работ со статусом и тонкая полоса прогресса в одной карточке
 function fzWidgets() {
   if (!BANK || !NOTES) { Promise.all([bankLoad(), notesLoad()]).then(() => { if (SCREEN === 'labs' && PAGE === 'main') render(); }); }
-  const labs = labNums().map(n => { const S = labState(n, PROFILE.id), st = S && S.done ? 'done' : S && (S.max || 0) > 0 ? 'go' : '';
-    return `<button class="fz-ml ${st}" data-d="lab" data-v="${n}" title="${esc(labTitle(n))}"><img src="${cover(n)}" alt=""><span><b>ЛР ${n}</b><i class="fz-mln">${esc(labTitle(n).replace(/\.+$/, ''))}</i><small>${st === 'done' ? 'защищена' : st === 'go' ? 'в работе' : 'не начата'}</small></span></button>`; }).join('');
-  return `<p class="fz-h">Лабораторные работы</p><div class="fz-mlabs">${labs}</div>
+  const T = tsLoad(), N = labNums().length, ex = T.att.filter(a => a.kind === 'exam'), last = ex[0], solved = Object.values(T.self).filter(v => v === 1).length;
+  let done = 0, go = 0;
+  const labs = labNums().map(n => { const S = labState(n, PROFILE.id), st = S && S.done ? 'done' : S && (S.max || 0) > 0 ? 'go' : '', sw = st === 'done' ? 'защищена' : st === 'go' ? 'в работе' : 'не начата';
+    if (st === 'done') done++; else if (st === 'go') go++;
+    return `<button class="fz-ml ${st}" data-d="lab" data-v="${n}" title="ЛР ${n}. ${esc(labTitle(n).replace(/\.+$/, ''))} - ${sw}"><b>${n}</b><i class="fz-mln">${esc((LABS[n].short || labTitle(n)).replace(/\.+$/, ''))}</i><small>${sw}</small></button>`; }).join('');
+  return `<section class="fz-tile fz-labst"><div class="fz-lsh"><h2>Лабораторные работы</h2>
+      <span class="fz-lsp" title="Лабораторных работ защищено"><b>${done}</b> из ${N} защищено${go ? ` · ${go} в работе` : ''}</span>
+      <span class="fz-lss"><span title="Вопросов тестов решено верно">${ic('circle-check')} ${solved}</span><span title="${last ? `Последний экзамен: ${nPl(last.score, 'балл', 'балла', 'баллов')}, оценка «${last.grade}»` : 'Экзамены ещё не сдавались'}">${ic('graduation-cap')} ${last ? last.score + ' · «' + last.grade + '»' : '—'}</span></span></div>
+    <span class="fz-bar fz-lsbar"><i style="width:${Math.round(done / Math.max(1, N) * 100)}%"></i></span>
+    <div class="fz-mlabs">${labs}</div></section>
     <div class="fz-widgets two">${wqHtml()}</div>`;
 }
 

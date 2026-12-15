@@ -73,7 +73,7 @@ function vTeacherAsg() {
       ${L.length ? `<button class="btn line" data-t="asgfile">${ic('download')} Файл заданий</button>` : ''}<button class="btn" data-t="asgnew">${ic('plus')} Новое задание</button></div>
     <section class="card mt" style="padding:0; overflow:hidden">${L.length ? `<table class="tt asg-t"><tr><th>Задание</th><th>Кому</th><th>Срок</th><th>Сделали</th><th></th></tr>
       ${L.map(x => { const s = asgDoneBy(x); return `<tr><td><span class="asg-k">${ic(asgKinds[x.k][0])}</span> ${esc(asgText(x))}</td><td>${esc(asgWhoTxt(x.to))}</td>
-        <td class="${x.due && asgLate(x.due) ? 'bad' : ''}">${x.due ? esc(asgDueTxt(x.due)) : '<span class="mute">без срока</span>'}</td>
+        <td class="${x.due && asgLate(x.due) ? 'bad' : ''}" data-s="${x.due ? +new Date(x.due) || '' : ''}">${x.due ? esc(asgDueTxt(x.due)) : '<span class="mute">без срока</span>'}</td>
         <td class="num">${s.n ? `${s.d} из ${s.n}` : '<span class="mute" title="Отметки приходят по сети училища">-</span>'}</td>
         <td><button class="btn ghost" data-t="asgdel" data-v="${x.id}" title="Снять задание">${ic('trash-2')}</button></td></tr>`; }).join('')}</table>`
       : `<div class="asg-empty">${ic('clipboard-list')}<h2>Заданий пока нет</h2><p class="mute">Например: «к четвергу задачи 3–5 темы 2 и самопроверка» - классу 103 или одному курсанту.</p><button class="btn line" data-t="asgnew">${ic('plus')} Новое задание</button></div>`}</section>`;

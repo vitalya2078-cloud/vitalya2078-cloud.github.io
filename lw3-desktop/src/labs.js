@@ -12,7 +12,7 @@ let PAGE = 'main';
 /* Меню: главная, «Учёба», «Инструменты». Редкое (результаты, профиль, «О программе», выход) - в меню по клику на имя внизу. */
 const NAVG = [['', [['main', 'Главная', 'house']]], ['Учёба', [['notes', 'Конспекты', 'notebook-pen'], ['tasks', 'Практические занятия', 'square-function'], ['labs', 'Лабораторные работы', 'flask-conical'], ['tests', 'Тесты и экзамены', 'graduation-cap'], ['entry', 'Входной контроль', 'list-checks']]], ['Связь', [['journal', 'Журнал', 'clipboard-list'], ['chat', 'Чат кафедры', 'message-square-text']]], ['Инструменты', [['ref', 'Справочник', 'library'], ['sims', 'Тренажёры', 'gauge']]]];
 /* все тренажёры живут в разделе «Тренажёры»: новый - одна строка здесь (+ страница в page-карте vApp); k - страница, pic - картинка карточки */
-const SIMS = [['rbmk', 'Пульт РБМК-1000', 'Смены оператора, свободная смена и ночь 26 апреля 1986 г. · 2D и 3D', 'atom', 'cover-main.webp'],
+const SIMS = [['rbmk', 'Пульт РБМК-1000', 'Смены оператора, свободная смена и ночь 26 апреля 1986 г. · 2D и 3D', 'atom', ''],
   ['optics', 'Оптическая скамья', 'Тонкая линза: ход лучей, изображение на экране, собирающая и рассеивающая · свободные опыты', 'optics', ''],
   ['ship', 'Плавучесть и остойчивость', 'Закон Архимеда и судно: осадка, грузовая марка, балласт, крен и опрокидывание · свободные опыты', 'ship', ''],
   ['optics2', 'Оптика 2', 'Зеркала, преломление и полное внутреннее отражение, световод, призма и спектр, перископ · свободные опыты', 'triangle', ''],
@@ -62,6 +62,21 @@ const SM_SHIP_ART = `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true
   <path d="M0 88 Q25 84 50 88 T100 88 T150 88 T200 88 V132 H0 Z" fill="url(#smsea)" opacity=".88"/></svg>`;
 // картинки карточек, нарисованные кодом (viewBox 200×132)
 const SM_ART = {
+  // п. 82, 93: плоские рисунки кодом для всех тренажёров (раньше у РБМК и оптической скамьи были объёмные картинки)
+  rbmk: `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true"><rect width="200" height="132" fill="#1B2B3F"/><rect x="0" y="104" width="200" height="28" fill="#142233"/>
+    <rect x="14" y="14" width="88" height="88" rx="6" fill="#0E1A28" stroke="#3E5675" stroke-width="2"/>
+    ${Array.from({ length: 49 }, (_, i) => { const r = Math.floor(i / 7), c = i % 7, d = Math.hypot(r - 3, c - 3), col = (r + c) % 5 === 0 ? '#E4571B' : d < 1.5 ? '#F5B83D' : d < 3.2 ? '#3DD68C' : '#2F6FB0'; return d > 3.9 ? '' : `<rect x="${21 + c * 11}" y="${21 + r * 11}" width="8" height="8" rx="1.5" fill="${col}"/>`; }).join('')}
+    ${[[134, 36], [172, 36]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="#F4F1E8" stroke="#8CA3BF" stroke-width="3"/><path d="M${x - 11} ${y + 6} A12 12 0 0 1 ${x + 11} ${y + 6}" stroke="#2B3A55" stroke-width="1.5" fill="none"/><path d="M${x} ${y} L${x + 7} ${y - 9}" stroke="#C94A3F" stroke-width="2.5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="2.5" fill="#2B3A55"/>`).join('')}
+    <rect x="118" y="64" width="70" height="20" rx="3" fill="#0E1A28" stroke="#3E5675" stroke-width="2"/><text x="153" y="79" font-size="13" font-weight="800" text-anchor="middle" fill="#3DD68C" font-family="monospace">3200 МВт</text>
+    ${[0, 1, 2].map(i => `<rect x="${118 + i * 14}" y="92" width="10" height="7" rx="2" fill="${['#3DD68C', '#F5B83D', '#2F6FB0', '#3DD68C'][i]}"/>`).join('')}
+    <circle cx="178" cy="96" r="9" fill="#C94A3F" stroke="#F4F1E8" stroke-width="2"/><text x="178" y="99.5" font-size="7" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">АЗ</text>
+    ${[20, 46, 72, 98, 124, 150, 176].map(x => `<rect x="${x - 6}" y="112" width="12" height="12" rx="2" fill="#2B4160"/>`).join('')}</svg>`,
+  optics: `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true"><rect width="200" height="132" fill="#EEF3F8"/><path d="M6 68 H194" stroke="#8CA3BF" stroke-width="1" stroke-dasharray="4 4"/><rect x="6" y="110" width="188" height="9" rx="2" fill="#5D6B7E"/>
+    ${Array.from({ length: 19 }, (_, i) => `<path d="M${12 + i * 10} 110 V${i % 5 ? 113 : 116}" stroke="#EEF3F8" stroke-width="1"/>`).join('')}
+    <path d="M34 40 L100 32 L164 96 M34 40 L100 68 L164 96 M34 40 L100 104 L164 96" stroke="#E4571B" stroke-width="2.2" fill="none" stroke-linejoin="round"/>
+    <rect x="25" y="52" width="18" height="58" rx="2" fill="#F4F1E8" stroke="#C9A46E" stroke-width="2.5"/><path d="M34 22 Q45 38 34 51 Q23 38 34 22 Z" fill="#FFB020"/><path d="M34 33 Q39 42 34 50 Q29 42 34 33 Z" fill="#FFE58A"/>
+    <path d="M100 26 Q114 68 100 110 Q86 68 100 26 Z" fill="rgba(120,190,230,.5)" stroke="#2F6FB0" stroke-width="2.5"/>
+    <rect x="160" y="24" width="12" height="86" rx="2" fill="#fff" stroke="#5D6B7E" stroke-width="2.5"/><path d="M166 110 Q160 98 166 88 Q172 98 166 110 Z" transform="rotate(180 166 96)" fill="#FFB020"/></svg>`,
   optics2: `<svg class="sm-svg" viewBox="0 0 200 132" aria-hidden="true"><rect width="200" height="132" fill="#101826"/><path d="M0 74 L92 62" stroke="#F5F5F5" stroke-width="3"/>
     ${['#FF3B30', '#FF9500', '#FFD60A', '#34C759', '#32ADE6', '#0A84FF', '#AF52DE'].map((c, i) => `<path d="M112 64 L200 ${70 + i * 7}" stroke="${c}" stroke-width="3" opacity=".95"/><path d="M92 62 L112 64" stroke="${c}" stroke-width="1.6" opacity=".7"/>`).join('')}
     <path d="M100 22 L136 98 H64 Z" fill="rgba(140,200,230,.22)" stroke="#9FC3D6" stroke-width="2"/></svg>`,
@@ -290,14 +305,9 @@ function fzNext() {   // продолжить: начатая и не защищ
   return free[0];
 }
 function pgMain() {
-  const T = tsLoad(), done = labNums().filter(k => { const S = labState(k, PROFILE.id); return S && S.done; }).length;
-  const ex = T.att.filter(a => a.kind === 'exam'), last = ex[0], solved = Object.values(T.self).filter(v => v === 1).length;
   const name = PROFILE.fio.split(/\s+/).slice(1).join(' ') || PROFILE.fio;
   return pgHead(`Здравствуйте, ${esc(name)}!`, `${esc(PROFILE.group ? PROFILE.group + ' класс · ' : '')}${new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}`,
-    '') +
-    `<div class="fz-hero">${fzNowHtml()}
-      <section class="fz-tile fz-progt"><h2>Прогресс</h2><div class="fz-stats"><div class="fz-stat" title="Лабораторных работ защищено"><b>${done} / ${labNums().length}</b><span>работ</span></div>
-        <div class="fz-stat" title="Вопросов тестов решено верно"><b>${solved}</b><span>вопросов</span></div><div class="fz-stat" title="${last ? `Последний экзамен: ${nPl(last.score, 'балл', 'балла', 'баллов')}, оценка «${last.grade}»` : 'Экзамены ещё не сдавались'}"><b>${last ? last.score : '—'}</b><span>экзамен</span></div></div></section></div>`;
+    '') + `<div class="fz-hero">${fzNowHtml()}</div>`;
 }
 // лабораторные: все 14 работ компактными плитками на одном экране; справа - выбранная работа крупно
 // (наведение показывает работу справа, щелчок открывает её сразу)
@@ -330,12 +340,19 @@ document.addEventListener('mouseover', e => {
   LSEL = n; const a = document.getElementById('fz-lsel'); if (a) { a.innerHTML = labSelHtml(n); a.classList.remove('fz-swap'); void a.offsetWidth; a.classList.add('fz-swap'); }
   document.querySelectorAll('.fz-lt.sel').forEach(x => x.classList.remove('sel')); t.classList.add('sel');
 });
+/* «Тесты» - таблица (2.23, TODO п. 95): строка на тему - решено, лучший экзамен, попытки, действия */
 function pgTests() {
   const P = testsHome(true); if (typeof P === 'string') return pgHead('Тесты и экзамены', '') + P;
-  const rows = P.rows.replace(/<button class="btn line" data-fz="self" data-v="(\d)">/g, (m, t) => `<button class="btn ghost fz-ib" data-d="note" data-v="t${t}" title="Конспект темы">${ic('notebook-pen')}</button>` + m);
+  const T = tsLoad(), best = t => T.att.filter(a => a.topic === t).reduce((m, a) => (m && m.score >= a.score ? m : a), null);
+  const rows = BANK.topics.map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t), lock = typeof examLock === 'function' && examLock(t);
+    return `<tr class="fz-topic"><td class="fz-ttn"><span class="fz-tn">${t}</span></td>
+      <td class="fz-ttt"><button class="fz-ttl" data-d="note" data-v="t${t}" title="Открыть конспект темы">${esc(tp.title)}</button></td>
+      <td class="fz-ttp"><span class="n">${solved}<small> из ${q.length}</small></span><span class="fz-bar"><i style="width:${Math.round(solved / Math.max(1, q.length) * 100)}%"></i></span></td>
+      <td class="fz-ttb">${b ? `<span class="fz-best g${b.grade}" title="Лучший экзамен">${b.score} · «${b.grade}»</span>` : '<span class="mute">—</span>'}</td>
+      <td class="fz-tta"><button class="btn line" data-fz="self" data-v="${t}" title="Самопроверка с разбором, без времени">${ic('book-open')} Самопроверка</button>${wrong ? `<button class="btn ghost fz-ib fz-wr" data-fz="selfw" data-v="${t}" title="Повторить ошибки темы">${ic('rotate-ccw')}<small>${wrong}</small></button>` : ''}
+        <span class="fz-exb"><button class="btn line ${lock ? 'off' : ''}" data-fz="exam" data-v="${t}">${ic('timer')} Экзамен</button>${typeof examBtnNote === 'function' ? examBtnNote(t) : ''}</span></td></tr>`; }).join('');
   return pgHead('Тесты и экзамены') +
-    `<div class="fz-testsx"><div><div class="fz-topics">${rows}</div>
-      </div>
+    `<div class="fz-testsx"><div class="fz-ttw"><table class="fz-ttab"><thead><tr><th></th><th>Тема <small>(нажмите - конспект)</small></th><th>Решено</th><th>Экзамен</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <aside class="fz-tside">${P.head}${P.study}</aside></div>`;
 }
 let RTAB = 'lab';
@@ -373,7 +390,9 @@ function pgProfile() {
       <label class="field">Новый пароль<input type="password" id="pf-n1" autocomplete="new-password"></label><label class="field">Ещё раз<input type="password" id="pf-n2" autocomplete="new-password"></label>
       <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('message-circle')} Помощник и экран</h2>
       <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: буква в формуле, «Объяснить», «Почему?»</span></label>
-      <label class="fz-eula-ok"><input type="checkbox" id="pf-lite" ${fzLite() ? 'checked' : ''}><span>Лёгкий режим: без анимаций${fzWeak() ? ' (включён сам: компьютер слабый)' : ''}</span></label></section>
+      <label class="fz-eula-ok"><input type="checkbox" id="pf-lite" ${fzLite() ? 'checked' : ''}><span>Лёгкий режим: без анимаций${fzWeak() ? ' (включён сам: компьютер слабый)' : ''}</span></label>
+      <label class="fz-eula-ok"><input type="checkbox" id="pf-big" ${lsGet('fz-big', '') === '1' ? 'checked' : ''}><span>Крупный текст: конспекты, вопросы, задачи, Помощник</span></label>
+      <label class="fz-eula-ok"><input type="checkbox" id="pf-hc" ${lsGet('fz-hc', '') === '1' ? 'checked' : ''}><span>Контраст для проектора: темнее текст, чётче рамки</span></label></section>
     <section class="fz-tile fz-dangert"><h2>${ic('trash-2')} Удаление учётной записи</h2><p>Вместе со всеми работами и результатами. Понадобится пароль.</p>
       <div class="fz-form"><button class="btn fz-danger" data-d="acc-del" data-v="${p.id}">${ic('trash-2')} Удалить учётную запись</button></div></section></div></div>`;
   return head + `<div class="fz-prof fz-profx"><div class="fz-ptop2"><section class="fz-tile fz-pid">${ava(p.fio, 'big')}<div><h2>${esc(p.fio)}</h2>${p.group ? `<p>${esc(p.group)} класс</p>` : ''}</div></section>
@@ -551,5 +570,6 @@ document.addEventListener('click', e => {
   if (a === 'next' || a === 'go') { AQ = 0; CQI = 0; }
 }, true);
 
+document.addEventListener('change', e => { const id = e.target && e.target.id, M = { 'pf-big': ['fz-big', 'Крупный текст'], 'pf-hc': ['fz-hc', 'Контраст для проектора'] }; if (!M[id]) return; lsSet(M[id][0], e.target.checked ? '1' : '0'); fzLiteApply(); toast(M[id][1] + (e.target.checked ? ' включён' : ' выключен'), 'ok'); });
 document.addEventListener('change', e => { if (e.target && e.target.id === 'pf-lite') { lsSet('fz-lite', e.target.checked ? '1' : '0'); fzLiteApply(); toast(e.target.checked ? 'Лёгкий режим включён: без анимаций' : 'Лёгкий режим выключен', 'ok'); } });
 document.addEventListener('change', e => { if (e.target && e.target.id === 'pf-hp') { hpHintsSet(e.target.checked); toast(e.target.checked ? 'Подсказки Помощника включены' : 'Подсказки Помощника выключены. Сам Помощник по-прежнему открывается по Ctrl+Пробел.'); } });
