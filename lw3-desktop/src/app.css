@@ -2272,3 +2272,9 @@ body.fz-topbar header.fz-tb:has(.fz-tbx) > .fz-tbt small{display:none}
 body.fz-topbar header.fz-tb > .fz-tbx{gap:6px; flex-wrap:nowrap}
 body.fz-topbar header.fz-tb > .fz-tbx .btn{height:32px; padding:0 12px; font-size:14px; gap:6px; white-space:nowrap} body.fz-topbar header.fz-tb > .fz-tbx .btn .ic{width:16px; height:16px}
 body.fz-topbar header.fz-tb > .fz-tbx .fz-pt{padding:2px} body.fz-topbar header.fz-tb > .fz-tbx .fz-pt button{padding:5px 12px; font-size:14px}
+/* страница с кнопками в шапке (тренажёры): инструменты в капсуле - значками, подписи - во всплывающей подсказке */
+body.fz-topbar:has(header.fz-tb > .fz-tbx) .fz-cap > .fz-rail .rl-b{min-width:40px; height:40px; padding:0 8px}
+body.fz-topbar:has(header.fz-tb > .fz-tbx) .fz-cap > .fz-rail .rl-b > span{display:none}
+body.fz-topbar:has(header.fz-tb > .fz-tbx) .fz-cap .fz-mt{display:none !important}
+body.fz-topbar header.fz-tb > .fz-tbx{margin-left:0 !important; justify-content:flex-start; flex:0 1 auto}
+body.fz-topbar header.fz-tb:has(.fz-tbx){justify-content:flex-start}
