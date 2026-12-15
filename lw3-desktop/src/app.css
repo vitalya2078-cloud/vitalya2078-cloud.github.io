@@ -2126,3 +2126,32 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 .ec-wk span{white-space:nowrap}
 @media (max-height:820px){ .ec-secs{gap:5px} .ec-g{height:28px} .ec-rules{gap:7px} .ec-start h2{font-size:20px; margin-bottom:8px} }
 .ec-in{display:flex; flex-wrap:wrap; align-items:center; gap:5px 6px} .ec-in .pill{padding:2px 8px; font-size:11.5px}
+/* как проходит работа (кабинет) */
+.tlp-sch{max-width:640px; margin:10px 0} .tlp-sch svg, .tlp-sch canvas{max-width:100%; height:auto}
+.tlp-ol{margin:6px 0 0 20px; display:grid; gap:4px; line-height:1.45}
+.tsec button{font-size:14px}
+/* кабинет 2.22: «С чего начать», «Не сдали», карточка курсанта, отчёт по классу, список класса */
+.tst{background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:14px 16px; margin-bottom:14px}
+.tst-h{display:flex; align-items:center; gap:10px; margin-bottom:10px} .tst-h b{display:flex; gap:8px; align-items:center; font-size:16px} .tst-h small{color:var(--mute); font-size:13px}
+.tst-l{display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px}
+.tst-i{display:flex; gap:10px; align-items:flex-start; text-align:left; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); cursor:pointer; color:var(--tx); font:inherit}
+.tst-i:hover{border-color:var(--acc)} .tst-i .ic{flex:none; width:20px; height:20px; color:var(--acc)} .tst-i span{display:grid; gap:2px} .tst-i b{font-size:14px} .tst-i small{color:var(--tx2); font-size:12.5px; line-height:1.35}
+.tst-i.ok{opacity:.6} .tst-i.ok .ic{color:var(--ok)}
+.tmiss{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:12px 0}
+.tmiss.ok{display:flex; gap:8px; align-items:center; color:var(--ok)} .tmiss.ok .mute{color:var(--mute); font-size:13px}
+.tmiss-h{display:flex; align-items:center; gap:10px; flex-wrap:wrap} .tmiss-h b{display:flex; align-items:center; gap:6px; color:var(--bad)}
+.tmiss-l{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-height:72px; overflow:auto}
+.tmiss-c{border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:3px 10px; font:600 13px var(--ui); cursor:pointer} .tmiss-c:hover{border-color:var(--acc)} .tmiss-c small{color:var(--mute)}
+.sc-link{cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px} .sc-link:hover{color:var(--acc)}
+.sc{display:grid; gap:10px} .sc-top{display:flex; gap:12px; align-items:center} .sc-top h2{margin:0} .sc h3{margin:6px 0 0; font-size:15px} .sc h3 small{font-weight:400}
+.sc-labs{display:grid; grid-template-columns:repeat(7, 1fr); gap:6px} .sc-lab{border:1px solid var(--line); border-radius:8px; padding:6px 8px; display:grid} .sc-lab small{color:var(--mute); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sc-lab.ok{border-color:var(--ok); background:var(--ok-soft)} .sc-lab.go{border-color:var(--acc); background:var(--acc-soft)}
+.sc-exs{display:grid; grid-template-columns:repeat(9, 1fr); gap:6px} .sc-ex{display:grid; justify-items:center; gap:2px} .sc-ex small{color:var(--mute); font-size:12px}
+.sc-row{display:grid; grid-template-columns:1fr 1fr; gap:16px} .sc-row p{margin:4px 0} .sc-m{display:inline-block; margin:0 10px 4px 0; font-size:13px}
+.trp h1{font-size:22px; margin:0} .trp h2{font-size:16px; margin:16px 0 6px} .trp-t{width:100%} .trp-t td:first-child{width:45%} .trp-sign{margin-top:30px} .trp-paper{max-height:none; padding:24px}
+.tr-form{display:grid; gap:10px} .tr-form label{display:flex; gap:10px; align-items:center} .tr-form textarea{width:100%; min-height:220px; font:14px/1.5 var(--ui); resize:vertical}
+.ec-exit{border-top:1px solid var(--line); margin-top:14px; padding-top:12px; display:grid; gap:8px; justify-items:start} .ec-exit.on{border:1px solid var(--acc); background:var(--acc-soft); border-radius:12px; padding:12px}
+.ec-exit p{margin:0} .ec-sec b small.ok{color:var(--ok)} .ec-sec b small.bad{color:var(--bad)}
+.ql-box{display:grid; justify-items:center; text-align:center; gap:8px; padding:40px 20px; color:var(--tx2)} .ql-box .ic{width:34px; height:34px; color:var(--acc)} .ql-box b{font-size:16px; color:var(--tx)} .ql-box p{margin:0; max-width:340px}
+.fz-exb{display:inline-grid; justify-items:center; gap:2px} .fz-tries{font:600 11.5px var(--ui); color:var(--mute); white-space:nowrap; display:inline-flex; gap:4px; align-items:center} .fz-tries.fzt-no{color:var(--bad)} .fz-tries .ic{width:12px; height:12px}
+.btn.off{opacity:.55} .fz-final .fz-tries{margin-top:6px}

@@ -72,7 +72,7 @@ def teacher_pw():
 
 # редко нужные части - отдельными файлами dist/js/<имя>.js, подгружаются при первом входе в раздел (fzChunk в desktop.js)
 LAZY = {'rbmk': ('rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'wow-rbmk.js'),
-        'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'tasks-autofill.js', 'teacher.js', 'notes-edit.js', 'wow-fleet.js', 'umk-docx.js', 'umk.js', 'plan-edit.js', 'umk2.js'),
+        'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'tasks-autofill.js', 'teacher.js', 'notes-edit.js', 'wow-fleet.js', 'umk-docx.js', 'umk.js', 'plan-edit.js', 'umk2.js', 'teacher2.js'),
         'calc': ('calc.js',),
         'optics': ('optics.js',),
         'simguide': ('sims-guide.js',),
@@ -85,12 +85,14 @@ LAZY = {'rbmk': ('rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'wow-r
         'helper': ('helper-core.js', 'helper-solve.js', 'helper-phys.js', 'helper-ocr.js', 'helper-ui.js')}
 LAZY_OF = {f: k for k, fs in LAZY.items() for f in fs}
 
-js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const TEACHER_PW = %s;' % json.dumps(teacher_pw()), 'const EULA_TXT = %s;' % json.dumps(open(os.path.join(D, 'src-tauri', 'license.txt'), encoding='utf-8-sig').read(), ensure_ascii=False), 'const LAB_BG = %s;' % json.dumps(bg_cfg(bg, 'lab-bg.json'), ensure_ascii=False),
+# число вопросов банка по темам (без испорченных) - одно на входе, в приветствии и в «Тестах»
+BANK_N = sum(1 for q in json.load(open(os.path.join(D, 'bank', 'bank.json'), encoding='utf-8'))['q'] if not q.get('broken') and str(q['id']).split('.')[0].isdigit())
+js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const BANK_N = %d;' % BANK_N, 'const TEACHER_PW = %s;' % json.dumps(teacher_pw()), 'const EULA_TXT = %s;' % json.dumps(open(os.path.join(D, 'src-tauri', 'license.txt'), encoding='utf-8-sig').read(), ensure_ascii=False), 'const LAB_BG = %s;' % json.dumps(bg_cfg(bg, 'lab-bg.json'), ensure_ascii=False),
                 'const LAB_BG_LIGHT = %s;' % json.dumps(bg_cfg(bgl, 'lab-bg-light.json'), ensure_ascii=False),
                 'const LAB_BG2 = %s;' % json.dumps(bg_cfg('lab-bg2.webp', 'lab-bg2.json'), ensure_ascii=False),
                 'const RB3D_TEX = %s;' % json.dumps(sorted(f[:-5] for f in os.listdir(os.path.join(D, 'assets', 'rbmk3d')) if f.endswith('.webp')) if os.path.isdir(os.path.join(D, 'assets', 'rbmk3d')) else []),
                 'const LAB_BG2_LIGHT = %s;' % json.dumps(bg_cfg('lab-bg2-light.webp', 'lab-bg2-light.json'), ensure_ascii=False), helpers, icons, rd(os.path.join(D, 'src', 'icons-x.js')), core] +
-               [(rd(os.path.join(D, 'src', f)) if f not in LAZY_OF else '') for f in ('sha256.js', 'result.js', 'hints.js', 'summary-core.js', 'desktop.js', 'layout2.js', 'hod.js', 'extras.js', 'summary.js', 'labs-core.js', 'labs-e.js', 'le4.js', 'le5.js', 'le6.js', 'le7.js', 'le8.js', 'le-nuc.js', 'le9.js', 'le10.js', 'le11.js', 'le12.js', 'le13.js', 'le14.js', 'app-core.js', 'qpool.js', 'labs.js', 'rbmk-core.js', 'rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'notes.js', 'notes-md.js', 'tasks-math.js', 'tasks-bank.js', 'tasks.js', 'calc.js', 'tasks-editor.js', 'tasks-autofill.js', 'widgets.js', 'net.js', 'about-win.js', 'teacher.js', 'notes-edit.js', 'umk-docx.js', 'umk.js', 'plan-edit.js', 'umk2.js', 'entry-bank.js', 'entry.js', 'guard.js', 'study.js', 'plan.js', 'license-ui.js', 'wow-core.js', 'wow-lab.js', 'helper-boot.js', 'helper-core.js', 'helper-solve.js', 'helper-phys.js', 'helper-ocr.js', 'helper-ui.js', 'sim-kit.js', 'optics.js', 'sims-guide.js', 'ship.js', 'optics2.js', 'circuits.js', 'gas.js', 'waves.js', 'compass.js')] + ['render();'])
+               [(rd(os.path.join(D, 'src', f)) if f not in LAZY_OF else '') for f in ('sha256.js', 'result.js', 'hints.js', 'summary-core.js', 'desktop.js', 'layout2.js', 'hod.js', 'extras.js', 'summary.js', 'labs-core.js', 'labs-e.js', 'le4.js', 'le5.js', 'le6.js', 'le7.js', 'le8.js', 'le-nuc.js', 'le9.js', 'le10.js', 'le11.js', 'le12.js', 'le13.js', 'le14.js', 'app-core.js', 'qpool.js', 'labs.js', 'rbmk-core.js', 'rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'notes.js', 'notes-md.js', 'tasks-math.js', 'tasks-bank.js', 'tasks.js', 'calc.js', 'tasks-editor.js', 'tasks-autofill.js', 'widgets.js', 'net.js', 'about-win.js', 'teacher.js', 'notes-edit.js', 'umk-docx.js', 'umk.js', 'plan-edit.js', 'umk2.js', 'entry-bank.js', 'entry.js', 'student2.js', 'teacher2.js', 'guard.js', 'study.js', 'plan.js', 'license-ui.js', 'wow-core.js', 'wow-lab.js', 'helper-boot.js', 'helper-core.js', 'helper-solve.js', 'helper-phys.js', 'helper-ocr.js', 'helper-ui.js', 'sim-kit.js', 'optics.js', 'sims-guide.js', 'ship.js', 'optics2.js', 'circuits.js', 'gas.js', 'waves.js', 'compass.js')] + ['render();'])
 html = rd(os.path.join(D, 'src', 'shell.html')).replace('/*{{REPORT_CSS}}*/', report_css + '\n' + rd(os.path.join(D, 'src', 'app.css'))).replace('{{JS}}', js.replace('</script', '<\\/script'))
 assert not re.search(r'\{\{[A-Z_]+\}\}', html), 'остались незаполненные метки'
 # тексты Windows-версии: обращение на «Вы», дефис вместо длинного тире (исходники общие с сайтом и телефоном не меняются)

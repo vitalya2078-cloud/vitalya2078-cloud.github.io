@@ -87,8 +87,8 @@ function vAdmitStep(S) {
   }
   return topbar(S) + `<div class="qs">
     <div class="qs-main"><div class="qs-aim"><span class="kicker">Цель работы</span>${esc(L3_AIM())}</div>${qWaitBox(S, 'admit')}${dots}<section class="qs-card">${body}</section></div>
-    <aside class="qs-side card"><div class="tabs">${[['theory', 'Теория и установка'], ['safety', 'Безопасность']].map(([k, t]) => `<button data-d="stab" data-v="${k}" class="${(TAB === 'safety' ? 'safety' : 'theory') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="read">${TAB === 'safety' ? L3_TEXT.safety : `${L3_TEXT.theory}<div class="paper-mini">${l3SchemeSvg()}</div>${L3_TEXT.equip}`}</div></aside>
+    ${!S.admitOk ? qLockSide(TAB === 'safety', L3_TEXT.safety) : `<aside class="qs-side card"><div class="tabs">${[['theory', 'Теория и установка'], ['safety', 'Безопасность']].map(([k, t]) => `<button data-d="stab" data-v="${k}" class="${(TAB === 'safety' ? 'safety' : 'theory') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="read">${TAB === 'safety' ? L3_TEXT.safety : `${L3_TEXT.theory}<div class="paper-mini">${l3SchemeSvg()}</div>${L3_TEXT.equip}`}</div></aside>`}
   </div>`;
 }
 function showTheory() {
@@ -100,7 +100,7 @@ function showTheory() {
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-d]'); if (!b) return; const d = b.dataset;
   if (d.d === 'aq') { AQ = +d.v; render(); }
-  if (d.d === 'theory') (LAB === 3 ? showTheory : showTheoryLab)();
+  if (d.d === 'theory') { if (qLocked()) return qLockMsg(); (LAB === 3 ? showTheory : showTheoryLab)(); }
   if (d.d === 'ttab') { TAB = d.v; (LAB === 3 ? showTheory : showTheoryLab)(); }
   if (d.d === 'stab') { TAB = d.v; render(); }
 });

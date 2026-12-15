@@ -49,3 +49,11 @@ function hodNowLab() {
   if (LAB === 1) return ({ prep: 1, free: S.free.length ? 3 : 2, coll2: (S.ex[2].rows.length ? 5 : 4), proc: S.procOk.px0 ? 8 : 6, concl: 9 })[st] || 0;
   return ({ prep: 1, exp1: S.runs.length ? 3 : 2, exp2: S.ex2.length ? 5 : 4, proc: 6, concl: 8 })[st] || 0;
 }
+
+/* допуск (TODO п. 63): пока допуск не сдан, теория, конспект и ход работы закрыты - ответы не подсматриваются */
+const qLocked = () => !!document.querySelector('.qs-side.locked');
+function qLockMsg() { toast(`${ic('lock')} На допуске теория, конспект и ход работы закрыты. Откроются, как только допуск будет сдан.`, 'bad'); }
+function qLockSide(tabSafety, safetyHtml) {
+  return `<aside class="qs-side card locked"><div class="tabs"><button data-d="stab" data-v="theory" class="${tabSafety ? '' : 'on'}">Теория</button><button data-d="stab" data-v="safety" class="${tabSafety ? 'on' : ''}">Безопасность</button></div>
+    <div class="read">${tabSafety ? safetyHtml : `<div class="ql-box">${ic('lock')}<b>Теория закрыта на время допуска</b><p>Отвечайте по памяти - для этого и допуск. Теория, конспект и ход работы откроются, как только допуск будет сдан.</p></div>`}</div></aside>`;
+}

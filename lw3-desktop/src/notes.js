@@ -114,7 +114,7 @@ function lnoteToggle() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-d="lnote"],[data-d="lnote-x"]'); if (!b) return;
-  e.stopImmediatePropagation(); b.dataset.d === 'lnote' ? lnoteToggle() : lnoteHide();
+  e.stopImmediatePropagation(); if (b.dataset.d === 'lnote' && qLocked()) return qLockMsg(); b.dataset.d === 'lnote' ? lnoteToggle() : lnoteHide();
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fz-drw') && !$('#fz-drw').hidden && $('#modal').hidden) { e.stopImmediatePropagation(); lnoteHide(); } }, true);
 

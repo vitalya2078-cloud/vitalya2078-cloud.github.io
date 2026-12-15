@@ -81,7 +81,9 @@ function tStart(kind, topic, onlyWrong) {
   if (!BANK) return toast('Банк вопросов ещё загружается — попробуй через секунду.', 'bad');
   const T = tsLoad(); let ids;
   if (topic === 'entry' && (typeof entryAtt !== 'function' || entryAtt())) return toast('Входной контроль уже пройден: попытка одна.', 'bad');
-  if (kind === 'exam' && topic === 'entry') ids = entryPick();
+  if (topic === 'exit' && (typeof exitCan !== 'function' || !exitCan())) return toast('Выходной контроль откроется в конце курса: после итогового экзамена или когда его откроет преподаватель.', 'bad');
+  if (kind === 'exam' && typeof examLock === 'function') { const L = examLock(topic); if (L) return toast(L, 'bad'); }
+  if (kind === 'exam' && (topic === 'entry' || topic === 'exit')) ids = entryPick(topic === 'exit' ? ((entryAtt() || {}).items || []).map(x => x.id) : []);
   else if (kind === 'exam' && topic === 'final') {
     const per = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(t => shuffle(bankTopic(t)).map(q => q.id));
     ids = per.flatMap(l => l.slice(0, 3)); const extra = shuffle(per.flatMap(l => l.slice(3))).slice(0, EXAM_N - ids.length); ids = shuffle(ids.concat(extra));
@@ -113,7 +115,7 @@ function tFinish(aborted) {
     const T0 = tsLoad(), no = T0.att.filter(a => a.topic === TQ.topic).length + 1;
     const att = { id: Date.now().toString(36), kind: 'exam', topic: TQ.topic, no, aborted: !!aborted, date: new Date().toISOString(), n, right, score, grade: examGrade(score), spent: Math.round((Date.now() - TQ.start) / 1000),
       items: TQ.ids.map(id => ({ id, v: TQ.ans[id] ? TQ.ans[id].v : null, ok: !!(TQ.ans[id] && TQ.ans[id].ok), t: TQ.ans[id] ? TQ.ans[id].t : null })) };
-    if (TQ.topic === 'entry') { att.kind = 'entry'; att.no = 1; att.sec = entrySecStat(att.items); }   // входной контроль: отдельная запись, в «Работу над ошибками» не идёт
+    if (TQ.topic === 'entry' || TQ.topic === 'exit') { att.kind = TQ.topic; att.no = 1; att.sec = entrySecStat(att.items); }   // входной контроль: отдельная запись, в «Работу над ошибками» не идёт
     const T = tsLoad(); T.att.unshift(att); if (att.kind === 'exam') att.items.forEach(x => { if (!x.ok) T.self[x.id] = 0; }); tsSave(T); TQ.result = att;   // ошибки экзамена — в «Работу над ошибками»
     if (typeof fzExamAuto === 'function') fzExamAuto(att);
     if (typeof netLocSet === 'function') netLocSet('dirty', true);   // сеть училища: обновить сводку курсанта (входной контроль, баллы)   // компьютер: результат сам уходит в папку класса, если она выбрана
@@ -129,7 +131,7 @@ function tTimer() {
     if (left <= 0) { TQ.ans[q.id] = { v: null, ok: false, t: q.time * 60, late: true }; toast('Время на вопрос вышло — ответ не засчитан.', 'bad'); tNext(); } };
   tick(); tTimer.h = setInterval(tick, 250);
 }
-const topicName = t => t === 'entry' ? 'Входной контроль: физика 7–11 классов' : (typeof studyTopicName === 'function' && studyTopicName(t)) || (t === 'final' ? 'Итоговый экзамен (все темы)' : `Тема ${t}. ${BANK ? BANK.topics[t - 1].title : TOPIC_SHORT[t]}`);
+const topicName = t => t === 'entry' ? 'Входной контроль: физика 7–11 классов' : t === 'exit' ? 'Выходной контроль: физика 7–11 классов' : (typeof studyTopicName === 'function' && studyTopicName(t)) || (t === 'final' ? 'Итоговый экзамен (все темы)' : `Тема ${t}. ${BANK ? BANK.topics[t - 1].title : TOPIC_SHORT[t]}`);
 
 /* ---------- экраны тестов (общие блоки) ---------- */
 function testsHome(parts) {
@@ -138,12 +140,12 @@ function testsHome(parts) {
   const fin = best('final');
   const head = `<section class="fz-final"><div><span class="fz-n">Итоговый экзамен</span><b>Все 9 тем · ${EXAM_N} вопросов</b><p>По 3 из каждой темы и 3 случайных · до 5 мин на вопрос</p>
       ${fin ? `<span class="fz-best g${fin.grade}">Лучший результат: ${nPl(fin.score, 'балл', 'балла', 'баллов')} — «${fin.grade}»</span>` : ''}</div>
-    <button class="btn big" data-fz="exam" data-v="final">${ic('graduation-cap')} Начать итоговый экзамен</button></section>`;
+    <button class="btn big ${typeof examLock === 'function' && examLock('final') ? 'off' : ''}" data-fz="exam" data-v="final">${ic('graduation-cap')} Начать итоговый экзамен</button>${typeof examBtnNote === 'function' ? examBtnNote('final') : ''}</section>`;
   const rows = BANK.topics.map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t);
     return `<div class="fz-topic"><span class="fz-tn">${t}</span><div class="fz-tt"><b>${esc(tp.title)}</b><small>${nPl(q.length, 'вопрос', 'вопроса', 'вопросов')} · решено верно ${solved}${wrong ? ` · ошибок ${wrong}` : ''}</small>
         <span class="fz-bar"><i style="width:${Math.round(solved / Math.max(1, q.length) * 100)}%"></i></span></div>
       ${b ? `<span class="fz-best g${b.grade}" title="Лучший экзамен">${b.score} · «${b.grade}»</span>` : '<span class="fz-best none"></span>'}
-      <div class="fz-tb"><button class="btn line" data-fz="self" data-v="${t}">${ic('book-open')} Самопроверка</button>${wrong ? `<button class="btn ghost" data-fz="selfw" data-v="${t}">${ic('rotate-ccw')} Ошибки (${wrong})</button>` : ''}<button class="btn" data-fz="exam" data-v="${t}">${ic('timer')} Экзамен</button></div></div>`; }).join('');
+      <div class="fz-tb"><button class="btn line" data-fz="self" data-v="${t}">${ic('book-open')} Самопроверка</button>${wrong ? `<button class="btn ghost" data-fz="selfw" data-v="${t}">${ic('rotate-ccw')} Ошибки (${wrong})</button>` : ''}<span class="fz-exb"><button class="btn line ${typeof examLock === 'function' && examLock(t) ? 'off' : ''}" data-fz="exam" data-v="${t}">${ic('timer')} Экзамен</button>${typeof examBtnNote === 'function' ? examBtnNote(t) : ''}</span></div></div>`; }).join('');
   if (parts) return { head, study: typeof studyBlock === 'function' ? studyBlock() : '', rows };
   return head + (typeof studyBlock === 'function' ? studyBlock() : '') + `<p class="fz-h">Темы курса</p><div class="fz-topics">${rows}</div>
     <p class="mute small">Экзамен по теме — ${EXAM_N} вопросов из банка темы (100–160), при каждом запуске разные. Шкала: до 60 баллов — «2», 60–74 — «3», 75–89 — «4», 90–100 — «5». Самопроверка — без ограничения времени, с разбором каждого ответа.</p>`;
@@ -166,7 +168,7 @@ function testScreen() {
     return `<button class="fz-opt ${cls}" data-fz="ans" data-v="${esc(o)}" ${a ? 'disabled' : ''}><span class="lt">${j + 1}</span><span>${esc(o)}</span></button>`; }).join('');
   const solved = self ? Object.values(TQ.ans).filter(x => x.ok).length : 0;
   const top = `<div class="fz-thead"><button class="btn ghost fz-quit" data-fz="quit">${ic('chevron-left')} ${self ? 'Завершить' : 'Прервать'}</button>
-      <div class="fz-ttl"><b>${self ? 'Самопроверка' : TQ.topic === 'entry' ? 'Входной контроль' : 'Экзамен'}</b><small>${esc(topicName(TQ.topic))}${TQ.onlyWrong ? ' · работа над ошибками' : ''}</small></div>
+      <div class="fz-ttl"><b>${self ? 'Самопроверка' : TQ.topic === 'entry' ? 'Входной контроль' : TQ.topic === 'exit' ? 'Выходной контроль' : 'Экзамен'}</b><small>${esc(topicName(TQ.topic))}${TQ.onlyWrong ? ' · работа над ошибками' : ''}</small></div>
       <span class="fz-cnt">Вопрос ${TQ.i + 1} из ${n}${self ? ` · верно ${solved}` : ''}</span></div>
     <div class="fz-prog"><i style="width:${Math.round(TQ.i / n * 100)}%"></i></div>`;
   const timer = self ? '' : `<div class="fz-timerbox"><span>${ic('timer')} На этот вопрос: <b id="fz-timer">${q.time}:00</b> из ${q.time} мин</span><span class="fz-tb2"><i id="fz-tbar"></i></span></div>`;
@@ -177,7 +179,7 @@ function testScreen() {
 }
 function testResult() {
   const r = TQ.result;
-  if (r.kind === 'entry' && typeof entryResultHtml === 'function') return entryResultHtml(r);
+  if ((r.kind === 'entry' || r.kind === 'exit') && typeof entryResultHtml === 'function') return entryResultHtml(r);
   if (r.kind === 'self') { const n = Object.keys(TQ.ans).length, ok = Object.values(TQ.ans).filter(x => x.ok).length;
     return `<div class="fz-qwrap"><div class="fz-qcard fz-res"><span class="fz-big">${ok} / ${n}</span><h2>Самопроверка завершена</h2><p class="mute">${esc(topicName(TQ.topic))}. Верно ${ok} из ${n} отвеченных. Неверно решённые вопросы можно повторить в режиме «Ошибки».</p>
       <div class="row center"><button class="btn" data-fz="back">${ic('chevron-left')} К тестам</button></div></div></div>`; }
@@ -191,7 +193,7 @@ function testResult() {
 function resultsHtml(attr) {
   const T = tsLoad(), labs = labNums().map(n => { const S = labState(n, PROFILE.id); let res = ''; if (S && S.done) { try { res = withLabState(n, S, () => LABS[n].result()); } catch (e) {} }
     return `<tr><td>ЛР ${n}</td><td title="${esc(labTitle(n))}">${esc(labTitle(n))}</td><td>${S ? esc(labStatus(n, S)) : 'не начата'}</td><td>${esc(res)}</td><td>${S && (S.max || S.done) ? `<button class="btn ghost" ${attr}="lab" data-v="${n}">Открыть</button>` : ''}</td></tr>`; }).join('');
-  const ex = T.att.filter(a => a.kind === 'exam' || a.kind === 'entry');
+  const ex = T.att.filter(a => a.kind === 'exam' || a.kind === 'entry' || a.kind === 'exit');
   return `<p class="fz-h">Лабораторные работы</p><div class="fz-tbl"><table><tr><th>№</th><th>Работа</th><th>Состояние</th><th>Результат</th><th></th></tr>${labs}</table></div>
     <p class="fz-h">Экзамены</p>${ex.length ? `<div class="fz-tbl"><table><tr><th>Дата</th><th>Экзамен</th><th>Верно</th><th>Баллы</th><th>Оценка</th><th></th></tr>${ex.map(a => `<tr><td>${new Date(a.date).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(topicName(a.topic))}</td><td>${a.right} из ${a.n}</td><td><b>${a.score}</b></td><td><span class="fz-best g${a.grade}">«${a.grade}»</span></td><td><button class="btn ghost" data-fz="examfile" data-v="${a.id}">${ic('file-text')} Файл</button></td></tr>`).join('')}</table></div>` : '<p class="mute">Экзамены ещё не сдавались.</p>'}`;
 }
@@ -202,7 +204,7 @@ function packExam(att) {
     state: { v: 1, fio: PROFILE.fio, group: PROFILE.group || '', exam: att }, summary: { score: att.score, grade: att.grade, right: att.right, n: att.n } };
   return JSON.stringify(Object.assign({}, body, { sig: hmac256(SIG_KEY, JSON.stringify(body)) }));
 }
-const examFileName = att => `${att.topic === 'entry' ? 'Входной_контроль' : 'Экзамен_' + (att.topic === 'final' ? 'итоговый' : 'тема' + att.topic)}_${safeName(PROFILE.fio) || 'курсант'}${PROFILE.group ? '_' + safeName(PROFILE.group) : ''}.lw3`;
+const examFileName = att => `${att.topic === 'entry' ? 'Входной_контроль' : att.topic === 'exit' ? 'Выходной_контроль' : 'Экзамен_' + (att.topic === 'final' ? 'итоговый' : 'тема' + att.topic)}_${safeName(PROFILE.fio) || 'курсант'}${PROFILE.group ? '_' + safeName(PROFILE.group) : ''}.lw3`;
 
 /* ---------- О программе ---------- */
 function aboutHtml(attr) {
@@ -233,7 +235,7 @@ document.addEventListener('click', e => {
     case 'ans': tAnswer(d.v); break;
     case 'next': tNext(); break;
     case 'quit': if (!TQ) break;
-      if (TQ.kind === 'exam' && !TQ.done) { const en = TQ.topic === 'entry'; fzAsk(en ? 'Попытка одна: контроль закончится, неотвеченные вопросы будут засчитаны как неверные.' : 'Неотвеченные вопросы будут засчитаны как неверные.', () => tFinish(true), { title: en ? 'Прервать входной контроль?' : 'Прервать экзамен?', yes: 'Прервать', danger: true }); break; }
+      if (TQ.kind === 'exam' && !TQ.done) { const en = TQ.topic === 'entry' || TQ.topic === 'exit'; fzAsk(en ? 'Попытка одна: контроль закончится, неотвеченные вопросы будут засчитаны как неверные.' : 'Неотвеченные вопросы будут засчитаны как неверные.', () => tFinish(true), { title: en ? `Прервать ${TQ.topic === 'exit' ? 'выходной' : 'входной'} контроль?` : 'Прервать экзамен?', yes: 'Прервать', danger: true }); break; }
       if (TQ.kind === 'self' && !TQ.done && Object.keys(TQ.ans).length) return tFinish();
       TQ = null; clearInterval(tTimer.h); SCREEN = 'labs'; render(); break;
     case 'back': TQ = null; clearInterval(tTimer.h); SCREEN = 'labs'; if (typeof PAGE !== 'undefined') PAGE = 'tests'; render(); break;

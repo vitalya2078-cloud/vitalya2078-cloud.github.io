@@ -47,11 +47,11 @@ function hodToggle() { HOD_OPEN = !HOD_OPEN; hodRender(); }
 // после каждой перерисовки экрана — обновить панель (текущий пункт, сторона, видимость)
 const _renderBase = render;
 render = function () { _renderBase(); hodRender(); };
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-d="hod"]'); if (b) hodToggle(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-d="hod"]'); if (b) { if (qLocked() && !HOD_OPEN) return qLockMsg(); hodToggle(); } });
 document.addEventListener('keydown', e => {
   if (SCREEN !== 'work' || !$('#modal').hidden || e.ctrlKey || e.altKey) return;
   const tag = e.target.tagName || ''; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-  if (e.code === 'KeyH') { e.preventDefault(); hodToggle(); }
+  if (e.code === 'KeyH') { e.preventDefault(); if (qLocked() && !HOD_OPEN) return qLockMsg(); hodToggle(); }
   if (e.key === 'Escape' && HOD_OPEN) { HOD_OPEN = false; hodRender(); }
 });
 // фаза опыта меняется и без перерисовки (накачка, ожидание) — подсветку обновлять раз в полсекунды

@@ -4,7 +4,7 @@
    ===================================================================== */
 const TKEY = 'lw3d-teacher';
 let TROWS = store.get(TKEY, []);          // [{ name, ok, d }] — работы всех лабораторных; d.lab — номер работы
-let TLAB = 'home', TLASTLAB = 3, TVIEW = [];   // раздел кабинета (home, 1…8, exam, journal, acc, files) и строки раздела
+let TLAB = 'home', TLASTLAB = 0, TVIEW = [];   // раздел кабинета (home, 1…8, exam, journal, acc, files) и строки раздела
 const tSave = () => store.set(TKEY, TROWS);
 const nf = (v, d) => Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '';
 
@@ -65,7 +65,7 @@ function vTeacher() {
   ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat })[TLAB]()
     : TLAB !== 3 ? vTeacherLab() : vTeacher3();
   ui.main.innerHTML = tShell(ui.main.innerHTML);
-  tCompact();
+  tCompact(); tSecTabs(); if (typeof tAfterView === 'function') tAfterView();
 }
 // компактная шапка: длинные пояснения не занимают строку, а открываются по наведению на «i»
 function tCompact() {
@@ -225,17 +225,19 @@ document.addEventListener('click', e => {
     case 'open': tOpen(+d.v); break;
     case 'tstep': tOpen(TOPEN + +d.v); break;
     case 'demo': teacherDemo(); break;
+    case 'lprev': tLabPreview(+d.v || TLAB); break;
     case 'print': window.print(); break;
     case 'pdf': savePdf(`Отчёт_ЛР3_${safeName(TPDF) || 'курсант'}.pdf`); break;
     case 'folder-pick': tauri('pick_folder').then(d => { if (d) { FOLDER = d; store.set('lw3d-folder', d); render(); folderLoad(); } }).catch(e => toast(esc(String(e)), 'bad')); break;
     case 'folder-load': folderLoad(); break;
     case 'folder-clear': FOLDER = ''; store.set('lw3d-folder', ''); render(); break;
-    case 'tlab': if (d.v === 'tbank') { TBE = null; TBCHK = null; } TLAB = d.v === 'labs' ? TLASTLAB : /^\d+$/.test(d.v) ? +d.v : d.v; render(); ui.main.scrollTop = 0; break;
+    case 'tlab': if (d.v === 'tbank') { TBE = null; TBCHK = null; } TLAB = d.v === 'labs' ? (TLASTLAB || tCurLab()) : /^\d+$/.test(d.v) ? +d.v : d.v; render(); ui.main.scrollTop = 0; break;
     case 'tlab-open': TLAB = /^\d+$/.test(d.v) ? +d.v : d.v; render(); if (TLAB !== 'entry') setTimeout(() => tOpen(+d.i), 0); break;
     case 'theme': setTheme(isLight() ? 'dark' : 'light'); break;
     case 'navmini': NAVMINI = !NAVMINI; lsSet('fz-nav-mini', NAVMINI ? '1' : '0'); render(); break;
     case 'jcsv': saveFile(`Журнал_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}.csv`, tCsvJournal(), 'csv', 'Таблица для Excel'); break;
     case 'jgroup': TJG = d.v; render(); break;
+    case 'ebonus': { const p = profiles().find(x => x.id === d.v); if (p && typeof examBonus === 'function') { examBonus(p.id); render(); toast(`«${p.fio}»: +1 попытка экзаменов`); } break; }
     case 'pwreset': { const p = profiles().find(x => x.id === d.v); if (p) fzAsk('При следующем входе курсант задаст новый пароль. Работы и результаты сохранятся.', () => { acctResetPw(p.id); render(); toast('Пароль сброшен'); }, { title: `Сбросить пароль «${esc(p.fio)}»?`, yes: 'Сбросить', icon: 'key-round' }); break; }
     case 'tgrade': { const g = store.get(TGKEY, {}); if (+d.v) g[d.k] = +d.v; else delete g[d.k]; store.set(TGKEY, g); closeModal(); render(); toast(+d.v ? `Оценка «${d.v}» поставлена` : 'Оценка преподавателя убрана'); break; }
     case 'csv': if (TLAB === 'task') { saveFile(`Задачи_результаты_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}.csv`, tCsvTask(), 'csv', 'Таблица для Excel'); break; }
@@ -288,10 +290,11 @@ function tCsvExam() {
 function vTeacherAcc() {
   const ps = profiles();
   ui.main.innerHTML = `<div class="head"><div><h1>Курсанты</h1><p class="mute">Учётные записи курсантов на этом компьютере (хранятся только здесь). Если курсант забыл пароль - сбросьте его: при следующем входе курсант задаст новый. Работы и результаты при этом сохраняются.</p></div></div>
-    <section class="card mt" style="padding:0; overflow:hidden">${ps.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Зарегистрирован</th><th>Пароль</th><th></th><th>Входной контроль</th></tr>
+    <section class="card mt" style="padding:0; overflow:hidden">${ps.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Зарегистрирован</th><th>Пароль</th><th></th><th>Входной контроль</th><th>Экзамены</th></tr>
       ${ps.map(p => `<tr><td><div style="display:flex; gap:10px; align-items:center">${ava(p.fio)}<b>${esc(p.fio)}</b></div></td><td>${esc(p.group || '')}</td><td>${p.created ? new Date(p.created).toLocaleDateString('ru-RU') : ''}</td>
         <td>${acctHasPw(p) ? '<span class="pill ok">задан</span>' : `<span class="pill warn">${p.pwReset ? 'сброшен' : 'не задан'}</span>`}</td><td>${acctHasPw(p) ? `<button class="btn line" data-t="pwreset" data-v="${p.id}">${ic('rotate-ccw')} Сбросить пароль</button>` : ''}</td>
-        <td>${(() => { const a = typeof entryOf === 'function' && entryOf(p.id); return a ? `<span class="fz-best g${a.grade}">${a.score}</span> <button class="btn ghost" data-t="ereset" data-v="${p.id}" title="Разрешить пройти ещё раз">${ic('rotate-ccw')} Заново</button>` : '<span class="mute">не пройден</span>'; })()}</td></tr>`).join('')}</table>`
+        <td>${(() => { const a = typeof entryOf === 'function' && entryOf(p.id); return a ? `<span class="fz-best g${a.grade}">${a.score}</span> <button class="btn ghost" data-t="ereset" data-v="${p.id}" title="Разрешить пройти ещё раз">${ic('rotate-ccw')} Заново</button>` : '<span class="mute">не пройден</span>'; })()}</td>
+        <td>${(() => { const T = store.get(testKey(p.id), null) || {}; const b = +(T.bonus || 0); return `<button class="btn ghost" data-t="ebonus" data-v="${p.id}" title="Дать ещё одну попытку всех экзаменов">${ic('plus')} попытка</button>${b ? ` <span class="mute">+${b}</span>` : ''}`; })()}</td></tr>`).join('')}</table>`
       : '<p class="mute center" style="padding:30px">На этом компьютере нет учётных записей курсантов.</p>'}</section>`;
 }
 function tRowLab(r) {
@@ -304,6 +307,7 @@ function tRowLab(r) {
 function vTeacherLab() {
   const rows = TVIEW.map(tRowLab), dups = rows.map((r, i) => rows.filter((x, j) => j !== i && r.sig && x.sig === r.sig).map(x => x.fio)), fake = rows.filter((r, i) => !r.auth || dups[i].length).length;
   ui.main.innerHTML = `<div class="head">${tTitle()}<div class="sp"></div>
+      <button class="btn line" data-t="lprev" data-v="${TLAB}">${ic('graduation-cap')} Как проходит работа</button>
       ${rows.length ? `<button class="btn line" data-t="csv">${ic('grid-3x3')} В Excel (CSV)</button>` : ''}
       <button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
     <div class="stats${rows.length ? '' : ' none'}"><div class="stat"><small>Работ — ЛР ${TLAB}</small><b>${rows.length}</b></div><div class="stat"><small>Защищено</small><b style="color:var(--ok)">${rows.filter(r => r.done).length}</b></div>
@@ -332,7 +336,18 @@ function tCsvLab() {
 /* ---------- кабинет преподавателя: меню слева и разделы ----------
    Обзор (сводка по всем загруженным файлам), Лабораторные работы (ЛР 1–8), Экзамены, Журнал (курсанты × работы + комментарии),
    Курсанты (учётные записи на этом компьютере), Файлы и папка (загрузка, папка класса, демо, очистка). */
-const TNAVG = [['', [['home', 'Обзор', 'house']]], ['Проверка', [['summary', 'Сводка по классу', 'chart-column'], ['labs', 'Работы курсантов', 'flask-conical'], ['exam', 'Экзамены', 'graduation-cap'], ['entry', 'Входной контроль', 'list-checks'], ['task', 'Решения задач', 'square-function'], ['journal', 'Журнал', 'clipboard-list']]], ['Связь', [['grades', 'Журнал успеваемости', 'award'], ['tchat', 'Чат кафедры', 'message-square-text']]], ['Материалы', [['plan', 'План занятий', 'calendar'], ['tbank', 'Конструктор задач', 'pencil'], ['knotes', 'Конструктор конспектов', 'notebook-pen'], ['umk', 'УМК дисциплины', 'library']]], ['Класс', [['acc', 'Курсанты', 'users'], ['files', 'Файлы и папка', 'inbox']]]];
+const TNAVG = [['', [['home', 'Обзор', 'house']]], ['Проверка', [['labs', 'Работы курсантов', 'flask-conical'], ['exam', 'Экзамены', 'graduation-cap'], ['entry', 'Входной контроль', 'list-checks'], ['task', 'Решения задач', 'square-function']]], ['Класс', [['grades', 'Журнал', 'clipboard-list'], ['acc', 'Курсанты', 'users'], ['tchat', 'Чат кафедры', 'message-square-text']]], ['Материалы', [['plan', 'План занятий', 'calendar'], ['tbank', 'Конструктор задач', 'pencil'], ['knotes', 'Конструктор конспектов', 'notebook-pen'], ['umk', 'УМК дисциплины', 'library']]]];
+/* разделы с вкладками: «Обзор» (обзор, сводка, файлы) и «Журнал» (оценки, сдача работ) - один пункт меню на раздел */
+const TSEC = { home: ['Обзор', [['home', 'Обзор'], ['summary', 'Сводка по классу'], ['files', 'Файлы и папка']]], grades: ['Журнал', [['grades', 'Оценки'], ['journal', 'Сдача работ']]] };
+const tSecOf = k => Object.keys(TSEC).find(s => TSEC[s][1].some(x => x[0] === k)) || k;
+function tSecTabs() {
+  const sec = tSecOf(TLAB), S = TSEC[sec]; if (!S) return;
+  const hd = ui.main.querySelector('.tpage > .head'), h1 = hd && hd.querySelector('h1'); if (!hd) return;
+  if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.nodeValue = S[0];
+  const t = document.createElement('div'); t.className = 'ttabs tsec mb';
+  t.innerHTML = S[1].map(([k, n]) => `<button data-t="tlab" data-v="${k}" class="${TLAB === k ? 'on' : ''}">${n}</button>`).join('');
+  hd.after(t);
+}
 const TNAV = TNAVG.flatMap(g => g[1]);
 /* спорные работы (файл изменён после сохранения) - первыми: их надо разобрать в первую очередь */
 const TBAD = new WeakMap();
@@ -342,7 +357,7 @@ const tKey = (fio, group) => `${String(fio || '').trim()}|${String(group || '').
 const TNKEY = 'lw3d-tnotes';
 let TJG = '';
 function tShell(inner) {
-  const cur = typeof TLAB === 'number' ? 'labs' : TLAB, tip = t => NAVMINI ? ` title="${t}"` : '';
+  const cur = typeof TLAB === 'number' ? 'labs' : tSecOf(TLAB), tip = t => NAVMINI ? ` title="${t}"` : '';
   const cnt = { labs: TROWS.filter(r => r.d.lab !== 'exam' && r.d.lab !== 'task').length, exam: tViewRows('exam').length, entry: tViewRows('entry').length, task: tLabRows('task').length, acc: profiles().length };
   return `<div class="fz-app tch ${NAVMINI ? 'mini' : ''}"><nav class="fz-nav">
       <div class="fz-brand">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>Кабинет преподавателя</small></span></div>
@@ -386,7 +401,7 @@ function vTeacherHome() {
 /* журнал: курсанты × работы, экзамены, комментарий преподавателя */
 function tJournal() {
   const M = new Map(), get = (fio, group) => { const k = tKey(fio, group); if (!M.has(k)) M.set(k, { k, fio, group, labs: {}, ex: [], tk: [] }); return M.get(k); };
-  TROWS.forEach(r => { if (r.d.lab === 'exam') { const x = tRowExam(r), st = get(x.fio, x.group); if (x.a.topic === 'entry') { if (!st.entry || String(x.a.date) > String(st.entry.a.date)) st.entry = x; return; } st.ex.push(x); return; }
+  TROWS.forEach(r => { if (r.d.lab === 'exam') { const x = tRowExam(r), st = get(x.fio, x.group); if (x.a.topic === 'entry' || x.a.topic === 'exit') { const k = x.a.topic; if (!st[k] || String(x.a.date) > String(st[k].a.date)) st[k] = x; return; } st.ex.push(x); return; }
     if (r.d.lab === 'task') { const x = tRowTask(r); get(x.fio, x.group).tk.push(x); return; }
     const x = tLabInfo(r); if (x.demo) return; x.saved = r.d.saved; const st = get(x.fio, x.group), prev = st.labs[x.n]; if (!prev || (x.done && !prev.done)) st.labs[x.n] = x; });
   return [...M.values()].sort((a, b) => String(a.group).localeCompare(String(b.group), 'ru') || String(a.fio).localeCompare(String(b.fio), 'ru'));
@@ -425,4 +440,26 @@ function vTeacherFiles() {
     <div class="fz-pgrid mt"><section class="fz-tile"><h2>${ic('layers')} Загружено</h2>${TROWS.length ? `<div class="th-files">${by.map(([n, k]) => `<button data-t="tlab" data-v="${n}"><b>${k}</b><span>ЛР ${n}</span></button>`).join('')}${ne ? `<button data-t="tlab" data-v="exam"><b>${ne}</b><span>экзаменов</span></button>` : ''}${tLabRows('task').length ? `<button data-t="tlab" data-v="task"><b>${tLabRows('task').length}</b><span>решений задач</span></button>` : ''}</div>` : '<p>Файлов пока нет.</p>'}
         <p>Файлы хранятся только на этом компьютере, пока вы не очистите список. Повторный файл того же курсанта заменяет прежний.</p></section>
       <section class="fz-tile"><h2>${ic('graduation-cap')} Демонстрация</h2><p>Программа сама выполняет ЛР 3 и показывает сводку и отчёт. В список группы это не попадает: удобно показать курсантам, как оформляется работа.</p><button class="btn line" data-t="demo">${ic('play')} Демо-прохождение ЛР 3</button></section></div>`;
+}
+
+/* «Работы курсантов» открываются на ЛР, которая идёт сейчас по плану занятий (последняя ЛР до текущей недели), иначе - на ЛР 1 */
+function tCurLab() {
+  try { const p = typeof plLocal === 'function' && plLocal(); if (p) { const i = plNow(p).i; let n = 0;
+    p.weeks.slice(0, i + 1).forEach(w => (w.items || []).forEach(x => { if (x.k === 'lab' && labNums().includes(+x.v)) n = +x.v; }));
+    if (!n) { const f = p.weeks.flatMap(w => w.items || []).find(x => x.k === 'lab'); n = f ? +f.v : 0; }
+    if (n) return n; } } catch (e) {}
+  return labNums()[0] || 1;
+}
+/* как проходит работа: цель, схема, ход работы и вопросы - показать курсантам на проекторе (для ЛР 3 - ещё и автоматическое прохождение) */
+function tLabPreview(n) {
+  const L = LABS[n]; if (!L) return;
+  let sch = ''; try { sch = L.scheme ? L.scheme() : ''; } catch (e) {}
+  const li = a => (a || []).map(x => `<li>${typeof x === 'string' ? esc(x) : esc(x.q || x.t || '')}</li>`).join('');
+  modal(`${ic('graduation-cap')} ЛР № ${n}. ${esc(labTitle(n))}`, `<p><b>Цель работы.</b> ${esc(L.aim || '')}</p>
+    <p class="mute small">Этапы: ${(L.steps || []).map(x => esc(Array.isArray(x) ? x[1] || x[0] : x.t || x)).join(' → ')}</p>
+    ${sch ? `<div class="tlp-sch">${sch}</div>` : ''}
+    <h2 class="mt">${ic('clipboard-list')} Ход работы</h2><ol class="tlp-ol">${li(L.hod)}</ol>
+    ${L.cq && L.cq.length ? `<h2 class="mt">${ic('circle-help')} Контрольные вопросы</h2><ol class="tlp-ol">${li(L.cq.slice(0, 8))}</ol>` : ''}`,
+    `${n === 3 ? `<button class="btn" data-t="demo">${ic('play')} Демо-прохождение ЛР 3</button>` : ''}<button class="btn line" data-t="print">${ic('printer')} Печать</button>`);
+  $('#printroot').innerHTML = $('#modal .mb') ? $('#modal .mb').innerHTML : '';
 }

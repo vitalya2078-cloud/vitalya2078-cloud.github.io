@@ -65,7 +65,7 @@ function netMyFile() {   // свой файл участника
   msgs = msgs.slice(-300);
   // курсант: сводка входного контроля и лучшие баллы экзаменов — преподаватель видит динамику без файлов (entry.js)
   const es = me.role === 's' && typeof entryNetSum === 'function' ? entryNetSum() : null;
-  return { name: `fzn-u-${me.id}.lw3`, body: Object.assign({ v: 1, kind: 'fzn-user', id: me.id, role: me.role, fio: me.fio, group: me.group, at: new Date().toISOString(), msgs }, es && es.entry ? { entry: es.entry, res: es.res } : {}) };
+  return { name: `fzn-u-${me.id}.lw3`, body: Object.assign({ v: 1, kind: 'fzn-user', id: me.id, role: me.role, fio: me.fio, group: me.group, at: new Date().toISOString(), msgs }, es && es.entry ? Object.assign({ entry: es.entry, res: es.res }, es.exit ? { exit: es.exit } : {}) : {}) };
 }
 /* журнал преподавателя по классу: { group, cols:[{id,title,kind,topic,date,due}], marks:{studentKey:{colId:{s,why,at}}}, roster:[{key,fio}], open } */
 const netTJ = g => netLoc('tj:' + g, null) || { group: g, cols: [], marks: {}, roster: [], open: true, at: '' };

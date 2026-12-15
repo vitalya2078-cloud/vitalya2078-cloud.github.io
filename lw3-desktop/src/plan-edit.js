@@ -34,7 +34,9 @@ function vTeacherPlan() {
   ui.main.innerHTML = `<div class="head uk-head"><div><h1>План занятий</h1><p class="mute">Курсанты видят его на главной во вкладке «На этой неделе»${net ? ' - по сети училища сразу' : ' - отдайте им файл плана'}.</p></div><div class="sp"></div>
       <button class="btn line" data-pe="file" title="Файл .lw3 для курсантов: «Открыть файл работы» на их компьютере">${ic('download')} Файл для курсантов</button><button class="btn" data-pe="word">${ic('file-text')} КТП в Word</button></div>
     <div class="pe-bar"><label>Начало <input class="inp" type="date" data-pe-f="start" value="${esc(p.start)}"></label><label>Недель <input class="inp" type="number" min="4" max="30" data-pe-f="w" value="${p.weeks.length}"></label>
-      <label>Класс <input class="inp pe-g" data-pe-f="group" value="${esc(p.group || '')}" placeholder="все классы"></label><span class="sp"></span>
+      <label>Класс <input class="inp pe-g" data-pe-f="group" value="${esc(p.group || '')}" placeholder="все классы"></label>
+      <label title="Сколько раз курсант может сдавать экзамен по одной теме">Попыток экзамена <select class="inp" data-pe-f="tries">${[[1, '1'], [2, '2'], [3, '3'], [5, '5'], [0, 'без ограничения']].map(([v, t]) => `<option value="${v}" ${(p.tries ?? EXAM_TRIES) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label title="Экзамен по теме открывается в неделю теста по этой теме, итоговый - в последние две недели"><input type="checkbox" data-pe-f="byplan" ${p.byPlan ? 'checked' : ''}> Экзамены по плану</label><span class="sp"></span>
       <button class="btn line" data-pe="due" title="Сроки сдачи ЛР из плана - в журнал и сводку по классу">${ic('calendar')} Сроки ЛР в журнал</button>
       <button class="btn ghost" data-pe="redo" title="Составить план заново по порядку курса">${ic('rotate-ccw')} Заново</button><button class="btn ghost" data-pe="drop" title="Удалить план">${ic('trash-2')}</button></div>
     <div class="pe-scroll"><table class="pe-t"><tr><th>Нед.</th><th>Даты</th><th>Занятия и задания</th></tr>${rows}</table></div>`;
@@ -75,6 +77,8 @@ document.addEventListener('change', e => {
     if (lost) fzAsk(`В последних неделях есть занятия (${lost}) - они будут убраны из плана.`, go, { title: 'Сократить план?', yes: 'Сократить', danger: true }); else go();
   }
   else if (d.peF === 'group') peSet(q => { q.group = t.value.trim(); });
+  else if (d.peF === 'tries') peSet(q => { q.tries = +t.value; });
+  else if (d.peF === 'byplan') peSet(q => { q.byPlan = !!t.checked; });
   else if (d.peAdd != null && t.value) {
     const [k, v] = t.value.split(':'), x = { k, v: +v };
     if (k === 'lab') { const p = plLocal(); x.due = plIso(plAdd(plDate(p.start), 7 * Math.min(p.weeks.length, +d.peAdd + 2) - 1)); }

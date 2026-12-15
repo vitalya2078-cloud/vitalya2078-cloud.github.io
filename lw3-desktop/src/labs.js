@@ -461,7 +461,8 @@ function gDots(list, S, key, cur, checked, nav) {
   return `<div class="qs-dots">${list.map(([, a], i) => { const ch = S[key][i]; const cls = i === cur ? 'on' : ch ? (checked ? (ch === a ? 'ok' : 'bad') : 'ans') : '';
     return `<button data-d="${nav}" data-v="${i}" class="${cls}">${i + 1}</button>`; }).join('')}<button data-d="${nav}" data-v="${list.length}" class="fin ${cur === list.length ? 'on' : ''}" title="Сдать">${ic('flag')}</button></div>`;
 }
-function gTheorySide(L) {
+function gTheorySide(L, locked) {
+  if (locked) return qLockSide(TAB === 'safety', L.text.safety);
   return `<aside class="qs-side card"><div class="tabs">${[['theory', 'Теория и установка'], ['safety', 'Безопасность']].map(([k, t]) => `<button data-d="stab" data-v="${k}" class="${(TAB === 'safety' ? 'safety' : 'theory') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="read">${TAB === 'safety' ? L.text.safety : `${L.text.theory}<div class="paper-mini">${L.scheme()}</div>${L.text.equip}`}</div></aside>`;
 }
@@ -474,7 +475,7 @@ function gAdmit(S, L) {
       <p class="mute">${S.admitOk ? 'Можно переходить к подготовке установки.' : 'Нужно не меньше 6 верных ответов из 8. Вернуться к любому вопросу — кнопки с номерами вверху.'}</p>
       <div class="qs-nav"><button class="btn ghost" data-d="aq" data-v="${N - 1}">${ic('chevron-left')} Назад</button><span></span>
       ${S.admitOk ? `<button class="btn" data-${L.act}="next" data-primary>К подготовке ${kbd('Enter')}</button>` : `<button class="btn" data-${L.act}="admitCheck" data-primary ${answered ? '' : 'disabled'}>${ic('circle-check')} Сдать допуск ${kbd('Enter')}</button>`}</div>`;
-  return gTop(S, L) + `<div class="qs"><div class="qs-main"><div class="qs-aim"><span class="kicker">Цель работы</span>${esc(labAim(L.no))}</div>${qWaitBox(S, 'admit')}${gDots(list, S, 'admit', AQ, S.admitChecked, 'aq')}<section class="qs-card">${body}</section></div>${gTheorySide(L)}</div>`;
+  return gTop(S, L) + `<div class="qs"><div class="qs-main"><div class="qs-aim"><span class="kicker">Цель работы</span>${esc(labAim(L.no))}</div>${qWaitBox(S, 'admit')}${gDots(list, S, 'admit', AQ, S.admitChecked, 'aq')}<section class="qs-card">${body}</section></div>${gTheorySide(L, !S.admitOk)}</div>`;
 }
 function gConcl(S, L) {
   if (!S.concl) { S.concl = L.autoConcl(); L.save(); }
