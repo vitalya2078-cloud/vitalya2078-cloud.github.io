@@ -53,7 +53,7 @@ function labCards(attr) {
 let BANK = null, BANK_ERR = '';
 async function bankLoad() {
   if (BANK) return BANK;
-  try { const r = await fetch('bank/bank.json'); BANK = await r.json(); BANK.byId = {}; BANK.q.forEach(q => { BANK.byId[q.id] = q; }); if (typeof entryMerge === 'function') entryMerge(BANK); }
+  try { const r = await fetch('bank/bank.json'); BANK = await r.json(); BANK.byId = {}; BANK.q.forEach(q => { BANK.byId[q.id] = q; }); if (typeof entryMerge === 'function') entryMerge(BANK); if (typeof qfApply === 'function') qfApply(); }
   catch (e) { BANK_ERR = 'Не удалось загрузить банк вопросов.'; }
   return BANK;
 }
@@ -151,12 +151,14 @@ function testsHome(parts) {
   return head + (typeof studyBlock === 'function' ? studyBlock() : '') + `<p class="fz-h">Темы курса</p><div class="fz-topics">${rows}</div>
     <p class="mute small">Экзамен по теме — ${EXAM_N} вопросов из банка темы (100–160), при каждом запуске разные. Шкала: до 60 баллов — «2», 60–74 — «3», 75–89 — «4», 90–100 — «5». Самопроверка — без ограничения времени, с разбором каждого ответа.</p>`;
 }
+// буква со стрелкой вектора (U+20D7): шрифт её не рисует - стрелка над буквой стилем (.vec)
+const qTx = s => esc(s).replace(/([A-Za-zА-Яа-яЁёΑ-Ωα-ω])\u20D7/g, '<span class="vec">$1</span>').replace(/\u20D7/g, '');
 function qHtml(q) {
-  return `<div class="fz-q">${esc(q.t).replace(/\n/g, '<br>')}</div>${q.p.map(p => `<div class="fz-qimg"><img src="bank/img/${encodeURIComponent(p)}" alt="Рисунок к вопросу"></div>`).join('')}`;
+  return `<div class="fz-q">${qTx(q.t).replace(/\n/g, '<br>')}</div>${q.p.map(p => `<div class="fz-qimg"><img src="bank/img/${encodeURIComponent(p)}" alt="Рисунок к вопросу"></div>`).join('')}`;
 }
 function explainHtml(q) {
   const e = q.e; let body = '';
-  if (e && typeof e === 'object') body = [['s', 'Условие'], ['i', 'Идея'], ['r', 'Решение']].filter(([k]) => e[k]).map(([k, t]) => `<p><b>${t}.</b> ${esc(e[k]).replace(/\n/g, '<br>')}</p>`).join('');
+  if (e && typeof e === 'object') body = [['s', 'Условие'], ['i', 'Идея'], ['r', 'Решение']].filter(([k]) => e[k]).map(([k, t]) => `<p><b>${t}.</b> ${qTx(e[k]).replace(/\n/g, '<br>')}</p>`).join('');
   else if (typeof e === 'string') body = `<p>${esc(e)}</p>`;
   const disp = 'disp' in q ? `<p class="fz-disp">${ic('circle-x')} На экзамене засчитывается ответ из ключа${q.disp ? `. Строго по физике: ${esc(q.disp)}` : ''}.</p>` : '';
   return body || disp ? `<div class="fz-expl">${body}${disp}</div>` : '';
@@ -166,14 +168,14 @@ function testScreen() {
   if (TQ.done) return testResult();
   const q = tCur(), a = TQ.ans[q.id], n = TQ.ids.length, self = TQ.kind === 'self';
   const opts = TQ.opts[q.id].map((o, j) => { const cls = a ? (o === q.a ? 'ok' : o === a.v ? 'bad' : 'dim') : '';
-    return `<button class="fz-opt ${cls}" data-fz="ans" data-v="${esc(o)}" ${a ? 'disabled' : ''}><span class="lt">${j + 1}</span><span>${esc(o)}</span></button>`; }).join('');
+    return `<button class="fz-opt ${cls}" data-fz="ans" data-v="${esc(o)}" ${a ? 'disabled' : ''}><span class="lt">${j + 1}</span><span>${qTx(o)}</span></button>`; }).join('');
   const solved = self ? Object.values(TQ.ans).filter(x => x.ok).length : 0;
   const top = `<div class="fz-thead"><button class="btn ghost fz-quit" data-fz="quit">${ic('chevron-left')} ${self ? 'Завершить' : 'Прервать'}</button>
       <div class="fz-ttl"><b>${self ? 'Самопроверка' : TQ.topic === 'entry' ? 'Входной контроль' : TQ.topic === 'exit' ? 'Выходной контроль' : 'Экзамен'}</b><small>${esc(topicName(TQ.topic))}${TQ.onlyWrong ? ' · работа над ошибками' : ''}</small></div>
       <span class="fz-cnt">Вопрос ${TQ.i + 1} из ${n}${self ? ` · верно ${solved}` : ''}</span></div>
     <div class="fz-prog"><i style="width:${Math.round(TQ.i / n * 100)}%"></i></div>`;
   const timer = self ? '' : `<div class="fz-timerbox"><span>${ic('timer')} На этот вопрос: <b id="fz-timer">${q.time}:00</b> из ${q.time} мин</span><span class="fz-tb2"><i id="fz-tbar"></i></span></div>`;
-  const after = self && a ? `<div class="fz-verdict ${a.ok ? 'ok' : 'bad'}">${a.ok ? `${ic('circle-check')} Верно` : `${ic('circle-x')} Неверно. Правильный ответ: <b>${esc(q.a)}</b>`}</div>${explainHtml(q)}${!a.ok && typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (a.ok ? '' : ' #a ' + a.v), 'Почему верный ответ такой?', 'Почему так?') : ''}
+  const after = self && a ? `<div class="fz-verdict ${a.ok ? 'ok' : 'bad'}">${a.ok ? `${ic('circle-check')} Верно` : `${ic('circle-x')} Неверно. Правильный ответ: <b>${qTx(q.a)}</b>`}</div>${explainHtml(q)}${!a.ok && typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof qrBtn === 'function' ? qrBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (a.ok ? '' : ' #a ' + a.v), 'Почему верный ответ такой?', 'Почему так?') : ''}
       <button class="btn big fz-next" data-fz="next" data-primary>${TQ.i >= n - 1 ? 'Завершить' : 'Следующий вопрос'} ${ic('chevron-right')}</button>` : '';
   return top + `<div class="fz-qwrap">${timer}<div class="fz-qcard"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}<div class="fz-opts">${opts}</div>${after}</div>
     ${self ? '' : '<p class="mute small center">Ответ засчитывается сразу после выбора варианта. Вернуться к предыдущему вопросу нельзя.</p>'}</div>`;
@@ -189,7 +191,7 @@ function testResult() {
       <p class="mute">${esc(topicName(r.topic))}, попытка ${r.no || 1}${r.aborted ? ' (прервана)' : ''}. Верно ${r.right} из ${r.n}. Время — ${Math.floor(r.spent / 60)} мин ${r.spent % 60} с.</p>
       <div class="row center"><button class="btn" data-fz="examfile" data-v="${r.id}">${ic('graduation-cap')} Файл результата для преподавателя</button><button class="btn line" data-fz="back">${ic('chevron-left')} К тестам</button></div></div>
     ${wrong.length ? `<p class="fz-h">Разбор ошибок (${wrong.length})</p>${wrong.map(x => { const q = BANK.byId[x.id]; return `<div class="fz-qcard fz-rev"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}
-      <p class="fz-verdict bad">${x.v == null ? 'Нет ответа (время вышло)' : `Ваш ответ: ${esc(x.v)}`}</p><p class="fz-verdict ok">Правильный ответ: <b>${esc(q.a)}</b></p>${explainHtml(q)}${typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (x.v != null ? ' #a ' + x.v : ''), 'Почему в вопросе № ' + q.id + ' верный ответ такой?', 'Почему так?') : ''}</div>`; }).join('')}` : ''}</div>`;
+      <p class="fz-verdict bad">${x.v == null ? 'Нет ответа (время вышло)' : `Ваш ответ: ${qTx(x.v)}`}</p><p class="fz-verdict ok">Правильный ответ: <b>${qTx(q.a)}</b></p>${explainHtml(q)}${typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof qrBtn === 'function' ? qrBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (x.v != null ? ' #a ' + x.v : ''), 'Почему в вопросе № ' + q.id + ' верный ответ такой?', 'Почему так?') : ''}</div>`; }).join('')}` : ''}</div>`;
 }
 function resultsHtml(attr) {
   const T = tsLoad(), labs = labNums().map(n => { const S = labState(n, PROFILE.id); let res = ''; if (S && S.done) { try { res = withLabState(n, S, () => LABS[n].result()); } catch (e) {} }
@@ -202,26 +204,12 @@ function resultsHtml(attr) {
 /* ---------- файл результата экзамена (тот же формат и подпись, что у лабораторных) ---------- */
 function packExam(att) {
   const body = { format: RESULT_FORMAT, v: 1, kind: 'exam', lab: 'exam', app: APP_VER, saved: new Date().toISOString(), student: { fio: PROFILE.fio, group: PROFILE.group || '' },
-    state: { v: 1, fio: PROFILE.fio, group: PROFILE.group || '', exam: att }, summary: { score: att.score, grade: att.grade, right: att.right, n: att.n } };
+    state: Object.assign({ v: 1, fio: PROFILE.fio, group: PROFILE.group || '', exam: att }, typeof qrMine === 'function' && qrMine().length ? { qrep: qrMine().slice(-30).map(({ id, why, t, at }) => ({ id, why, t, at })) } : {}), summary: { score: att.score, grade: att.grade, right: att.right, n: att.n } };
   return JSON.stringify(Object.assign({}, body, { sig: hmac256(SIG_KEY, JSON.stringify(body)) }));
 }
 const examFileName = att => `${att.topic === 'entry' ? 'Входной_контроль' : att.topic === 'exit' ? 'Выходной_контроль' : 'Экзамен_' + (att.topic === 'final' ? 'итоговый' : 'тема' + att.topic)}_${safeName(PROFILE.fio) || 'курсант'}${PROFILE.group ? '_' + safeName(PROFILE.group) : ''}.lw3`;
 
-/* ---------- О программе ---------- */
-function aboutHtml(attr) {
-  return `<div class="fz-about">
-    <div class="fz-ab-head"><span class="logo big">γ</span><div><h1>${APP_NAME}</h1><p>Виртуальный лабораторный практикум по физике</p><span class="fz-ver">Версия ${esc(APP_VER)}</span></div></div>
-    <section class="fz-ab-card"><p class="fz-ab-org">${esc(ORG.school)}</p><p class="fz-ab-dept">${esc(ORG.dept)}</p>
-      <p>В «Физпрактикуме» курсанты выполняют лабораторные работы по физике в виртуальной лаборатории, готовятся к допуску и защите, повторяют теорию по конспектам и сдают тесты по курсу.</p>
-      <div class="fz-ab-grid"><div><b>8</b><span>лабораторных работ</span></div><div><b>9</b><span>тем курса с конспектами</span></div><div><b>900</b><span>вопросов для самопроверки и экзаменов</span></div></div></section>
-    <p class="fz-copy">${esc(ORG.copy)}</p>
-    <div class="fz-ab-links"><button class="fz-devs" data-fz="devs">Разработчики</button><button class="fz-devs" data-fz="legal">Правовая информация</button></div></div>`;
-}
-const legalHtml = () => `<div class="fz-legal">
-  <p><b>Правообладатель.</b> ${esc(ORG.copy)}</p>
-  <p><b>Назначение.</b> Программа предназначена для учебного процесса ${esc(ORG.school)}. Методические материалы, вопросы тестов и конспекты принадлежат кафедре и используются только в учебных целях.</p>
-  <p><b>Данные.</b> Учётные записи, результаты лабораторных работ и тестов хранятся только на этом компьютере и никуда не передаются. Пароль хранится в виде хеша. Преподавателю результаты передаются файлами с цифровой подписью, которая обнаруживает любые изменения.</p>
-  <p><b>Сторонние компоненты.</b> Шрифты Golos UI и STIX Two — SIL Open Font License 1.1. Значки Lucide — лицензия ISC.${typeof katexLoad === 'function' ? ' Отображение формул KaTeX — лицензия MIT. Озвучка видеоуроков — синтезатор речи Piper (лицензия MIT).' : ''}</p></div>`;
+/* ---------- О программе: aboutHtml() — в about-win.js ---------- */
 const devsHtml = () => `<div class="fz-devlist"><p class="mute">${esc(ORG.devsNote[0].toUpperCase() + ORG.devsNote.slice(1))}</p>${ORG.devs.map(d => `<div class="fz-dev">${ava(d.split(' ').slice(-2, -1)[0] || d)}<b>${esc(d)}</b></div>`).join('')}<p class="mute small">${esc(ORG.dept)}, ${esc(ORG.school)}</p></div>`;
 
 /* ---------- действия ---------- */
@@ -242,7 +230,7 @@ document.addEventListener('click', e => {
     case 'back': TQ = null; clearInterval(tTimer.h); SCREEN = 'labs'; if (typeof PAGE !== 'undefined') PAGE = 'tests'; render(); break;
     case 'examfile': { const a = tsLoad().att.find(x => x.id === d.v); if (a) fzSaveExam(a); break; }
     case 'devs': fzModal('Разработчики', devsHtml()); break;
-    case 'legal': fzModal('Правовая информация', legalHtml()); break;
+    case 'legal': if (typeof legalWin === 'function') fzModal('Правовая информация', legalWin()); break;
   }
 });
 bankLoad();

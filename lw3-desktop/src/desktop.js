@@ -10,7 +10,7 @@ let PROFILE = null;
 let TAB = 'theory';
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { if (typeof fzStoreFail === 'function') fzStoreFail(k, e); return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
 
@@ -185,7 +185,7 @@ const initials = fio => String(fio || '?').trim().split(/\s+/).slice(0, 2).map(w
 const hue = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 const ava = (fio, size = '') => `<span class="ava ${size}" style="background:hsl(${hue(fio)} 70% 68%)">${esc(initials(fio))}</span>`;
 /* отметка о принятии лицензионного соглашения (редакция и дата) */
-function acctEula(id) { const list = profiles(), p = list.find(x => x.id === id); if (!p) return; p.eula = { v: '1.1', at: new Date().toISOString() }; store.set(PKEY, list); }
+function acctEula(id) { const list = profiles(), p = list.find(x => x.id === id); if (!p) return; p.eula = { v: '1.2', at: new Date().toISOString() }; store.set(PKEY, list); }
 function addProfile(fio, group) {
   const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fio: fio.trim(), group: group.trim(), created: new Date().toISOString() };
   store.set(PKEY, [p, ...profiles()]); return p;
@@ -447,7 +447,7 @@ function saveWork() {
   return saveFile(workFileName(S), packResult(), 'lw3', 'Файл работы');
 }
 let PICKM = '';
-function pickFiles(mode) { const i = $('#file-in'); PICKM = mode || ''; i.value = ''; i.multiple = mode === 'teacher'; i.click(); }
+function pickFiles(mode) { const i = $('#file-in'); PICKM = mode || ''; i.value = ''; i.multiple = mode === 'teacher'; i.accept = mode === 'backup' ? '.fzb,.lw3' : '.lw3,application/json'; i.click(); }
 const readFile = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsText(f, 'utf-8'); });
 $('#file-in').addEventListener('change', async e => {
   const files = Array.from(e.target.files || []); if (!files.length) return;
@@ -457,12 +457,16 @@ $('#file-in').addEventListener('change', async e => {
   if (m === 'tbank') return tbImportFile(await readFile(files[0]));
   if (m === 'knotes') return knImport(await readFile(files[0]));
   if (m === 'plan') return plImport(await readFile(files[0]));
+  if (m === 'qfix') return qfImport(await readFile(files[0]));
+  if (m === 'backup') return fzBackupLoad(await readFile(files[0]));
   if (SCREEN === 'teacher') return teacherAdd(files);
   continueFrom(await readFile(files[0]));
 });
 function continueFrom(text) {
   if (/"format"\s*:\s*"fz-notes"/.test(text.slice(0, 200))) return knImport(text);
   if (/"format"\s*:\s*"fz-plan"/.test(text.slice(0, 200))) return plImport(text);
+  if (/"format"\s*:\s*"fz-qfix"/.test(text.slice(0, 200))) return qfImport(text);
+  if (/"format"\s*:\s*"fz-backup"/.test(text.slice(0, 200))) return fzBackupLoad(text);
   if (/"format"\s*:\s*"fz-asg"/.test(text.slice(0, 200))) return SCREEN === 'teacher' ? toast('Файл заданий открывает курсант на своём компьютере.', 'bad') : asgImport(text);
   if (/"format"\s*:\s*"fz-tasks"/.test(text.slice(0, 200))) return fzChunk('work').then(() => SCREEN === 'teacher' ? tbImportFile(text) : tkImportFile(text));
   const r = unpackResult(text);

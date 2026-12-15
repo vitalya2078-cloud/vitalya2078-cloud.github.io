@@ -116,8 +116,8 @@ function wqHtml() {
   const opts = [q.a, ...q.x].map(o => [o, fzHash(q.id + o)]).sort((a, b) => a[1] - b[1]).map(o => o[0]);
   const t = +q.id.split('.')[0], ans = WQ_PICK != null;
   return `<section class="fz-tile fz-w fz-wq"><div class="fz-wh"><h2>${ic('circle-help')} Вопрос дня</h2><span class="fz-wtag">Тема ${t}</span></div>
-    <p class="fz-wqt">${esc(q.t)}</p><div class="fz-wqo">${opts.map((o, i) => `<button class="${ans ? (o === q.a ? 'ok' : i === WQ_PICK ? 'bad' : '') : ''}" data-d="wq" data-v="${i}" ${ans ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
-    ${ans ? `<p class="fz-verdict ${opts[WQ_PICK] === q.a ? 'ok' : 'bad'}">${opts[WQ_PICK] === q.a ? 'Верно!' : `Неверно. Правильный ответ: ${esc(q.a)}.`}${q.e && q.e.r ? `<span class="fz-wqe">${esc(q.e.r)}</span>` : ''}</p>` : ''}
+    <p class="fz-wqt">${qTx(q.t)}</p><div class="fz-wqo">${opts.map((o, i) => `<button class="${ans ? (o === q.a ? 'ok' : i === WQ_PICK ? 'bad' : '') : ''}" data-d="wq" data-v="${i}" ${ans ? 'disabled' : ''}>${qTx(o)}</button>`).join('')}</div>
+    ${ans ? `<p class="fz-verdict ${opts[WQ_PICK] === q.a ? 'ok' : 'bad'}">${opts[WQ_PICK] === q.a ? 'Верно!' : `Неверно. Правильный ответ: ${qTx(q.a)}.`}${q.e && q.e.r ? `<span class="fz-wqe">${qTx(q.e.r)}</span>` : ''}</p>` : ''}
     <div class="row fz-wrow"><button class="btn ghost" data-d="wq-next">${ic('repeat')} Другой вопрос</button><button class="btn ghost" data-d="note" data-v="t${t}">${ic('notebook-pen')} Конспект темы</button></div></section>`;
 }
 function wqAnswer(i) {

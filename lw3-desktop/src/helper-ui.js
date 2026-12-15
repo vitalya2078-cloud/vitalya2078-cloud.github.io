@@ -233,7 +233,7 @@ function hpPlanData() {
     return { n, t: labTitle(n), done, go: !!(S && !done && (S.max || 0) > 0), st: S ? labStatus(n, S) : 'не начата', due, late }; });
   let week = null;
   if (PL) { const N = plNow(PL), w = PL.weeks[N.i]; week = { n: N.i + 1, st: N.st, memo: w.memo || '', items: (w.items || []).map(x => ({ k: x.k, v: x.v, t: plText(x), s: { note: `прочитать конспект темы ${x.v}`, lab: `подготовить допуск к ЛР ${x.v}`, task: `решить задачи по теме ${x.v}`, test: `самопроверка по теме ${x.v}` }[x.k] || plText(x), done: plSt(x).done })) }; }
-  const W = typeof fzWeak === 'function' ? fzWeak() : {}; const weak = Object.keys(W).map(k => ({ id: k, t: W[k].title, k: W[k].k })).sort((a, b) => b.k - a.k);
+  const W = typeof fzWeakTopics === 'function' ? fzWeakTopics() : {}; const weak = Object.keys(W).map(k => ({ id: k, t: W[k].title, k: W[k].k })).sort((a, b) => b.k - a.k);
   const wrong = typeof stWrongIds === 'function' ? stWrongIds().length : 0;
   return { labs, weak, wrong, week };
 }

@@ -65,7 +65,7 @@ function netMyFile() {   // свой файл участника
   msgs = msgs.slice(-300);
   // курсант: сводка входного контроля и лучшие баллы экзаменов — преподаватель видит динамику без файлов (entry.js)
   const es = me.role === 's' && typeof entryNetSum === 'function' ? entryNetSum() : null, ad = me.role === 's' && typeof asgNetDone === 'function' ? asgNetDone() : null;
-  return { name: `fzn-u-${me.id}.lw3`, body: Object.assign({ v: 1, kind: 'fzn-user', id: me.id, role: me.role, fio: me.fio, group: me.group, at: new Date().toISOString(), msgs }, ad ? { asg: ad } : {}, es && es.entry ? Object.assign({ entry: es.entry, res: es.res }, es.exit ? { exit: es.exit } : {}) : {}) };
+  return { name: `fzn-u-${me.id}.lw3`, body: Object.assign({ v: 1, kind: 'fzn-user', id: me.id, role: me.role, fio: me.fio, group: me.group, at: new Date().toISOString(), msgs }, ad ? { asg: ad } : {}, es && es.entry ? Object.assign({ entry: es.entry, res: es.res }, es.exit ? { exit: es.exit } : {}) : {}, me.role === 's' && typeof qrMine === 'function' && PROFILE && qrMine().length ? { qrep: qrMine().slice(-50).map(({ id, why, t, at }) => ({ id, why, t, at })) } : {}) };
 }
 /* журнал преподавателя по классу: { group, cols:[{id,title,kind,topic,date,due}], marks:{studentKey:{colId:{s,why,at}}}, roster:[{key,fio}], open } */
 const netTJ = g => netLoc('tj:' + g, null) || { group: g, cols: [], marks: {}, roster: [], open: true, at: '' };
@@ -82,13 +82,14 @@ async function netSync(force) {
   if (NETBUSY || !(NET.lan || NET.demo)) return; NETBUSY = true;
   try {
     const me = netMe();
-    const list = await NETFS.list(), users = {}, jrn = {}, kn = {}, pl = {}, asg = {};
+    const list = await NETFS.list(), users = {}, jrn = {}, kn = {}, pl = {}, asg = {}, qf = {};
     for (const [name, text] of list) {
       if (!/^fzn-/.test(name)) continue;
       let d; try { d = JSON.parse(text); } catch (e) { continue; }
       if (d.kind === 'fzn-user' && d.id) users[d.id] = d;
       else if (d.kind === 'fzn-plan' && d.tid) { if (!d.del) pl[d.tid] = d; }
       else if (d.kind === 'fzn-asg' && d.tid) asg[d.tid] = d;
+      else if (d.kind === 'fzn-qfix' && d.tid && typeof qfSig === 'function' && d.sig === qfSig(d)) qf[d.tid] = d;   // исправления вопросов тестов (qfix.js)
       else if (d.kind === 'fzn-note' && d.id) { const c = kn[d.id]; if (!c || String(d.at || '') >= String(c.at || '')) kn[d.id] = d; }
       else if (d.kind === 'fzn-journal' && d.group) {
         const g = netGroup(d.group).toLowerCase(); (jrn[g] = jrn[g] || []).push(d);
@@ -102,7 +103,8 @@ async function netSync(force) {
     const changed = sig !== NET.sig; NET.sig = sig;
     // сетевой модуль: сколько компьютеров с программой видно сейчас (без соседей - работаем с копиями на этом компьютере)
     if (!NET.demo) { try { NET.peers = +((await tauri('lan_status', { pk: TEACHER_PW.lanpk || '' })) || {}).peers || 0; } catch (e) { NET.peers = 0; } }
-    NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.plans = pl; NET.asg = asg; NET.on = NET.demo || NET.peers > 0; NET.at = Date.now();
+    const qfCh = JSON.stringify(Object.values(qf).map(x => [x.tid, x.at])) !== JSON.stringify(Object.values(NET.qfix || {}).map(x => [x.tid, x.at]));
+    NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.plans = pl; NET.asg = asg; NET.qfix = qf; if (qfCh && typeof qfApply === 'function' && typeof BANK !== 'undefined' && BANK) qfApply(); NET.on = NET.demo || NET.peers > 0; NET.at = Date.now();
     // отдать свои данные - после чтения сети, чтобы на новом компьютере не затереть свои прежние сообщения
     const first = !!me && NET.sent !== me.id; if (me) NET.sent = me.id;
     if (me && (force || first || netLoc('dirty', false))) {
@@ -130,7 +132,12 @@ async function netSync(force) {
       await NETFS.write(`fzn-a-${me.id}.lw3`, JSON.stringify({ v: 1, kind: 'fzn-asg', tid: me.id, by: me.fio, at: new Date().toISOString(), list: asgOwn().filter(x => !x.del) }));
       netLocSet('adirty', false);
     }
-    netLocSet('cache', { users, jrn, kn, pl, asg, at: NET.at });
+    // исправления вопросов тестов преподавателя (qfix.js): всем курсантам
+    if (me && me.role === 't' && (force || first || netLoc('qdirty', false)) && typeof qfOwn === 'function') {
+      const d = { v: 1, kind: 'fzn-qfix', tid: me.id, by: me.fio, at: new Date().toISOString(), q: qfOwn().q }; d.sig = qfSig(d);
+      await NETFS.write(`fzn-q-${me.id}.lw3`, JSON.stringify(d)); netLocSet('qdirty', false);
+    }
+    netLocSet('cache', { users, jrn, kn, pl, asg, qf, at: NET.at });
     if (changed || first) netRefresh(); else netBadges();
   } catch (e) {
     const was = NET.on; NET.on = false; NET.err = ''; if (was) netRefresh();
@@ -140,7 +147,7 @@ async function netSync(force) {
 function netKick() { const me = netMe(); if ((NET.lan || NET.demo) && me && NET.sent !== me.id) setTimeout(() => netSync(), 0); }
 function netStart() {
   clearTimeout(NET.t);
-  const c = netLoc('cache', null); if (c && !NET.at) { NET.users = c.users || {}; NET.jrn = c.jrn || {}; NET.knotes = c.kn || {}; NET.plans = c.pl || {}; NET.asg = c.asg || {}; NET.at = 0; NET.cacheAt = c.at; }
+  const c = netLoc('cache', null); if (c && !NET.at) { NET.users = c.users || {}; NET.jrn = c.jrn || {}; NET.knotes = c.kn || {}; NET.plans = c.pl || {}; NET.asg = c.asg || {}; NET.qfix = c.qf || {}; NET.at = 0; NET.cacheAt = c.at; }
   const loop = async () => { await netSync(); NET.t = setTimeout(loop, (PAGE === 'chat' || netTL() === 'tchat') ? NET_POLL.chat : NET_POLL.other); };
   loop();
 }

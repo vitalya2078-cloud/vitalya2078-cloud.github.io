@@ -29,7 +29,7 @@ function fzUmenu(on) { UMENU = on; const m = $('.fz-me'), u = $('.fz-umenu'); if
 document.addEventListener('click', e => { if (UMENU && !(e.target.closest && e.target.closest('.fz-me'))) fzUmenu(false); });
 document.addEventListener('keydown', e => { if (UMENU && e.key === 'Escape') { e.stopImmediatePropagation(); fzUmenu(false); } }, true);
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { if (typeof fzStoreFail === 'function') fzStoreFail(k, e); } };
 let NAVMINI = lsGet('fz-nav-mini', '') ? lsGet('fz-nav-mini', '1') === '1' : window.innerWidth < 1280;   // 2.22: от 1280 px меню с подписями (п. 77)
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
@@ -286,7 +286,7 @@ let PGH = null;   // заголовок текущей страницы - ухо
 const pgHead = (t, sub = '', extra = '') => { const h = `<div class="fz-ph"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div>`; PGH = { t, sub, extra, h }; return h; };
 /* тема тестов, к которой относится работа (для выбора следующей работы по слабым темам) */
 const LAB_TOPIC = { 1: 1, 2: 1, 3: 4, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 9, 10: 9, 11: 9, 12: 9, 13: 9, 14: 9 };
-function fzWeak() {   // слабость темы по тестам: ошибки самопроверки и баллы экзаменов; пусто, если тестов не было
+function fzWeakTopics() {   // слабость темы по тестам: ошибки самопроверки и баллы экзаменов; пусто, если тестов не было
   if (typeof BANK === 'undefined' || !BANK) return {};
   const T = tsLoad(), ex = T.att.filter(a => a.kind === 'exam'), W = {};
   BANK.topics.forEach(tp => { const q = bankTopic(tp.id), wrong = q.filter(x => T.self[x.id] === 0).length, b = ex.filter(a => a.topic === tp.id).reduce((m, a) => Math.max(m, a.score), -1);
@@ -300,7 +300,7 @@ function fzNext() {   // продолжить: начатая и не защищ
   const cont = st.filter(([, S]) => S && (S.max || 0) > 0 && !S.done).sort((a, b) => (b[1].max || 0) - (a[1].max || 0))[0];
   if (cont) return cont[0];
   const free = st.filter(([, S]) => !S || !(S.max || S.done)).map(x => x[0]); if (!free.length) return 0;
-  const W = fzWeak(), best = free.filter(n => W[LAB_TOPIC[n]]).sort((a, b) => W[LAB_TOPIC[b]].k - W[LAB_TOPIC[a]].k)[0];
+  const W = fzWeakTopics(), best = free.filter(n => W[LAB_TOPIC[n]]).sort((a, b) => W[LAB_TOPIC[b]].k - W[LAB_TOPIC[a]].k)[0];
   if (best) { FZWHY = `По тестам тема «${W[LAB_TOPIC[best]].title}» - слабая: работа поможет её подтянуть.`; return best; }
   return free[0];
 }

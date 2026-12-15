@@ -22,7 +22,7 @@ ok(JSON.stringify(sig.a) === '[true,false]' && JSON.stringify(sig.o) === '[false
 ok(/до 2\.23/.test(sig.pill) && sig.word === 'ИЗМЕНЁН', 'отметки подписи');
 
 // ---------- соглашение и правовая информация ----------
-ok(await page.evaluate(() => /Редакция 1\.1/.test(EULA_TXT) && /локальной сети Училища/.test(EULA_TXT) && /GitHub/.test(EULA_TXT) && !/не передаёт эти данные по сети/.test(EULA_TXT)), 'соглашение не про сеть училища');
+ok(await page.evaluate(() => /Редакция 1\.2/.test(EULA_TXT) && /локальной сети Училища/.test(EULA_TXT) && /GitHub/.test(EULA_TXT) && !/не передаёт эти данные по сети/.test(EULA_TXT)), 'соглашение не про сеть училища');
 ok(await page.evaluate(() => !/по сети не передаются\./.test(legalWin()) && /локальной сети училища/.test(legalWin())), '«Правовая информация» не обновлена');
 ok(await page.evaluate(() => { NET.lan = false; NET.on = false; NET.lanErr = ''; return !/появится/.test(netOffCard('Журнал')); }), 'в журнале осталась строка «появится со следующим обновлением»');
 ok(await page.evaluate(() => !AUTHORS.devs.some(d => /Спонсор/.test(d[0]))), '«Спонсор» в разработчиках');
@@ -38,7 +38,7 @@ ok(!dup.length, 'повторы в банке: ' + dup.join(', '));
 // ---------- попытки экзамена по ФИО и классу ----------
 await page.fill('#np-fio', 'Первов Пётр Петрович'); await page.fill('#np-group', '103'); await page.fill('#np-pw', '1234'); await page.fill('#np-pw2', '1234');
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(800); await page.keyboard.press('Escape'); await W(300);
-ok(await page.evaluate(() => profiles()[0].eula && profiles()[0].eula.v === '1.1'), 'не записана редакция соглашения 1.1');
+ok(await page.evaluate(() => profiles()[0].eula && profiles()[0].eula.v === '1.2'), 'не записана редакция соглашения 1.2');
 await page.evaluate(() => { tStart('exam', 1); }); await W(300); ok(await page.evaluate(() => SCREEN === 'test'), 'экзамен не начался');
 await page.evaluate(() => tFinish(true)); await W(300);
 const t1 = await page.evaluate(() => ({ used: examTries(1).used, no: tsLoad().att[0].no }));
@@ -67,7 +67,7 @@ ok(/Тестов Т\. Т\. Физика/.test(await page.locator('.uk-paper').te
 await page.click('[data-t="uk-back"]'); await W(300);
 await page.click('[data-t="uk-open"][data-v="pass"]'); await page.waitForSelector('.uk-paper'); await W(500);
 const pass = await page.locator('.uk-paper').textContent();
-ok(/Описание программного комплекса/i.test(pass) && /Контроль знаний и объективность/.test(pass) && /РБМК/.test(pass) && /UDP 47321/.test(pass) && /881 вопрос/.test(pass), 'описание программы для комиссии неполное');
+ok(/Описание программного комплекса/i.test(pass) && /Контроль знаний и объективность/.test(pass) && /РБМК/.test(pass) && /UDP 47321/.test(pass) && /941 вопрос/.test(pass), 'описание программы для комиссии неполное');
 
 ok(!errors.length, 'ошибки на странице: ' + errors.join('; '));
 console.log('e2e-v223 ok'); await b.close();
