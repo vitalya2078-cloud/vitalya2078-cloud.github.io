@@ -83,7 +83,7 @@ function pgSims() {
   const art = (k, pic) => pic ? `<img src="img/${k}/${pic}" alt="">` : k === 'ship' ? SM_SHIP_ART : SM_ART[k] ? SM_ART[k] : k === 'optics' ? `<div class="sm-op"><img src="img/optics/candle.webp" alt=""><img src="img/optics/holder.webp" alt=""><img src="img/optics/screen.webp" alt=""></div>` : '';
   return pgHead('Тренажёры', 'Опыты и тренировки, где можно пробовать без оценок и без записи в журнал') +
     `<div class="sm-grid">${SIMS.map(([k, t, sub, i, pic]) => `<div class="sm-card" data-d="page" data-v="${k}" role="button" tabindex="0"><span class="sm-art">${art(k, pic)}</span><span class="sm-tx"><b>${ic(i)}${t}</b><small>${sub}</small>
-      <span class="sm-act"><button class="btn" data-d="page" data-v="${k}">${ic('play')} Открыть</button><button class="btn line" data-d="simguide" data-v="${k}">${ic('book-open')} Как пользоваться</button></span></span></div>`).join('')}</div>`;
+      <span class="sm-act"><button class="btn line" data-d="page" data-v="${k}">${ic('play')} Открыть</button><button class="btn ghost" data-d="simguide" data-v="${k}">${ic('book-open')} Как пользоваться</button></span></span></div>`).join('')}</div>`;
 }
 // «Как пользоваться» тренажёром: окно с оглавлением слева (sims-guide.js, грузится при первом открытии)
 const simGuideBtn = k => `<button class="btn line sg-hb" data-d="simguide" data-v="${k}" title="Как пользоваться тренажёром">${ic('book-open')} Как пользоваться</button>` + (typeof simChBtn === 'function' ? simChBtn(k) : '');
@@ -311,7 +311,7 @@ function labSelHtml(n) {
     <div class="fz-lsb"><span class="fz-n">Лабораторная работа № ${n}</span><h2>${esc(labTitle(n))}</h2>
     <p class="fz-lsa">${esc(labAim(n))}</p>
     <div class="fz-lss ${x.k}"><span>${esc(x.st)}</span><span class="fz-bar"><i style="width:${Math.round(x.at / x.N * 100)}%"></i></span></div>${res ? `<p class="fz-lres">${esc(res)}</p>` : ''}
-    <div class="fz-lsx"><button class="btn big" data-d="lab" data-v="${n}">${ic(x.k === 'done' ? 'rotate-ccw' : 'play')} ${x.k === 'done' ? 'Открыть' : x.k === 'go' ? 'Продолжить' : 'Начать'}</button><button class="btn line big" data-d="note" data-v="l${n}">${ic('notebook-pen')} Конспект</button>${x.at > 0 && typeof hpBtn === 'function' ? hpBtn(`Потренируй меня к защите ЛР ${n}`, `Подготовка к защите ЛР ${n}`, 'К защите') : ''}</div></div>`;
+    <div class="fz-lsx"><button class="btn cta big" data-d="lab" data-v="${n}">${ic(x.k === 'done' ? 'rotate-ccw' : 'play')} ${x.k === 'done' ? 'Открыть' : x.k === 'go' ? 'Продолжить' : 'Начать'}</button><button class="btn line big" data-d="note" data-v="l${n}">${ic('notebook-pen')} Конспект</button>${x.at > 0 && typeof hpBtn === 'function' ? hpBtn(`Потренируй меня к защите ЛР ${n}`, `Подготовка к защите ЛР ${n}`, 'К защите') : ''}</div></div>`;
 }
 let LSEL = 0;
 function pgLabs() {
@@ -370,8 +370,9 @@ function pgProfile() {
   if (PTAB === 'set') return head + `<div class="fz-pcards fz-pcx"><div class="fz-pccol"><section class="fz-tile"><h2>${ic('user-pen')} Данные</h2><div class="fz-form"><label class="field">ФИО<input id="pf-fio" value="${esc(p.fio)}" autocomplete="off"></label>
       <label class="field">Класс<input id="pf-group" value="${esc(p.group || '')}" autocomplete="off"></label><div class="fz-frow"><button class="btn" data-d="pf-save">${ic('circle-check')} Сохранить</button><button class="btn line" data-d="home">${ic('log-out')} Выйти</button></div></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
       <label class="field">Новый пароль<input type="password" id="pf-n1" autocomplete="new-password"></label><label class="field">Ещё раз<input type="password" id="pf-n2" autocomplete="new-password"></label>
-      <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('message-circle')} Помощник</h2>
-      <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: буква в формуле, «Объяснить», «Почему?»</span></label></section>
+      <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('message-circle')} Помощник и экран</h2>
+      <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: буква в формуле, «Объяснить», «Почему?»</span></label>
+      <label class="fz-eula-ok"><input type="checkbox" id="pf-lite" ${fzLite() ? 'checked' : ''}><span>Лёгкий режим: без анимаций${fzWeak() ? ' (включён сам: компьютер слабый)' : ''}</span></label></section>
     <section class="fz-tile fz-dangert"><h2>${ic('trash-2')} Удаление учётной записи</h2><p>Вместе со всеми работами и результатами. Понадобится пароль.</p>
       <div class="fz-form"><button class="btn fz-danger" data-d="acc-del" data-v="${p.id}">${ic('trash-2')} Удалить учётную запись</button></div></section></div></div>`;
   return head + `<div class="fz-prof fz-profx"><div class="fz-ptop2"><section class="fz-tile fz-pid">${ava(p.fio, 'big')}<div><h2>${esc(p.fio)}</h2>${p.group ? `<p>${esc(p.group)} класс</p>` : ''}</div></section>
@@ -549,4 +550,5 @@ document.addEventListener('click', e => {
   if (a === 'next' || a === 'go') { AQ = 0; CQI = 0; }
 }, true);
 
+document.addEventListener('change', e => { if (e.target && e.target.id === 'pf-lite') { lsSet('fz-lite', e.target.checked ? '1' : '0'); fzLiteApply(); toast(e.target.checked ? 'Лёгкий режим включён: без анимаций' : 'Лёгкий режим выключен', 'ok'); } });
 document.addEventListener('change', e => { if (e.target && e.target.id === 'pf-hp') { hpHintsSet(e.target.checked); toast(e.target.checked ? 'Подсказки Помощника включены' : 'Подсказки Помощника выключены. Сам Помощник по-прежнему открывается по Ctrl+Пробел.'); } });

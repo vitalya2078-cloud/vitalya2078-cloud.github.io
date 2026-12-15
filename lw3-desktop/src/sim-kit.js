@@ -17,7 +17,7 @@ const simRow = (t, v) => `<div><span>${t}</span><b>${v}</b></div>`;
 // переключатель на панели: подсветить выбранную кнопку
 function simSegOn(a, k, v) { document.querySelectorAll(`button[data-${a}="${k}"]`).forEach(b => b.classList.toggle('on', b.dataset.v === String(v))); }
 // цвета темы для холста
-function simCss() { const st = getComputedStyle(document.documentElement), g = k => st.getPropertyValue(k).trim(); return { tx: g('--tx'), mute: g('--mute'), line: g('--line'), acc: g('--acc'), cold: g('--cold'), ok: g('--ok'), bad: g('--bad') || '#E5484D', panel: g('--panel'), panel2: g('--panel2'), card2: g('--card2'), vio: '#9B7BFF', dark: document.documentElement.dataset.theme !== 'light' }; }
+function simCss() { const st = getComputedStyle(document.documentElement), g = k => st.getPropertyValue(k).trim(); return { tx: g('--tx'), mute: g('--mute'), line: g('--line'), acc: g('--hot'), cold: g('--cold'), ok: g('--ok'), bad: g('--bad') || '#E5484D', panel: g('--panel'), panel2: g('--panel2'), card2: g('--card2'), vio: '#9B7BFF', dark: document.documentElement.dataset.theme !== 'light' }; }
 // холст во весь элемент с учётом плотности пикселей; возвращает контекст и размеры в CSS-пикселях
 function simCanvas(cv) {
   const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));

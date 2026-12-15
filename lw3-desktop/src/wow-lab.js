@@ -149,7 +149,7 @@ function lfDraw() {
   const cv = $('#lf-cv'); if (!cv || !LFC) return; const { L, P } = LFC, dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 640, H = cv.clientHeight || 300;
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-  const css = getComputedStyle(document.body), tx = css.getPropertyValue('--mute').trim() || '#889', ln = css.getPropertyValue('--line').trim() || '#ccc', acc = css.getPropertyValue('--acc').trim() || '#2B5CD6';
+  const css = getComputedStyle(document.body), tx = css.getPropertyValue('--mute').trim() || '#889', ln = css.getPropertyValue('--line').trim() || '#ccc', acc = css.getPropertyValue('--hot').trim() || '#2B5CD6';
   L.p.forEach(([k]) => { const b = document.querySelector(`[data-lfv="${k}"]`); if (b) b.textContent = lfNum(P[k]); });
   const [xn, xu, x0, x1] = L.x, N = L.bars ? x1 - x0 + 1 : 240, X = [], Y = [], Y2 = [];
   for (let i = 0; i < N; i++) { const x = L.bars ? x0 + i : x0 + (x1 - x0) * i / (N - 1); X.push(x); Y.push(L.f(x, P)); if (L.f2) Y2.push(L.f2(x, P)); }

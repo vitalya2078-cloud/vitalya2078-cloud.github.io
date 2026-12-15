@@ -383,7 +383,7 @@ function chPage() {
     <section class="ch-main">${room ? `<header class="ch-h"><span class="ch-ri">${ic(room.icon)}</span><div><b>${esc(room.t)}</b><small>${esc(room.sub)}</small></div></header>
       <div class="ch-msgs">${chBody()}</div>
       <div class="ch-send"><textarea id="ch-in" rows="1" maxlength="2000" placeholder="${NET.on ? 'Сообщение… (Enter - отправить, Shift+Enter - новая строка)' : 'Нет сети училища: сообщение уйдёт, когда сеть появится'}"></textarea><button class="btn" data-n="send" title="Отправить (Enter)">${ic('send')}<span>Отправить</span></button></div>`
-      : `<div class="ch-none">${ic('message-square-text')}<b>Сообщений пока нет</b><span>${all.length ? 'Нажмите «Написать» и выберите, кому: классу, кафедре или лично.' : 'Укажите класс в профиле - тогда появятся собеседники.'}</span>${all.length ? `<button class="btn" data-n="new">${ic('square-pen')} Написать</button>` : ''}</div>`}</section></div></div>`;
+      : `<div class="ch-none">${ic('message-square-text')}<b>Сообщений пока нет</b><span>${all.length ? 'Нажмите «Написать» и выберите, кому: классу, кафедре или лично.' : 'Укажите класс в профиле - тогда появятся собеседники.'}</span>${all.length ? `<button class="btn line" data-n="new">${ic('square-pen')} Написать</button>` : ''}</div>`}</section></div></div>`;
 }
 function pgChat() { netKick(); pgHead('Чат кафедры', 'Курсанты и преподаватели кафедры физики', netStatus()); setTimeout(() => { const b = $('.ch-msgs'); if (b) b.scrollTop = b.scrollHeight; chMarkRead(CHR); netBadges(); }, 0); return PGH.h + chPage(); }
 function vTeacherChat() {

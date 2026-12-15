@@ -61,7 +61,7 @@ function vTrainer(S, st) {
       <div class="tr-dock">${dock}<p class="lw-msg" id="lw-msg"></p></div></div>
     <aside class="tr-r">
       <section class="card"><h2>${ic('grid-3x3')} Таблица 1</h2>${trainerTable(S)}</section>
-      <section class="card tr-chart"><h2>${ic('target')} Давление h(t)</h2><div class="chart-h"><span><i style="background:var(--cold)"></i>h, мм</span><span><i style="background:var(--acc)"></i>температура газа</span></div><canvas id="d-chart"></canvas></section>
+      <section class="card tr-chart"><h2>${ic('target')} Давление h(t)</h2><div class="chart-h"><span><i style="background:var(--cold)"></i>h, мм</span><span><i style="background:var(--hot)"></i>температура газа</span></div><canvas id="d-chart"></canvas></section>
     </aside>
   </div>`;
 }

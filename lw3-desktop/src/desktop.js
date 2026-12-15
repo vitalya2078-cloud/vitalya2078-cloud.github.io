@@ -117,7 +117,20 @@ function lwSideWrap() {
   const rest = [...sl.children].filter(x => !x.classList.contains('lw-stage')); if (rest.length < 2) return;
   const side = document.createElement('div'); side.className = 'lw-side lw-sidex'; rest[0].before(side); rest.forEach(x => side.appendChild(x));
 }
-function fzAfterRender() { fzPageAnim(); lwSideWrap(); repPager(); procPager(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (typeof opMount === "function") opMount(); if (typeof shMount === "function") shMount(); if (typeof simMountAll === "function") simMountAll(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
+/* «лёгкий режим» без анимаций: включается сам на слабом компьютере (те же признаки, что у 3D в РБМК), можно включить или выключить в профиле */
+let FZWEAK = null;
+function fzWeak() {
+  if (FZWEAK != null) return FZWEAK; FZWEAK = false;
+  try { const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4; let n = '';
+    const c = document.createElement('canvas'), gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (gl) { const di = gl.getExtension('WEBGL_debug_renderer_info'); n = String((di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || ''); const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
+    FZWEAK = !gl || cores <= 2 || mem <= 2 || /swiftshader|llvmpipe|softpipe|basic render|gdi generic/i.test(n) || (/intel/i.test(n) && /gma|hd graphics( [234]000)?(?![\d ]*\d)/i.test(n));
+  } catch (e) {}
+  return FZWEAK;
+}
+function fzLite() { const v = typeof lsGet === 'function' ? lsGet('fz-lite', '') : ''; return v === '1' || (v !== '0' && fzWeak()); }
+function fzLiteApply() { document.body.classList.toggle('fz-lite', fzLite()); }
+function fzAfterRender() { if (FZWEAK == null) fzLiteApply(); document.body.classList.toggle('fz-art', SCREEN === 'home' || (SCREEN === 'labs' && PAGE === 'main')); fzPageAnim(); lwSideWrap(); repPager(); procPager(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (typeof opMount === "function") opMount(); if (typeof shMount === "function") shMount(); if (typeof simMountAll === "function") simMountAll(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
 /* Свои выпадающие списки в стиле программы. Системный <select> остаётся источником значения (скрыт):
    выбор пункта ставит его value и посылает input/change - прежние обработчики работают без изменений. */
 let FZS = null;   // открытый список: { sel, btn, i }
@@ -203,13 +216,13 @@ function vHome() {
   const pwField = (id, lab, ac = 'current-password') => `<label class="field">${lab}<input type="password" id="${id}" autocomplete="${ac}"></label>`;
   const login = !ps.length ? `<p class="mute">На этом компьютере ещё нет учётных записей. Зарегистрируйтесь, это займёт минуту.</p>`
     : `<p class="mute small">Выбери свою учётную запись:</p><div class="fz-acc">${ps.map(p => `<button data-d="acc" data-v="${p.id}" class="${p.id === ASEL ? 'on' : ''}">${ava(p.fio)}<span><b>${esc(p.fio)}</b><small>${esc(p.group || 'класс не указан')}</small></span></button>`).join('')}</div>
-      ${sel ? (acctHasPw(sel) ? `${pwField('au-pw', 'Пароль')}<button class="btn wide big mt" data-d="login" data-primary>Войти ${kbd('Enter')}</button><p class="mute small" style="margin-top:10px">Забыли пароль? Его сбросит преподаватель в режиме преподавателя.</p>`
+      ${sel ? (acctHasPw(sel) ? `${pwField('au-pw', 'Пароль')}<button class="btn cta wide big mt" data-d="login" data-primary>Войти ${kbd('Enter')}</button><p class="mute small" style="margin-top:10px">Забыли пароль? Его сбросит преподаватель в режиме преподавателя.</p>`
         : `<p class="mute small">${sel.pwReset ? 'Пароль сброшен преподавателем.' : 'У этой учётной записи ещё нет пароля.'} Придумай новый:</p>${pwField('au-n1', 'Новый пароль', 'new-password')}${pwField('au-n2', 'Ещё раз', 'new-password')}<button class="btn wide big mt" data-d="setpw" data-primary>Сохранить и войти ${kbd('Enter')}</button>`) : ''}
       ${sel ? `<button type="button" class="fz-lnk fz-dell" data-d="acc-del" data-v="${sel.id}">${ic('trash-2')} Удалить эту учётную запись</button>` : ''}`;
   const reg = `<div style="display:grid; gap:12px"><label class="field">ФИО<input id="np-fio" placeholder="Иванов Иван Иванович" autocomplete="off"></label>
-      <label class="field">Класс<input id="np-group" placeholder="103" autocomplete="off"></label>${pwField('np-pw', 'Пароль', 'new-password')}${pwField('np-pw2', 'Пароль ещё раз', 'new-password')}
+      <label class="field">Класс<input id="np-group" placeholder="103" autocomplete="off"></label><div class="fz-pw2">${pwField('np-pw', 'Пароль', 'new-password')}${pwField('np-pw2', 'Пароль ещё раз', 'new-password')}</div>
       <label class="fz-eula-ok"><input type="checkbox" id="np-eula"><span>Я принимаю условия <button type="button" class="fz-lnk" data-fz="eula">лицензионного соглашения</button></span></label>
-      <button class="btn wide big mt" data-d="register" data-primary>Зарегистрироваться ${kbd('Enter')}</button>
+      <button class="btn cta wide big mt" data-d="register" data-primary>Зарегистрироваться ${kbd('Enter')}</button>
       <p class="mute small">Учётная запись и результаты хранятся только на этом компьютере.</p></div>`;
   const feat = [['flask-conical', '14 лабораторных работ', 'По методическим указаниям кафедры: допуск, опыты, обработка результатов, отчёт и защита.'],
     ['graduation-cap', `${nPl(BANK_N, 'вопрос', 'вопроса', 'вопросов')} по 9 темам`, 'Самопроверка с разбором, экзамены по темам и итоговый экзамен по 100-балльной шкале.'],
@@ -374,7 +387,7 @@ function liveTick(start) {
   liveRaf = requestAnimationFrame(() => liveTick(false));
 }
 let CHC = null;   // цвета графика из темы (обновляются при смене темы)
-const chartColors = () => { const th = document.documentElement.dataset.theme; if (!CHC || CHC.th !== th) { const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); CHC = { th, grid: v('--line'), tx: v('--mute'), ok: v('--ok-soft'), h: v('--cold'), t: v('--acc'), mark: v('--tx') }; } return CHC; };
+const chartColors = () => { const th = document.documentElement.dataset.theme; if (!CHC || CHC.th !== th) { const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); CHC = { th, grid: v('--line'), tx: v('--mute'), ok: v('--ok-soft'), h: v('--cold'), t: v('--hot'), mark: v('--tx') }; } return CHC; };
 function drawChart() {
   const cv = $('#d-chart'); if (!cv) return; const K = chartColors();
   const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
@@ -521,7 +534,7 @@ function showIntro(i = 0) {
   m.innerHTML = `<div class="intro" data-intro><div class="intro-art">${s.art()}</div><div class="intro-tx"><h2>${s.t}</h2><p>${s.p}</p></div>
     <div class="intro-ft"><div class="dots">${INTRO.map((_, j) => `<i class="${j === INTRO_AT ? 'on' : ''}"></i>`).join('')}</div>
     ${last ? '' : '<button class="btn ghost" data-d="intro-skip">Пропустить</button>'}${INTRO_AT ? '<button class="btn line" data-d="intro-prev">Назад</button>' : ''}
-    <button class="btn" data-d="intro-next">${last ? 'Начать' : 'Дальше'} ${kbd('Enter')}</button></div></div>`;
+    <button class="btn cta" data-d="intro-next">${last ? 'Начать' : 'Дальше'} ${kbd('Enter')}</button></div></div>`;
   m.hidden = false;
 }
 const introOpen = () => !$('#modal').hidden && !!$('#modal [data-intro]');

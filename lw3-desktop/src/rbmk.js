@@ -464,7 +464,7 @@ function rbPostChart() {
   const X = t => (t - t0) / Math.max(1e-6, t1 - t0) * (W - 10) + 5;
   const line = (f, c2, sc) => { x.strokeStyle = c2; x.lineWidth = 2; x.beginPath(); h.forEach((q, i) => { const v = f(q); const y = H / 2 - v * sc; i ? x.lineTo(X(q.t), y) : x.moveTo(X(q.t), y); }); x.stroke(); };
   const mp = Math.max(...h.map(q => q.P), 0.01);
-  x.strokeStyle = col('--acc'); x.lineWidth = 2.5; x.beginPath(); h.forEach((q, i) => { const y = H - 6 - Math.log10(1 + q.P / mp * 99) / 2 * (H - 12); i ? x.lineTo(X(q.t), y) : x.moveTo(X(q.t), y); }); x.stroke();
+  x.strokeStyle = col('--hot'); x.lineWidth = 2.5; x.beginPath(); h.forEach((q, i) => { const y = H - 6 - Math.log10(1 + q.P / mp * 99) / 2 * (H - 12); i ? x.lineTo(X(q.t), y) : x.moveTo(X(q.t), y); }); x.stroke();
   const r0 = h[0]; line(q => q.tip || 0, '#e11d48', 40); line(q => (q.void || 0) - (r0.void || 0), '#0ea5e9', 40); line(q => (q.dop || 0) - (r0.dop || 0), '#16a34a', 40); line(q => (q.rods || 0) - (r0.rods || 0), '#8b5cf6', 10);
 }
 
@@ -533,7 +533,7 @@ function rbDraw() {
   // поле по высоте
   const a = $('#rb-axial');
   if (a) { const x = a.getContext('2d'), W = a.width, H = a.height; x.clearRect(0, 0, W, H); x.fillStyle = col('--card2'); x.fillRect(8, 4, W - 16, H - 8);
-    x.strokeStyle = col('--acc'); x.lineWidth = 3; x.beginPath(); for (let k = 0; k <= 40; k++) { const z = k / 40, f = Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, z))) * (1 + S.axial * 1.6 * (z - 0.5) * 2) ; const px = 10 + Math.max(0, f) / 1.9 * (W - 20), py = 6 + z * (H - 12); k ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+    x.strokeStyle = col('--hot'); x.lineWidth = 3; x.beginPath(); for (let k = 0; k <= 40; k++) { const z = k / 40, f = Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, z))) * (1 + S.axial * 1.6 * (z - 0.5) * 2) ; const px = 10 + Math.max(0, f) / 1.9 * (W - 20), py = 6 + z * (H - 12); k ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
     x.fillStyle = col('--mute'); x.font = '10px sans-serif'; x.fillText('верх', 10, 14); x.fillText('низ', 10, H - 8); }
   // самописец
   const ch = $('#rb-chart');
@@ -544,7 +544,7 @@ function rbDraw() {
       if (rbChartMode === 'p') {
         const Y = p => H - 4 - Math.min(1, p / 1.2) * (H - 10);
         if (!S.az) { x.fillStyle = 'rgba(34,197,94,.13)'; x.fillRect(0, Y(G.target * (1 + G.tol)), W, Y(G.target * (1 - G.tol)) - Y(G.target * (1 + G.tol))); }
-        x.strokeStyle = col('--acc'); x.lineWidth = 2.2; x.beginPath(); h.forEach((q, i) => i ? x.lineTo(X(q.t), Y(q.P)) : x.moveTo(X(q.t), Y(q.P))); x.stroke();
+        x.strokeStyle = col('--hot'); x.lineWidth = 2.2; x.beginPath(); h.forEach((q, i) => i ? x.lineTo(X(q.t), Y(q.P)) : x.moveTo(X(q.t), Y(q.P))); x.stroke();
         x.fillStyle = col('--mute'); x.font = '11px sans-serif'; x.fillText('3840 МВт', 4, 12); x.fillText('0', 4, H - 6);
       } else {
         const Y = r => H / 2 - r * (H / 2 - 6) / 3, comp = [['void', '#0ea5e9'], ['dop', '#16a34a'], ['xe', '#a855f7'], ['tip', '#e11d48'], ['rho', '#f97316']];

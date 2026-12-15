@@ -140,7 +140,7 @@ function testsHome(parts) {
   const fin = best('final');
   const head = `<section class="fz-final"><div><span class="fz-n">Итоговый экзамен</span><b>Все 9 тем · ${EXAM_N} вопросов</b><p>По 3 из каждой темы и 3 случайных · до 5 мин на вопрос</p>
       ${fin ? `<span class="fz-best g${fin.grade}">Лучший результат: ${nPl(fin.score, 'балл', 'балла', 'баллов')} — «${fin.grade}»</span>` : ''}</div>
-    <button class="btn big ${typeof examLock === 'function' && examLock('final') ? 'off' : ''}" data-fz="exam" data-v="final">${ic('graduation-cap')} Начать итоговый экзамен</button>${typeof examBtnNote === 'function' ? examBtnNote('final') : ''}</section>`;
+    <button class="btn cta big ${typeof examLock === 'function' && examLock('final') ? 'off' : ''}" data-fz="exam" data-v="final">${ic('graduation-cap')} Начать итоговый экзамен</button>${typeof examBtnNote === 'function' ? examBtnNote('final') : ''}</section>`;
   const rows = BANK.topics.map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t);
     return `<div class="fz-topic"><span class="fz-tn">${t}</span><div class="fz-tt"><b>${esc(tp.title)}</b><small>${nPl(q.length, 'вопрос', 'вопроса', 'вопросов')} · решено верно ${solved}${wrong ? ` · ошибок ${wrong}` : ''}</small>
         <span class="fz-bar"><i style="width:${Math.round(solved / Math.max(1, q.length) * 100)}%"></i></span></div>

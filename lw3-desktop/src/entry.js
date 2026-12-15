@@ -55,7 +55,7 @@ function pgEntry() {
         <li>${ic('lock')}<span><b>Попытка одна.</b> Если закрыть программу, контроль засчитается с данными ответами.</span></li>
         <li>${ic('graduation-cap')}<span>Результат увидит преподаватель: по нему видно, с чем вы пришли на курс, и как потом вырастут оценки.</span></li></ul>
       <p class="mute small">Калькулятор и справочник не нужны: все числа подобраны так, чтобы считать в уме. Помощник на контроле выключен.</p>
-      <button class="btn big" data-fz="entry">${ic('play')} Начать входной контроль</button></section>
+      <button class="btn cta big" data-fz="entry">${ic('play')} Начать входной контроль</button></section>
       <section class="fz-tile ec-side"><h2>Разделы</h2>${entrySecHtml(null)}</section></div>`;
   const x = exitAtt(), sa = a.sec || entrySecStat(a.items), sx = x ? x.sec || entrySecStat(x.items) : null;
   const exitBox = x ? `<div class="ec-exit"><span class="fz-n">Выходной контроль</span><div class="ec-score"><span class="fz-big g${x.grade}">${x.score}</span><div><b>Оценка «${x.grade}» · ${tDeltaTxt(x.score - a.score)} к входному</b><p class="mute">Верно ${x.right} из ${x.n}${x.aborted ? ' · контроль был прерван' : ''}. Пройден ${new Date(x.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}.</p></div></div>

@@ -61,7 +61,7 @@ function fzNowHtml() {
   const mk = (x, big) => x.asg ? `<button class="btn ${big ? 'line' : 'ghost'} fz-ndone" data-asg="done" data-v="${x.asg}" title="Отметить: сделано">${ic('check')}${big ? ' Сделано' : ''}</button>` : '';
   const main = m ? `<div class="fz-nwm${m.late ? ' late' : ''}">${m.cover ? `<img src="${cover(m.cover)}" alt="">` : `<span class="fz-nbig">${ic(m.ic)}</span>`}<div>
       <span class="fz-n">${esc(m.tag)}${m.late ? ' · срок прошёл' : ''}</span><h2>${esc(m.t)}</h2><p>${esc(m.s)}</p>
-      <div class="fz-nact">${(m.go('btn') || '').replace('<button ', '<button data-go ').replace('</button>', ` ${ic('chevron-right')}<kbd class="fz-kb">Enter</kbd></button>`)}${mk(m, true)}</div></div></div>`
+      <div class="fz-nact">${(m.go('btn cta') || '').replace('<button ', '<button data-go ').replace('</button>', ` ${ic('chevron-right')}<kbd class="fz-kb">Enter</kbd></button>`)}${mk(m, true)}</div></div></div>`
     : `<div class="fz-nwm"><span class="fz-nbig">${ic('circle-check')}</span><div><span class="fz-n">Всё сделано</span><h2>Все лабораторные работы защищены</h2><p>Результаты - в разделе «Мои результаты».</p><div class="fz-nact"><button class="btn" data-d="page" data-v="results" data-go>Мои результаты</button></div></div></div>`;
   const row = x => `<div class="fz-nrow${x.late ? ' late' : ''}"><span class="fz-nic">${ic(x.ic)}</span><div><b title="${esc(x.t)}">${esc(x.t)}</b><small>${esc(x.tag === 'Следующая работа' || x.tag === 'Продолжить' ? x.s : x.s)}</small></div>${x.go('btn line') || ''}${mk(x)}</div>`;
   return `<section class="fz-tile fz-now"><div class="fz-wh"><h2>Что делать сейчас</h2>${hasPlan ? `<button class="btn ghost" data-pl="all">${ic('calendar')} Весь план</button>` : ''}</div>
