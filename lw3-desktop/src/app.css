@@ -1953,7 +1953,7 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 .uk-form p.small{margin:10px 0 0}
 .uk-doc{display:flex; align-items:center; gap:12px; padding:4px 0; border-top:1px solid var(--line)} .uk-doc:first-of-type{border-top:0}
 .uk-di{flex:none; width:32px; height:32px; display:grid; place-items:center; border-radius:8px; background:var(--acc-soft); color:var(--acc)} .uk-di .ic{width:19px; height:19px}
-.uk-dt{flex:1; min-width:0} .uk-dt b{display:block; font-size:14px} .uk-dt small{display:block; color:var(--mute); font-size:13px; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.uk-dt{flex:1; min-width:0} .uk-dt b{display:block; font-size:14px; line-height:1.3} .uk-dt small{display:block; color:var(--mute); font-size:13px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .uk-da{display:flex; gap:6px; flex:none} .uk-da .btn{padding:6px 10px; font-size:14px}
 .uk-head{align-items:center !important; margin-bottom:12px !important} .uk-head h1{font-size:20px !important}
 .uk-chips, .uk-set{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:0 0 12px}
