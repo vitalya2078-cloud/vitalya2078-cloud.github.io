@@ -218,7 +218,8 @@ function fzRailAfter() {
   fzActs();
   // 2.22 (п. 69, 77): инструменты с подписями - в верхней строке, в одной капсуле с темой и пользователем; правой плавающей панели нет
   const cap = document.querySelector('.fz-cap'), rail = document.querySelector('.fz-right > .fz-rail'), acts = document.querySelector('.fz-right > .fz-acts');
-  if (cap && rail) { cap.prepend(rail); if (acts) rail.after(acts); document.body.classList.add('fz-topbar'); }
+  if (cap && rail) { cap.prepend(rail); if (acts) rail.after(acts); document.body.classList.add('fz-topbar');
+    const pops = document.querySelector('.fz-right > .rl-pops'), right = document.querySelector('.fz-right'); if (pops && right) right.after(pops); }   // всплывающие панели - вне скрытой колонки
   fzCapW();
   document.querySelectorAll('.fz-right > .fz-rail .rl-b[title]').forEach(b => { const l = b.querySelector('span'); b.dataset.tip = (l && l.textContent.trim() && !b.classList.contains('rl-tmb') ? l.textContent.trim() : b.title.replace(/ \(.*\)$/, '')); b.setAttribute('aria-label', b.title); b.removeAttribute('title'); });
   const box = $('.rl-pops'); if (!box) return;

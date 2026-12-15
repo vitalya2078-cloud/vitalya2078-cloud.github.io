@@ -46,7 +46,8 @@ function fzNowList() {
   try { if (typeof exitCan === 'function' && exitCan()) out.push({ tag: 'Конец курса', ic: 'list-checks', t: 'Пройдите выходной контроль', s: 'Те же разделы, что на входном, - посмотрите, что изменилось за курс.', go: c => `<button class="${c}" data-d="page" data-v="entry">Начать</button>` }); } catch (e) {}
   try {
     const p = typeof plEff === 'function' ? plEff() : null;
-    if (p) { const N = plNow(p); if (N.st === 'in') (p.weeks[N.i].items || []).filter(x => x.k !== 'x' && !(x.k === 'lab' && !LABS[x.v])).forEach(x => { const s = plSt(x); if (!s.done) out.push({ tag: 'По плану на этой неделе', ic: PL_K[x.k][2], t: plText(x), s: `По плану, неделя ${N.i + 1} · ${s.t}`, late: s.late, go: c => plGo(x, c), lab: x.k === 'lab' ? x.v : 0 }); }); }
+    if (p) { const N = plNow(p); if (N.st === 'in') (p.weeks[N.i].items || []).filter(x => x.k !== 'x' && !(x.k === 'lab' && !LABS[x.v])).forEach(x => { const s = plSt(x); if (!s.done) out.push({ tag: 'По плану на этой неделе', ic: PL_K[x.k][2], t: plText(x), s: `По плану, неделя ${N.i + 1} · ${s.t}`, late: s.late, go: c => plGo(x, c), lab: x.k === 'lab' ? x.v : 0 }); });
+      if (N.st === 'in' && p.weeks[N.i].memo) out.push({ tag: 'Заметка преподавателя', ic: 'calendar', t: p.weeks[N.i].memo, s: `По плану, неделя ${N.i + 1}`, go: () => '' }); }
   } catch (e) {}
   const n = fzNext();
   if (n && !out.some(x => x.lab === n)) { const S = labState(n, P.id), on = S && S.max;

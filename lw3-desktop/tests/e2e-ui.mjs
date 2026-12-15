@@ -15,7 +15,7 @@ await page.click('[data-d="register"]'); await W(200); must(await page.evaluate(
 await page.click('.fz-eula-ok [data-fz="eula"]'); await W(200); must((await page.locator('.fz-eula h4').count()) >= 8, 'нет текста лицензионного соглашения'); await page.keyboard.press('Escape'); await W(150);
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(400); await page.keyboard.press('Escape'); await W(800);
 // главная: блоки, вопрос дня, перевод единиц
-must(await page.locator('.fz-widgets .fz-w').count() >= 2, 'на главной нет блоков «Вопрос дня» и «Что повторить»');
+must(await page.locator('.fz-widgets .fz-w').count() >= 1 && await page.locator('.fz-now').count() === 1, 'на главной нет «Что делать сейчас» и «Вопроса дня»');
 await page.click('.fz-wqo button >> nth=0'); await W(200); must(await page.locator('.fz-wq .fz-verdict').count() === 1, 'вопрос дня не проверяется');
 must(await page.locator('.fz-mlabs .fz-ml').count() === await page.evaluate(() => labNums().length), 'на главной нет карточек работ');
 await page.click('[data-d="page"][data-v="ref"]'); await W(300); for (const [k, n] of [['mat', 4], ['nuc', 3], ['greek', 1]]) { await page.click(`[data-d="reft"][data-v="${k}"]`); await W(150); must(await page.locator('.fz-page .fz-w').count() >= n, 'справочник пуст: ' + k); }
@@ -23,10 +23,11 @@ await page.click('[data-d="reft"][data-v="base"]'); await W(200);
 await page.click('[data-d="uc-cat"][data-v="Скорость"]'); await pick('#uc-a', '1'); await pick('#uc-b', '0'); await page.fill('#uc-v', '36'); await W(100);
 must((await page.textContent('#uc-r')).trim() === '10', 'перевод 36 км/ч → м/с неверен: ' + await page.textContent('#uc-r')); await page.click('[data-d="page"][data-v="main"]'); await W(300);
 // меню: свернуть и развернуть
-// по умолчанию меню свёрнуто и раскрывается при наведении поверх страницы; булавка закрепляет, Ctrl+B переключает
+// от 1280 px меню по умолчанию с подписями (2.22); Ctrl+B сворачивает в значки, свёрнутое раскрывается при наведении, булавка закрепляет
 await page.mouse.move(800, 450); await W(600);
-must(await page.locator('.fz-app.mini').count() === 1 && !(await page.isVisible('.fz-nmb')), 'меню по умолчанию не свёрнуто или кнопка видна поверх логотипа');
-await page.hover('.fz-nav [data-v="notes"]'); await W(500); must(await page.locator('.fz-app.peek').count() === 1, 'меню не раскрылось при наведении');
+must(await page.locator('.fz-app.mini').count() === 0 && await page.isVisible('.fz-nav [data-v="notes"] span, .fz-nav [data-v="notes"]'), 'на 1366 меню по умолчанию без подписей');
+await page.keyboard.press('Control+b'); await W(200); must(await page.locator('.fz-app.mini').count() === 1, 'Ctrl+B не свернул меню');
+await page.mouse.move(800, 450); await W(300); await page.hover('.fz-nav [data-v="notes"]'); await W(500); must(await page.locator('.fz-app.peek').count() === 1, 'меню не раскрылось при наведении');
 await page.click('[data-d="navmini"]'); await W(200); must(await page.locator('.fz-app.mini, .fz-app.peek').count() === 0, 'булавка не закрепила меню');
 await page.keyboard.press('Control+b'); await W(200); must(await page.locator('.fz-app.mini').count() === 1, 'Ctrl+B не свернул меню');
 await page.keyboard.press('Control+b'); await W(200); must(await page.locator('.fz-app.mini').count() === 0, 'Ctrl+B не развернул меню');

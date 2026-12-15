@@ -91,7 +91,7 @@ ok(await page.evaluate(() => tViewRows('exam').length === 1 && tViewRows('entry'
 await page.click('.ec-tbl tr.r >> nth=0'); await W(300); ok(await page.locator('#modal .ec-secs').count() === 1 && /верно:/.test(await page.locator('#modal').textContent()), 'в подробностях нет разделов или верных ответов'); await shot('open'); await page.keyboard.press('Escape'); await W(200);
 const csv = await page.evaluate(() => tCsvEntry()); ok(csv.split('\r\n').length === 3 && /Динамика/.test(csv) && /7 кл\./.test(csv), 'CSV входного контроля');
 // журнал: столбец «Входной»
-await page.click('.fz-nav [data-t="tlab"][data-v="journal"]'); await W(300); ok(/Входной/.test(await page.locator('.tj').textContent()), 'в журнале нет столбца «Входной»');
+await page.click('.fz-nav [data-t="tlab"][data-v="grades"]'); await W(300); await page.click('.tsec [data-t="tlab"][data-v="journal"]'); await W(300); ok(/Входной/.test(await page.locator('.tj').textContent()), 'в журнале нет столбца «Входной»');
 // сеть училища: курсант без файла - сводка из его файла участника
 await page.evaluate(() => { NET.users.x = { id: 'x', role: 's', fio: 'Сетевой Семён Семёнович', group: '104', entry: { id: 'n', date: new Date().toISOString(), n: 30, right: 15, score: 50, grade: 2, sec: { 1: [1, 2], 12: [0, 3] } }, res: { fin: 70, tavg: null, tn: 0 } }; });
 await page.click('.fz-nav [data-t="tlab"][data-v="entry"]'); await W(300);

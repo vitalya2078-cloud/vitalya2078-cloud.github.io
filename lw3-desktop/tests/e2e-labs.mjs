@@ -221,7 +221,7 @@ const [jcsv] = await Promise.all([page.waitForEvent('download'), page.click('[da
 // сроки, сводка по классу, весь журнал в .xlsx
 await E(() => store.set('lw3d-tdue', { 9: '2020-01-01', 1: '2099-01-01' })); await page.click('[data-t="tlab"][data-v="journal"]'); await W(150);
 must(await page.locator('table.tj .tj-c.late').count() >= 1, 'журнал: просроченная работа не подсвечена'); await shot(page, 'teacher-journal');
-await page.click('[data-t="tlab"][data-v="summary"]'); await W(150); await shot(page, 'teacher-summary');
+await page.click('.fz-nav [data-t="tlab"][data-v="home"]'); await W(150); await page.click('.tsec [data-t="tlab"][data-v="summary"]'); await W(150); await shot(page, 'teacher-summary');
 must(await page.locator('.tsm-row').count() >= 1 && await page.locator('.tsm-ch i.late').count() >= 1 && await page.locator('.tsm-bar').count() >= 1, 'сводка по классу: нет долгов или слабых тем');
 const [xl] = await Promise.all([page.waitForEvent('download'), page.click('[data-t="xlsx"]')]); const xb = fs.readFileSync(await xl.path());
 must(xb[0] === 0x50 && xb[1] === 0x4b && xb.includes('xl/workbook.xml') && xb.includes('ЛР 5') && xb.includes('Экзамены'), 'журнал .xlsx неверный');

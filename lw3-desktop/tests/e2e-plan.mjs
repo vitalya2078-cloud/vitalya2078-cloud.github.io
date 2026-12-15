@@ -76,24 +76,22 @@ for (const [w, h, theme] of [[1366, 768, 'light'], [1920, 1080, 'dark']]) {
   await page.fill('#np-fio', 'Планов Пётр Петрович'); await page.fill('#np-group', '103'); await page.fill('#np-pw', '1234'); await page.fill('#np-pw2', '1234');
   await page.check('#np-eula'); await page.click('[data-d="register"]'); await page.waitForTimeout(500); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
   await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-  ok(await page.locator('.pl-tb').count() === 0, 'вкладки плана без плана');
+  ok(await page.locator('.fz-now [data-pl="all"]').count() === 0, 'кнопка «Весь план» без плана');
   await page.evaluate(t => continueFrom(t), planText); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !!plLocal()), 'план из файла не загрузился');
-  await page.waitForSelector('.pl-tile');
-  const tile = await page.locator('.pl-tile').textContent();
-  ok(/Неделя 3 из 18/.test(tile) && /Конспект темы 2/.test(tile) && /ЛР 4/.test(tile) && /Контрольная работа по теме 1/.test(tile), '«На этой неделе» не та неделя: ' + tile);
+  await page.waitForSelector('.fz-now [data-pl="all"]');
+  const tile = await page.locator('.fz-now').textContent();
+  ok(/По плану, неделя 3/.test(tile) && /Конспект темы 2/.test(tile) && /ЛР 4/.test(tile) && /Контрольная работа по теме 1/.test(tile), '«Что делать сейчас» без пунктов 3-й недели: ' + tile);
   ok(await page.evaluate(() => ui.main.scrollHeight <= ui.main.clientHeight + 2 && document.scrollingElement.scrollHeight <= innerHeight + 2), `главная с прокруткой ${w}×${h}`);
   if (O) await page.screenshot({ path: `${O}/plan-main-${w}.png` });
   // прочитать конспект - пункт отмечен сам
-  await page.click('.pl-tile [data-d="note"][data-v="t2"]'); await page.waitForFunction(() => PAGE === 'notes' && NOTE === 't2');
-  await page.evaluate(() => { PAGE = 'main'; NOTE = ''; render(); }); await page.waitForSelector('.pl-tile');
-  ok(await page.locator('.pl-tile .pl-row.done').count() === 1 && /прочитан/.test(await page.locator('.pl-tile .pl-row.done').textContent()), 'прочитанный конспект не отмечен');
+  await page.evaluate(() => document.querySelector('.fz-now [data-d="note"][data-v="t2"]').click()); await page.waitForFunction(() => PAGE === 'notes' && NOTE === 't2');
+  await page.evaluate(() => { PAGE = 'main'; NOTE = ''; render(); }); await page.waitForSelector('.fz-now');
+  ok(!/Конспект темы 2/.test(await page.locator('.fz-now').textContent()), 'прочитанный конспект остался в «Что делать сейчас»');
   // Помощник: «что мне сделать?» - по плану недели и со сроком ЛР из плана
   const hp = await page.evaluate(async () => { await fzChunk('helper'); await hpData(); const r = HP.answer('что мне сделать сегодня?', hpCtxFull()); return r.b.map(x => x.p || '').join(' ¶ '); });
   ok(/По плану занятий на этой неделе \(3-я\): подготовить допуск к ЛР 4/.test(hp) && /срок/i.test(hp), 'Помощник не знает план: ' + hp);
   // вкладки переключаются и запоминаются
-  await page.click('[data-pl="tab"][data-v="rp"]'); ok(await page.locator('.pl-tile').count() === 0 && await page.locator('.fz-rp').count() >= 1, 'вкладка «Что повторить» не открылась');
-  await page.click('[data-pl="tab"][data-v="plan"]'); await page.waitForSelector('.pl-tile');
   // весь план
   await page.click('[data-pl="all"]'); await page.waitForSelector('.pl-all');
   ok(await page.locator('.pl-w').count() === 18 && await page.locator('.pl-w.now').count() === 1 && /Выполнено 1 из/.test(await page.locator('#modal').textContent()), '«Весь план» неполный');
@@ -140,7 +138,7 @@ await page.fill('#np-fio', 'Сетевой Олег Олегович'); await pa
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await page.waitForTimeout(500); await page.keyboard.press('Escape');
 await page.evaluate(() => netSync(true)); await page.waitForTimeout(300); await page.evaluate(() => { lsSet('fz-rptab', 'plan'); render(); });
 ok(await page.evaluate(() => !plLocal() && !!plEff()), 'курсант не получил план по сети');
-ok(/Неделя 3 из 18/.test(await page.locator('.pl-tile').textContent()), 'план по сети не на главной');
+ok(/По плану, неделя 3/.test(await page.locator('.fz-now').textContent()) && await page.locator('.fz-now [data-pl="all"]').count() === 1, 'план по сети не на главной');
 
 ok(!errors.length, 'ошибки на странице: ' + errors.join(' | '));
 console.log('e2e-plan: PASS');
