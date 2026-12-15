@@ -33,3 +33,38 @@ function examBtnNote(topic) {
 }
 // кабинет: +1 попытка всем экзаменам курсанта (учётная запись на этом компьютере)
 function examBonus(pid) { const k = testKey(pid), T = store.get(k, null) || { self: {}, att: [] }; T.bonus = (+(T.bonus || 0)) + 1; store.set(k, T); return T.bonus; }
+
+/* =====================================================================
+   Главная курсанта, 2.22 (TODO п. 66, 70, 78): одна область «Что делать сейчас».
+   Порядок: входной контроль → задания преподавателя → выходной контроль → план этой недели → следующая ЛР → работа над ошибками.
+   Первый пункт - крупно с единственной оранжевой кнопкой (Enter), остальные - строками.
+   ===================================================================== */
+function fzNowList() {
+  const out = [], P = PROFILE;
+  try { if (typeof entryAtt === 'function' && !entryAtt()) out.push({ tag: 'Сначала', ic: 'list-checks', t: 'Пройдите входной контроль', s: '30 вопросов по школьной физике 7–11 классов. Преподаватель увидит, с чем вы пришли на курс, и в конце сравнит с выходным.', go: c => `<button class="${c}" data-d="page" data-v="entry">Начать</button>` }); } catch (e) {}
+  try { if (typeof asgMine === 'function') asgMine().filter(x => !x.done).forEach(x => out.push({ tag: 'Задание преподавателя', ic: asgKinds[x.k][0], t: asgText(x), s: `${x.due ? `Срок - ${asgDueTxt(x.due)}` : 'Без срока'}${x.by ? ` · ${x.by}` : ''}`, late: x.due && asgLate(x.due), asg: x.id, go: c => asgGo(x, c) })); } catch (e) {}
+  try { if (typeof exitCan === 'function' && exitCan()) out.push({ tag: 'Конец курса', ic: 'list-checks', t: 'Пройдите выходной контроль', s: 'Те же разделы, что на входном, - посмотрите, что изменилось за курс.', go: c => `<button class="${c}" data-d="page" data-v="entry">Начать</button>` }); } catch (e) {}
+  try {
+    const p = typeof plEff === 'function' ? plEff() : null;
+    if (p) { const N = plNow(p); if (N.st === 'in') (p.weeks[N.i].items || []).filter(x => x.k !== 'x' && !(x.k === 'lab' && !LABS[x.v])).forEach(x => { const s = plSt(x); if (!s.done) out.push({ tag: 'По плану на этой неделе', ic: PL_K[x.k][2], t: plText(x), s: `По плану, неделя ${N.i + 1} · ${s.t}`, late: s.late, go: c => plGo(x, c), lab: x.k === 'lab' ? x.v : 0 }); }); }
+  } catch (e) {}
+  const n = fzNext();
+  if (n && !out.some(x => x.lab === n)) { const S = labState(n, P.id), on = S && S.max;
+    out.push({ tag: on ? 'Продолжить' : 'Следующая работа', ic: 'flask-conical', cover: n, t: `ЛР № ${n}. ${labTitle(n)}`, s: on ? labStatus(n, S) : FZWHY || 'Работа ещё не начата.', go: c => `<button class="${c}" data-d="lab" data-v="${n}">${on ? 'Продолжить' : 'Начать'}</button>` }); }
+  try { const T = tsLoad(), w = BANK ? BANK.topics.map(tp => [tp, bankTopic(tp.id).filter(q => T.self[q.id] === 0).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0] : null;
+    if (w) out.push({ tag: 'Повторить', ic: 'rotate-ccw', t: `Работа над ошибками: ${w[0].title}`, s: `Ошибок в самопроверке: ${w[1]}`, go: c => `<button class="${c}" data-fz="selfw" data-v="${w[0].id}">Решать</button>` }); } catch (e) {}
+  return out;
+}
+function fzNowHtml() {
+  const L = fzNowList(), m = L[0], rest = L.slice(1, 5), hasPlan = typeof plEff === 'function' && !!plEff();
+  const done = typeof asgMine === 'function' ? asgMine().filter(x => x.done) : [];
+  const mk = (x, big) => x.asg ? `<button class="btn ${big ? 'line' : 'ghost'} fz-ndone" data-asg="done" data-v="${x.asg}" title="Отметить: сделано">${ic('check')}${big ? ' Сделано' : ''}</button>` : '';
+  const main = m ? `<div class="fz-nmain${m.late ? ' late' : ''}">${m.cover ? `<img src="${cover(m.cover)}" alt="">` : `<span class="fz-nbig">${ic(m.ic)}</span>`}<div>
+      <span class="fz-n">${esc(m.tag)}${m.late ? ' · срок прошёл' : ''}</span><h2>${esc(m.t)}</h2><p>${esc(m.s)}</p>
+      <div class="fz-nact">${(m.go('btn') || '').replace('<button ', '<button data-go ').replace('</button>', ` ${ic('chevron-right')}<kbd class="fz-kb">Enter</kbd></button>`)}${mk(m, true)}</div></div></div>`
+    : `<div class="fz-nmain"><span class="fz-nbig">${ic('circle-check')}</span><div><span class="fz-n">Всё сделано</span><h2>Все лабораторные работы защищены</h2><p>Результаты - в разделе «Мои результаты».</p><div class="fz-nact"><button class="btn" data-d="page" data-v="results" data-go>Мои результаты</button></div></div></div>`;
+  const row = x => `<div class="fz-nrow${x.late ? ' late' : ''}"><span class="fz-nic">${ic(x.ic)}</span><div><b title="${esc(x.t)}">${esc(x.t)}</b><small>${esc(x.tag === 'Следующая работа' || x.tag === 'Продолжить' ? x.s : x.s)}</small></div>${x.go('btn line') || ''}${mk(x)}</div>`;
+  return `<section class="fz-tile fz-now"><div class="fz-wh"><h2>Что делать сейчас</h2>${hasPlan ? `<button class="btn ghost" data-pl="all">${ic('calendar')} Весь план</button>` : ''}</div>
+    ${main}${rest.length ? `<div class="fz-nrows">${rest.map(row).join('')}</div>` : ''}
+    ${done.length ? `<p class="fz-ndl">${ic('circle-check')} Сделано заданий преподавателя: ${done.length}${done.some(x => x.mark) ? ` <button class="lnk" data-asg="list">показать</button>` : ''}</p>` : ''}</section>`;
+}

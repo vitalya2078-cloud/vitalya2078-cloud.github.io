@@ -61,7 +61,7 @@ function pgEntry() {
   const exitBox = x ? `<div class="ec-exit"><span class="fz-n">Выходной контроль</span><div class="ec-score"><span class="fz-big g${x.grade}">${x.score}</span><div><b>Оценка «${x.grade}» · ${tDeltaTxt(x.score - a.score)} к входному</b><p class="mute">Верно ${x.right} из ${x.n}${x.aborted ? ' · контроль был прерван' : ''}. Пройден ${new Date(x.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}.</p></div></div>
         <button class="btn line" data-fz="examfile" data-v="${x.id}">${ic('file-text')} Файл выходного контроля</button></div>`
     : exitCan() ? `<div class="ec-exit on"><span class="fz-n">Выходной контроль открыт</span><p>Те же 12 разделов, но другие вопросы. Сравните, что изменилось за курс. Попытка одна.</p><button class="btn" data-fz="exit">${ic('play')} Начать выходной контроль</button></div>`
-    : `<p class="mute small">${ic('lock')} Выходной контроль по тем же разделам откроется в конце курса: после итогового экзамена или когда его откроет преподаватель.</p>`;
+    : `<p class="mute small ec-xlock">${ic('lock')} Выходной контроль по тем же разделам откроется в конце курса: после итогового экзамена или когда его откроет преподаватель.</p>`;
   return pgHead('Входной контроль', `Пройден ${new Date(a.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}`) +
     `<div class="ec-wrap"><section class="fz-tile ec-start"><span class="fz-n">Ваш результат</span>
       <div class="ec-score"><span class="fz-big g${a.grade}">${a.score}</span><div><b>Оценка «${a.grade}» — ${GRADE_T[a.grade]}</b><p class="mute">Верно ${a.right} из ${a.n}${a.aborted ? ' · контроль был прерван' : ''}. Время — ${Math.floor(a.spent / 60)} мин.</p></div></div>

@@ -62,7 +62,7 @@ function vTeacher() {
   document.body.classList.add('noside', 'fzapp'); ui.side.innerHTML = '';
   if (typeof TLAB === 'number') TLASTLAB = TLAB;
   TVIEW = tViewRows(TLAB);
-  ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat })[TLAB]()
+  ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat, asg: vTeacherAsg })[TLAB] ? ({ home: vTeacherHome, journal: vTeacherJournal, files: vTeacherFiles, exam: vTeacherExam, entry: vTeacherEntry, task: vTeacherTask, tbank: vTeacherTBank, knotes: vTeacherKNotes, umk: vTeacherUmk, plan: vTeacherPlan, acc: vTeacherAcc, summary: vTeacherSummary, grades: vTeacherGrades, tchat: vTeacherChat, asg: vTeacherAsg })[TLAB]()
     : TLAB !== 3 ? vTeacherLab() : vTeacher3();
   ui.main.innerHTML = tShell(ui.main.innerHTML);
   tCompact(); tSecTabs(); if (typeof tAfterView === 'function') tAfterView();
@@ -338,7 +338,7 @@ function tCsvLab() {
    Курсанты (учётные записи на этом компьютере), Файлы и папка (загрузка, папка класса, демо, очистка). */
 const TNAVG = [['', [['home', 'Обзор', 'house']]], ['Проверка', [['labs', 'Работы курсантов', 'flask-conical'], ['exam', 'Экзамены', 'graduation-cap'], ['entry', 'Входной контроль', 'list-checks'], ['task', 'Решения задач', 'square-function']]], ['Класс', [['grades', 'Журнал', 'clipboard-list'], ['acc', 'Курсанты', 'users'], ['tchat', 'Чат кафедры', 'message-square-text']]], ['Материалы', [['plan', 'План занятий', 'calendar'], ['tbank', 'Конструктор задач', 'pencil'], ['knotes', 'Конструктор конспектов', 'notebook-pen'], ['umk', 'УМК дисциплины', 'library']]]];
 /* разделы с вкладками: «Обзор» (обзор, сводка, файлы) и «Журнал» (оценки, сдача работ) - один пункт меню на раздел */
-const TSEC = { home: ['Обзор', [['home', 'Обзор'], ['summary', 'Сводка по классу'], ['files', 'Файлы и папка']]], grades: ['Журнал', [['grades', 'Оценки'], ['journal', 'Сдача работ']]] };
+const TSEC = { home: ['Обзор', [['home', 'Обзор'], ['summary', 'Сводка по классу'], ['files', 'Файлы и папка']]], grades: ['Журнал', [['grades', 'Оценки'], ['journal', 'Сдача работ'], ['asg', 'Задания']]] };
 const tSecOf = k => Object.keys(TSEC).find(s => TSEC[s][1].some(x => x[0] === k)) || k;
 function tSecTabs() {
   const sec = tSecOf(TLAB), S = TSEC[sec]; if (!S) return;

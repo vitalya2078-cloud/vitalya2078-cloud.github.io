@@ -2155,3 +2155,39 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 .ql-box{display:grid; justify-items:center; text-align:center; gap:8px; padding:40px 20px; color:var(--tx2)} .ql-box .ic{width:34px; height:34px; color:var(--acc)} .ql-box b{font-size:16px; color:var(--tx)} .ql-box p{margin:0; max-width:340px}
 .fz-exb{display:inline-grid; justify-items:center; gap:2px} .fz-tries{font:600 11.5px var(--ui); color:var(--mute); white-space:nowrap; display:inline-flex; gap:4px; align-items:center} .fz-tries.fzt-no{color:var(--bad)} .fz-tries .ic{width:12px; height:12px}
 .btn.off{opacity:.55} .fz-final .fz-tries{margin-top:6px}
+
+.ec-xlock{display:flex; gap:8px; align-items:flex-start; margin:12px 0 0} .ec-xlock .ic{flex:none; width:15px; height:15px; margin-top:2px}
+/* главная курсанта 2.22: «Что делать сейчас» - одна крупная область, остальное строками (п. 66, 70, 78) */
+.fz-now .fz-wh h2{font-size:18px; font-weight:700; margin:0}
+.fz-nmain{display:grid; grid-template-columns:130px minmax(0,1fr); gap:16px; align-items:center; padding:4px 0 12px}
+.fz-nmain img{width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:12px}
+.fz-nbig{display:grid; place-items:center; aspect-ratio:16/10; border-radius:12px; background:var(--acc-soft); color:var(--acc)} .fz-nbig .ic{width:40px; height:40px}
+.fz-nmain h2{font-size:18px; font-weight:700; margin:2px 0} .fz-nmain p{margin:2px 0 10px; color:var(--mute); font-size:14px}
+.fz-nmain.late .fz-n{color:var(--bad)}
+.fz-nact{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.fz-nrows{display:grid; border-top:1px solid var(--line)}
+.fz-nrow{display:grid; grid-template-columns:32px minmax(0,1fr) auto auto; gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line)}
+.fz-nrow:last-child{border-bottom:0}
+.fz-nic{display:grid; place-items:center; width:32px; height:32px; border-radius:8px; background:var(--card2); color:var(--tx)} .fz-nic .ic{width:16px; height:16px}
+.fz-nrow b{display:block; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .fz-nrow small{display:block; font-size:12px; color:var(--mute)}
+.fz-nrow.late small{color:var(--bad)} .fz-nrow .btn{padding:6px 14px; min-height:0}
+.fz-nrow .fz-ndone{padding:6px 8px}
+.fz-ndl{display:flex; align-items:center; gap:6px; margin:8px 0 0; font-size:13px; color:var(--ok)} .fz-ndl .ic{width:15px; height:15px}
+.asg-dl .fz-nrow{grid-template-columns:32px minmax(0,1fr) auto}
+.fz-progt .fz-stats{gap:0} .fz-progt .fz-stat{background:none; border-radius:0; padding:4px 12px; border-left:1px solid var(--line)} .fz-progt .fz-stat:first-child{border-left:0; padding-left:0}
+.fz-progt h2{font-size:18px; font-weight:700; margin:0 0 8px}
+@media (min-width:1101px){
+  .fz-mainx.v2{grid-template-areas:"next prog" "next wq" "lh wq" "labs wq"; grid-template-rows:auto 1fr auto auto}
+  .fz-mainx.v2 .fz-hero>section:nth-child(1){align-self:stretch}
+  .fz-mainx.v2 .fz-widgets>:nth-child(1){margin-top:14px; align-self:start}
+}
+/* задания преподавателя (кабинет) */
+.asg-t td{vertical-align:middle} .asg-t td.bad{color:var(--bad)} .asg-k{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:8px; background:var(--card2); vertical-align:middle; margin-right:6px} .asg-k .ic{width:14px; height:14px}
+.asg-empty{display:grid; justify-items:center; gap:6px; padding:36px 20px; text-align:center} .asg-empty>.ic{width:36px; height:36px; color:var(--acc)} .asg-empty h2{margin:4px 0 0; font-size:18px}
+.asg-form{display:grid; gap:12px; min-width:min(560px, 80vw)} .asg-form label{display:grid; gap:4px; font-weight:600; font-size:14px} .asg-form select, .asg-form input{font:inherit; font-weight:400}
+
+@media (max-height:820px){ .fz-nrow:nth-child(n+4){display:none} }
+
+/* п. 68: названия ЛР в списке полностью - без многоточий */
+.fz-ltc{aspect-ratio:16/7} .fz-ltb b{font-size:12px; line-height:1.25; display:block; -webkit-line-clamp:unset; overflow:visible; min-height:5em}
+@media (min-width:1600px){ .fz-ltc{aspect-ratio:16/8} .fz-ltb b{font-size:13.5px; min-height:3.75em} }

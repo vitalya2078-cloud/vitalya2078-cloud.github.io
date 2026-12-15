@@ -33,7 +33,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let NAVMINI = lsGet('fz-nav-mini', '1') === '1';
 function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
-  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, entry: pgEntry, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, sims: pgSims, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), ship: () => fzNeed('ship', () => pgShip()), optics2: () => fzNeed('optics2', () => pgOptics2()), circuits: () => fzNeed('circuits', () => pgCircuits()), gas: () => fzNeed('gas', () => pgGas()), waves: () => fzNeed('waves', () => pgWaves()), compass: () => fzNeed('compass', () => pgCompass()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
+  const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx v2">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, entry: pgEntry, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, sims: pgSims, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), ship: () => fzNeed('ship', () => pgShip()), optics2: () => fzNeed('optics2', () => pgOptics2()), circuits: () => fzNeed('circuits', () => pgCircuits()), gas: () => fzNeed('gas', () => pgGas()), waves: () => fzNeed('waves', () => pgWaves()), compass: () => fzNeed('compass', () => pgCompass()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
   const tip = t => (NAVMINI || (PAGE === 'tasks' && TK)) ? ` title="${t}"` : '';
   const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
   PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
@@ -286,16 +286,13 @@ function fzNext() {   // продолжить: начатая и не защищ
   return free[0];
 }
 function pgMain() {
-  const n = fzNext(), T = tsLoad(), done = labNums().filter(k => { const S = labState(k, PROFILE.id); return S && S.done; }).length;
+  const T = tsLoad(), done = labNums().filter(k => { const S = labState(k, PROFILE.id); return S && S.done; }).length;
   const ex = T.att.filter(a => a.kind === 'exam'), last = ex[0], solved = Object.values(T.self).filter(v => v === 1).length;
   const name = PROFILE.fio.split(/\s+/).slice(1).join(' ') || PROFILE.fio;
-  const S = n ? labState(n, PROFILE.id) : null;
   return pgHead(`Здравствуйте, ${esc(name)}!`, `${esc(PROFILE.group ? PROFILE.group + ' класс · ' : '')}${new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}`,
     '') +
-    `<div class="fz-hero"><section class="fz-tile">${n ? `<div class="fz-cont"><img src="${cover(n)}" alt=""><div><span class="fz-n">${S && S.max ? 'Продолжить' : 'Следующая работа'}</span><h2>ЛР № ${n}. ${esc(labTitle(n))}</h2>
-        <p>${S && S.max ? esc(labStatus(n, S)) : FZWHY ? esc(FZWHY) : 'Работа ещё не начата.'}</p><button class="btn" data-d="lab" data-v="${n}" data-go>${S && S.max ? 'Продолжить работу' : 'Начать работу'} ${ic('chevron-right')}<kbd class="fz-kb">Enter</kbd></button></div></div>`
-      : `<h2>Все лабораторные работы защищены</h2><p>Отличная работа! Результаты — в разделе «Мои результаты».</p><button class="btn" data-d="page" data-v="results">Мои результаты</button>`}</section>
-      <section class="fz-tile"><h2>Прогресс</h2><div class="fz-stats"><div class="fz-stat" title="Лабораторных работ защищено"><b>${done} / ${labNums().length}</b><span>работ</span></div>
+    `<div class="fz-hero">${fzNowHtml()}
+      <section class="fz-tile fz-progt"><h2>Прогресс</h2><div class="fz-stats"><div class="fz-stat" title="Лабораторных работ защищено"><b>${done} / ${labNums().length}</b><span>работ</span></div>
         <div class="fz-stat" title="Вопросов тестов решено верно"><b>${solved}</b><span>вопросов</span></div><div class="fz-stat" title="${last ? `Последний экзамен: ${nPl(last.score, 'балл', 'балла', 'баллов')}, оценка «${last.grade}»` : 'Экзамены ещё не сдавались'}"><b>${last ? last.score : '—'}</b><span>экзамен</span></div></div></section></div>`;
 }
 // лабораторные: все 14 работ компактными плитками на одном экране; справа - выбранная работа крупно
@@ -320,7 +317,7 @@ function pgLabs() {
   const tiles = ns.map(n => { const x = labInfo(n);
     return `<button class="fz-lt ${x.k}${n === LSEL ? ' sel' : ''}" data-d="lab" data-v="${n}" data-lsel="${n}" title="${esc(labTitle(n))}">
       <span class="fz-ltc"><img src="${cover(n)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nocov')">${x.k === 'done' ? `<span class="fz-ok">${ic('circle-check')}</span>` : ''}</span>
-      <span class="fz-ltb"><span class="fz-n">ЛР ${n}</span><b>${esc(labTitle(n))}</b><span class="fz-bar"><i style="width:${Math.round(x.at / x.N * 100)}%"></i></span></span></button>`; }).join('');
+      <span class="fz-ltb"><span class="fz-n">ЛР ${n}</span><b>${esc(labTitle(n).replace(/\.+$/, ''))}</b><span class="fz-bar"><i style="width:${Math.round(x.at / x.N * 100)}%"></i></span></span></button>`; }).join('');
   return pgHead('Лабораторные работы', `Защищено ${done} из ${ns.length}`) +
     `<div class="fz-labsx"><div class="fz-ltg">${tiles}</div><aside class="fz-lsel" id="fz-lsel">${labSelHtml(LSEL)}</aside></div>`;
 }
