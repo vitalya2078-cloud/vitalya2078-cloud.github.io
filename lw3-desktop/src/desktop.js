@@ -215,16 +215,16 @@ function vHome() {
   const sel = ps.find(p => p.id === ASEL) || null;
   const pwField = (id, lab, ac = 'current-password') => `<label class="field">${lab}<input type="password" id="${id}" autocomplete="${ac}"></label>`;
   const login = !ps.length ? `<p class="mute">На этом компьютере ещё нет учётных записей. Зарегистрируйтесь, это займёт минуту.</p>`
-    : `<p class="mute small">Выберите свою учётную запись:</p><div class="fz-acc">${ps.map(p => `<button data-d="acc" data-v="${p.id}" class="${p.id === ASEL ? 'on' : ''}">${ava(p.fio)}<span><b>${esc(p.fio)}</b><small>${esc(p.group || 'класс не указан')}</small></span></button>`).join('')}</div>
+    : `<p class="mute small">Выберите свою учётную запись:</p><div class="fz-acc">${ps.map(p => `<button data-d="acc" data-v="${p.id}" class="${p.id === ASEL ? 'on' : ''}">${ava(p.fio)}<span><b>${esc(p.fio)}</b><small>${esc(p.group || grpW('n') + grpG(' не указан', ' не указана'))}</small></span></button>`).join('')}</div>
       ${sel ? (acctHasPw(sel) ? `${pwField('au-pw', 'Пароль')}<button class="btn cta wide big mt" data-d="login" data-primary>Войти ${kbd('Enter')}</button><p class="mute small" style="margin-top:10px">Забыли пароль? Его сбросит преподаватель в режиме преподавателя.</p>`
         : `<p class="mute small">${sel.pwReset ? 'Пароль сброшен преподавателем.' : 'У этой учётной записи ещё нет пароля.'} Придумайте новый:</p>${pwField('au-n1', 'Новый пароль', 'new-password')}${pwField('au-n2', 'Ещё раз', 'new-password')}<button class="btn wide big mt" data-d="setpw" data-primary>Сохранить и войти ${kbd('Enter')}</button>`) : ''}
       ${sel ? `<button type="button" class="fz-lnk fz-dell" data-d="acc-del" data-v="${sel.id}">${ic('trash-2')} Удалить эту учётную запись</button>` : ''}`;
   const reg = `<div style="display:grid; gap:12px"><label class="field">ФИО<input id="np-fio" placeholder="Иванов Иван Иванович" autocomplete="off"></label>
-      <label class="field">Класс<input id="np-group" placeholder="103" autocomplete="off"></label><div class="fz-pw2">${pwField('np-pw', 'Пароль', 'new-password')}${pwField('np-pw2', 'Пароль ещё раз', 'new-password')}</div>
+      <label class="field">${grpW('n', 1)}<input id="np-group" placeholder="103" autocomplete="off"></label><div class="fz-pw2">${pwField('np-pw', 'Пароль', 'new-password')}${pwField('np-pw2', 'Пароль ещё раз', 'new-password')}</div>
       <label class="fz-eula-ok"><input type="checkbox" id="np-eula"><span>Я принимаю условия <button type="button" class="fz-lnk" data-fz="eula">лицензионного соглашения</button></span></label>
       <button class="btn cta wide big mt" data-d="register" data-primary>Зарегистрироваться ${kbd('Enter')}</button>
       <p class="mute small">Учётная запись и результаты хранятся только на этом компьютере.</p></div>`;
-  const feat = [['flask-conical', '14 лабораторных работ', 'По методическим указаниям кафедры: допуск, опыты, обработка результатов, отчёт и защита.'],
+  const feat = [['flask-conical', '14 лабораторных работ', 'По методическим указаниям ' + depW('g') + ': допуск, опыты, обработка результатов, отчёт и защита.'],
     ['graduation-cap', `${nPl(BANK_N, 'вопрос', 'вопроса', 'вопросов')} по 9 темам`, 'Самопроверка с разбором, экзамены по темам и итоговый экзамен по 100-балльной шкале.'],
     ['notebook-pen', 'Конспекты и видеоуроки', 'Определения, законы и формулы по каждой теме курса физики.'],
     ['shield-check', 'Результаты для преподавателя', 'Отчёты и результаты экзаменов сохраняются в файлы, защищённые от изменения.']];
@@ -464,6 +464,7 @@ $('#file-in').addEventListener('change', async e => {
 });
 function continueFrom(text) {
   if (/"format"\s*:\s*"fz-notes"/.test(text.slice(0, 200))) return knImport(text);
+  if (/"format"\s*:\s*"fz-org"/.test(text.slice(0, 200))) return orgImport(text);   // профиль учебного заведения (app-core.js)
   if (/"format"\s*:\s*"fz-plan"/.test(text.slice(0, 200))) return plImport(text);
   if (/"format"\s*:\s*"fz-qfix"/.test(text.slice(0, 200))) return qfImport(text);
   if (/"format"\s*:\s*"fz-backup"/.test(text.slice(0, 200))) return fzBackupLoad(text);
@@ -507,7 +508,7 @@ function acctDelete(id) { store.set(PKEY, profiles().filter(x => x.id !== id)); 
 function askDelete(id) {
   const p = profiles().find(x => x.id === id); if (!p) return;
   modal(`${ic('trash-2')} Удалить учётную запись`, `<div class="fz-delbox">
-    <p>Будут удалены учётная запись <b>${esc(p.fio)}</b>${p.group ? ` (${esc(p.group)} класс)` : ''}, все её лабораторные работы и результаты тестов на этом компьютере. <b>Вернуть их будет нельзя.</b></p>
+    <p>Будут удалены учётная запись <b>${esc(p.fio)}</b>${p.group ? ` (${esc(p.group)} ${grpW('n')})` : ''}, все её лабораторные работы и результаты тестов на этом компьютере. <b>Вернуть их будет нельзя.</b></p>
     <p class="mute small">Файлы работ и экзаменов, уже сохранённые для преподавателя, не удаляются.</p>
     ${acctHasPw(p) ? `<label class="field">Пароль этой учётной записи<input type="password" id="del-pw" autocomplete="current-password"></label>` : ''}
     <p class="fz-msg" id="del-msg"></p>

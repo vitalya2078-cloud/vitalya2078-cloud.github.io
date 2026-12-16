@@ -29,7 +29,7 @@ function vLicense() {
   const why = { none: 'Программа ещё не активирована на этом компьютере', expired: `Срок действия ключа закончился ${licDate(LIC.expires)}`,
     clock: 'Дата на компьютере переведена назад. Установите правильную дату и перезапустите программу' }[LIC.state] || '';
   const parts = String(LIC.code).split('-');
-  const steps = [['copy', 'Скопируйте код', 'Код этого компьютера показан справа.'], ['school', 'Передайте его на кафедру', 'Кафедра физики и общетехнических дисциплин выдаст ключ.'], ['key-round', 'Вставьте ключ', 'Программа запомнит его, вводить повторно не нужно.']];
+  const steps = [['copy', 'Скопируйте код', 'Код этого компьютера показан справа.'], ['school', 'Передайте его ' + (orgP().dep === 'kafedra' ? 'на кафедру' : 'в ' + depW('a')), 'Кафедра физики и общетехнических дисциплин выдаст ключ.'], ['key-round', 'Вставьте ключ', 'Программа запомнит его, вводить повторно не нужно.']];
   ui.main.innerHTML = `<div class="login fz-login"><div class="fz-lgrid fz-lact">
     <section class="fz-lhero"><div class="fz-lbrand">${LOGO}<div><h1>Активация</h1><p>${esc(why)}</p></div></div>
       <ol class="fz-lsteps">${steps.map(([i, t, d]) => `<li>${ic(i)}<div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol></section>

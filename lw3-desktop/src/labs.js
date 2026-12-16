@@ -41,16 +41,16 @@ function vApp() {
   ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''} ${mini && !NAVMINI ? 'force' : ''}"><nav class="fz-nav">
       <div class="fz-brow"><button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>${esc(orgShort())}</small></span></button><button class="tb-ic fz-nmb" data-d="navmini" title="${NAVMINI ? 'Закрепить меню открытым' : 'Сворачивать меню (раскрывается при наведении)'} (Ctrl+B)">${ic(NAVMINI ? 'pin' : 'panel-left-close')}</button></div>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
-      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t, i]) => `<button class="fz-ni ${PAGE === k || (k === 'sims' && SIM_PAGES.includes(PAGE)) ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
+      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${grpTxt(g)}</span></div>` : '') + items.map(([k, t0, i], _, __, t = grpTxt(t0)) => `<button class="fz-ni ${PAGE === k || (k === 'sims' && SIM_PAGES.includes(PAGE)) ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
     </nav><div class="fz-col">${fzBar(H)}<main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${body}</main></div><div class="fz-right">${fzRail()}<div class="fz-acts" hidden></div></div><div class="fz-cap">${fzCapTmr()}<button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button>
       <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">
-        <div class="fz-umenu" ${UMENU ? '' : 'hidden'}><div class="fz-umh">${ava(p.fio)}<div><b>${esc(p.fio)}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></div></div>
+        <div class="fz-umenu" ${UMENU ? '' : 'hidden'}><div class="fz-umh">${ava(p.fio)}<div><b>${esc(p.fio)}</b><small>${esc(p.group ? p.group + ' ' + grpW('n') : '')}</small></div></div>
           ${NAVME.map(([k, t, i]) => `<button class="fz-ui ${PAGE === k ? 'on' : ''}" data-d="page" data-v="${k}">${ic(i)}<span>${t}</span></button>`).join('')}
           <button class="fz-ui" data-d="import">${ic('file-text')}<span>Открыть файл работы</span></button>
           <button class="fz-ui" data-d="help">${ic('circle-help')}<span>Как проходит работа</span></button>
           <button class="fz-ui out" data-d="home">${ic('log-out')}<span>Выйти</span></button></div>
-        <button class="fz-meb" data-d="umenu" title="Мои результаты, профиль, выход" aria-expanded="${UMENU}"><span class="fz-mt"><b>${esc(short(p.fio))}</b><small>${esc(p.group ? p.group + ' класс' : '')}</small></span>${ava(p.fio)}</button>
+        <button class="fz-meb" data-d="umenu" title="Мои результаты, профиль, выход" aria-expanded="${UMENU}"><span class="fz-mt"><b>${esc(short(p.fio))}</b><small>${esc(p.group ? p.group + ' ' + grpW('n') : '')}</small></span>${ava(p.fio)}</button>
         </div></div></div>`;
   fzAfter(); fzRailAfter();
 }
@@ -111,7 +111,7 @@ function simGuide(k) {
 /* шапка страницы: одна панель с правой колонкой (буквой Г, как в работе); заголовок страницы - в шапке */
 function fzBar(H) {
   const x0 = PAGE === 'notes' && NOTE && NOTES && NOTES.byId[NOTE], x = x0 && typeof noteEff === 'function' ? noteEff(x0) : x0;
-  const lbl = ([...NAVG.flatMap(g => g[1]), ...NAVME, ['about', 'О программе'], ['helper', 'Помощник']].find(a => a[0] === PAGE) || [])[1] || '';
+  const lbl = grpTxt(([...NAVG.flatMap(g => g[1]), ...NAVME, ['about', 'О программе'], ['helper', 'Помощник']].find(a => a[0] === PAGE) || [])[1] || '');
   const crumb = (a, t) => `<button class="fz-cr" ${a}>${t}</button>${ic('chevron-right')}`;
   let t = H ? H.t : lbl, sub = H ? H.sub : '', extra = H ? H.extra : '', lead = H && H.lead ? H.lead : '';
   if (SIM_PAGES.includes(PAGE) && !x) { t = crumb('data-d="page" data-v="sims"', 'Тренажёры') + `<span>${t}</span>`; }
@@ -306,7 +306,7 @@ function fzNext() {   // продолжить: начатая и не защищ
 }
 function pgMain() {
   const name = PROFILE.fio.split(/\s+/).slice(1).join(' ') || PROFILE.fio;
-  return pgHead(`Здравствуйте, ${esc(name)}!`, `${esc(PROFILE.group ? PROFILE.group + ' класс · ' : '')}${new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}`,
+  return pgHead(`Здравствуйте, ${esc(name)}!`, `${esc(PROFILE.group ? PROFILE.group + ' ' + grpW('n') + ' · ' : '')}${new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}`,
     '') + `<div class="fz-hero">${fzNowHtml()}</div>`;
 }
 // лабораторные: все 14 работ компактными плитками на одном экране; справа - выбранная работа крупно
@@ -386,7 +386,7 @@ function pgProfile() {
   const tb = (k, t, i) => `<button class="${PTAB === k ? 'on' : ''}" data-d="ptab" data-v="${k}">${ic(i)} ${t}</button>`;
   const head = `<div class="fz-ph fz-phx"><div><h1>Профиль</h1></div><div class="fz-pt">${tb('sum', 'Успехи', 'chart-column')}${tb('set', 'Настройки', 'settings')}</div></div>`;
   if (PTAB === 'set') return head + `<div class="fz-pcards fz-pcx"><div class="fz-pccol"><section class="fz-tile"><h2>${ic('user-pen')} Данные</h2><div class="fz-form"><label class="field">ФИО<input id="pf-fio" value="${esc(p.fio)}" autocomplete="off"></label>
-      <label class="field">Класс<input id="pf-group" value="${esc(p.group || '')}" autocomplete="off"></label><div class="fz-frow"><button class="btn" data-d="pf-save">${ic('circle-check')} Сохранить</button><button class="btn line" data-d="home">${ic('log-out')} Выйти</button></div></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
+      <label class="field">${grpW('n', 1)}<input id="pf-group" value="${esc(p.group || '')}" autocomplete="off"></label><div class="fz-frow"><button class="btn" data-d="pf-save">${ic('circle-check')} Сохранить</button><button class="btn line" data-d="home">${ic('log-out')} Выйти</button></div></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
       <label class="field">Новый пароль<input type="password" id="pf-n1" autocomplete="new-password"></label><label class="field">Ещё раз<input type="password" id="pf-n2" autocomplete="new-password"></label>
       <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('message-circle')} Помощник и экран</h2>
       <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: буква в формуле, «Объяснить», «Почему?»</span></label>
@@ -395,7 +395,7 @@ function pgProfile() {
       <label class="fz-eula-ok"><input type="checkbox" id="pf-hc" ${lsGet('fz-hc', '') === '1' ? 'checked' : ''}><span>Контраст для проектора: темнее текст, чётче рамки</span></label></section>
     <section class="fz-tile fz-dangert"><h2>${ic('trash-2')} Удаление учётной записи</h2><p>Вместе со всеми работами и результатами. Понадобится пароль.</p>
       <div class="fz-form"><button class="btn fz-danger" data-d="acc-del" data-v="${p.id}">${ic('trash-2')} Удалить учётную запись</button></div></section></div></div>`;
-  return head + `<div class="fz-prof fz-profx"><div class="fz-ptop2"><section class="fz-tile fz-pid">${ava(p.fio, 'big')}<div><h2>${esc(p.fio)}</h2>${p.group ? `<p>${esc(p.group)} класс</p>` : ''}</div></section>
+  return head + `<div class="fz-prof fz-profx"><div class="fz-ptop2"><section class="fz-tile fz-pid">${ava(p.fio, 'big')}<div><h2>${esc(p.fio)}</h2>${p.group ? `<p>${esc(p.group)} ${grpW('n')}</p>` : ''}</div></section>
     <div class="fz-pstats">
       <div class="fz-pst" title="Лабораторных работ защищено${started > done ? `, ещё ${started - done} в работе` : ''}">${ic('flask-conical')}<b>${done}<small> / ${nl}</small></b><span>защищено</span></div>
       <div class="fz-pst" title="Вопросов тестов решено верно">${ic('circle-check')}<b>${solved}<small> / ${total}</small></b><span>решено</span></div>

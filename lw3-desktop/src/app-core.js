@@ -20,13 +20,18 @@ const ORG_W = {   // падежи: n - кто? (ед.), np - (мн.), g/gp - к�
   uchenik: { n: 'ученик', np: 'ученики', g: 'ученика', gp: 'учеников', d: 'ученику', dp: 'ученикам', a: 'ученика', ap: 'учеников', i: 'учеником', ip: 'учениками', p: 'ученике', pp: 'учениках' },
   student: { n: 'студент', np: 'студенты', g: 'студента', gp: 'студентов', d: 'студенту', dp: 'студентам', a: 'студента', ap: 'студентов', i: 'студентом', ip: 'студентами', p: 'студенте', pp: 'студентах' },
   klass: { n: 'класс', np: 'классы', g: 'класса', gp: 'классов', d: 'классу', dp: 'классам', a: 'класс', ap: 'классы', i: 'классом', ip: 'классами', p: 'классе', pp: 'классах' },
+  uchil: { n: 'училище', g: 'училища', d: 'училищу', a: 'училище', i: 'училищем', p: 'училище' },
+  shkola: { n: 'школа', g: 'школы', d: 'школе', a: 'школу', i: 'школой', p: 'школе' },
+  kolledzh: { n: 'колледж', g: 'колледжа', d: 'колледжу', a: 'колледж', i: 'колледжем', p: 'колледже' },
+  vuzw: { n: 'вуз', g: 'вуза', d: 'вузу', a: 'вуз', i: 'вузом', p: 'вузе' },
+  kafedra: { n: 'кафедра', g: 'кафедры', d: 'кафедре', a: 'кафедру', i: 'кафедрой', p: 'кафедре' },
   gruppa: { n: 'группа', np: 'группы', g: 'группы', gp: 'групп', d: 'группе', dp: 'группам', a: 'группу', ap: 'группы', i: 'группой', ip: 'группами', p: 'группе', pp: 'группах' }
 };
 const ORG_KINDS = {
-  vvmu: { t: 'Военно-морское училище', who: 'kursant', grp: 'klass', short: 'ЧВВМУ им. П.С. Нахимова', school: ORG.school, dept: ORG.dept, min: 'Министерство обороны Российской Федерации', city: 'Севастополь' },
-  school: { t: 'Школа', who: 'uchenik', grp: 'klass', short: '', school: '', dept: '', min: 'Министерство просвещения Российской Федерации', city: '' },
-  college: { t: 'Техникум, колледж', who: 'student', grp: 'gruppa', short: '', school: '', dept: '', min: '', city: '' },
-  vuz: { t: 'Вуз, университет', who: 'student', grp: 'gruppa', short: '', school: '', dept: '', min: 'Министерство науки и высшего образования Российской Федерации', city: '' }
+  vvmu: { t: 'Военно-морское училище', who: 'kursant', grp: 'klass', org: 'uchil', dep: 'kafedra', short: 'ЧВВМУ им. П.С. Нахимова', school: ORG.school, dept: ORG.dept, min: 'Министерство обороны Российской Федерации', city: 'Севастополь' },
+  school: { t: 'Школа', who: 'uchenik', grp: 'klass', org: 'shkola', dep: 'shkola', short: '', school: '', dept: '', min: 'Министерство просвещения Российской Федерации', city: '' },
+  college: { t: 'Техникум, колледж', who: 'student', grp: 'gruppa', org: 'kolledzh', dep: 'kolledzh', short: '', school: '', dept: '', min: '', city: '' },
+  vuz: { t: 'Вуз, университет', who: 'student', grp: 'gruppa', org: 'vuzw', dep: 'kafedra', short: '', school: '', dept: '', min: 'Министерство науки и высшего образования Российской Федерации', city: '' }
 };
 const ORG_KEY = 'fz-org', ORG_TXT = ['short', 'school', 'dept', 'min', 'city'];
 // профиль: пресет типа + то, что преподаватель вписал сам (пустое поле - значение пресета)
@@ -45,16 +50,42 @@ function orgSet(k, v) {
 }
 // профиль от преподавателя по сети училища: подпись ключом программы, новее своего - принять (TODO п. 118)
 const orgSig = d => hmac256(SIG_KEY, JSON.stringify(['fzn-org', d.org || {}, d.at || '', d.by || '']));
-function orgFromNet(d) {
-  const o = store.get(ORG_KEY, null) || {}; if (!d || !d.org || String(d.at || '') <= String(o.at || '')) return false;
-  const n = {}; ['kind'].concat(ORG_TXT).forEach(k => { if (typeof d.org[k] === 'string') n[k] = d.org[k]; });
+function orgFromNet(d, force) {
+  const o = store.get(ORG_KEY, null) || {}; if (!d || !d.org || (!force && String(d.at || '') <= String(o.at || ''))) return false;
+  const n = {}; ['kind'].concat(ORG_TXT).forEach(k => { if (typeof d.org[k] === 'string') n[k] = d.org[k]; }); if (typeof d.org.navy === 'boolean') n.navy = d.org.navy;
   n.at = d.at; n.from = d.by || ''; store.set(ORG_KEY, n); ORG_C = null; return true;
 }
 const orgCap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 // who('gp') - «курсантов» / «учеников» / «студентов»; who('np', 1) - «Курсанты»; grpW('p') - «классе» / «группе»
 const who = (f = 'n', up) => { const s = ORG_W[orgP().who][f] || ''; return up ? orgCap(s) : s; };
 const grpW = (f = 'n', up) => { const s = ORG_W[orgP().grp][f] || ''; return up ? orgCap(s) : s; };
+// orgW('g') - «училища» / «школы» / «колледжа» / «вуза» (сеть, шкала, библиотека); depW - кафедра, а в школе и колледже - само заведение (чат, пароль)
+const orgW = (f = 'n', up) => { const s = ORG_W[orgP().org][f] || ''; return up ? orgCap(s) : s; };
+const depW = (f = 'n', up) => { const s = ORG_W[orgP().dep][f] || ''; return up ? orgCap(s) : s; };
+const depAll = () => ({ kafedra: 'всей кафедре', shkola: 'всей школе', kolledzh: 'всему колледжу' })[orgP().dep];
+const grpG = (m, f) => orgP().grp === 'gruppa' ? f : m;   // слово при «класс / группа»: «весь класс» - «вся группа»
+// подписи меню и вкладок (собраны при загрузке, а профиль можно сменить): «класс» в любом падеже - слово из профиля
+const GRP_END = { '': 'n', 'а': 'g', 'у': 'd', 'ом': 'i', 'е': 'p', 'ы': 'np', 'ов': 'gp', 'ам': 'dp', 'ами': 'ip', 'ах': 'pp' };
+const DEP_END = { 'а': 'n', 'ы': 'g', 'е': 'd', 'у': 'a', 'ой': 'i' };
+const grpTxt = s => { if (!s) return s; const P = orgP(); s = String(s);
+  if (P.grp !== 'klass') s = s.replace(/(^|[^А-Яа-яЁё])([Кк])ласс(ами|ах|ам|ов|ом|ы|а|у|е)?(?![А-Яа-яЁё])/g, (m, pre, k, e) => pre + grpW(GRP_END[e || ''], k === 'К'));
+  if (P.dep !== 'kafedra') s = s.replace(/(^|[^А-Яа-яЁё])([Кк])афедр(ой|а|ы|е|у)(?![А-Яа-яЁё])/g, (m, pre, k, e) => pre + depW(DEP_END[e], k === 'К'));
+  return s; };
+// морская тема (звания ВМФ и погоны, «Флот класса», морские примеры Помощника): по умолчанию - только у училища, преподаватель может сменить
+const orgNavy = () => { const o = (typeof store !== 'undefined' && store.get(ORG_KEY, null)) || {}; return typeof o.navy === 'boolean' ? o.navy : orgP().kind === 'vvmu'; };
 const orgShort = () => { const P = orgP(); return P.short || P.t; };
+// файл профиля (TODO п. 118): поставить программу на весь класс без сети - преподаватель сохраняет, на компьютерах открывают «Открыть файл работы»
+const ORG_FMT = 'fz-org';
+function orgFileText() {
+  const o = store.get(ORG_KEY, null) || { kind: orgP().kind }, me = typeof netMe === 'function' ? netMe() : null;
+  const d = { format: ORG_FMT, v: 1, at: o.at || new Date().toISOString(), by: me ? me.fio : '', org: o }; d.sig = orgSig(d); return JSON.stringify(d);
+}
+function orgImport(text) {
+  let d; try { d = JSON.parse(text); } catch (e) { d = null; }
+  if (!d || d.format !== ORG_FMT || !d.org || typeof d.org !== 'object') return toast('Это не файл профиля учебного заведения.', 'bad');
+  if (d.sig !== orgSig(d)) return toast('Файл профиля изменён вне программы - не принят.', 'bad');
+  orgFromNet(d, true); render(); toast(`${ic('circle-check')} Профиль принят: ${esc(orgP().t)}${orgP().short ? ' · ' + esc(orgP().short) : ''}. Обучающиеся теперь - ${who('np')}.`, 'ok');
+}
 // готовый текст (карта знаний Помощника, методические указания УМК): «курсант» в любом падеже - слово из профиля
 const ORG_END = { '': 'n', 'ы': 'np', 'а': 'g', 'ов': 'gp', 'у': 'd', 'ам': 'dp', 'ом': 'i', 'ами': 'ip', 'е': 'p', 'ах': 'pp' };
 // обратно: вопрос Помощнику про ученика или студента - его карта знаний написана словом «курсант»
@@ -76,7 +107,7 @@ const acctCheck = (p, pw) => !!p && acctHasPw(p) && pwHash(p.salt, pw) === p.has
 function acctResetPw(id) { const list = profiles(), p = list.find(x => x.id === id); if (!p) return; delete p.hash; delete p.salt; p.pwReset = new Date().toISOString(); store.set(PKEY, list); }
 function acctValidate(fio, group, pw, pw2) {
   if (fio.trim().split(/\s+/).length < 2 || fio.trim().length < 5) return 'Впиши фамилию и инициалы или ФИО полностью, например: Иванов И. И.';
-  if (!group.trim()) return 'Укажите класс (учебную группу).';
+  if (!group.trim()) return 'Укажите ' + grpW('a') + ' (учебную группу).';
   if (pw.length < 4) return 'Пароль — не короче 4 символов.';
   if (pw !== pw2) return 'Пароли не совпадают.';
   const nk = (f, g) => String(f || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ') + '|' + String(g || '').trim().toLowerCase().replace(/\s+/g, '');

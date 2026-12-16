@@ -39,6 +39,12 @@ for (const [vw, vh] of [[1366, 768], [1920, 1080]]) {
     const ans = await page.locator('.hp-m.a:not(.typing)').last().innerText();
     ok(/учеников/.test(ans) && !/курсант/i.test(ans), 'Помощник в школе говорит не «ученик»: ' + ans);
     await page.keyboard.press('Escape'); await W(200);
+    // морская тема: у школы по умолчанию выключена - нет «Флота класса», гражданские уровни вместо званий; галочка включает обратно
+    const navS = await page.evaluate(() => [...document.querySelectorAll('[data-t="tlab"]')].map(x => x.dataset.v).join(','));
+    ok(!navS.includes('fleet') && await page.evaluate(() => !orgNavy() && wowRanks()[0][1] === 'Новичок' && wowN().tab === 'Уровень и награды'), 'школа: морская тема не выключилась');
+    await page.click('[data-t="org-navy"]'); await W(150);
+    ok(await page.evaluate(() => orgNavy() && wowRanks()[0][1] === 'Матрос') && (await page.evaluate(() => [...document.querySelectorAll('[data-t="tlab"]')].map(x => x.dataset.v).join(','))).includes('fleet'), 'галочка морской темы не включила её');
+    await page.click('[data-t="org-navy"]'); await W(150);
     // профиль уходит по сети училища: преподаватель пишет подписанный файл, компьютер ученика его принимает
     await page.evaluate(async () => { localStorage.setItem('fz-net-demo', '1'); NET.demo = true; await netSync(true); });
     const fs = await page.evaluate(() => localStorage.getItem('fz-net-demo-fs'));
@@ -54,6 +60,19 @@ for (const [vw, vh] of [[1366, 768], [1920, 1080]]) {
     const bad = JSON.parse(m[fo]); bad.org.kind = 'vuz'; bad.at = new Date(Date.now() + 60000).toISOString(); m[fo] = JSON.stringify(bad);
     await sp.evaluate(async fs => { localStorage.setItem('fz-net-demo-fs', fs); await netSync(true); }, JSON.stringify(m));
     ok(await sp.evaluate(() => orgP().kind === 'school'), 'принят подменённый профиль');
+    // файл профиля (установка без сети): принимается с верной подписью, подменённый - нет
+    const ftxt = await page.evaluate(() => orgFileText());
+    await sp.evaluate(() => { localStorage.removeItem('fz-org'); ORG_C = null; });
+    await sp.evaluate(t => orgImport(t), ftxt.replace('"school"', '"vuz"')); await sp.waitForTimeout(100);
+    ok(await sp.evaluate(() => orgP().kind === 'vvmu'), 'принят подменённый файл профиля');
+    await sp.evaluate(t => orgImport(t), ftxt); await sp.waitForTimeout(200);
+    ok(await sp.evaluate(() => orgP().kind === 'school'), 'файл профиля не принят');
+    // слова: класс / группа, училище, кафедра
+    ok(await sp.evaluate(() => grpW('n') === 'класс' && orgW('g') === 'школы' && depW('g') === 'школы' && depAll() === 'всей школе' && grpTxt('Сводка по классу') === 'Сводка по классу' && grpTxt('Чат кафедры') === 'Чат школы'), 'школа: слова заведения');
+    await sp.evaluate(() => { localStorage.setItem('fz-org', JSON.stringify({ kind: 'vuz', at: '2030-01-01' })); ORG_C = null; });
+    ok(await sp.evaluate(() => grpW('a') === 'группу' && grpG('весь класс', 'вся группа') === 'вся группа' && orgW('g') === 'вуза' && depW('g') === 'кафедры' && grpTxt('Сводка по классу') === 'Сводка по группе' && grpTxt('Чат кафедры') === 'Чат кафедры'), 'вуз: слова заведения');
+    await sp.evaluate(() => { localStorage.setItem('fz-org', JSON.stringify({ kind: 'college', at: '2030-01-01' })); ORG_C = null; });
+    ok(await sp.evaluate(() => orgW('g') === 'колледжа' && depAll() === 'всему колледжу' && grpTxt('Чат кафедры') === 'Чат колледжа'), 'колледж: слова заведения');
     await sp.close();
     await page.evaluate(() => { localStorage.removeItem('fz-net-demo'); NET.demo = false; });
   }

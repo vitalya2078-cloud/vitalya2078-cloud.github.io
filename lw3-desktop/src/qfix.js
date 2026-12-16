@@ -77,7 +77,7 @@ function qrBtn(q) {
 }
 function qrOpen(id) {
   const q = BANK && BANK.byId[id]; if (!q) return;
-  modal(`${ic('flag')} Ошибка в вопросе № ${esc(id)}`, `<p class="mute">Замечание увидит преподаватель: по сети училища или в файле экзамена. Ответ на тест от этого не меняется.</p>
+  modal(`${ic('flag')} Ошибка в вопросе № ${esc(id)}`, `<p class="mute">Замечание увидит преподаватель: по сети ${orgW('g')} или в файле экзамена. Ответ на тест от этого не меняется.</p>
     <div class="qf-q">${esc(q.t)}</div>
     <div class="qr-why">${QF_WHY.map(([k, t], i) => `<label class="fz-eula-ok"><input type="radio" name="qr-why" value="${k}" ${i ? '' : 'checked'}><span>${t}</span></label>`).join('')}</div>
     <label class="field">Что не так (по желанию)<textarea id="qr-t" class="inp" rows="3" maxlength="400" placeholder="Например: верный ответ - 25 %, а не 33 %"></textarea></label>
@@ -121,7 +121,7 @@ function vTeacherQBank() {
     return `<tr class="r" data-t="qf-ed" data-v="${esc(q.id)}"><td class="qf-id">${esc(q.id)}</td><td>${short(q.t)}</td><td class="qf-a">${short(q.a)}</td>
       <td>${q.broken ? `<span class="pill bad">${ic('circle-x')} скрыт</span>` : ''}${f && !f.rev ? `<span class="pill ok" title="${esc(f.by || '')}">${ic('pencil')} исправлен</span>` : ''}${nr ? `<span class="pill warn">${ic('flag')} замечаний: ${nr}</span>` : ''}</td>
       <td><button class="btn ghost" data-t="qf-ed" data-v="${esc(q.id)}" title="Изменить">${ic('pencil')}</button></td></tr>`; }).join('');
-  ui.main.innerHTML = `<div class="head"><div><h1>Вопросы тестов</h1><p class="mute">Исправьте вопрос, варианты, правильный ответ или разбор; неверный вопрос можно скрыть. ${who('np', 1)} получают исправления по сети училища или файлом исправлений.</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Вопросы тестов</h1><p class="mute">Исправьте вопрос, варианты, правильный ответ или разбор; неверный вопрос можно скрыть. ${who('np', 1)} получают исправления по сети ${orgW('g')} или файлом исправлений.</p></div><div class="sp"></div>
       <button class="btn line" data-t="qf-load">${ic('upload')} Загрузить файл</button>${Object.keys(own).length ? `<button class="btn" data-t="qf-file">${ic('download')} Файл исправлений</button>` : ''}</div>
     <div class="qf-bar"><div class="ttabs"><span class="qf-tl">Тема</span>${BANK.topics.map(tp => tab(String(tp.id), String(tp.id))).join('')}${tab('fix', `Исправленные <small>${edited.length}</small>`)}${tab('hide', `Скрытые <small>${hidden.length}</small>`)}${tab('rep', `Замечания <small>${withRep.length}</small>`)}</div>
       <label class="qf-find">${ic('search')}<input id="qf-find" value="${esc(QF_FIND)}" placeholder="№ или слова из вопроса" autocomplete="off"></label></div>

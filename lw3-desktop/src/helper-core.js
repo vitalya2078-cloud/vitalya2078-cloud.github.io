@@ -289,7 +289,7 @@ const HP = (() => {
     M.seen.add('qa:' + it.id); if (lvl === 2) M.seen.add('qam:' + it.id);
     M.qa = it; M.ent = (it.see || []).map(id => IX.byId.get(id)).find(Boolean) || null; M.level = 1;
     const r = R(); (lvl === 2 && (it.more || []).length ? it.more : it.a || []).forEach(x => P(r, x));
-    if (lvl !== 2 && (it.navy || []).length && Math.random() < 0.6) P(r, it.navy[0]);
+    if (lvl !== 2 && hpNv(it.navy).length && Math.random() < 0.6) P(r, it.navy[0]);
     const c = [];
     if (lvl !== 2 && (it.more || []).length) c.push({ t: 'Подробнее', q: 'подробнее' });
     (it.chip || []).forEach(x => { const [a, b] = x.split('||').map(y => y.trim()); c.push({ t: a, q: b || a }); });
@@ -400,7 +400,7 @@ const HP = (() => {
     const c = [];
     if (e.kind === 'q' || e.kind === 'term') { if ((M.level || 1) < 3 && (e.d || [])[M.level]) c.push({ t: 'Подробнее', q: 'подробнее' }); if ((M.level || 1) > 1) c.push({ t: 'Проще', q: 'проще' }); }
     if (e.kind === 'q' && lawsWith(e).length) c.push({ t: 'Формулы', q: 'формулы ' + nm(e) });
-    if ((e.ex || []).length || (e.navy || []).length) c.push({ t: 'Пример', q: 'пример' });
+    if ((e.ex || []).length || hpNv(e.navy).length) c.push({ t: 'Пример', q: 'пример' });
     if (e.kind === 'law' && (e.der || []).length) c.push({ t: 'Вывод', q: 'как вывести' });
     if (e.kind === 'law' && e.e) c.push({ t: 'А если…', q: 'а если' });
     if (checksFor(e).length) c.push({ t: 'Проверить себя', q: 'проверь меня' });
@@ -422,7 +422,7 @@ const HP = (() => {
       if (lvl >= 2 && e.use) P(r, 'Когда применять: ' + e.use);
       if (lvl >= 3 && e.no) P(r, 'Когда нельзя: ' + e.no);
     } else P(r, (head ? head + ' ' : '') + defText(e, lvl));
-    if (lvl === 1 && Math.random() < 0.5 && ((e.ex || []).length || (e.navy || []).length || (e.chk || []).length || (e.kind === 'q' && lawsWith(e).length))) P(r, say('offer'));
+    if (lvl === 1 && Math.random() < 0.5 && ((e.ex || []).length || hpNv(e.navy).length || (e.chk || []).length || (e.kind === 'q' && lawsWith(e).length))) P(r, say('offer'));
     return chipsFor(r, e);
   }
   function checksFor(e) {
@@ -645,7 +645,7 @@ const HP = (() => {
     // «проще», «пример» после готового ответа, у которого нет своей статьи
     if (M.qa && !M.ent && words(t).length <= 3 && words(t).map(stem).every(x => x.length <= 2 || STOP.has(x) || FOLLOW.test(x)) && (has('simpler') || has('example'))) { const it = M.qa;
       if (has('simpler')) { const s = 'Если совсем коротко: ' + first((it.a || [])[0]); return P(R(), (M.said || []).some(x => x.includes(s)) ? 'Проще, чем сказал, у меня в записях нет. Скажите, какое слово или место непонятно, - разберём именно его.' : s); }
-      const nw = (it.navy || []).filter(x => !M.seen.has('ex:' + x)); if (nw.length) { M.seen.add('ex:' + nw[0]); return P(R(), say('exintro') + ' ' + nw[0]); }
+      const nw = hpNv(it.navy).filter(x => !M.seen.has('ex:' + x)); if (nw.length) { M.seen.add('ex:' + nw[0]); return P(R(), say('exintro') + ' ' + nw[0]); }
       return P(R(), 'Отдельного примера к этому вопросу у меня в записях нет. Спросите про величину или закон из ответа - к ним примеры есть.'); }
     M.qa = null;
     // буква из формулы, о которой сейчас говорим: «выразить m» после второго закона Ньютона - это масса
@@ -675,7 +675,7 @@ const HP = (() => {
       else if (p0 && said.some(x => x.includes(p0))) r.b = [{ p: short }, { p: 'Скажите, какое слово или место непонятно, - объясню именно его. Или попросите пример.' }];
       return r; }
     if (has('deeper') && cur && !top) return explain(cur, Math.min(3, (M.level || 1) + 1), false);
-    if (has('example') && cur) { const ex = [...(cur.ex || []), ...(cur.navy || [])]; if (ex.length) { M.ent = cur; const nw = ex.filter(x => !M.seen.has('ex:' + x));
+    if (has('example') && cur) { const ex = [...(cur.ex || []), ...hpNv(cur.navy)]; if (ex.length) { M.ent = cur; const nw = ex.filter(x => !M.seen.has('ex:' + x));
       if (!nw.length) { const r = P(R(), 'Других примеров про «' + nm(cur) + '» у меня в записях нет - всё, что знаю, уже привёл.'); return chipsFor(r, cur); }
       const x = nw[Math.floor(Math.random() * nw.length)]; M.seen.add('ex:' + x); const r = P(R(), say('exintro') + ' ' + x); return chipsFor(r, cur); } }
     const law = (top && top.kind === 'law' && top) || (M.ent && M.ent.kind === 'law' && M.ent) || (top && top.kind === 'q' && lawsWith(top)[0]) || null;
@@ -811,12 +811,15 @@ const HP = (() => {
   // преподавателю: сводка класса словами
   // слово «курсант» по профилю заведения (app-core.js); ядро без программы (телефон, тесты) - как в училище
   const HP_W = { n: 'курсант', g: 'курсанта', gp: 'курсантов' };
+  const hpNv = x => (typeof orgNavy !== 'function' || orgNavy()) ? (x || []) : [];   // морские примеры - только при морской теме профиля
   const hpWho = (f, up) => typeof who === 'function' ? who(f, up) : HP_W[f] || 'курсант';
+  const HP_G = { n: 'класс', g: 'класса', d: 'классу', p: 'классе' };
+  const hpGrp = (f, up) => typeof grpW === 'function' ? grpW(f, up) : HP_G[f] || 'класс';
   function classTalk(ctx) {
     const c = ctx.cls, r = R();
-    if (ctx.mobile) return P(r, 'Журнал класса - в кабинете преподавателя программы «Физпрактикум». Здесь я отвечаю на вопросы по физике и разбираю задачи.');
-    if (!c || !c.n) return P(r, 'Пока нет данных по классу: загрузите файлы работ ' + hpWho('gp') + ' в кабинете («Загрузить работы») - и я расскажу, как идут дела.');
-    P(r, `В классе ${c.n} ${c.n % 10 === 1 && c.n % 100 !== 11 ? hpWho('n') : c.n % 10 >= 2 && c.n % 10 <= 4 && (c.n % 100 < 10 || c.n % 100 >= 20) ? hpWho('g') : hpWho('gp')}, загружено работ: ${c.files}.`);
+    if (ctx.mobile) return P(r, 'Журнал ' + hpGrp('g') + ' - в кабинете преподавателя программы «Физпрактикум». Здесь я отвечаю на вопросы по физике и разбираю задачи.');
+    if (!c || !c.n) return P(r, 'Пока нет данных по ' + hpGrp('d') + ': загрузите файлы работ ' + hpWho('gp') + ' в кабинете («Загрузить работы») - и я расскажу, как идут дела.');
+    P(r, `В ${hpGrp('p')} ${c.n} ${c.n % 10 === 1 && c.n % 100 !== 11 ? hpWho('n') : c.n % 10 >= 2 && c.n % 10 <= 4 && (c.n % 100 < 10 || c.n % 100 >= 20) ? hpWho('g') : hpWho('gp')}, загружено работ: ${c.files}.`);
     if (c.labs && c.labs.length) P(r, 'По работам: ' + c.labs.map(l => `ЛР ${l.n} - защищено ${l.done} из ${c.n}${l.late ? `, просрочено ${l.late}` : ''}`).join('; ') + '.');
     if (c.behind && c.behind.length) P(r, 'Больше всего отстают: ' + c.behind.slice(0, 5).map(x => `${x.fio} (${x.left} ${x.left === 1 ? 'работа' : x.left < 5 ? 'работы' : 'работ'})`).join(', ') + '.');
     if (c.weakQ) P(r, c.weakQ);

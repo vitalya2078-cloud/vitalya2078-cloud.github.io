@@ -409,7 +409,7 @@ function tkAddRef(sym, v, u) {
 }
 function tkPrint(V, W) {
   const M = tkCheck(V, W, true), G = tkGrade(M, W);
-  $('#printroot').innerHTML = `<div class="tk-print"><h2>${esc(V.T.title)}</h2><p>${esc(PROFILE.fio)}${PROFILE.group ? ', ' + esc(PROFILE.group) + ' класс' : ''} · вариант ${V.no} · ${new Date(W.at || Date.now()).toLocaleDateString('ru-RU')}</p>
+  $('#printroot').innerHTML = `<div class="tk-print"><h2>${esc(V.T.title)}</h2><p>${esc(PROFILE.fio)}${PROFILE.group ? ', ' + esc(PROFILE.group) + ' ' + grpW('n') : ''} · вариант ${V.no} · ${new Date(W.at || Date.now()).toLocaleDateString('ru-RU')}</p>
     <p class="tk-pcond">${tkText(V)}</p>${tkSheet(V, W, M, true)}<p><b>Оценка программы: «${G.g}»</b>${G.why.length ? ' — ' + esc(G.why.join('; ')) : ''}</p></div>`;
   window.print();
 }
@@ -533,7 +533,7 @@ function vTeacherTask() {
       <button class="btn line" data-t="csv" ${rows.length ? '' : 'disabled'}>${ic('grid-3x3')} В Excel (CSV)</button><button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
     <div class="stats"><div class="stat"><small>Решений</small><b>${rows.length}</b></div><div class="stat"><small>Средняя оценка</small><b>${avg}</b></div>
       <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
-    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Задача</th><th>Вариант</th><th>Сдано</th><th>Подсказки</th><th>Программа</th><th>Итог</th><th>Подлинность</th></tr>
+    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>${grpW('n', 1)}</th><th>Задача</th><th>Вариант</th><th>Сдано</th><th>Подсказки</th><th>Программа</th><th>Итог</th><th>Подлинность</th></tr>
       ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<b>${esc(r.fio)}</b></div></td><td>${esc(r.group)}</td>
         <td>${esc(r.x.title || r.x.tid)}${r.x.W && r.x.W.att > 1 ? ` <span class="pill warn">попытка ${r.x.W.att}</span>` : ''}</td><td class="n">${r.x.no || ''}</td><td data-s="${r.x.W && r.x.W.at ? +new Date(r.x.W.at) : ''}">${r.x.W && r.x.W.at ? new Date(r.x.W.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</td>
         <td class="n">${r.x.W ? r.x.W.hints : ''}</td><td><span class="fz-best g${r.x.grade}">«${r.x.grade}»</span></td><td>${r.man ? `<span class="fz-best g${r.man}">«${r.man}»</span> <small class="mute">преп.</small>` : `<span class="fz-best g${r.final}">«${r.final}»</span>`}</td>
@@ -555,7 +555,7 @@ function tOpenTask(r) {
 }
 function tCsvTask() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const head = ['ФИО', 'Класс', 'Тема', 'Задача', 'Вариант', 'Попытка', 'Сдано', 'Подсказки', 'Оценка программы', 'Оценка преподавателя', 'Подлинность'];
+  const head = ['ФИО', grpW('n', 1), 'Тема', 'Задача', 'Вариант', 'Попытка', 'Сдано', 'Подсказки', 'Оценка программы', 'Оценка преподавателя', 'Подлинность'];
   const lines = TVIEW.map(tRowTask).map(r => [r.fio, r.group, (tkTopic(r.x.topic) || {}).t || '', r.x.title, r.x.no, r.x.W ? r.x.W.att : '', r.x.W && r.x.W.at ? new Date(r.x.W.at).toLocaleString('ru-RU') : '', r.x.W ? r.x.W.hints : '', r.x.grade, r.man || '', sigWord(r.auth, r.old)].map(q).join(';'));
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
 }

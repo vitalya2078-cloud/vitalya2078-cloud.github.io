@@ -91,7 +91,7 @@ function vTeacher3() {
       <div class="stat"><small>Средний ⟨γ⟩ группы</small><b>${gms.length ? nf(mean, 3) : '—'}</b></div>
       <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
     ${gms.length ? `<section class="card"><h2>${ic('target')} ⟨γ⟩ по студентам <span class="pill">теория γ = 1,40</span></h2>${tStrip(fin)}</section>` : ''}
-    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Дата</th><th>Этап</th><th>Допуск</th><th>h₁ / h₂, мм</th><th>⟨γ⟩ ± ⟨Δγ⟩</th><th>ε, %</th><th>Защита</th><th>Попытки<br>доп. / обр. / защ.</th><th>Файл</th></tr>
+    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>${grpW('n', 1)}</th><th>Дата</th><th>Этап</th><th>Допуск</th><th>h₁ / h₂, мм</th><th>⟨γ⟩ ± ⟨Δγ⟩</th><th>ε, %</th><th>Защита</th><th>Попытки<br>доп. / обр. / защ.</th><th>Файл</th></tr>
       ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<div><b>${esc(r.fio)}</b>${r.dx.device === 'android' ? ' <span class="pill">с телефона</span>' : r.dx.device === 'ios' ? ' <span class="pill">с iPhone</span>' : ''}${dups[i].length ? `<small class="dup">${ic('circle-x')} измерения совпадают: ${esc(dups[i].join(', '))}</small>` : ''}</div></div></td><td>${esc(r.group)}</td><td>${esc(r.date)}</td>
         <td><span class="pill ${r.done ? 'ok' : 'warn'}">${esc(r.stage)}</span>${tLate(r.n, r.done, TVIEW[i].d.saved) ? ` <span class="pill bad" title="Срок ${tDueTxt(r.n)}">${r.done ? 'сдана позже срока' : 'срок прошёл'}</span>` : ''}</td><td class="n">${r.adm}/8</td>
         <td>${r.runs.map(x => `${x.h1}/${x.h2}`).join(' · ') || '—'}</td><td class="n"><b>${r.o ? esc(l3Res(r.o)) : '—'}</b></td><td class="n">${r.o ? nf(r.o.e, 1) : '—'}</td>
@@ -164,7 +164,7 @@ function tDetails(S, n = 3) {
 }
 function tCsv() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const head = ['ФИО', 'Класс', 'Дата', 'Этап', 'Допуск (верно из 8)', 'h1 опыт 1', 'h2 опыт 1', 'h1 опыт 2', 'h2 опыт 2', 'h1 опыт 3', 'h2 опыт 3', '<γ>', '<Δγ>', 'εγ, %', 'ε, %', 'Защита (верно из 8)', 'Попыток допуска', 'Попыток обработки', 'Попыток защиты', 'Подлинность', 'Измерения совпадают с'];
+  const head = ['ФИО', grpW('n', 1), 'Дата', 'Этап', 'Допуск (верно из 8)', 'h1 опыт 1', 'h2 опыт 1', 'h1 опыт 2', 'h2 опыт 2', 'h1 опыт 3', 'h2 опыт 3', '<γ>', '<Δγ>', 'εγ, %', 'ε, %', 'Защита (верно из 8)', 'Попыток допуска', 'Попыток обработки', 'Попыток защиты', 'Подлинность', 'Измерения совпадают с'];
   const all = TVIEW.map(tRow), dd = tDups(all);
   const lines = all.map((r, k) => [r.fio, r.group, r.date, r.stage, r.adm, ...[0, 1, 2].flatMap(i => r.runs[i] ? [r.runs[i].h1, r.runs[i].h2] : ['', '']),
     r.o ? nf(r.o.gm, 3) : '', r.o ? nf(r.o.dg, 3) : '', r.o ? nf(r.o.eg, 1) : '', r.o ? nf(r.o.e, 1) : '', r.done ? r.cq : '',
@@ -195,10 +195,10 @@ const TLOCK = { fails: 0, until: 0 };
 function vLock() {
   document.body.classList.add('noside'); ui.side.innerHTML = '';
   ui.main.innerHTML = `<div class="lock"><div class="login-brand">${LOGO}<h1 style="font-size:24px">Кабинет преподавателя</h1>
-      <p>Введите пароль кафедры</p></div>
+      <p>Введите пароль ${depW('g')}</p></div>
     <div class="card"><label class="field">Пароль<input type="password" id="tp" autocomplete="off"></label>
       <button class="btn wide big mt" data-t="unlock">Войти ${kbd('Enter')}</button>
-      <p class="lw-msg bad" id="tp-msg"></p><p class="mute small">Пароль выдаёт кафедра. Создать или сбросить его в программе нельзя.</p></div>
+      <p class="lw-msg bad" id="tp-msg"></p><p class="mute small">Пароль выдаёт ${depW('n')}. Создать или сбросить его в программе нельзя.</p></div>
     <div class="row mt"><button class="btn ghost" data-t="back">${ic('chevron-left')} Назад</button></div></div>`;
   setTimeout(() => { const f = $('#tp'); if (f) f.focus(); }, 0);
 }
@@ -233,6 +233,8 @@ document.addEventListener('click', e => {
     case 'folder-clear': FOLDER = ''; store.set('lw3d-folder', ''); render(); break;
     case 'tlab': if (d.v === 'tbank') { TBE = null; TBCHK = null; } TLAB = d.v === 'labs' ? (TLASTLAB || tCurLab()) : /^\d+$/.test(d.v) ? +d.v : d.v; render(); ui.main.scrollTop = 0; break;
     case 'org-kind': orgSet('kind', d.v); render(); break;
+    case 'org-navy': orgSet('navy', !orgNavy()); render(); break;
+    case 'org-file': saveFile('Профиль учебного заведения.lw3', orgFileText()); break;
     case 'tlab-open': TLAB = /^\d+$/.test(d.v) ? +d.v : d.v; render(); if (TLAB !== 'entry') setTimeout(() => tOpen(+d.i), 0); break;
     case 'theme': setTheme(isLight() ? 'dark' : 'light'); break;
     case 'navmini': NAVMINI = !NAVMINI; lsSet('fz-nav-mini', NAVMINI ? '1' : '0'); render(); break;
@@ -265,8 +267,8 @@ function vTeacherExam() {
       <button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
     <div class="stats${rows.length ? '' : ' none'}"><div class="stat"><small>Экзаменов</small><b>${rows.length}</b></div><div class="stat"><small>Средний балл</small><b>${rows.length ? avg : '—'}</b></div>
       <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
-    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Экзамен</th><th>Дата</th><th>Верно</th><th>Баллы</th><th>Оценка</th><th>Время</th><th>Подлинность</th></tr>
-      ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<b>${esc(r.fio)}</b>${typeof tNotInRoster === 'function' && tNotInRoster(r.fio, r.group) ? ` <span class="pill warn" title="Такого ФИО нет в списке класса ${esc(r.group)}">нет в списке</span>` : ''}</div></td><td>${esc(r.group)}</td>
+    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>${grpW('n', 1)}</th><th>Экзамен</th><th>Дата</th><th>Верно</th><th>Баллы</th><th>Оценка</th><th>Время</th><th>Подлинность</th></tr>
+      ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<b>${esc(r.fio)}</b>${typeof tNotInRoster === 'function' && tNotInRoster(r.fio, r.group) ? ` <span class="pill warn" title="Такого ФИО нет в списке ${grpW('g')} ${esc(r.group)}">нет в списке</span>` : ''}</div></td><td>${esc(r.group)}</td>
         <td>${esc(topicName(r.a.topic))}${r.a.no > 1 ? ` <span class="pill warn">попытка ${r.a.no}</span>` : ''}${r.a.aborted ? ' <span class="pill bad">прерван</span>' : ''}</td><td data-s="${r.a.date ? +new Date(r.a.date) : ''}">${r.a.date ? new Date(r.a.date).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</td>
         <td class="n">${r.a.right} из ${r.a.n}</td><td class="n"><b>${r.a.score}</b></td><td><span class="fz-best g${r.a.grade}">«${r.a.grade}»</span></td><td class="n">${Math.floor((r.a.spent || 0) / 60)} мин</td>
         <td>${sigPill(r.auth, r.old)}</td></tr>`).join('')}</table>`
@@ -283,7 +285,7 @@ function tOpenExam(r) {
 }
 function tCsvExam() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const head = ['ФИО', 'Класс', 'Экзамен', 'Дата', 'Верно', 'Вопросов', 'Баллы', 'Оценка', 'Время, мин', 'Подлинность'];
+  const head = ['ФИО', grpW('n', 1), 'Экзамен', 'Дата', 'Верно', 'Вопросов', 'Баллы', 'Оценка', 'Время, мин', 'Подлинность'];
   const lines = TVIEW.map(tRowExam).map(r => [r.fio, r.group, topicName(r.a.topic), r.a.date ? new Date(r.a.date).toLocaleString('ru-RU') : '', r.a.right, r.a.n, r.a.score, r.a.grade, Math.round((r.a.spent || 0) / 60), sigWord(r.auth, r.old)].map(q).join(';'));
   return '\ufeff' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
@@ -291,7 +293,7 @@ function tCsvExam() {
 function vTeacherAcc() {
   const ps = profiles();
   ui.main.innerHTML = `<div class="head"><div><h1>${who('np', 1)}</h1><p class="mute">Учётные записи ${who('gp')} на этом компьютере (хранятся только здесь). Если ${who('n')} забыл пароль - сбросьте его: при следующем входе ${who('n')} задаст новый. Работы и результаты при этом сохраняются.</p></div></div>
-    <section class="card mt" style="padding:0; overflow:hidden">${ps.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Зарегистрирован</th><th>Пароль</th><th></th><th>Входной контроль</th><th>Экзамены</th></tr>
+    <section class="card mt" style="padding:0; overflow:hidden">${ps.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>${grpW('n', 1)}</th><th>Зарегистрирован</th><th>Пароль</th><th></th><th>Входной контроль</th><th>Экзамены</th></tr>
       ${ps.map(p => `<tr><td><div style="display:flex; gap:10px; align-items:center">${ava(p.fio)}<b>${esc(p.fio)}</b></div></td><td>${esc(p.group || '')}</td><td data-s="${p.created ? +new Date(p.created) : ''}">${p.created ? new Date(p.created).toLocaleDateString('ru-RU') : ''}</td>
         <td>${acctHasPw(p) ? '<span class="pill ok">задан</span>' : `<span class="pill warn">${p.pwReset ? 'сброшен' : 'не задан'}</span>`}</td><td>${acctHasPw(p) ? `<button class="btn line" data-t="pwreset" data-v="${p.id}">${ic('rotate-ccw')} Сбросить пароль</button>` : ''}</td>
         <td>${(() => { const a = typeof entryOf === 'function' && entryOf(p.id); return a ? `<span class="fz-best g${a.grade}">${a.score}</span> <button class="btn ghost" data-t="ereset" data-v="${p.id}" title="Разрешить пройти ещё раз">${ic('rotate-ccw')} Заново</button>` : '<span class="mute">не пройден</span>'; })()}</td>
@@ -313,7 +315,7 @@ function vTeacherLab() {
       <button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
     <div class="stats${rows.length ? '' : ' none'}"><div class="stat"><small>Работ — ЛР ${TLAB}</small><b>${rows.length}</b></div><div class="stat"><small>Защищено</small><b style="color:var(--ok)">${rows.filter(r => r.done).length}</b></div>
       <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
-    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Дата</th><th>Этап</th><th>Допуск</th><th>Результат</th><th>Защита</th><th>Попытки<br>доп. / обр. / защ.</th><th>Файл</th></tr>
+    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>${grpW('n', 1)}</th><th>Дата</th><th>Этап</th><th>Допуск</th><th>Результат</th><th>Защита</th><th>Попытки<br>доп. / обр. / защ.</th><th>Файл</th></tr>
       ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<div><b>${esc(r.fio)}</b>${r.dx.device === 'android' ? ' <span class="pill">с телефона</span>' : r.dx.device === 'ios' ? ' <span class="pill">с iPhone</span>' : ''}${dups[i].length ? `<small class="dup">${ic('circle-x')} измерения совпадают: ${esc(dups[i].join(', '))}</small>` : ''}</div></div></td><td>${esc(r.group)}</td><td>${esc(r.date)}</td>
         <td><span class="pill ${r.done ? 'ok' : 'warn'}">${esc(r.stage)}</span></td><td class="n">${r.adm}/8</td><td><b>${esc(r.res || '—')}</b></td><td class="n">${r.done ? `${r.cq}/${LABS[r.n].cq.length}` : '—'}</td>
         <td class="n">${r.dx.admitTries || 0} / ${r.dx.procTries || 0} / ${r.dx.cqTries || 0}</td><td>${r.demo ? '<span class="pill warn">демо</span>' : sigPill(r.auth, r.old)}</td></tr>`).join('')}</table>`
@@ -329,7 +331,7 @@ function tOpenLab(r) {
 }
 function tCsvLab() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const head = ['ФИО', 'Класс', 'Дата', 'Этап', 'Допуск (верно из 8)', 'Результат', 'Защита (верно)', 'Попыток допуска', 'Попыток обработки', 'Попыток защиты', 'Подлинность'];
+  const head = ['ФИО', grpW('n', 1), 'Дата', 'Этап', 'Допуск (верно из 8)', 'Результат', 'Защита (верно)', 'Попыток допуска', 'Попыток обработки', 'Попыток защиты', 'Подлинность'];
   const lines = TVIEW.map(tRowLab).map(r => [r.fio, r.group, r.date, r.stage, r.adm, r.res, r.done ? r.cq : '', r.dx.admitTries || 0, r.dx.procTries || 0, r.dx.cqTries || 0, r.demo ? 'ДЕМО' : sigWord(r.auth, r.old)].map(q).join(';'));
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
 }
@@ -346,7 +348,7 @@ function tSecTabs() {
   const hd = ui.main.querySelector('.tpage > .head'), h1 = hd && hd.querySelector('h1'); if (!hd) return;
   if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.nodeValue = S[0];
   const t = document.createElement('div'); t.className = 'ttabs tsec mb';
-  t.innerHTML = S[1].map(([k, n]) => `<button data-t="tlab" data-v="${k}" class="${TLAB === k ? 'on' : ''}">${n}</button>`).join('');
+  t.innerHTML = S[1].map(([k, n]) => `<button data-t="tlab" data-v="${k}" class="${TLAB === k ? 'on' : ''}">${grpTxt(n)}</button>`).join('');
   hd.after(t);
 }
 const TNAV = TNAVG.flatMap(g => g[1]);
@@ -364,7 +366,7 @@ function tShell(inner) {
   const cnt = { labs: TROWS.filter(r => r.d.lab !== 'exam' && r.d.lab !== 'task').length, exam: tViewRows('exam').length, entry: tViewRows('entry').length, task: tLabRows('task').length, acc: profiles().length };
   return `<div class="fz-app tch ${NAVMINI ? 'mini' : ''}"><nav class="fz-nav">
       <div class="fz-brand">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>Кабинет преподавателя</small></span></div>
-      ${TNAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${g}</span></div>` : '') + items.map(([k, t0, i]) => { const t = tNavT(k, t0); return `<button class="fz-ni ${cur === k ? 'on' : ''}" data-t="tlab" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${cnt[k] ? `<em class="fz-cnt-b">${cnt[k]}</em>` : ''}</button>`; }).join('')).join('')}
+      ${TNAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${grpTxt(g)}</span></div>` : '') + items.filter(x => x[0] !== 'fleet' || orgNavy()).map(([k, t0, i]) => { const t = tNavT(k, grpTxt(t0)); return `<button class="fz-ni ${cur === k ? 'on' : ''}" data-t="tlab" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${cnt[k] ? `<em class="fz-cnt-b">${cnt[k]}</em>` : ''}</button>`; }).join('')).join('')}
       <span class="fz-sp"></span>
       <button class="fz-hpn" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.webp" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы по программе</small></span></button>
       <div class="fz-me tme"><span class="fz-meb"><span class="ava tava">${ic('graduation-cap')}</span><span class="fz-mt"><b>Преподаватель</b><small>кабинет</small></span></span>
@@ -415,8 +417,8 @@ function vTeacherJournal() {
   const best = ex => ex.reduce((m, a) => (!m || a.a.score > m.a.score ? a : m), null);
   ui.main.innerHTML = `<div class="head"><div><h1>Журнал</h1><p class="mute">${who('np', 1)} из загруженных файлов: работы, экзамены и ваши комментарии. Комментарии хранятся только на этом компьютере.</p></div><div class="sp"></div>
       ${rows.length ? `<button class="btn line" data-t="jcsv">${ic('download')} В Excel (CSV)</button><button class="btn" data-t="xlsx">${ic('grid-3x3')} Все работы в Excel (.xlsx)</button>` : ''}</div>
-    ${groups.length > 1 ? `<div class="ttabs mb"><button data-t="jgroup" data-v="" class="${TJG ? '' : 'on'}">Все классы</button>${groups.map(g => `<button data-t="jgroup" data-v="${esc(g)}" class="${TJG === g ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>` : ''}
-    <section class="card" style="padding:0; overflow:auto">${rows.length ? `<table class="tt tj"><tr><th>${who('n', 1)}</th><th>Класс</th>${labNums().map(n => `<th class="c" title="${esc(labTitle(n))}">ЛР ${n}</th>`).join('')}<th title="Входной контроль: физика 7–11 классов">Входной</th><th>Экзамены</th><th>Итоговый</th><th>Задачи</th><th>Комментарий</th></tr>
+    ${groups.length > 1 ? `<div class="ttabs mb"><button data-t="jgroup" data-v="" class="${TJG ? '' : 'on'}">Все ${grpW('np')}</button>${groups.map(g => `<button data-t="jgroup" data-v="${esc(g)}" class="${TJG === g ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>` : ''}
+    <section class="card" style="padding:0; overflow:auto">${rows.length ? `<table class="tt tj"><tr><th>${who('n', 1)}</th><th>${grpW('n', 1)}</th>${labNums().map(n => `<th class="c" title="${esc(labTitle(n))}">ЛР ${n}</th>`).join('')}<th title="Входной контроль: физика 7–11 классов">Входной</th><th>Экзамены</th><th>Итоговый</th><th>Задачи</th><th>Комментарий</th></tr>
       ${rows.map(x => { const b = best(x.ex.filter(e => e.a.topic !== 'final')), f = best(x.ex.filter(e => e.a.topic === 'final'));
         return `<tr><td><div style="display:flex; gap:10px; align-items:center">${ava(x.fio)}<b>${esc(x.fio)}</b></div></td><td>${esc(x.group)}</td>${labNums().map(n => cell(x.labs[n], n)).join('')}
         <td>${x.entry ? `<span class="fz-best g${x.entry.a.grade}">${x.entry.a.score}</span>` : '—'}</td><td>${x.ex.filter(e => e.a.topic !== 'final').length ? `${x.ex.filter(e => e.a.topic !== 'final').length} · лучший ${b.a.score}` : '—'}</td><td>${f ? `<span class="fz-best g${f.a.grade}">${f.a.score} · «${f.a.grade}»</span>` : '—'}</td>
@@ -429,7 +431,7 @@ document.addEventListener('change', e => { const t = e.target; if (!t.classList 
 function tCsvJournal() {
   const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, notes = store.get(TNKEY, {});
   const rows = TJG ? tJournal().filter(x => x.group === TJG) : tJournal();
-  const head = ['ФИО', 'Класс', ...labNums().map(n => `ЛР ${n}`), 'Входной контроль', 'Экзаменов по темам', 'Лучший балл по темам', 'Итоговый экзамен', 'Задач решено', 'Средняя оценка за задачи', 'Комментарий'];
+  const head = ['ФИО', grpW('n', 1), ...labNums().map(n => `ЛР ${n}`), 'Входной контроль', 'Экзаменов по темам', 'Лучший балл по темам', 'Итоговый экзамен', 'Задач решено', 'Средняя оценка за задачи', 'Комментарий'];
   const lines = rows.map(x => { const t = x.ex.filter(e => e.a.topic !== 'final'), f = x.ex.filter(e => e.a.topic === 'final').sort((a, b) => b.a.score - a.a.score)[0];
     return [x.fio, x.group, ...labNums().map(n => x.labs[n] ? (x.labs[n].done ? 'защищена' : x.labs[n].stage) + (x.labs[n].auth ? '' : x.labs[n].old ? ' (подпись до 2.23)' : ' (ИЗМЕНЁН)') : ''), x.entry ? `${x.entry.a.score} («${x.entry.a.grade}»)` : '', t.length, t.length ? Math.max(...t.map(e => e.a.score)) : '', f ? `${f.a.score} («${f.a.grade}»)` : '', x.tk.length, x.tk.length ? (x.tk.reduce((s, t) => s + t.final, 0) / x.tk.length).toFixed(1).replace('.', ',') : '', notes[x.k] || ''].map(q).join(';'); });
   return '﻿' + [head.map(q).join(';'), ...lines].join('\r\n');
@@ -442,11 +444,13 @@ function vTeacherOrg() {
   ui.main.innerHTML = `<div class="head"><div><h1>Обзор</h1><p class="mute">Тип и название учебного заведения: как программа называет обучающихся, что пишет в шапке меню и на титульных листах УМК.</p></div></div>
     <div class="fz-pgrid"><section class="fz-tile"><h2>${ic('school')} Учебное заведение</h2>
       <div class="fz-seg org-k">${Object.entries(ORG_KINDS).map(([k, x]) => `<button class="${P.kind === k ? 'on' : ''}" data-t="org-kind" data-v="${k}">${x.t}</button>`).join('')}</div>
-      <div class="fz-form mt">${fld('short', 'Краткое название — в шапке меню', 'Например: Лицей № 1')}${fld('school', 'Полное название — для титульных листов', 'Полное название')}${fld('dept', 'Кафедра или методическое объединение', 'Не указано')}<div class="org-2">${fld('min', 'Ведомство', 'Не указано')}${fld('city', 'Город', 'Не указан')}</div></div>
-      <p class="mute small mt">Пустое поле — значение для выбранного типа (оно показано серым). Всё сохраняется само.</p></section>
+      <div class="org-f mt">${fld('short', 'Краткое название (шапка меню)', 'Например: Лицей № 1')}${fld('school', 'Полное название (титульные листы)', 'Полное название')}${fld('dept', 'Кафедра или методобъединение', 'Не указано')}${fld('city', 'Город', 'Не указан')}<div class="org-w">${fld('min', 'Ведомство', 'Не указано')}</div></div>
+      <label class="mt" style="display:flex; gap:8px; align-items:center; cursor:pointer"><input type="checkbox" data-t="org-navy" ${orgNavy() ? 'checked' : ''}> Морская тема: звания ВМФ, «Флот класса», морские примеры</label>
+      <p class="mute small mt">Пустое поле - значение для выбранного типа (показано серым). Всё сохраняется само.</p></section>
     <section class="fz-tile"><h2>${ic('eye')} Как будет в программе</h2>
-      ${row('Обучающиеся', `${who('np')} · нет ${who('gp')} · ${who('dp')}`)}${row('Учебная группа', grpW('n'))}${row('Меню кабинета', `«Работы ${who('gp')}», «${who('np', 1)}»`)}${row('Шапка меню', `Физпрактикум · ${esc(orgShort())}`)}
-      <p class="mute small mt">${o.from ? `Профиль получен по сети училища от преподавателя ${esc(o.from)}. ` : ''}Профиль сам уходит на компьютеры класса по сети училища: программа и Помощник называют обучающихся так, как выбрано здесь.</p></section></div>`;
+      ${row('Обучающиеся', `${who('np')} · нет ${who('gp')} · ${who('dp')}`)}${row('Учебная группа', grpW('n'))}${row('Заведение', `сеть ${orgW('g')} · чат ${depW('g')}`)}${row('Меню кабинета', `«Работы ${who('gp')}», «${who('np', 1)}»`)}${row('Шапка меню', `Физпрактикум · ${esc(orgShort())}`)}
+      <p class="mute small mt">${o.from ? `Профиль получен по сети ${orgW('g')} от преподавателя ${esc(o.from)}. ` : ''}Профиль сам уходит на компьютеры класса по сети ${orgW('g')}: программа и Помощник называют обучающихся так, как выбрано здесь. Без сети - сохраните файл профиля и откройте его на каждом компьютере кнопкой «Открыть файл работы».</p>
+      <button class="btn line mt" data-t="org-file">${ic('download')} Сохранить файл профиля</button></section></div>`;
 }
 document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('[data-org]'); if (!i) return; orgSet(i.dataset.org, i.value.trim()); render(); });
 

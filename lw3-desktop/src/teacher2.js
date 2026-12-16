@@ -35,26 +35,26 @@ function tRosterParse(text) {
 }
 function tRosterModal(group) {
   const gs = netTGroups();
-  modal(`${ic('users')} Список класса`, `<p class="mute">Скопируйте столбец с ФИО из Excel или Word и вставьте сюда - по одному ${who('d')} в строке. Номера и лишние столбцы программа уберёт сама.</p>
-    <div class="tr-form"><label>Класс <input class="inp" id="tr-g" list="tr-gl" value="${esc(group || gs[0] || '')}" placeholder="например, 103" autocomplete="off"><datalist id="tr-gl">${gs.map(g => `<option value="${esc(g)}">`).join('')}</datalist></label>
+  modal(`${ic('users')} Список ${grpW('g')}`, `<p class="mute">Скопируйте столбец с ФИО из Excel или Word и вставьте сюда - по одному ${who('d')} в строке. Номера и лишние столбцы программа уберёт сама.</p>
+    <div class="tr-form"><label>${grpW('n', 1)} <input class="inp" id="tr-g" list="tr-gl" value="${esc(group || gs[0] || '')}" placeholder="например, 103" autocomplete="off"><datalist id="tr-gl">${gs.map(g => `<option value="${esc(g)}">`).join('')}</datalist></label>
       <textarea class="inp" id="tr-t" rows="12" placeholder="1. Иванов Иван Иванович&#10;2. Петров Пётр Петрович&#10;…"></textarea><p class="mute small" id="tr-n">${who('gp', 1)} в списке: 0</p></div>`,
-    `<button class="btn" data-t="rosterok">${ic('check')} Добавить в класс</button>`);
+    `<button class="btn" data-t="rosterok">${ic('check')} Добавить в ${grpW('a')}</button>`);
   const t = $('#tr-t'); if (t) { t.focus(); t.addEventListener('input', () => { const n = tRosterParse(t.value).length; $('#tr-n').textContent = `${who('gp', 1)} в списке: ${n}`; }); }
 }
 function tRosterSave() {
   const g = netGroup(($('#tr-g') || {}).value), L = tRosterParse(($('#tr-t') || {}).value);
-  if (!g) return toast('Укажите класс.', 'bad'); if (!L.length) return toast('В списке нет ни одного ФИО.', 'bad');
+  if (!g) return toast('Укажите ' + grpW('a') + '.', 'bad'); if (!L.length) return toast('В списке нет ни одного ФИО.', 'bad');
   const j = netTJ(g); let n = 0;
   L.forEach(fio => { const key = netKeyOf(fio, g); if (!j.roster.some(r => r.key === key)) { j.roster.push({ key, fio }); n++; } });
   netTJSave(j); if (typeof NJG !== 'undefined') NJG = g;
-  $('#modal').hidden = true; toast(`${ic('circle-check')} Класс ${esc(g)}: добавлено ${nPl(n, who('n'), who('g'), who('gp'))}${L.length - n ? `, ${L.length - n} уже были в списке` : ''}.`); render();
+  $('#modal').hidden = true; toast(`${ic('circle-check')} ${grpW('n', 1)} ${esc(g)}: добавлено ${nPl(n, who('n'), who('g'), who('gp'))}${L.length - n ? `, ${L.length - n} уже были в списке` : ''}.`); render();
 }
 
 /* ---------- «С чего начать» на «Обзоре» ---------- */
 function tStartHtml() {
   if (store.get('lw3d-tstart-off', false)) return '';
   const steps = [
-    ['users', 'Список класса', 'Вставьте ФИО из Excel или Word - сразу видно, кто что не сдал.', tRosterHas(), 'roster'],
+    ['users', 'Список ' + grpW('g'), 'Вставьте ФИО из Excel или Word - сразу видно, кто что не сдал.', tRosterHas(), 'roster'],
     ['calendar', 'План занятий', 'Курс по неделям: сроки ЛР, тесты; ' + who('np') + ' видят «На этой неделе».', !!(typeof plLocal === 'function' && plLocal()), 'go-plan'],
     ...(IS_TAURI ? [['layers', 'Папка класса', 'Общая папка: работы ' + who('gp') + ' попадают к вам сами.', !!FOLDER, 'go-files']] : []),
     ['list-checks', 'Входной контроль', 'Попросите ' + who('gp') + ' пройти его на первом занятии.', tViewRows('entry').length > 0 || Object.values(NET.users || {}).some(u => u && u.entry), 'go-entry'],
@@ -97,7 +97,7 @@ function tMissData(sec) {
 }
 function tMissHtml(sec) {
   const D = tMissData(sec); if (!D) return '';
-  if (!D.miss.length) return `<section class="tmiss ok">${ic('circle-check')} <b>Сдали все</b><span class="mute">${D.n} из ${D.n} по списку класса</span></section>`;
+  if (!D.miss.length) return `<section class="tmiss ok">${ic('circle-check')} <b>Сдали все</b><span class="mute">${D.n} из ${D.n} по списку ${grpW('g')}</span></section>`;
   return `<section class="tmiss"><div class="tmiss-h"><b>${ic('clipboard-list')} ${D.title}: ${D.miss.length} из ${D.n}</b><span class="mute small">${esc(D.what)}${D.why ? ' · ' + esc(D.why) : ''}</span><span class="sp"></span>
       <button class="btn line" data-t="remind" data-v="${esc(String(sec))}">${ic('message-square-text')} Напомнить</button></div>
     <div class="tmiss-l">${D.miss.slice(0, 40).map(x => `<button class="tmiss-c" data-t="scard" data-v="${esc(x.key)}" title="${esc(x.note || '')}">${esc(short(x.fio))}${tClass().some(y => y.group !== x.group) ? ` <small>${esc(x.group)}</small>` : ''}</button>`).join('')}${D.miss.length > 40 ? `<span class="mute small">и ещё ${D.miss.length - 40}</span>` : ''}</div></section>`;
@@ -110,7 +110,7 @@ function tRemind(sec) {
   const ms = netLoc('msgs:' + me.id, []);
   Object.entries(by).forEach(([g, names]) => { const t = `Напоминание: ${D.what}${D.why ? ` (${D.why})` : ''}. Ещё не сдали: ${names.join(', ')}.`; ms.push({ id: netId(Date.now() + g + t), to: 'g:' + g.toLowerCase(), t, ts: new Date().toISOString() }); });
   netLocSet('msgs:' + me.id, ms.slice(-300)); netLocSet('dirty', true); try { netSync(); } catch (e) {}
-  toast(`${ic('circle-check')} Напоминание ${NET.lan || NET.demo ? 'отправлено' : 'уйдёт, как только компьютер будет в сети училища'}: чат ${Object.keys(by).map(g => 'класса ' + esc(g)).join(', ')}.`);
+  toast(`${ic('circle-check')} Напоминание ${NET.lan || NET.demo ? 'отправлено' : 'уйдёт, как только компьютер будет в сети ' + orgW('g')}: чат ${Object.keys(by).map(g => grpW('g') + ' ' + esc(g)).join(', ')}.`);
 }
 
 /* ---------- карточка курсанта ---------- */
@@ -131,7 +131,7 @@ function tStudentHtml(key) {
   const marks = J && st ? J.cols.map(col => { const m = (J.marks[key] || {})[col.uid]; return m && m.s != null ? `<span class="sc-m" title="${esc(col.title)}">${esc(col.title.slice(0, 18))}: <b>${m.s}</b></span>` : ''; }).filter(Boolean).join('') : '';
   const debts = st && st.debts ? st.debts.map(d => esc(d.title || d)).join(', ') : '';
   return `<div class="sc">
-    <div class="sc-top">${ava(c.fio)}<div><h2>${esc(c.fio)}</h2><p class="mute">${esc(c.group ? c.group + ' класс' : '')}${D.u ? ' · в сети училища' : ''}</p></div></div>
+    <div class="sc-top">${ava(c.fio)}<div><h2>${esc(c.fio)}</h2><p class="mute">${esc(c.group ? c.group + ' ' + grpW('n') : '')}${D.u ? ' · в сети ' + orgW('g') : ''}</p></div></div>
     <div class="stats"><div class="stat"><small>Входной контроль</small><b>${e ? `${e.a.score} «${e.a.grade}»` : '—'}</b></div><div class="stat"><small>Выходной контроль</small><b>${e && e.exit ? `${e.exit.score} «${e.exit.grade}»` : '—'}</b></div>
       <div class="stat"><small>Итоговый экзамен</small><b>${fin ? `${fin.score} «${fin.grade}»` : '—'}</b></div><div class="stat"><small>Динамика</small><b>${e && e.delta != null ? tDelta(e.delta) : '—'}</b></div></div>
     <h3>Лабораторные работы <small class="mute">защищено ${Object.values(j.labs).filter(x => x.done).length} из ${labNums().length}</small></h3><div class="sc-labs">${labs}</div>
@@ -161,7 +161,7 @@ function tReportData(group) {
 const tTopicName = t => BANK && BANK.topics[t - 1] ? BANK.topics[t - 1].title : `Тема ${t}`;
 function tReportHtml(group) {
   const R = tReportData(group);
-  return `<div class="trp"><h1>Отчёт по классу${group ? ' ' + esc(group) : ''}</h1><p class="mute">Физика · ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })} · ${who('gp')}: ${R.n}</p>
+  return `<div class="trp"><h1>Отчёт по ${grpW('d')}${group ? ' ' + esc(group) : ''}</h1><p class="mute">Физика · ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })} · ${who('gp')}: ${R.n}</p>
     <table class="tt trp-t"><tr><th>Показатель</th><th>Значение</th></tr>
       <tr><td>Входной контроль, средний балл</td><td>${R.entry ?? '—'}${R.entryN ? ` (прошли ${R.entryN})` : ''}</td></tr>
       <tr><td>Выходной контроль, средний балл</td><td>${R.exit ?? '—'}${R.exitN ? ` (прошли ${R.exitN})` : ''}</td></tr>
@@ -174,12 +174,12 @@ function tReportHtml(group) {
 }
 function tReportModal() {
   const gs = [...new Set(tClass().map(x => x.group).filter(Boolean))], g = TJG && gs.includes(TJG) ? TJG : gs.length === 1 ? gs[0] : '';
-  modal(`${ic('file-text')} Отчёт по классу`, `${gs.length > 1 ? `<div class="ttabs mb">${['', ...gs].map(x => `<button data-t="trpg" data-v="${esc(x)}" class="${x === g ? 'on' : ''}">${x ? esc(x) : 'Все классы'}</button>`).join('')}</div>` : ''}<div class="paper trp-paper">${tReportHtml(g)}</div>`,
+  modal(`${ic('file-text')} Отчёт по ${grpW('d')}`, `${gs.length > 1 ? `<div class="ttabs mb">${['', ...gs].map(x => `<button data-t="trpg" data-v="${esc(x)}" class="${x === g ? 'on' : ''}">${x ? esc(x) : 'Все ' + grpW('np')}</button>`).join('')}</div>` : ''}<div class="paper trp-paper">${tReportHtml(g)}</div>`,
     `<button class="btn" data-t="trpdocx" data-v="${esc(g)}">${ic('file-text')} Word</button><button class="btn line" data-t="trppdf">${ic('file-text')} PDF</button><button class="btn line" data-t="print">${ic('printer')} Печать</button>`);
-  $('#printroot').innerHTML = tReportHtml(g); TPDF = 'класс' + (g ? '_' + g : '');
+  $('#printroot').innerHTML = tReportHtml(g); TPDF = grpW('n') + (g ? '_' + g : '');
 }
 function tReportDocx(group) {
-  const R = tReportData(group), B = [{ k: 'h', l: 1, c: true, r: `Отчёт по классу${group ? ' ' + group : ''}` }, { k: 'p', al: 'c', r: `Физика · ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })} · ${who('gp')}: ${R.n}` },
+  const R = tReportData(group), B = [{ k: 'h', l: 1, c: true, r: `Отчёт по ${grpW('d')}${group ? ' ' + group : ''}` }, { k: 'p', al: 'c', r: `Физика · ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })} · ${who('gp')}: ${R.n}` },
     { k: 'tbl', w: [60, 40], rows: [['Показатель', 'Значение'], ['Входной контроль, средний балл', `${R.entry ?? '—'}${R.entryN ? ` (прошли ${R.entryN})` : ''}`], ['Выходной контроль, средний балл', `${R.exit ?? '—'}${R.exitN ? ` (прошли ${R.exitN})` : ''}`],
       ['Итоговый экзамен, средний балл', `${R.fin ?? '—'}${R.finN ? ` (сдали ${R.finN})` : ''}`], ['Лабораторных работ защищено', String(R.done)],
       ['Слабые темы курса', R.topics.length ? R.topics.map(z => `${tTopicName(z.t)} - ${Math.round(z.ok / z.n * 100)} %`).join('; ') : '—'],
@@ -187,7 +187,7 @@ function tReportDocx(group) {
     { k: 'h', l: 2, r: 'Задолженности по лабораторным работам' },
     R.miss.length ? { k: 'tbl', w: [50, 50], rows: [[who('n', 1), 'Не защищены'], ...R.miss.map(m => [m.x.fio, m.list.map(l => 'ЛР ' + l.n).join(', ')])] } : { k: 'p', r: 'Задолженностей нет.' },
     { k: 'p', sb: 24, r: 'Преподаватель ____________________' }];
-  ukSaveDocx({ file: `Отчёт_по_классу${group ? '_' + safeName(group) : ''}_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}`, B, title: 'Отчёт по классу', num: false });
+  ukSaveDocx({ file: `Отчёт_по_${grpW('d')}${group ? '_' + safeName(group) : ''}_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}`, B, title: 'Отчёт по ' + grpW('d'), num: false });
 }
 
 /* ---------- вставка в разделы кабинета (после отрисовки) ---------- */
@@ -204,8 +204,8 @@ function tAfterView() {
     const key = tClass().find(x => x.fio === t && (!g || x.group === g)) || tClass().find(x => x.fio === t); if (key) { b.classList.add('sc-link'); b.dataset.t = 'scard'; b.dataset.v = key.key; b.title = 'Карточка ' + who('g'); } });
   // кнопки «Список класса» и «Отчёт по классу»
   const put = btn => { let sp = hd.querySelector(':scope > .sp'); if (!sp) { hd.insertAdjacentHTML('beforeend', '<div class="sp"></div>'); sp = hd.querySelector(':scope > .sp'); } sp.insertAdjacentHTML('afterend', btn); };
-  if (TLAB === 'acc' || TLAB === 'grades') put(`<button class="btn line" data-t="roster">${ic('users')} Список класса</button>`);
-  if ((TLAB === 'summary' || TLAB === 'home') && (TROWS.length || tClass().length)) put(`<button class="btn line" data-t="treport">${ic('file-text')} Отчёт по классу</button>`);
+  if (TLAB === 'acc' || TLAB === 'grades') put(`<button class="btn line" data-t="roster">${ic('users')} Список ${grpW('g')}</button>`);
+  if ((TLAB === 'summary' || TLAB === 'home') && (TROWS.length || tClass().length)) put(`<button class="btn line" data-t="treport">${ic('file-text')} Отчёт по ${grpW('d')}</button>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-t]'); if (!b || SCREEN !== 'teacher') return; const d = b.dataset;
@@ -222,7 +222,7 @@ document.addEventListener('click', e => {
     case 'treport': tReportModal(); break;
     case 'trpg': TJG = d.v; tReportModal(); break;
     case 'trpdocx': tReportDocx(d.v); break;
-    case 'trppdf': savePdf(`Отчёт_по_классу_${safeName(TPDF)}.pdf`); break;
+    case 'trppdf': savePdf(`Отчёт_по_${grpW('d')}_${safeName(TPDF)}.pdf`); break;
   }
 }, true);
 

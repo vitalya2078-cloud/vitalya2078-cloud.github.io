@@ -85,26 +85,32 @@ function wowStats() {
   };
   return { pts, medals: m, done: done.length, self };
 }
+// без морской темы (школа, техникум, вуз - профиль заведения, TODO п. 117): те же пороги, гражданские уровни и значок вместо погон
+const WOW_CIV = ['Новичок', 'Наблюдатель', 'Лаборант', 'Старший лаборант', 'Испытатель', 'Аналитик', 'Старший аналитик', 'Знаток физики', 'Магистр физики', 'Профессор физики', 'Академик физики'];
+const wowRanks = () => orgNavy() ? WOW_RANKS : WOW_RANKS.map((r, i) => [r[0], WOW_CIV[i], r[2]]);
+const wowN = () => orgNavy()
+  ? { rank: 'Звание', to: 'До звания', pts: ['балл службы', 'балла службы', 'баллов службы'], how: 'Баллы службы', top: 'Высшее звание. Так держать!', tab: 'Звание и награды', ord: 'Приказом по Физпрактикуму', got: 'Присвоено звание', ok: 'Служу физике!', lad: 'Лестница званий', li: 'anchor' }
+  : { rank: 'Уровень', to: 'До уровня', pts: ['балл', 'балла', 'баллов'], how: 'Баллы', top: 'Высший уровень. Так держать!', tab: 'Уровень и награды', ord: 'Физпрактикум', got: 'Новый уровень', ok: 'Отлично!', lad: 'Лестница уровней', li: 'trophy' };
 const wowRankIdx = pts => WOW_RANKS.reduce((k, r, i) => (pts >= r[0] ? i : k), 0);
 
 /* погон - картинка (повседневные погоны ВМФ); у матроса - буква «Ф» поверх (генератор буквы коверкает) */
-const wowPogon = (kind, w = 64) => `<span class="wow-pg" style="width:${w}px; height:${Math.round(w * 2.4)}px"><img src="img/rank/${kind}.webp" alt="" draggable="false">${kind === 'r1' ? `<b style="font-size:${Math.round(w * .42)}px">Ф</b>` : ''}</span>`;
+const wowPogon = (kind, w = 64) => !orgNavy() ? `<span class="wow-lvb" style="width:${Math.round(w * 1.3)}px; height:${Math.round(w * 1.3)}px; font-size:${Math.round(w * .55)}px"><b>${parseInt(kind.slice(1), 10)}</b></span>` : `<span class="wow-pg" style="width:${w}px; height:${Math.round(w * 2.4)}px"><img src="img/rank/${kind}.webp" alt="" draggable="false">${kind === 'r1' ? `<b style="font-size:${Math.round(w * .42)}px">Ф</b>` : ''}</span>`;
 const wowMedalSvg = (m, on) => `<span class="wow-md${on ? ' on' : ''}" title="${esc(m[1])} - ${esc(m[2])}${on ? '' : ' (ещё не получена)'}"><img src="img/medal/${m[0]}.webp" alt="" draggable="false"></span>`;
 
 /* профиль: вкладка «Звание и награды» - китель (погоны, звание, путь до следующего) и медали */
 function wowAwardsHtml() {
-  const s = wowStats(), k = wowRankIdx(s.pts), r = WOW_RANKS[k], nx = WOW_RANKS[k + 1];
+  const s = wowStats(), k = wowRankIdx(s.pts), RK = wowRanks(), r = RK[k], nx = RK[k + 1], WN = wowN();
   const pr = nx ? Math.round((s.pts - r[0]) / (nx[0] - r[0]) * 100) : 100, got = WOW_MEDALS.filter(m => s.medals[m[0]]).length;
-  return `<div class="wow-aw"><section class="fz-tile wow-kit"><div class="wow-pgs">${wowPogon(r[2])}${wowPogon(r[2])}</div>
-      <div class="wow-kt"><span class="fz-n">Звание</span><h2>${esc(r[1])}</h2><p>${nPl(s.pts, 'балл службы', 'балла службы', 'баллов службы')}</p>
-      <div class="wow-next">${nx ? `<span>До звания «${esc(nx[1])}» - ${nPl(nx[0] - s.pts, 'балл', 'балла', 'баллов')}</span>` : '<span>Высшее звание. Так держать!</span>'}<span class="fz-bar"><i style="width:${pr}%"></i></span></div>
-      <p class="wow-how">Баллы службы: защищённая работа - 100, лучший экзамен по теме - его баллы, итоговый - вдвое, верный ответ самопроверки - ½, смена тренажёра РБМК - 40.</p></div></section>
+  return `<div class="wow-aw"><section class="fz-tile wow-kit"><div class="wow-pgs">${wowPogon(r[2])}${orgNavy() ? wowPogon(r[2]) : ''}</div>
+      <div class="wow-kt"><span class="fz-n">${WN.rank}</span><h2>${esc(r[1])}</h2><p>${nPl(s.pts, ...WN.pts)}</p>
+      <div class="wow-next">${nx ? `<span>${WN.to} «${esc(nx[1])}» - ${nPl(nx[0] - s.pts, 'балл', 'балла', 'баллов')}</span>` : `<span>${WN.top}</span>`}<span class="fz-bar"><i style="width:${pr}%"></i></span></div>
+      <p class="wow-how">${WN.how}: защищённая работа - 100, лучший экзамен по теме - его баллы, итоговый - вдвое, верный ответ самопроверки - ½, смена тренажёра РБМК - 40.</p></div></section>
     <section class="fz-tile wow-mds"><h2>${ic('medal')} Награды <small>${got} из ${WOW_MEDALS.length}</small></h2><div class="wow-mgrid">${WOW_MEDALS.map(m => `<div class="wow-mi${s.medals[m[0]] ? ' on' : ''}">${wowMedalSvg(m, s.medals[m[0]])}<span><b>${esc(m[1])}</b><small>${esc(m[2])}</small></span></div>`).join('')}</div></section>
-    <section class="fz-tile wow-ladder"><h2>${ic('anchor')} Лестница званий</h2><div class="wow-lad">${WOW_RANKS.map((x, i) => `<div class="${i < k ? 'past' : i === k ? 'cur' : ''}"><i>${wowPogon(x[2], 17)}</i><b>${esc(x[1])}</b><small>${x[0]}</small></div>`).join('')}</div></section></div>`;
+    <section class="fz-tile wow-ladder"><h2>${ic(WN.li)} ${WN.lad}</h2><div class="wow-lad">${RK.map((x, i) => `<div class="${i < k ? 'past' : i === k ? 'cur' : ''}"><i>${wowPogon(x[2], 17)}</i><b>${esc(x[1])}</b><small>${x[0]}</small></div>`).join('')}</div></section></div>`;
 }
 const _wowPgProfile = pgProfile;
 pgProfile = function () {
-  const tabBtn = `<button class="${PTAB === 'awards' ? 'on' : ''}" data-d="ptab" data-v="awards">${ic('medal')} Звание и награды</button>`;
+  const tabBtn = `<button class="${PTAB === 'awards' ? 'on' : ''}" data-d="ptab" data-v="awards">${ic('medal')} ${wowN().tab}</button>`;
   if (PTAB === 'awards') {
     const head = `<div class="fz-ph fz-phx"><div><h1>Профиль</h1></div><div class="fz-pt"><button data-d="ptab" data-v="sum">${ic('chart-column')} Успехи</button>${tabBtn}<button data-d="ptab" data-v="set">${ic('settings')} Настройки</button></div></div>`;
     return head + wowAwardsHtml();
@@ -121,15 +127,15 @@ function wowCheckRank() {
   const p = prev || { k: 0, m: [] }, newM = have.filter(x => !p.m.includes(x)), up = k > p.k;
   if (!up && !newM.length) { if (k < p.k || have.length < p.m.length) store.set(wowRankKey(), { k, m: have }); return; }
   store.set(wowRankKey(), { k, m: have });
-  if (WOW_T) wowCeremony(up ? WOW_RANKS[k] : null, WOW_MEDALS.filter(m => newM.includes(m[0])));
+  if (WOW_T) wowCeremony(up ? wowRanks()[k] : null, WOW_MEDALS.filter(m => newM.includes(m[0])));
 }
 function wowCeremony(rank, medals) {
   const o = wowEl('div', 'wow-cer' + (wowCalm() ? ' calm' : ''));
-  o.innerHTML = `<div class="wow-cbox" role="dialog" aria-label="${rank ? 'Новое звание' : 'Новая награда'}"><canvas class="wow-cfx"></canvas>
+  o.innerHTML = `<div class="wow-cbox" role="dialog" aria-label="${rank ? wowN().got : 'Новая награда'}"><canvas class="wow-cfx"></canvas>
     <img class="wow-cgull" src="img/hp/mascot-salute.webp" alt="">
-    ${rank ? `<div class="wow-cpg">${wowPogon(rank[2], 70)}${wowPogon(rank[2], 70)}</div><span class="fz-n">Приказом по Физпрактикуму</span><h2>Присвоено звание</h2><b class="wow-crank">${esc(rank[1])}</b>` : `<span class="fz-n">За отличие в учёбе</span><h2>${medals.length > 1 ? 'Новые награды' : 'Новая награда'}</h2>`}
+    ${rank ? `<div class="wow-cpg">${wowPogon(rank[2], 70)}${orgNavy() ? wowPogon(rank[2], 70) : ''}</div><span class="fz-n">${wowN().ord}</span><h2>${wowN().got}</h2><b class="wow-crank">${esc(rank[1])}</b>` : `<span class="fz-n">За отличие в учёбе</span><h2>${medals.length > 1 ? 'Новые награды' : 'Новая награда'}</h2>`}
     ${medals.length ? `<div class="wow-cmd">${medals.map(m => `<div>${wowMedalSvg(m, true)}<span>${esc(m[1])}</span></div>`).join('')}</div>` : ''}
-    <button class="btn big" data-wowok>Служу физике! <kbd class="fz-kb">Enter</kbd></button></div>`;
+    <button class="btn big" data-wowok>${wowN().ok} <kbd class="fz-kb">Enter</kbd></button></div>`;
   document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('in'));
   wowHorn(rank ? 'rank' : 'medal'); if (!wowCalm()) wowConfetti(o.querySelector('.wow-cfx'), 2600);
   const close = () => { o.classList.remove('in'); setTimeout(() => o.remove(), 260); document.removeEventListener('keydown', key, true); };
@@ -153,11 +159,11 @@ function wowConfetti(cv, ms = 2400) {
 const _wowTestResult = testResult;
 testResult = function () {
   const h = _wowTestResult(); const r = TQ && TQ.result; if (!r || r.kind !== 'exam' || !PROFILE) return h;
-  const s = wowStats(), k = wowRankIdx(s.pts), nx = WOW_RANKS[k + 1], g = r.grade, kind = g === 5 ? 'gold' : g === 4 ? 'silver' : g === 3 ? 'bronze' : 'none';
+  const s = wowStats(), k = wowRankIdx(s.pts), RK = wowRanks(), nx = RK[k + 1], g = r.grade, kind = g === 5 ? 'gold' : g === 4 ? 'silver' : g === 3 ? 'bronze' : 'none';
   const t = { gold: 'Золотая медаль', silver: 'Серебряная медаль', bronze: 'Бронзовая медаль', none: 'Медали нет - в следующий раз получится' }[kind];
   const medal = `<div class="wow-ex ${kind}"><div class="wow-exm"><svg viewBox="0 0 120 150" aria-hidden="true"><path d="M38 0h18l14 52H52z" fill="#2B5CD6"/><path d="M64 0h18L68 52H50z" fill="#E5484D"/><path d="M50 0h20v8H50z" fill="#fff" opacity=".9"/>
       <circle cx="60" cy="92" r="44" class="wow-exd"/><circle cx="60" cy="92" r="35" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2" stroke-dasharray="3 4"/></svg><b class="wow-exn">${g}</b></div>
-    <div class="wow-ext"><span class="fz-n">${esc(t)}</span><span class="wow-exr">${esc(WOW_RANKS[k][1])}${nx ? ` · до звания «${esc(nx[1])}» ${nPl(nx[0] - s.pts, 'балл', 'балла', 'баллов')}` : ''}</span></div></div>`;
+    <div class="wow-ext"><span class="fz-n">${esc(t)}</span><span class="wow-exr">${esc(RK[k][1])}${nx ? ` · ${wowN().to.toLowerCase()} «${esc(nx[1])}» ${nPl(nx[0] - s.pts, 'балл', 'балла', 'баллов')}` : ''}</span></div></div>`;
   return h.replace('<div class="fz-qcard fz-res">', '<div class="fz-qcard fz-res wow-exc">' + medal);
 };
 function wowExamAfter() {

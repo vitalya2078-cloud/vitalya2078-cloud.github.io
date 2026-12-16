@@ -148,7 +148,7 @@ function leReportHtml(n) {
   const equip = D.equip(S);
   const p1 = `<section class="lwp"><p class="c b">${LAB_DEPT}</p><hr>
     <p class="row">Оценка ${ln('')} Подпись преподавателя ${ln('')}</p>
-    <p class="row">${who('n', 1)} (${who('n')}) ${ln(S.fio)} Класс <span class="ul s">${esc(S.group || '')}</span></p>
+    <p class="row">${who('n', 1)} (${who('n')}) ${ln(S.fio)} ${grpW('n', 1)} <span class="ul s">${esc(S.group || '')}</span></p>
     <p class="row">Дата выполнения «<span class="ul s">${esc(dd || '')}</span>» <span class="ul m">${MON[(+mon || 1) - 1]}</span> 20<span class="ul s">${esc((yy || '').slice(2))}</span> г.</p>
     <p class="c mt2">ОТЧЕТ<br>по лабораторной работе № <span class="ul s">${n}</span></p>
     <p class="row">Наименование ${ln(D.title)}</p>

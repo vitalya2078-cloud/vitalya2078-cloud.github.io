@@ -31,13 +31,13 @@ function vTeacherPlan() {
     <td><div class="pe-its">${(w.items || []).map((x, j) => peChip(x, i, j)).join('')}<select class="pe-add" data-fzs="1" data-pe-add="${i}">${opts}</select></div>
     <input class="pe-memo" data-pe-memo="${i}" value="${esc(w.memo || '')}" placeholder="Заметка для ${who('gp')} на эту неделю (необязательно)"></td></tr>`).join('');
   const net = typeof NET !== 'undefined' && (NET.lan || NET.demo);
-  ui.main.innerHTML = `<div class="head uk-head"><div><h1>План занятий</h1><p class="mute">${who('np', 1)} видят его на главной во вкладке «На этой неделе»${net ? ' - по сети училища сразу' : ' - отдайте им файл плана'}.</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head uk-head"><div><h1>План занятий</h1><p class="mute">${who('np', 1)} видят его на главной во вкладке «На этой неделе»${net ? ' - по сети ' + orgW('g') + ' сразу' : ' - отдайте им файл плана'}.</p></div><div class="sp"></div>
       <button class="btn line" data-pe="file" title="Файл .lw3 для ${who('gp')}: «Открыть файл работы» на их компьютере">${ic('download')} Файл для ${who('gp')}</button><button class="btn" data-pe="word">${ic('file-text')} КТП в Word</button></div>
     <div class="pe-bar"><label>Начало <input class="inp" type="date" data-pe-f="start" value="${esc(p.start)}"></label><label>Недель <input class="inp" type="number" min="4" max="30" data-pe-f="w" value="${p.weeks.length}"></label>
-      <label>Класс <input class="inp pe-g" data-pe-f="group" value="${esc(p.group || '')}" placeholder="все классы"></label>
+      <label>${grpW('n', 1)} <input class="inp pe-g" data-pe-f="group" value="${esc(p.group || '')}" placeholder="все ${grpW('np')}"></label>
       <label title="Сколько раз ${who('n')} может сдавать экзамен по одной теме">Попыток экзамена <select class="inp" data-pe-f="tries">${[[1, '1'], [2, '2'], [3, '3'], [5, '5'], [0, 'без ограничения']].map(([v, t]) => `<option value="${v}" ${(p.tries ?? EXAM_TRIES) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label title="Экзамен по теме открывается в неделю теста по этой теме, итоговый - в последние две недели"><input type="checkbox" data-pe-f="byplan" ${p.byPlan ? 'checked' : ''}> Экзамены по плану</label><span class="sp"></span>
-      <button class="btn line" data-pe="due" title="Сроки сдачи ЛР из плана - в журнал и сводку по классу">${ic('calendar')} Сроки ЛР в журнал</button>
+      <button class="btn line" data-pe="due" title="Сроки сдачи ЛР из плана - в журнал и сводку по ${grpW('d')}">${ic('calendar')} Сроки ЛР в журнал</button>
       <button class="btn ghost" data-pe="redo" title="Составить план заново по порядку курса">${ic('rotate-ccw')} Заново</button><button class="btn ghost" data-pe="drop" title="Удалить план">${ic('trash-2')}</button></div>
     <div class="pe-scroll"><table class="pe-t"><tr><th>Нед.</th><th>Даты</th><th>Занятия и задания</th></tr>${rows}</table></div>`;
   setTimeout(() => { const r = ui.main.querySelector('.pe-t tr.now'), s = ui.main.querySelector('.pe-scroll'); if (r && s && !s.scrollTop) s.scrollTop = Math.max(0, r.offsetTop - 60); }, 0);
@@ -56,7 +56,7 @@ document.addEventListener('click', e => {
   else if (a === 'due') {
     const p = plLocal(), L = p.weeks.flatMap(w => w.items || []).filter(x => x.k === 'lab' && x.due);
     if (!L.length) return toast('В плане нет ЛР со сроками сдачи.', 'bad');
-    fzAsk(`Сроки сдачи ${nPl(L.length, 'работы', 'работ', 'работ')} из плана заменят сроки в журнале и сводке по классу.`, () => { const D = store.get(TDKEY, {}) || {}; L.forEach(x => { D[x.v] = x.due; }); store.set(TDKEY, D); toast(`${ic('circle-check')} Сроки ЛР перенесены в журнал`); render(); }, { title: 'Перенести сроки?', yes: 'Перенести' });
+    fzAsk(`Сроки сдачи ${nPl(L.length, 'работы', 'работ', 'работ')} из плана заменят сроки в журнале и сводке по ${grpW('d')}.`, () => { const D = store.get(TDKEY, {}) || {}; L.forEach(x => { D[x.v] = x.due; }); store.set(TDKEY, D); toast(`${ic('circle-check')} Сроки ЛР перенесены в журнал`); render(); }, { title: 'Перенести сроки?', yes: 'Перенести' });
   }
   else if (a === 'file') { const p = plLocal(); saveFile(`План_занятий${p.group ? '_' + p.group.replace(/[^\wА-Яа-яЁё-]+/g, '_') : ''}.lw3`, plPack(p), 'lw3', 'Файл плана'); }
   else if (a === 'word') ukSaveDocx(ukDocKtp());
@@ -94,7 +94,7 @@ document.addEventListener('change', e => {
 /* ---------- документ УМК «Календарно-тематический план» ---------- */
 const PE_H = 2;   // академических часов на аудиторное занятие (в Word можно поправить)
 function ukDocKtp() {
-  const p = plLocal(), B = [...ukTitle('Календарно-тематический план', [ukDisc(), p && p.group ? `для класса ${p.group}` : ''].filter(Boolean))];
+  const p = plLocal(), B = [...ukTitle('Календарно-тематический план', [ukDisc(), p && p.group ? `для ${grpW('g')} ${p.group}` : ''].filter(Boolean))];
   if (!p) { B.push({ k: 'p', r: ['План занятий ещё не составлен: откройте в кабинете раздел «План занятий» и составьте его по порядку курса.'] }); return { title: 'Календарно-тематический план', file: 'КТП', B }; }
   const rows = [['№ нед.', 'Даты', 'Вид занятия', 'Тема занятия', 'Часы', 'Самостоятельная работа ' + who('gp'), 'Отметка о выполнении']], H = { note: 0, lab: 0, task: 0, x: 0 };
   p.weeks.forEach((w, i) => {
