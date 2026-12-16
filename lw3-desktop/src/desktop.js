@@ -662,14 +662,16 @@ document.addEventListener('drop', e => { e.preventDefault(); const fs = Array.fr
   if (SCREEN === 'teacher') teacherAdd(fs); else if (SCREEN === 'home') readFile(fs[0]).then(continueFrom); });
 
 /* ---------- патч-обновления интерфейса (только программа для Windows) ----------
-   Файл обновления .fzp подписан кафедрой. Ставится из «О программе» или сам - из папки класса и папки программы.
+   Файл обновления .fzp подписан кафедрой. Ставится из «О программе» или сам - из папки класса, общей папки обновлений заведения (профиль) и папки программы.
    После установки нужен перезапуск; если новый интерфейс не откроется, программа сама вернёт прежний. */
 let FZPATCH = null, FZBOOT = false;
 function fzPatchBoot() {
   if (FZBOOT || !IS_TAURI) return; FZBOOT = true;
   tauri('ui_ready').catch(() => {});
   tauri('patch_status').then(s => { FZPATCH = s || null; if (s && s.rolled_back) toast(`${ic('triangle-alert')} Обновление ${esc(s.rolled_back)} не запустилось - возвращена прежняя версия.`, 'bad'); }).catch(() => {});
-  setTimeout(() => tauri('patch_scan', { folders: typeof FOLDER !== 'undefined' && FOLDER ? [FOLDER] : [] })
+  // папка класса и общая папка обновлений заведения (профиль, Р7): кафедра кладёт туда подписанный .fzp - он доходит до всех компьютеров без интернета
+  const dirs = [typeof FOLDER !== 'undefined' && FOLDER, typeof orgP === 'function' && orgP().upd].filter(Boolean);
+  setTimeout(() => tauri('patch_scan', { folders: dirs })
     .then(v => { if (v) fzPatchDone(v); }).catch(e => toast(`Обновление из папки класса не установлено: ${esc(String(e))}`, 'bad')), 4000);
 }
 function fzPatchDone(v) {

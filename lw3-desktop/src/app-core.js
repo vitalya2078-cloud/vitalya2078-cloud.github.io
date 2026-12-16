@@ -33,7 +33,7 @@ const ORG_KINDS = {
   college: { t: 'Техникум, колледж', who: 'student', grp: 'gruppa', org: 'kolledzh', dep: 'kolledzh', short: '', school: '', dept: '', min: '', city: '' },
   vuz: { t: 'Вуз, университет', who: 'student', grp: 'gruppa', org: 'vuzw', dep: 'kafedra', short: '', school: '', dept: '', min: 'Министерство науки и высшего образования Российской Федерации', city: '' }
 };
-const ORG_KEY = 'fz-org', ORG_TXT = ['short', 'school', 'dept', 'min', 'city'];
+const ORG_KEY = 'fz-org', ORG_TXT = ['short', 'school', 'dept', 'min', 'city', 'upd'];   // upd - общая папка обновлений заведения (Р7)
 // профиль: пресет типа + то, что преподаватель вписал сам (пустое поле - значение пресета)
 let ORG_C = null;   // профиль читается на каждом слове - держим разобранным, сбрасываем при изменении
 function orgP() {
@@ -56,6 +56,24 @@ function orgFromNet(d, force) {
   n.at = d.at; n.from = d.by || ''; store.set(ORG_KEY, n); ORG_C = null; return true;
 }
 const orgCap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+/* школа: «учитель» вместо «преподаватель» на всём экране (TODO п. 121). Слово стоит в сотне строк программы - вместо правки каждой
+   экран сам меняет его во всех падежах в новых текстах и подсказках; набранное в полях ввода и редакторах не трогается. */
+const TCH_RE = /([Пп])реподавател(и(?![а-яё])|[а-яё]*)/g;
+const tchFix = s => s.replace(/(^|[^а-яёА-ЯЁ])([Оо]) (?=преподавател)/g, '$1$2б ').replace(TCH_RE, (m, p, e) => (p === 'П' ? 'У' : 'у') + 'чител' + (e === 'и' ? 'я' : e));
+const TCH_SKIP = 'textarea,input,select,[contenteditable],script,style,.no-org';
+function tchWalk(root) {
+  if (!root || orgP().kind !== 'school') return;
+  if (root.nodeType === 3) { if (root.data.includes('реподавател') && !(root.parentElement && root.parentElement.closest(TCH_SKIP))) root.data = tchFix(root.data); return; }
+  if (root.nodeType !== 1 || root.closest(TCH_SKIP) || !(root.textContent.includes('реподавател') || root.outerHTML.includes('реподавател'))) return;
+  const W = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = W.nextNode())) { if (n.data.includes('реподавател') && !n.parentElement.closest(TCH_SKIP)) n.data = tchFix(n.data); }
+  [root, ...root.querySelectorAll('[title],[placeholder],[aria-label]')].forEach(el => ['title', 'placeholder', 'aria-label'].forEach(a => { const v = el.getAttribute && el.getAttribute(a); if (v && v.includes('реподавател')) el.setAttribute(a, tchFix(v)); }));
+}
+if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
+  const tchObs = new MutationObserver(L => { if (orgP().kind !== 'school') return; L.forEach(m => m.addedNodes.forEach(tchWalk)); });
+  const tchGo = () => { tchObs.observe(document.body, { childList: true, subtree: true }); tchWalk(document.body); };
+  if (document.body) tchGo(); else document.addEventListener('DOMContentLoaded', tchGo);
+}
 // who('gp') - «курсантов» / «учеников» / «студентов»; who('np', 1) - «Курсанты»; grpW('p') - «классе» / «группе»
 const who = (f = 'n', up) => { const s = ORG_W[orgP().who][f] || ''; return up ? orgCap(s) : s; };
 const grpW = (f = 'n', up) => { const s = ORG_W[orgP().grp][f] || ''; return up ? orgCap(s) : s; };

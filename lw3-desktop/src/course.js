@@ -36,7 +36,14 @@ function crsPick(id) { const c = Object.assign({}, crsGet()); c.id = id; c.off =
 function crsSet(k, v) { const c = Object.assign({}, crsGet()); if (v === '' || v == null) delete c[k]; else c[k] = v; crsSave(c); }
 function crsToggle(kind, id) {
   const c = Object.assign({}, crsGet()), off = Object.assign({ labs: [], sims: [], topics: [] }, c.off || {}), s = String(id), L = (off[kind] || []).map(String);
-  off[kind] = L.includes(s) ? L.filter(x => x !== s) : L.concat(s); c.off = off; crsSave(c);
+  if (kind === 'topics' && !L.includes(s) && crsTopics().length <= 1) return false;   // хоть одна тема - иначе тестам и экзамену не из чего брать вопросы
+  off[kind] = L.includes(s) ? L.filter(x => x !== s) : L.concat(s); c.off = off; crsSave(c); return true;
+}
+/* «все» / «ничего» по разделу: курс с нуля - выключить встроенное и собрать своё; темы - не меньше одной */
+function crsAll(kind, ids, on) {
+  const c = Object.assign({}, crsGet()), off = Object.assign({ labs: [], sims: [], topics: [] }, c.off || {}), S = ids.map(String);
+  off[kind] = on ? (off[kind] || []).map(String).filter(x => !S.includes(x)) : [...new Set((off[kind] || []).map(String).concat(kind === 'topics' ? S.slice(1) : S))];
+  c.off = off; crsSave(c);
 }
 const crsSig = d => hmac256(SIG_KEY, JSON.stringify(['fzn-course', d.course || {}, d.at || '', d.by || '']));
 /* принять состав курса из сети или из файла: только строки, числа и описания ЛР (они компилируются заново) */
@@ -51,12 +58,12 @@ function crsFromNet(d, force) {
   const c = store.get(CRS_KEY, null) || {}; if (!d || !d.course || (!force && String(d.at || '') <= String(c.at || ''))) return false;
   const n = crsClean(d.course); n.at = d.at; n.from = d.by || ''; store.set(CRS_KEY, n); CRS_C = null; ldSync(); return true;
 }
-/* файл пакета курса: паспорт, состав, свои ЛР; у преподавателя — ещё свои конспекты и задачи */
+/* файл пакета курса: паспорт, состав, свои ЛР; у преподавателя — ещё свои конспекты, задачи и исправления вопросов тестов */
 function crsFileText(extra) {
   const c = store.get(CRS_KEY, null) || {}, me = typeof netMe === 'function' ? netMe() : null, P = crsPass();
   const course = Object.assign(crsClean(c), { id: P.id || 'course' }); CRS_TXT.forEach(k => { if (P[k] && !course[k]) course[k] = P[k]; });
   const d = { format: CRS_FMT, v: 1, at: c.at || new Date().toISOString(), by: me ? me.fio : '', course }; d.sig = crsSig(d);
-  if (extra) d.extra = extra;   // конспекты и задачи несут свои подписи (fz-notes, fz-tasks)
+  if (extra) d.extra = extra;   // конспекты, задачи и исправления вопросов несут свои подписи (fz-notes, fz-tasks, fz-qfix)
   return JSON.stringify(d);
 }
 function crsImport(text) {
@@ -65,6 +72,7 @@ function crsImport(text) {
   if (d.sig !== crsSig(d)) return toast('Пакет курса изменён вне программы - не принят.', 'bad');
   crsFromNet(d, true); const x = d.extra || {}, nl = ldDefs().length;
   if (typeof x.notes === 'string' && typeof knImport === 'function') knImport(x.notes);
+  if (typeof x.qfix === 'string' && typeof qfImport === 'function') qfImport(x.qfix);   // исправления вопросов тестов - со своей подписью (fz-qfix)
   if (typeof x.tasks === 'string' && typeof fzChunk === 'function') fzChunk('work').then(() => (SCREEN === 'teacher' ? tbImportFile : tkImportFile)(x.tasks));
   render(); toast(`${ic('circle-check')} Курс принят: ${esc(crsPass().title || 'курс')}${nl ? ` · своих лабораторных работ: ${nl}` : ''}.`, 'ok');
 }

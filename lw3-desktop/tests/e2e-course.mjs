@@ -150,7 +150,7 @@ await fp.close();
   await p.evaluate(() => document.querySelector('[data-d="home"]').click()); await Wp(300); await p.keyboard.press('Escape');
   await p.click('[data-d="teacher"]'); await p.fill('#tp', 'test-teacher'); await p.click('[data-t="unlock"]'); await p.waitForFunction(() => SCREEN === 'teacher'); await Wp(300); await p.keyboard.press('Escape');
   await p.evaluate(() => { TLAB = 'course'; render(); }); await Wp(250);
-  ok(await p.evaluate(() => document.querySelectorAll('[data-t="crs-pick"]').length >= 2 && document.querySelector('[data-t="crs-pick"].on').dataset.v === 'fiz-school' && document.querySelectorAll('[data-k="labs"]').length === 5 && document.querySelectorAll('[data-k="topics"]').length === 8), 'кабинет: курс школы показан не так');
+  ok(await p.evaluate(() => document.querySelectorAll('[data-t="crs-pick"]').length >= 2 && document.querySelector('[data-t="crs-pick"].on').dataset.v === 'fiz-school' && document.querySelectorAll('input[data-k="labs"]').length === 5 && document.querySelectorAll('input[data-k="topics"]').length === 8), 'кабинет: курс школы показан не так');
   ok(await noScroll2(p), 'кабинет: прокрутка на вкладке «Курс» (школа)');
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/course-school.png` });
   await p.click('label:has(> [data-k="topics"][data-v="7"])'); await Wp(150); ok(await p.evaluate(() => !crsTopics().includes(7) && !topicOn(7)), 'тема не выключилась');
@@ -159,5 +159,37 @@ await fp.close();
   await p.close();
 }
 ok(!errors.length, 'ошибки на странице: ' + errors.join(' | '));
+// техникум (свой встроенный курс), «все / ничего» в составе, исправления вопросов в пакете, «учитель» в школе
+{
+  const p = await b.newPage({ viewport: { width: 1366, height: 768 } }); p.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); }); const Wp = ms => p.waitForTimeout(ms);
+  await p.goto(BASE, { waitUntil: 'networkidle' }); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('fz-org', JSON.stringify({ kind: 'college', at: '2026-01-01' })); }); await p.reload({ waitUntil: 'networkidle' }); await Wp(400);
+  ok(await p.evaluate(() => crsBase().id === 'fiz-college' && labNums().length === 11 && !labNums().includes(12) && !simsOn().some(x => ['ship', 'compass'].includes(x[0]))), 'техникум: свой курс не выбран сам');
+  ok(await p.evaluate(() => /реподавател/.test(document.body.innerText)), 'техникум: слово «преподаватель» пропало');
+  await p.click('[data-d="teacher"]'); await p.fill('#tp', 'test-teacher'); await p.click('[data-t="unlock"]'); await p.waitForFunction(() => SCREEN === 'teacher'); await Wp(300); await p.keyboard.press('Escape');
+  await p.evaluate(() => { TLAB = 'course'; render(); }); await Wp(250);
+  ok(await noScroll2(p), 'кабинет: прокрутка на вкладке «Курс» (техникум, три курса)');
+  // папка обновлений заведения (Р7): в профиле, уходит с ним на компьютеры
+  await p.evaluate(() => { TLAB = 'org'; render(); }); await Wp(200); await p.fill('[data-org="upd"]', '\\\\srv\\Физпрактикум'); await p.press('[data-org="upd"]', 'Tab'); await Wp(150);
+  ok(await p.evaluate(() => orgP().upd === '\\\\srv\\Физпрактикум' && JSON.parse(orgFileText()).org.upd === orgP().upd), 'папка обновлений не сохранилась в профиле');
+  ok(await noScroll2(p), 'кабинет: прокрутка на вкладке «Учебное заведение» (техникум)');
+  await p.evaluate(() => { TLAB = 'course'; render(); }); await Wp(200);
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/course-college.png` });
+  await p.click('[data-t="crs-all"][data-k="labs"][data-on=""]'); await Wp(150); ok(await p.evaluate(() => labNums().length === 0), '«ничего» не выключило работы');
+  await p.click('[data-t="crs-all"][data-k="sims"][data-on=""]'); await Wp(150); ok(await p.evaluate(() => simsOn().length === 0), '«ничего» не выключило тренажёры');
+  await p.click('[data-t="crs-all"][data-k="topics"][data-on=""]'); await Wp(150); ok(await p.evaluate(() => crsTopics().length === 1), 'темы: «ничего» должно оставить одну');
+  await p.click('label:has(> input[data-k="topics"][data-v="1"])'); await Wp(150); ok(await p.evaluate(() => crsTopics().length === 1), 'выключилась последняя тема');
+  await p.click('[data-t="crs-all"][data-k="labs"][data-on="1"]'); await Wp(150); ok(await p.evaluate(() => labNums().length === 11), '«все» не включило работы');
+  await p.click('[data-t="crs-all"][data-k="topics"][data-on="1"]'); await Wp(150); ok(await p.evaluate(() => crsTopics().length === 9), '«все» не включило темы');
+  const pk = await p.evaluate(() => { qfSaveOwn('1.1', { t: 'Исправленный вопрос для пакета' }); return crsFileText({ qfix: qfPack() }); });
+  await p.close();
+  const q = await b.newPage({ viewport: { width: 1366, height: 768 } }); q.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); });
+  await q.goto(BASE, { waitUntil: 'networkidle' }); await q.evaluate(() => { localStorage.clear(); localStorage.setItem('fz-org', JSON.stringify({ kind: 'school', at: '2026-01-01' })); }); await q.reload({ waitUntil: 'networkidle' }); await q.waitForTimeout(400);
+  const txt = await q.evaluate(() => document.body.innerText + [...document.querySelectorAll('[title]')].map(x => x.title).join(' '));
+  ok(!/реподавател/.test(txt) && /чител/.test(txt), 'школа: на экране «преподаватель», а не «учитель»');
+  await q.evaluate(t => continueFrom(t), pk); await q.waitForTimeout(300);
+  ok(await q.evaluate(() => crsBase().id === 'fiz-college' && ((store.get('fz-qfix-imp', {}).q || {})['1.1'] || {}).t === 'Исправленный вопрос для пакета'), 'исправления вопросов из пакета курса не приняты');
+  ok(await q.evaluate(() => !/реподавател/.test(document.querySelector('#toast') ? document.querySelector('#toast').innerText : '')), 'школа: «преподаватель» во всплывающем сообщении');
+  await q.close();
+}
 console.log('e2e-course OK');
 await b.close();

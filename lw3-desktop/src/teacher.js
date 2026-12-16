@@ -450,6 +450,7 @@ function vTeacherOrg() {
     <section class="fz-tile"><h2>${ic('eye')} Как будет в программе</h2>
       ${row('Обучающиеся', `${who('np')} · нет ${who('gp')} · ${who('dp')}`)}${row('Учебная группа', grpW('n'))}${row('Заведение', `сеть ${orgW('g')} · чат ${depW('g')}`)}${row('Меню кабинета', `«Работы ${who('gp')}», «${who('np', 1)}»`)}${row('Шапка меню', `Физпрактикум · ${esc(orgShort())}`)}
       <p class="mute small mt">${o.from ? `Профиль получен по сети ${orgW('g')} от преподавателя ${esc(o.from)}. ` : ''}Профиль сам уходит на компьютеры класса по сети ${orgW('g')}: программа и Помощник называют обучающихся так, как выбрано здесь. Без сети - сохраните файл профиля и откройте его на каждом компьютере кнопкой «Открыть файл работы».</p>
+      <label class="field mt" title="Положите в эту папку файл обновления .fzp - каждый компьютер ${orgW('g')} при запуске поставит его сам, без интернета">Папка обновлений (общая, в сети ${orgW('g')})<input class="inp" data-org="upd" value="${esc(o.upd || '')}" placeholder="Не указана - обновления из папки класса" autocomplete="off"></label>
       <button class="btn line mt" data-t="org-file">${ic('download')} Сохранить файл профиля</button></section></div>`;
 }
 document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('[data-org]'); if (!i) return; orgSet(i.dataset.org, i.value.trim()); render(); });

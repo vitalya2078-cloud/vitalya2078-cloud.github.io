@@ -2477,6 +2477,7 @@ body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
 .crs-g .fz-tile h2{margin-bottom:10px}
 .crs-l{display:grid; gap:0; max-height:calc(50vh - 120px); overflow:auto; padding-right:4px} .crs-l.crs-2{grid-template-columns:repeat(2, minmax(0,1fr))}
 .crs-b > .small{flex:1 1 220px} .crs-b2{display:grid; grid-template-columns:1fr 1fr} .crs-b2 .btn{width:100%; padding-inline:10px; justify-content:center}
+.fz-tile h2 .crs-all{margin-left:auto; display:inline-flex; gap:2px; font-weight:400} .crs-all .btn{min-height:0; padding:2px 8px; font-size:13px; text-transform:none; letter-spacing:0} .fz-tile h2:has(.crs-all){display:flex; align-items:center; gap:8px}
 .crs-i{position:relative; display:flex; align-items:center; gap:10px; padding:3px 8px; border-radius:10px; cursor:pointer; border:1px solid transparent; transition:background .15s, border-color .15s}
 .crs-i:hover{background:color-mix(in srgb, var(--acc) 7%, transparent)} .crs-i.on{background:color-mix(in srgb, var(--acc) 5%, transparent)}
 .crs-i input{position:absolute; opacity:0; width:1px; height:1px; pointer-events:none} .crs-i:focus-within{border-color:var(--acc)}
@@ -2504,6 +2505,6 @@ body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
 .ld-top{position:sticky; top:0; z-index:5; margin:-8px -10px 12px; padding:8px 10px 2px; background:color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter:blur(7px) saturate(1.2); backdrop-filter:blur(7px) saturate(1.2); border-radius:0 0 14px 14px}
 .ld-top::after{content:''; position:absolute; left:0; right:0; bottom:-10px; height:10px; pointer-events:none; background:linear-gradient(color-mix(in srgb, var(--bg) 45%, transparent), transparent)}
 .ld-top .head{margin-bottom:10px} .ld-top .ttabs.mb{margin-bottom:6px}
-.crs-pk{display:grid; grid-template-columns:repeat(2, minmax(0,1fr))} .crs-pk button{display:grid; gap:1px; text-align:left; line-height:1.2} .crs-pk small{font-size:12px; font-weight:500; opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.crs-pk{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr)} .crs-pk button{display:grid; gap:1px; text-align:left; line-height:1.2} .crs-pk small{font-size:12px; font-weight:500; opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .crs-more{margin-top:8px} .crs-more summary{cursor:pointer; color:var(--mute); font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px; list-style:none} .crs-more summary::-webkit-details-marker{display:none}
 .crs-more summary svg{width:15px; height:15px; transition:transform .2s} .crs-more[open] summary svg{transform:rotate(180deg)} .crs-more .org-f{margin-top:8px}
