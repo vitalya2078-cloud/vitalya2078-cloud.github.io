@@ -15,8 +15,9 @@ for (const [vw, vh] of [[1366, 768], [1920, 1080]]) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' }); await W(500); await page.keyboard.press('Escape');
   await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(300); await page.keyboard.press('Escape');
-  ok(await page.$('[data-t="tlab"][data-v="course"]'), 'в меню кабинета нет «Курс и работы»');
-  await page.click('[data-t="tlab"][data-v="course"]'); await W(300);
+  await page.click('[data-t="tlab"][data-v="org"]'); await W(300);
+  ok(await page.$('.tsec [data-v="course"]'), 'в разделе «Обзор» нет вкладки «Курс»');
+  await page.click('.tsec [data-v="course"]'); await W(300);
   ok(await page.evaluate(() => crsPass().title === 'Физика' && document.querySelectorAll('[data-t="crs-tg"][data-k="labs"]').length === 14 && document.querySelectorAll('[data-t="crs-tg"][data-k="sims"]').length === SIMS.length), 'паспорт или состав курса не показан');
   if (process.env.DBG) await page.screenshot({ path: process.env.DBG + `/c-${vw}.png` }); ok(await noScroll(), `прокрутка на вкладке «Курс» ${vw}`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/course-${vw}.png` });
