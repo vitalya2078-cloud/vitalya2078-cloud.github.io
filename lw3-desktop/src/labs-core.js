@@ -36,7 +36,16 @@ const labTitle = n => LABS[n].title || (LW_LIST.find(w => w.id === n) || {}).tit
 const labAim = n => LABS[n].aim || (LW_LIST.find(w => w.id === n) || {}).aim || '';
 const labAll = () => Object.keys(LABS).map(Number).sort((a, b) => a - b);
 /* работы курса: без выключенных преподавателем (course.js) */
-const labNums = () => (typeof crsLabOn === 'function' ? labAll().filter(crsLabOn) : labAll());
+const labOrd = () => (typeof crsBase === 'function' && crsBase().labs) || [];
+const labNums = () => { const O = labOrd(), k = n => { const i = O.indexOf(n); return i < 0 ? 1000 + n : i; }; return (typeof crsLabOn === 'function' ? labAll().filter(crsLabOn) : labAll()).sort((a, b) => k(a) - k(b)); };   // в порядке курса
+/* номер работы для ученика: в училище - как в методичке; в школе, техникуме и вузе - по порядку в программе (8 класс: ЛР 1, 2, 3), свои - следом.
+   В файлах работа остаётся под своим настоящим номером. */
+function labNo(n) {
+  n = +n; if (typeof orgP !== 'function' || orgP().kind === 'vvmu') return n;   // у учителя - по курсу, выбранному на вкладке «Курс»
+  const O = labOrd(), i = O.indexOf(n); if (i >= 0) return i + 1;
+  const own = labAll().filter(x => !O.includes(x) && typeof crsOwnLab === 'function' && crsOwnLab(x)), j = own.indexOf(n);
+  return j >= 0 ? O.length + j + 1 : n;
+}
 const lePass = N => Math.min(6, Math.ceil(N * .75));   // допуск и защита: 6 верных из 8; в своих работах с короткими списками - три четверти
 const labDone = (L, S) => S && L.steps[S.max || 0] && L.steps[S.max || 0][0] === 'report';
 /* вычисление по чужому состоянию (файл студента, демо) */

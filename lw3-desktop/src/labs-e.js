@@ -76,7 +76,7 @@ function leProcView() {
   const cls = k => S.procOk[k] === true ? 'ok' : S.procOk[k] === false ? 'bad' : '', I = (k, ph = '') => leIn('p_' + k, P[k], ph, cls(k));
   const all = Object.keys(D.tables).every(t => D.tables[t].every(k => S.procOk[k] === true));
   const stuck = Object.keys(S.procErr || {}).find(t => S.procErr[t] >= 2 && !D.tables[t].every(k => S.procOk[k] === true));
-  const hb = stuck && typeof hpBtn === 'function' ? hpBtn(`ЛР ${S.n}, обработка: не сходится таблица ${stuck}. Как правильно считать? Подскажи метод, без готовых чисел.`, `Не сходится таблица ${stuck}`, 'Спросить Помощника') : '';
+  const hb = stuck && typeof hpBtn === 'function' ? hpBtn(`ЛР ${labNo(S.n)}, обработка: не сходится таблица ${stuck}. Как правильно считать? Подскажи метод, без готовых чисел.`, `Не сходится таблица ${stuck}`, 'Спросить Помощника') : '';
   return D.procView(S, o, I) + `<p class="lw-msg" id="lw-msg"></p>${hb ? `<div class="lw-hp">${hb}</div>` : ''}${all ? leNext('К выводам') : '<p class="mute small center">Когда все таблицы будут верны, откроются выводы.</p>'}`;
 }
 const lePCheck = t => `<button class="btn line wide mt" data-le="pcheck" data-v="${t}">${ic('circle-check')} Проверить таблицу ${t}</button>`;
@@ -239,7 +239,7 @@ document.addEventListener('click', e => {
         if (!(Math.abs(u - tru[c.k]) <= c.tol + 1e-9)) bad.push(c.err || `${c.label.replace(/,.*$/, '')} — перепишите показание прибора`); });
       if (!bad.length && E.check) { const m = E.check(S, rows, row); if (m) bad.push(m); }
       if (bad.length) { S.recErr = (S.recErr || 0) + 1; lwMsg('Не совпадает: ' + bad.join('; ') + '.', 1);
-        const hb = S.recErr >= 2 && typeof hpBtn === 'function' ? hpBtn(`ЛР ${S.n}, опыт: запись в таблицу не совпадает с прибором (${bad.join('; ')}). Как правильно снимать показания?`, 'Не получается записать показание', 'Спросить Помощника') : '';
+        const hb = S.recErr >= 2 && typeof hpBtn === 'function' ? hpBtn(`ЛР ${labNo(S.n)}, опыт: запись в таблицу не совпадает с прибором (${bad.join('; ')}). Как правильно снимать показания?`, 'Не получается записать показание', 'Спросить Помощника') : '';
         const me = document.getElementById('lw-msg'); if (hb && me && me.parentNode && !me.parentNode.querySelector('.fz-hpask')) me.insertAdjacentHTML('afterend', '<div class="lw-hp">' + hb + '</div>'); break; }
       S.recErr = 0;
       rows.push(row); E.cols.forEach(c => { delete S.inp['r_' + id + '_' + c.k]; }); if (E.onRecord) E.onRecord(S, row);
@@ -257,7 +257,7 @@ document.addEventListener('click', e => {
       toast(S.cqOk ? `Защита: ${n2} из ${D.cq.length}` : `Верно ${n2} из ${D.cq.length} — нужно ${lePass(D.cq.length)}.`, S.cqOk ? '' : 'bad');
       if (S.cqOk && !S.done) { S.done = true; leSave(); addXP(100, 'Лабораторная работа'); } break; }
     case 'print': window.print(); break;
-    case 'restart': fzAsk('Записи и таблицы будут очищены.', () => { const keep = { dx: S.dx, fio: S.fio, group: S.group }; LES = Object.assign(leFresh(n), { _k: LE_KEYS[n] }, keep); if (LES.dx) LES.dx = { t: {} }; leSave(); render(); }, { title: `Начать работу № ${n} заново?`, yes: 'Начать заново', danger: true }); break;
+    case 'restart': fzAsk('Записи и таблицы будут очищены.', () => { const keep = { dx: S.dx, fio: S.fio, group: S.group }; LES = Object.assign(leFresh(n), { _k: LE_KEYS[n] }, keep); if (LES.dx) LES.dx = { t: {} }; leSave(); render(); }, { title: `Начать работу № ${labNo(n)} заново?`, yes: 'Начать заново', danger: true }); break;
   }
 });
 

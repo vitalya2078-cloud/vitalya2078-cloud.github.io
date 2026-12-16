@@ -41,7 +41,7 @@ function vApp() {
   ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''} ${mini && !NAVMINI ? 'force' : ''}"><nav class="fz-nav">
       <div class="fz-brow"><button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>${esc(orgShort())}</small></span></button><button class="tb-ic fz-nmb" data-d="navmini" title="${NAVMINI ? 'Закрепить меню открытым' : 'Сворачивать меню (раскрывается при наведении)'} (Ctrl+B)">${ic(NAVMINI ? 'pin' : 'panel-left-close')}</button></div>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
-      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${grpTxt(g)}</span></div>` : '') + items.filter(x => x[0] !== 'sims' || simsOn().length).map(([k, t0, i], _, __, t = grpTxt(t0)) => `<button class="fz-ni ${PAGE === k || (k === 'sims' && SIM_PAGES.includes(PAGE)) ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
+      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${grpTxt(g)}</span></div>` : '') + items.filter(x => (x[0] !== 'sims' || simsOn().length) && (x[0] !== 'entry' || typeof entryOn !== 'function' || entryOn())).map(([k, t0, i], _, __, t = grpTxt(t0)) => `<button class="fz-ni ${PAGE === k || (k === 'sims' && SIM_PAGES.includes(PAGE)) ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
     </nav><div class="fz-col">${fzBar(H)}<main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${body}</main></div><div class="fz-right">${fzRail()}<div class="fz-acts" hidden></div></div><div class="fz-cap">${fzCapTmr()}<button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button>
       <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">
@@ -289,7 +289,7 @@ const LAB_TOPIC = { 1: 1, 2: 1, 3: 4, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 9, 10: 9,
 function fzWeakTopics() {   // слабость темы по тестам: ошибки самопроверки и баллы экзаменов; пусто, если тестов не было
   if (typeof BANK === 'undefined' || !BANK) return {};
   const T = tsLoad(), ex = T.att.filter(a => a.kind === 'exam'), W = {};
-  BANK.topics.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id)).forEach(tp => { const q = bankTopic(tp.id), wrong = q.filter(x => T.self[x.id] === 0).length, b = ex.filter(a => a.topic === tp.id).reduce((m, a) => Math.max(m, a.score), -1);
+  bankTopicsOn().forEach(tp => { const q = bankTopic(tp.id), wrong = q.filter(x => T.self[x.id] === 0).length, b = ex.filter(a => a.topic === tp.id).reduce((m, a) => Math.max(m, a.score), -1);
     const k = wrong * 3 + (b >= 0 && b < 70 ? (100 - b) / 10 : 0); if (k > 0) W[tp.id] = { k, title: tp.title }; });
   return W;
 }
@@ -319,10 +319,10 @@ function labInfo(n) {
 function labSelHtml(n) {
   const x = labInfo(n); let res = ''; if (x.S && x.S.done) { try { res = withLabState(n, x.S, () => x.L.result()); } catch (e) { res = ''; } }
   return `<span class="fz-lsc"><img src="${cover(n)}" alt="" onerror="this.parentNode.classList.add('nocov')"><span class="fz-sec">${LAB_SEC[n]}</span></span>
-    <div class="fz-lsb"><span class="fz-n">Лабораторная работа № ${n}</span><h2>${esc(labTitle(n))}</h2>
+    <div class="fz-lsb"><span class="fz-n">Лабораторная работа № ${labNo(n)}</span><h2>${esc(labTitle(n))}</h2>
     <p class="fz-lsa">${esc(labAim(n))}</p>
     <div class="fz-lss ${x.k}"><span>${esc(x.st)}</span><span class="fz-bar"><i style="width:${Math.round(x.at / x.N * 100)}%"></i></span></div>${res ? `<p class="fz-lres">${esc(res)}</p>` : ''}
-    <div class="fz-lsx"><button class="btn cta big" data-d="lab" data-v="${n}">${ic(x.k === 'done' ? 'rotate-ccw' : 'play')} ${x.k === 'done' ? 'Открыть' : x.k === 'go' ? 'Продолжить' : 'Начать'}</button><button class="btn line big" data-d="note" data-v="l${n}">${ic('notebook-pen')} Конспект</button>${x.at > 0 && typeof hpBtn === 'function' ? hpBtn(`Потренируй меня к защите ЛР ${n}`, `Подготовка к защите ЛР ${n}`, 'К защите') : ''}</div></div>`;
+    <div class="fz-lsx"><button class="btn cta big" data-d="lab" data-v="${n}">${ic(x.k === 'done' ? 'rotate-ccw' : 'play')} ${x.k === 'done' ? 'Открыть' : x.k === 'go' ? 'Продолжить' : 'Начать'}</button><button class="btn line big" data-d="note" data-v="l${n}">${ic('notebook-pen')} Конспект</button>${x.at > 0 && typeof hpBtn === 'function' ? hpBtn(`Потренируй меня к защите ЛР ${labNo(n)}`, `Подготовка к защите ЛР ${labNo(n)}`, 'К защите') : ''}</div></div>`;
 }
 let LSEL = 0;
 function pgLabs() {
@@ -331,7 +331,7 @@ function pgLabs() {
   const tiles = ns.map(n => { const x = labInfo(n);
     return `<button class="fz-lt ${x.k}${n === LSEL ? ' sel' : ''}" data-d="lab" data-v="${n}" data-lsel="${n}" title="${esc(labTitle(n))}">
       <span class="fz-ltc"><img src="${cover(n)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nocov')">${x.k === 'done' ? `<span class="fz-ok">${ic('circle-check')}</span>` : ''}</span>
-      <span class="fz-ltb"><span class="fz-n">ЛР ${n}</span><b>${esc(labTitle(n).replace(/\.+$/, ''))}</b><span class="fz-bar"><i style="width:${Math.round(x.at / x.N * 100)}%"></i></span></span></button>`; }).join('');
+      <span class="fz-ltb"><span class="fz-n">ЛР ${labNo(n)}</span><b>${esc(labTitle(n).replace(/\.+$/, ''))}</b><span class="fz-bar"><i style="width:${Math.round(x.at / x.N * 100)}%"></i></span></span></button>`; }).join('');
   return pgHead('Лабораторные работы', `Защищено ${done} из ${ns.length}`) +
     `<div class="fz-labsx"><div class="fz-ltg">${tiles}</div><aside class="fz-lsel" id="fz-lsel">${labSelHtml(LSEL)}</aside></div>`;
 }
@@ -344,8 +344,8 @@ document.addEventListener('mouseover', e => {
 function pgTests() {
   const P = testsHome(true); if (typeof P === 'string') return pgHead('Тесты и экзамены', '') + P;
   const T = tsLoad(), best = t => T.att.filter(a => a.topic === t).reduce((m, a) => (m && m.score >= a.score ? m : a), null);
-  const rows = BANK.topics.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id)).map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t), lock = typeof examLock === 'function' && examLock(t);
-    return `<tr class="fz-topic"><td class="fz-ttn"><span class="fz-tn">${t}</span></td>
+  const rows = bankTopicsOn().map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t), lock = typeof examLock === 'function' && examLock(t);
+    return `<tr class="fz-topic"><td class="fz-ttn"><span class="fz-tn">${tp.no}</span></td>
       <td class="fz-ttt"><button class="fz-ttl" data-d="note" data-v="t${t}" title="Открыть конспект темы">${esc(tp.title)}</button></td>
       <td class="fz-ttp"><span class="n">${solved}<small> из ${q.length}</small></span><span class="fz-bar"><i style="width:${Math.round(solved / Math.max(1, q.length) * 100)}%"></i></span></td>
       <td class="fz-ttb">${b ? `<span class="fz-best g${b.grade}" title="Лучший экзамен">${b.score} · «${b.grade}»</span>` : '<span class="mute">—</span>'}</td>
@@ -379,14 +379,14 @@ function pgProfile() {
   const st = labNums().map(n => [n, labState(n, p.id)]), done = st.filter(([, S]) => S && S.done).length, started = st.filter(([, S]) => S && (S.max || S.done)).length;
   const solved = Object.values(T.self).filter(v => v === 1).length, wrong = Object.values(T.self).filter(v => v === 0).length, total = BANK ? BANK.q.filter(q => !q.broken).length : 900;
   const avg = ex.length ? Math.round(ex.reduce((s, a) => s + a.score, 0) / ex.length) : null, best = ex.length ? ex.reduce((m, a) => (a.score > m.score ? a : m)) : null;
-  const topics = BANK ? BANK.topics.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id)).map(tp => { const q = bankTopic(tp.id), ok = q.filter(x => T.self[x.id] === 1).length, b = ex.filter(a => a.topic === tp.id).sort((x, y) => y.score - x.score)[0];
-    return `<div class="fz-ptop"><span class="fz-tn">${tp.id}</span><div><b>${esc(tp.title)}</b><span class="fz-bar"><i style="width:${q.length ? Math.round(ok / q.length * 100) : 0}%"></i></span></div><small>${ok} / ${q.length}</small>${b ? `<span class="fz-best g${b.grade}">${b.score}</span>` : '<span class="fz-best none">—</span>'}</div>`; }).join('') : '';
+  const topics = BANK ? bankTopicsOn().map(tp => { const q = bankTopic(tp.id), ok = q.filter(x => T.self[x.id] === 1).length, b = ex.filter(a => a.topic === tp.id).sort((x, y) => y.score - x.score)[0];
+    return `<div class="fz-ptop"><span class="fz-tn">${tp.no}</span><div><b>${esc(tp.title)}</b><span class="fz-bar"><i style="width:${q.length ? Math.round(ok / q.length * 100) : 0}%"></i></span></div><small>${ok} / ${q.length}</small>${b ? `<span class="fz-best g${b.grade}">${b.score}</span>` : '<span class="fz-best none">—</span>'}</div>`; }).join('') : '';
   const labs = st.map(([n, S]) => `<button class="fz-plab ${S && S.done ? 'done' : S && (S.max || 0) > 0 ? 'go' : ''}" data-d="lab" data-v="${n}" title="${esc(labTitle(n))} - ${S && S.done ? 'защищена' : S && (S.max || 0) > 0 ? 'в работе' : 'не начата'}"><b>${n}</b></button>`).join('');
   const last = ex.slice(0, 5).map(a => `<div class="fz-pact">${ic('graduation-cap')}<div><b>${esc(topicName(a.topic))}</b><small>${new Date(a.date).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></div><span class="fz-best g${a.grade}">${a.score} · «${a.grade}»</span></div>`).join('');
   const tb = (k, t, i) => `<button class="${PTAB === k ? 'on' : ''}" data-d="ptab" data-v="${k}">${ic(i)} ${t}</button>`;
   const head = `<div class="fz-ph fz-phx"><div><h1>Профиль</h1></div><div class="fz-pt">${tb('sum', 'Успехи', 'chart-column')}${tb('set', 'Настройки', 'settings')}</div></div>`;
   if (PTAB === 'set') return head + `<div class="fz-pcards fz-pcx"><div class="fz-pccol"><section class="fz-tile"><h2>${ic('user-pen')} Данные</h2><div class="fz-form"><label class="field">ФИО<input id="pf-fio" value="${esc(p.fio)}" autocomplete="off"></label>
-      <label class="field">${grpW('n', 1)}<input id="pf-group" value="${esc(p.group || '')}" autocomplete="off"></label><div class="fz-frow"><button class="btn" data-d="pf-save">${ic('circle-check')} Сохранить</button><button class="btn line" data-d="home">${ic('log-out')} Выйти</button></div></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
+      ${(g => `${g ? '<div class="fz-pw2">' : ''}<label class="field">${grpW('n', 1)}<input id="pf-group" value="${esc(p.group || '')}" autocomplete="off"></label>${g ? g + '</div>' : ''}`)(crsGradeSel('pf-grade', profGrade(p)))}${CRS_GR[orgP().kind] ? `<p class="mute small">Программа: ${esc(crsBase().title || '')}</p>` : ''}<div class="fz-frow"><button class="btn" data-d="pf-save">${ic('circle-check')} Сохранить</button><button class="btn line" data-d="home">${ic('log-out')} Выйти</button></div></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('key-round')} Пароль</h2><div class="fz-form"><label class="field">Текущий пароль<input type="password" id="pf-old" autocomplete="current-password"></label>
       <label class="field">Новый пароль<input type="password" id="pf-n1" autocomplete="new-password"></label><label class="field">Ещё раз<input type="password" id="pf-n2" autocomplete="new-password"></label>
       <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('message-circle')} Помощник и экран</h2>
       <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: буква в формуле, «Объяснить», «Почему?»</span></label>
@@ -423,7 +423,7 @@ document.addEventListener('click', e => {
     case 'navmini': fzNav(); break;
     case 'pf-save': { const fio = $('#pf-fio').value.trim(), group = $('#pf-group').value.trim();
       if (fio.split(/\s+/).length < 2) { toast('Впиши фамилию и инициалы.', 'bad'); break; }
-      const list = profiles(), p = list.find(x => x.id === PROFILE.id); p.fio = fio; p.group = group; store.set(PKEY, list); PROFILE = p; render(); toast('Сохранено'); break; }
+      const list = profiles(), p = list.find(x => x.id === PROFILE.id); p.fio = fio; p.group = group; const gr = crsGradeOf('pf-grade'); if (gr) p.grade = gr; store.set(PKEY, list); PROFILE = p; render(); toast('Сохранено'); break; }
     case 'pf-pw': { if (!acctCheck(PROFILE, $('#pf-old').value)) { pfMsg('Текущий пароль неверный.'); break; } const a = $('#pf-n1').value;
       if (a.length < 4) { pfMsg('Новый пароль — не короче 4 символов.'); break; } if (a !== $('#pf-n2').value) { pfMsg('Пароли не совпадают.'); break; }
       PROFILE = acctSetPw(PROFILE.id, a); render(); toast('Пароль изменён'); break; }
@@ -440,7 +440,7 @@ let CQI = 0;   // текущий вопрос защиты (по одному)
 function gTop(S, L) {
   const fin = L.steps[S.max][0] === 'report';
   return `<header class="tb">
-    <div class="tb-brand"><button class="tb-ic" data-d="labs" title="К списку работ">${ic('chevron-left')}</button>${LOGO}<b>ЛР ${L.no}<small>${esc(L.short)}</small></b></div>
+    <div class="tb-brand"><button class="tb-ic" data-d="labs" title="К списку работ">${ic('chevron-left')}</button>${LOGO}<b>ЛР ${labNo(L.no)}<small>${esc(L.short)}</small></b></div>
     <nav class="tb-steps${L.steps.length > 7 || L.steps.map(x => x[1]).join('').length > 58 ? ' many' : ''}">${L.steps.map(([, t], i) => { const ok = i < S.max || (i === S.max && fin && S.done), on = i === S.step;
       return `<button data-${L.act}="go" data-v="${i}" class="${on ? 'on' : ''}${ok ? ' ok' : ''}" ${i > S.max ? 'disabled' : ''}><i>${ok && !on ? '✓' : i + 1}</i><span>${t}</span></button>`; }).join('<s></s>')}</nav>
     ${gMe(S.fio || PROFILE.fio)}</header>${gRail({ calc: L.steps[S.step][0] === 'proc' })}`;

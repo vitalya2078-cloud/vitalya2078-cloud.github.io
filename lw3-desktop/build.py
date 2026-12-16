@@ -97,8 +97,8 @@ def bank_n():   # число вопросов тестов - как в прог�
     ok = set(fix.get('q', {})) if fix.get('approved') else set()
     return sum(1 for x in q if (not x.get('broken') or x['id'] in ok) and str(x['id']).split('.')[0].isdigit())
 BANK_N = bank_n()
-# встроенные курсы (course/*.json, первый - училище) - строка 'const COURSES' в списке ниже
-js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const BANK_N = %d;' % BANK_N, 'const COURSES = %s;' % json.dumps([json.load(open(os.path.join(D, 'course', f), encoding='utf-8')) for f in sorted(os.listdir(os.path.join(D, 'course')), key=lambda f: (f != 'fiz-vvmu.json', f)) if f.endswith('.json')], ensure_ascii=False), 'const TEACHER_PW = %s;' % json.dumps(teacher_pw()), 'const EULA_TXT = %s;' % json.dumps(open(os.path.join(D, 'src-tauri', 'license.txt'), encoding='utf-8-sig').read(), ensure_ascii=False), 'const LAB_BG = %s;' % json.dumps(bg_cfg(bg, 'lab-bg.json'), ensure_ascii=False),
+# встроенные курсы (course/*.json, первый - училище) и встроенные работы-описания (course/labs.json) - строки 'const COURSES', 'const COURSE_LD' в списке ниже
+js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const BANK_N = %d;' % BANK_N, 'const COURSES = %s;' % json.dumps([json.load(open(os.path.join(D, 'course', f), encoding='utf-8')) for f in sorted(os.listdir(os.path.join(D, 'course')), key=lambda f: (f != 'fiz-vvmu.json', __import__('re').sub(r'\d+', lambda m: m.group().zfill(3), f))) if f.endswith('.json') and f != 'labs.json'], ensure_ascii=False), 'const COURSE_LD = %s;' % json.dumps(json.load(open(os.path.join(D, 'course', 'labs.json'), encoding='utf-8')), ensure_ascii=False), 'const TEACHER_PW = %s;' % json.dumps(teacher_pw()), 'const EULA_TXT = %s;' % json.dumps(open(os.path.join(D, 'src-tauri', 'license.txt'), encoding='utf-8-sig').read(), ensure_ascii=False), 'const LAB_BG = %s;' % json.dumps(bg_cfg(bg, 'lab-bg.json'), ensure_ascii=False),
                 'const LAB_BG_LIGHT = %s;' % json.dumps(bg_cfg(bgl, 'lab-bg-light.json'), ensure_ascii=False),
                 'const LAB_BG2 = %s;' % json.dumps(bg_cfg('lab-bg2.webp', 'lab-bg2.json'), ensure_ascii=False),
                 'const RB3D_TEX = %s;' % json.dumps(sorted(f[:-5] for f in os.listdir(os.path.join(D, 'assets', 'rbmk3d')) if f.endswith('.webp')) if os.path.isdir(os.path.join(D, 'assets', 'rbmk3d')) else []),
@@ -198,6 +198,22 @@ BANK_DIR = os.path.join(D, 'bank')
 shutil.rmtree(os.path.join(DIST, 'bank'), ignore_errors=True)
 os.makedirs(os.path.join(DIST, 'bank'))
 shutil.copy2(os.path.join(BANK_DIR, 'bank.json'), os.path.join(DIST, 'bank', 'bank.json'))
+# школьный банк 7–9 классов: bank/school.txt (строка - вопрос) → dist/bank/school.json; ошибка в строке останавливает сборку
+def school_bank(path):
+    topics, qs, cur = [], [], None
+    for no, line in enumerate(open(path, encoding='utf-8'), 1):
+        line = line.strip()
+        if not line or (line.startswith('#') and not re.match(r'#\s*\d+\s*\|', line)): continue
+        if line.startswith('#'):
+            n, t = [x.strip() for x in line[1:].split('|', 1)]; cur = {'id': int(n), 'title': t, 'n': 0}; topics.append(cur); continue
+        f = [x.strip() for x in line.split('|')]
+        tm = 1
+        if len(f) == 6 and f[5].isdigit(): tm = int(f.pop())
+        if len(f) != 5 or not all(f) or len(set(f[1:])) != 4 or cur is None: sys.exit('bank/school.txt, строка %d: нужно «вопрос | верный | три неверных», варианты разные' % no)
+        cur['n'] += 1; qs.append({'id': '%d.%d' % (cur['id'], cur['n']), 't': f[0], 'a': f[1], 'x': f[2:], 'p': [], 'time': tm})
+    return {'v': 1, 'source': 'bank/school.txt', 'topics': [{'id': t['id'], 'title': t['title']} for t in topics], 'q': qs}
+SB = school_bank(os.path.join(BANK_DIR, 'school.txt'))
+json.dump(SB, open(os.path.join(DIST, 'bank', 'school.json'), 'w', encoding='utf-8'), ensure_ascii=False)
 shutil.copytree(os.path.join(BANK_DIR, 'img'), os.path.join(DIST, 'bank', 'img'))
 # вопросы к лабораторным работам раздела 9 (ЛР 9–14) — дополнение к банку кафедры (bank/nuc-extra.json)
 NUC = os.path.join(BANK_DIR, 'nuc-extra.json')

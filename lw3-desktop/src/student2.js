@@ -53,7 +53,7 @@ function examBonus(pid) { const k = testKey(pid), T = store.get(k, null) || { se
    ===================================================================== */
 function fzNowList() {
   const out = [], P = PROFILE;
-  try { if (typeof entryAtt === 'function' && !entryAtt()) out.push({ tag: 'Сначала', ic: 'list-checks', t: 'Пройдите входной контроль', s: '30 вопросов по школьной физике 7–11 классов. Преподаватель увидит, с чем вы пришли на курс, и в конце сравнит с выходным.', go: c => `<button class="${c}" data-d="page" data-v="entry">Начать</button>` }); } catch (e) {}
+  try { if (typeof entryAtt === 'function' && !entryAtt() && (typeof entryOn !== 'function' || entryOn())) out.push({ tag: 'Сначала', ic: 'list-checks', t: 'Пройдите входной контроль', s: `${entryNum()} вопросов по школьной физике ${entryRange()}. Преподаватель увидит, с чем вы пришли на курс, и в конце сравнит с выходным.`, go: c => `<button class="${c}" data-d="page" data-v="entry">Начать</button>` }); } catch (e) {}
   try { if (typeof asgMine === 'function') asgMine().filter(x => !x.done).forEach(x => out.push({ tag: 'Задание преподавателя', ic: asgKinds[x.k][0], t: asgText(x), s: `${x.due ? `Срок - ${asgDueTxt(x.due)}` : 'Без срока'}${x.by ? ` · ${x.by}` : ''}`, late: x.due && asgLate(x.due), asg: x.id, go: c => asgGo(x, c) })); } catch (e) {}
   try { if (typeof exitCan === 'function' && exitCan()) out.push({ tag: 'Конец курса', ic: 'list-checks', t: 'Пройдите выходной контроль', s: 'Те же разделы, что на входном, - посмотрите, что изменилось за курс.', go: c => `<button class="${c}" data-d="page" data-v="entry">Начать</button>` }); } catch (e) {}
   try {
@@ -63,8 +63,8 @@ function fzNowList() {
   } catch (e) {}
   const n = fzNext();
   if (n && !out.some(x => x.lab === n)) { const S = labState(n, P.id), on = S && S.max;
-    out.push({ tag: on ? 'Продолжить' : 'Следующая работа', ic: 'flask-conical', cover: n, t: `ЛР № ${n}. ${labTitle(n)}`, s: on ? labStatus(n, S) : FZWHY || 'Работа ещё не начата.', go: c => `<button class="${c}" data-d="lab" data-v="${n}">${on ? 'Продолжить' : 'Начать'}</button>` }); }
-  try { const T = tsLoad(), w = BANK ? BANK.topics.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id)).map(tp => [tp, bankTopic(tp.id).filter(q => T.self[q.id] === 0).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0] : null;
+    out.push({ tag: on ? 'Продолжить' : 'Следующая работа', ic: 'flask-conical', cover: n, t: `ЛР № ${labNo(n)}. ${labTitle(n)}`, s: on ? labStatus(n, S) : FZWHY || 'Работа ещё не начата.', go: c => `<button class="${c}" data-d="lab" data-v="${n}">${on ? 'Продолжить' : 'Начать'}</button>` }); }
+  try { const T = tsLoad(), w = BANK ? bankTopicsOn().map(tp => [tp, bankTopic(tp.id).filter(q => T.self[q.id] === 0).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0] : null;
     if (w) out.push({ tag: 'Повторить', ic: 'rotate-ccw', t: `Работа над ошибками: ${w[0].title}`, s: `Ошибок в самопроверке: ${w[1]}`, go: c => `<button class="${c}" data-fz="selfw" data-v="${w[0].id}">Решать</button>` }); } catch (e) {}
   return out;
 }

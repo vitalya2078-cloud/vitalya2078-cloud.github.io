@@ -133,29 +133,48 @@ ok(await fp.evaluate(() => !LABS[15]), 'подделанный пакет кур
 await fp.evaluate(t => continueFrom(t), pack); await fp.waitForTimeout(200);
 ok(await fp.evaluate(() => LABS[15] && crsPass().title === 'Физика (морской профиль)' && !labNums().includes(3)), 'пакет курса не принят');
 await fp.close();
-// второй встроенный курс (Р5): школа, 10–11 класс - по типу заведения сам, у ученика только его темы, работы и тренажёры
+// школа (Р5): курс по классу ученика - 7–11 класс по федеральной рабочей программе; класс выбирается при регистрации (подставляется из «8Б»)
 {
   const p = await b.newPage({ viewport: { width: 1366, height: 768 } }); p.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); }); const Wp = ms => p.waitForTimeout(ms);
-  await p.goto(BASE, { waitUntil: 'networkidle' }); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('fz-org', JSON.stringify({ kind: 'school', at: '2026-01-01' })); }); await p.reload({ waitUntil: 'networkidle' }); await Wp(400);
-  ok(await p.evaluate(() => crsBase().id === 'fiz-school' && labNums().join() === '1,3,4,5,9' && !crsTopics().includes(8) && !simsOn().some(x => ['rbmk', 'ship', 'compass'].includes(x[0]))), 'школа: курс 10–11 класса не выбран сам');
-  await p.fill('#np-fio', 'Сидорова Анна'); await p.fill('#np-group', '10А'); await p.fill('#np-pw', '1234'); await p.fill('#np-pw2', '1234'); await p.check('#np-eula'); await p.click('[data-d="register"]'); await p.click('[data-d="intro-skip"]'); await Wp(300);
-  const go = async v => { await p.evaluate(v => { PAGE = v; NOTE = ''; render(); }, v); await Wp(250); };
-  await go('tests'); ok(await p.evaluate(() => document.querySelectorAll('.fz-topic').length === 8 && /Все 8 тем/.test(document.querySelector('#main').textContent)), 'школа: в тестах не 8 тем');
-  await go('notes'); ok(await p.evaluate(() => { const t = [...document.querySelectorAll('[data-d="ntab"]')].map(x => x.textContent).join('|'); return /\/8\b/.test(t) && /\/5\b/.test(t); }), 'школа: в конспектах не 8 тем и 5 работ: ' + await p.evaluate(() => [...document.querySelectorAll('[data-d="ntab"]')].map(x => x.textContent).join('|')));
-  await go('tasks'); await p.waitForFunction(() => document.querySelectorAll('.tk-ti').length > 0, null, { timeout: 15000 }); ok(await p.evaluate(() => document.querySelectorAll('.tk-ti').length === 9), 'школа: в задачах не 8 тем + «Все темы»');
-  await go('sims'); ok(await p.evaluate(() => document.querySelectorAll('.sm-card').length === 5), 'школа: тренажёров не 5');
-  await go('labs'); ok(await p.evaluate(() => document.querySelectorAll('.fz-lt').length === 5), 'школа: работ не 5');
+  await p.goto(BASE, { waitUntil: 'networkidle' }); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('fz-org', JSON.stringify({ kind: 'school', at: '2026-01-01' })); }); await p.reload({ waitUntil: 'networkidle' }); await Wp(400); await p.keyboard.press('Escape');
+  ok(await p.evaluate(() => CRS_LD.every(x => !ldCompile(x.src).errs.length)), 'встроенные школьные ЛР-описания не собираются');
+  await p.fill('#np-fio', 'Сидорова Анна'); await p.type('#np-group', '8Б'); await Wp(100);
+  ok(await p.evaluate(() => $('#np-grade') && $('#np-grade').value === '8'), 'класс не подставился из «8Б»');
+  await p.fill('#np-pw', '1234'); await p.fill('#np-pw2', '1234'); await p.check('#np-eula'); await p.click('[data-d="register"]'); await Wp(300);
+  await p.evaluate(() => { const x = document.querySelector('[data-d="intro-skip"]'); if (x) x.click(); }); await Wp(300);
+  ok(await p.evaluate(() => PROFILE.grade === 8 && crsBase().id === 'school-8' && labNums().join() === '44,45,5' && crsTopics().join() === '81,82,83' && entryRange() === '7 класса'), 'школа: курс 8 класса не выбран сам: ' + await p.evaluate(() => crsBase().id + ' ' + labNums()));
+  const go = async v => { await p.evaluate(v => { const [a, n] = v.split(':'); PAGE = a; NOTE = n ? 'p:' + n : ''; render(); }, v); await Wp(250); };
+  await go('tests'); ok(await p.evaluate(() => document.querySelectorAll('.fz-topic').length === 3 && /Все 3 темы/.test(document.querySelector('#main').textContent)), 'школа: в тестах не 3 темы 8 класса');
+  ok(await p.evaluate(() => BANK.q.filter(q => /^8[123]\./.test(q.id)).length >= 60), 'школа: нет вопросов по темам 8 класса');
+  await go('labs'); ok(await p.evaluate(() => document.querySelectorAll('.fz-lt').length === 3 && /ЛР 1/.test(document.querySelector('.fz-lt').textContent) && !/ЛР 44/.test(document.querySelector('#main').textContent)), 'школа: работы не по порядку программы (ЛР 1, 2, 3)');
+  ok(await noScroll2(p), 'школа: прокрутка на странице работ');
+  await go('notes'); ok(await p.evaluate(() => document.querySelectorAll('[data-d="note"][data-v^="p:"]').length === 3), 'школа: в конспектах нет программы 3 тем');
+  await go('notes:81'); ok(await p.evaluate(() => document.querySelectorAll('.fz-prog li').length >= 5 && !!document.querySelector('.fz-prog [data-fz="self"]')), 'школа: нет программы темы «Тепловые явления»');
+  ok(await noScroll2(p), 'школа: прокрутка в программе темы');
+  await go('tasks'); await p.waitForFunction(() => document.querySelectorAll('.tk-ti').length > 0, null, { timeout: 15000 }); ok(await p.evaluate(() => document.querySelectorAll('.tk-ti').length === 4), 'школа: в задачах не 3 темы + «Все темы»');
+  await go('entry'); ok(await p.evaluate(() => /7 класса/.test(document.querySelector('#main').textContent) && entrySecs().length === 3), 'школа: входной контроль 8 класса - не по физике 7 класса');
+  // профиль: класс меняется - программа тоже
+  await p.evaluate(() => { PAGE = 'profile'; PTAB = 'set'; render(); }); await Wp(200);
+  await p.evaluate(() => { const s = $('#pf-grade'); s.value = '10'; s.dispatchEvent(new Event('input', { bubbles: true })); }); await p.click('[data-d="pf-save"]'); await Wp(250);
+  ok(await p.evaluate(() => PROFILE.grade === 10 && crsBase().id === 'school-10' && labNums().join() === '1,3,4,5,48' && crsTopics().join() === '1,4,2'), 'школа: смена класса в профиле не сменила программу');
+  await p.evaluate(() => { PROFILE.grade = 7; render(); }); await Wp(200);
+  ok(await p.evaluate(() => crsBase().id === 'school-7' && !entryOn() && ![...document.querySelectorAll('.fz-ni')].some(x => x.dataset.v === 'entry') && labNums().join() === '41,42,43'), 'школа: в 7 классе есть входной контроль или не те работы');
   ok(await p.evaluate(() => { TQ = null; return true; }), '');
-  // учитель меняет курс в кабинете - с подтверждением
+  // кабинет: учитель настраивает программу каждого класса отдельно, без подтверждений и без сброса
   await p.evaluate(() => document.querySelector('[data-d="home"]').click()); await Wp(300); await p.keyboard.press('Escape');
   await p.click('[data-d="teacher"]'); await p.fill('#tp', 'test-teacher'); await p.click('[data-t="unlock"]'); await p.waitForFunction(() => SCREEN === 'teacher'); await Wp(300); await p.keyboard.press('Escape');
   await p.evaluate(() => { TLAB = 'course'; render(); }); await Wp(250);
-  ok(await p.evaluate(() => document.querySelectorAll('[data-t="crs-pick"]').length >= 2 && document.querySelector('[data-t="crs-pick"].on').dataset.v === 'fiz-school' && document.querySelectorAll('input[data-k="labs"]').length === 5 && document.querySelectorAll('input[data-k="topics"]').length === 8), 'кабинет: курс школы показан не так');
+  ok(await p.evaluate(() => document.querySelectorAll('[data-t="crs-pick"]').length === 5 && !document.querySelector('[data-t="crs-pick"][data-v="fiz-vvmu"]')), 'кабинет: в школе выбор не из 5 классов');
+  await p.click('[data-t="crs-pick"][data-v="school-8"]'); await Wp(200);
+  ok(await p.evaluate(() => !document.querySelector('#ask') && crsBase().id === 'school-8' && document.querySelectorAll('input[data-k="labs"]').length === 3 && document.querySelectorAll('input[data-k="topics"]').length === 3), 'кабинет: курс 8 класса показан не так');
   ok(await noScroll2(p), 'кабинет: прокрутка на вкладке «Курс» (школа)');
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/course-school.png` });
-  await p.click('label:has(> [data-k="topics"][data-v="7"])'); await Wp(150); ok(await p.evaluate(() => !crsTopics().includes(7) && !topicOn(7)), 'тема не выключилась');
-  await p.click('[data-t="crs-pick"][data-v="fiz-vvmu"]'); await Wp(200); await p.click('#ask [data-ask="yes"]'); await Wp(250);
-  ok(await p.evaluate(() => crsBase().id === 'fiz-vvmu' && labNums().length === 14 && crsTopics().length === 9), 'смена курса на училище не сработала');
+  await p.click('label:has(> [data-k="topics"][data-v="82"])'); await Wp(150); ok(await p.evaluate(() => !crsTopics().includes(82) && !topicOn(82)), 'тема не выключилась');
+  await p.click('[data-t="crs-pick"][data-v="school-9"]'); await Wp(200);
+  ok(await p.evaluate(() => crsBase().id === 'school-9' && crsTopics().length === 5 && document.querySelectorAll('.crs-nt').length === 1), 'кабинет: курс 9 класса (с разделом без теста) показан не так');
+  ok(await noScroll2(p), 'кабинет: прокрутка на вкладке «Курс» (9 класс)');
+  await p.click('[data-t="crs-pick"][data-v="school-8"]'); await Wp(200);
+  ok(await p.evaluate(() => !crsTopics().includes(82) && crsTopics().length === 2), 'кабинет: состав 8 класса сбросился при переключении');
   await p.close();
 }
 ok(!errors.length, 'ошибки на странице: ' + errors.join(' | '));
@@ -163,11 +182,11 @@ ok(!errors.length, 'ошибки на странице: ' + errors.join(' | '));
 {
   const p = await b.newPage({ viewport: { width: 1366, height: 768 } }); p.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); }); const Wp = ms => p.waitForTimeout(ms);
   await p.goto(BASE, { waitUntil: 'networkidle' }); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('fz-org', JSON.stringify({ kind: 'college', at: '2026-01-01' })); }); await p.reload({ waitUntil: 'networkidle' }); await Wp(400);
-  ok(await p.evaluate(() => crsBase().id === 'fiz-college' && labNums().length === 11 && !labNums().includes(12) && !simsOn().some(x => ['ship', 'compass'].includes(x[0]))), 'техникум: свой курс не выбран сам');
+  ok(await p.evaluate(() => crsBase().id === 'spo-1' && labNums().length === 14 && !labNums().includes(12) && labNums().includes(48) && !simsOn().some(x => ['ship', 'compass'].includes(x[0]))), 'техникум: свой курс не выбран сам');
   ok(await p.evaluate(() => /реподавател/.test(document.body.innerText)), 'техникум: слово «преподаватель» пропало');
   await p.click('[data-d="teacher"]'); await p.fill('#tp', 'test-teacher'); await p.click('[data-t="unlock"]'); await p.waitForFunction(() => SCREEN === 'teacher'); await Wp(300); await p.keyboard.press('Escape');
   await p.evaluate(() => { TLAB = 'course'; render(); }); await Wp(250);
-  ok(await noScroll2(p), 'кабинет: прокрутка на вкладке «Курс» (техникум, три курса)');
+  ok(await noScroll2(p), 'кабинет: прокрутка на вкладке «Курс» (техникум)');
   // папка обновлений заведения (Р7): в профиле, уходит с ним на компьютеры
   await p.evaluate(() => { TLAB = 'org'; render(); }); await Wp(200); await p.fill('[data-org="upd"]', '\\\\srv\\Физпрактикум'); await p.press('[data-org="upd"]', 'Tab'); await Wp(150);
   ok(await p.evaluate(() => orgP().upd === '\\\\srv\\Физпрактикум' && JSON.parse(orgFileText()).org.upd === orgP().upd), 'папка обновлений не сохранилась в профиле');
@@ -178,8 +197,8 @@ ok(!errors.length, 'ошибки на странице: ' + errors.join(' | '));
   await p.click('[data-t="crs-all"][data-k="sims"][data-on=""]'); await Wp(150); ok(await p.evaluate(() => simsOn().length === 0), '«ничего» не выключило тренажёры');
   await p.click('[data-t="crs-all"][data-k="topics"][data-on=""]'); await Wp(150); ok(await p.evaluate(() => crsTopics().length === 1), 'темы: «ничего» должно оставить одну');
   await p.click('label:has(> input[data-k="topics"][data-v="1"])'); await Wp(150); ok(await p.evaluate(() => crsTopics().length === 1), 'выключилась последняя тема');
-  await p.click('[data-t="crs-all"][data-k="labs"][data-on="1"]'); await Wp(150); ok(await p.evaluate(() => labNums().length === 11), '«все» не включило работы');
-  await p.click('[data-t="crs-all"][data-k="topics"][data-on="1"]'); await Wp(150); ok(await p.evaluate(() => crsTopics().length === 9), '«все» не включило темы');
+  await p.click('[data-t="crs-all"][data-k="labs"][data-on="1"]'); await Wp(150); ok(await p.evaluate(() => labNums().length === 14), '«все» не включило работы');
+  await p.click('[data-t="crs-all"][data-k="topics"][data-on="1"]'); await Wp(150); ok(await p.evaluate(() => crsTopics().length === 8), '«все» не включило темы');
   const pk = await p.evaluate(() => { qfSaveOwn('1.1', { t: 'Исправленный вопрос для пакета' }); return crsFileText({ qfix: qfPack() }); });
   await p.close();
   const q = await b.newPage({ viewport: { width: 1366, height: 768 } }); q.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); });
@@ -187,7 +206,7 @@ ok(!errors.length, 'ошибки на странице: ' + errors.join(' | '));
   const txt = await q.evaluate(() => document.body.innerText + [...document.querySelectorAll('[title]')].map(x => x.title).join(' '));
   ok(!/реподавател/.test(txt) && /чител/.test(txt), 'школа: на экране «преподаватель», а не «учитель»');
   await q.evaluate(t => continueFrom(t), pk); await q.waitForTimeout(300);
-  ok(await q.evaluate(() => crsBase().id === 'fiz-college' && ((store.get('fz-qfix-imp', {}).q || {})['1.1'] || {}).t === 'Исправленный вопрос для пакета'), 'исправления вопросов из пакета курса не приняты');
+  ok(await q.evaluate(() => ((store.get('fz-qfix-imp', {}).q || {})['1.1'] || {}).t === 'Исправленный вопрос для пакета'), 'исправления вопросов из пакета курса не приняты');
   ok(await q.evaluate(() => !/реподавател/.test(document.querySelector('#toast') ? document.querySelector('#toast').innerText : '')), 'школа: «преподаватель» во всплывающем сообщении');
   await q.close();
 }

@@ -4,9 +4,9 @@
 const plNextMon = () => { const d = new Date(), k = (8 - d.getDay()) % 7 || 7; return plIso(plAdd(d, k)); };
 let PE_START = '', PE_W = 18;
 function peOpts() {
-  const o = (v, t) => `<option value="${v}">${esc(t)}</option>`, T = Array.from({ length: 9 }, (_, i) => i + 1);
-  return `<option value="">+ Добавить…</option><optgroup label="Лекция (конспект темы)">${T.map(t => o('note:' + t, `Тема ${t}. ${plTopic(t)}`)).join('')}</optgroup>
-    <optgroup label="Лабораторная работа">${labNums().map(n => o('lab:' + n, `ЛР ${n}. ${labTitle(n)}`)).join('')}</optgroup>
+  const o = (v, t) => `<option value="${v}">${esc(t)}</option>`, T = crsTopics();
+  return `<option value="">+ Добавить…</option><optgroup label="Лекция (конспект темы)">${T.map(t => o('note:' + t, `Тема ${tpNo(t)}. ${plTopic(t)}`)).join('')}</optgroup>
+    <optgroup label="Лабораторная работа">${labNums().map(n => o('lab:' + n, `ЛР ${labNo(n)}. ${labTitle(n)}`)).join('')}</optgroup>
     <optgroup label="Практическое занятие (задачи)">${T.map(t => o('task:' + t, `Задачи, тема ${t}. ${plTopic(t)}`)).join('')}</optgroup>
     <optgroup label="Тест (самопроверка)">${T.map(t => o('test:' + t, `Тест, тема ${t}. ${plTopic(t)}`)).join('')}</optgroup><optgroup label="Другое">${o('x:0', 'Своё занятие (контрольная, экскурсия…)')}</optgroup>`;
 }

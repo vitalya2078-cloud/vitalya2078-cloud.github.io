@@ -10,40 +10,88 @@
 const CRS_KEY = 'fz-course', CRS_FMT = 'fz-course';
 let CRS_C = null;
 function crsGet() { if (CRS_C) return CRS_C; const c = (typeof store !== 'undefined' && store.get(CRS_KEY, null)) || {}; CRS_C = c; return c; }
-const crsOff = k => new Set((((crsGet().off || {})[k]) || []).map(String));
-/* встроенный курс: выбранный преподавателем, иначе - по типу учебного заведения (школа - курс 10–11 класса) */
 const crsList = () => (typeof COURSES !== 'undefined' ? COURSES : []);
-function crsBase() {
-  const L = crsList(), c = crsGet(), k = typeof orgP === 'function' ? orgP().kind : 'vvmu';
-  return L.find(x => x.id === c.id) || L.find(x => (x.kinds || []).includes(k)) || L[0] || { topics: [], labs: [], sims: [] };
+/* класс или курс обучающегося (школа 7–11, техникум и вуз - курс): выбран при регистрации, иначе - из названия класса («8Б» → 8) */
+const CRS_GR = { school: { w: 'Класс', lbl: 'Параллель', min: 7, max: 11 }, college: { w: 'Курс', min: 1, max: 4 }, vuz: { w: 'Курс', min: 1, max: 6 } };
+function profGrade(p) {
+  const G = CRS_GR[typeof orgP === 'function' ? orgP().kind : 'vvmu']; if (!G || !p) return null;
+  if (+p.grade >= G.min && +p.grade <= G.max) return +p.grade;
+  const m = /(\d{1,2})/.exec(String(p.group || '')); return m && +m[1] >= G.min && +m[1] <= G.max && (G.min > 1 || String(p.group).trim().length <= 3) ? +m[1] : null;
 }
-/* что входит в курс: встроенный состав минус выключенное преподавателем; свои ЛР (15+) - всегда, пока не выключены */
-const crsLabOn = n => !crsOff('labs').has(String(n)) && (n >= 15 || !crsBase().labs || crsBase().labs.includes(n));
-const crsTopics = () => { const off = crsOff('topics'); return (crsBase().topics || []).map(t => t.n).filter(n => !off.has(String(n))); };
+/* выбор класса (школа) или курса (техникум, вуз) при регистрации и в профиле; '' - для ЧВВМУ */
+function crsGradeSel(id, cur) {
+  const G = CRS_GR[typeof orgP === 'function' ? orgP().kind : 'vvmu']; if (!G) return '';
+  const o = []; for (let g = G.min; g <= G.max; g++) o.push(`<option value="${g}" ${+cur === g ? 'selected' : ''}>${g} ${G.w.toLowerCase()}</option>`);
+  return `<label class="field">${G.lbl || G.w}<select id="${id}" aria-label="${G.lbl || G.w}">${cur ? '' : '<option value="">- выберите -</option>'}${o.join('')}</select></label>`;
+}
+/* по номеру группы «8Б» сразу подставить класс, пока его не выбрали руками */
+function crsGradeAuto(grpEl, selId) {
+  const s = document.getElementById(selId); if (!s || s.dataset.hand) return;
+  const g = profGrade({ group: grpEl.value }); if (!g || +s.value === g) return;
+  s.value = String(g); const b = s.nextElementSibling; if (b && b.classList.contains('fzs') && typeof fzsLabel === 'function') fzsLabel(s, b);
+}
+document.addEventListener('input', e => {
+  const t = e.target; if (!t || !t.id) return;
+  if (t.id === 'np-group') crsGradeAuto(t, 'np-grade'); else if (t.id === 'pf-group') crsGradeAuto(t, 'pf-grade');
+  else if (t.id === 'np-grade' || t.id === 'pf-grade') t.dataset.hand = '1';
+});
+const crsGradeOf = id => { const s = document.getElementById(id); return s && s.value ? +s.value : null; };
+/* курс для типа заведения и класса: ЧВВМУ - всегда свой курс; школа, техникум, вуз - по классу или курсу */
+function crsFor(kind, grade) {
+  const L = crsList().filter(x => (x.kinds || []).includes(kind)); if (!L.length) return crsList()[0] || { id: 'none', topics: [], labs: [], sims: [] };
+  return (grade && L.find(x => (x.grades || []).includes(+grade))) || L[0];
+}
+var CRS_LAST = null, LD_ON = false;   // var: функции ниже зовут их и до своего объявления (один общий сценарий)
+function crsResolve() {
+  const L = crsList(), c = crsGet(), k = typeof orgP === 'function' ? orgP().kind : 'vvmu';
+  if (typeof PROFILE !== 'undefined' && PROFILE && (typeof SCREEN === 'undefined' || SCREEN !== 'teacher') && CRS_GR[k]) return crsFor(k, profGrade(PROFILE));
+  return L.find(x => x.id === c.id && (x.kinds || []).includes(k)) || crsFor(k, null);
+}
+/* встроенный курс сейчас: у обучающегося - его класса, у преподавателя - выбранный во вкладке «Курс» */
+function crsBase() {
+  const B = crsResolve();
+  if (CRS_LAST !== B.id) { CRS_LAST = B.id; if (LD_ON) ldSync(); }   // другой курс - другие встроенные работы-описания
+  return B;
+}
+/* состав курса правится отдельно у каждого курса (offs[id]); прежний общий off - у курса, что был выбран */
+function crsOffs(id) { const c = crsGet(); return (c.offs && c.offs[id]) || ((c.id || (crsList()[0] || {}).id) === id && c.off) || {}; }
+const crsOff = k => new Set(((crsOffs(crsBase().id)[k]) || []).map(String));
+/* что входит в курс: встроенный состав минус выключенное преподавателем; свои ЛР преподавателя - всегда, пока не выключены */
+const crsOwnLab = n => ldDefs().some(x => x.n === +n);
+const crsLabOn = n => !crsOff('labs').has(String(n)) && (crsOwnLab(n) || !crsBase().labs || crsBase().labs.includes(+n));
+const crsTopics = () => { const off = crsOff('topics'); return (crsBase().topics || []).filter(t => t.test !== false).map(t => t.n).filter(n => !off.has(String(n))); };
 const topicOn = n => { const L = crsBase().topics; return !L || !L.length || crsTopics().includes(+n); };
+const crsTopicT = n => ((crsBase().topics || []).find(t => t.n === +n) || {}).t || '';   // название темы так, как в программе курса
 /* паспорт курса: встроенный пакет + правки преподавателя */
 const CRS_TXT = ['title', 'for', 'level', 'hours', 'about'];
-function crsPass() { const c = crsGet(), P = Object.assign({}, crsBase()); CRS_TXT.forEach(k => { if (typeof c[k] === 'string' && c[k].trim()) P[k] = c[k].trim(); }); return P; }
+function crsPass() { const c = crsGet(), B = crsBase(), P = Object.assign({}, B), own = c.id === B.id || (!c.id && B === crsList()[0]); CRS_TXT.forEach(k => { if (own && typeof c[k] === 'string' && c[k].trim()) P[k] = c[k].trim(); }); return P; }
 /* своя отметка вместо стандартной галочки: скруглённый маркер, «птичка» дорисовывается при включении */
 const CRS_X = '<i class="crs-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></i>';
 const simsOn = () => { const off = crsOff('sims'), B = crsBase().sims; return SIMS.filter(x => !off.has(x[0]) && (!B || B.includes(x[0]))); };
+/* входной и выходной контроль: разделы школьной физики, которые уже пройдены к этому классу (7 класс - контроля нет) */
+const crsEntrySec = () => { const E = crsBase().entry; return Array.isArray(E) ? E : null; };
+const entryOn = () => { const E = crsEntrySec(); return !E || E.length > 0; };
 function crsSave(c) {
   c.at = new Date().toISOString(); delete c.from; store.set(CRS_KEY, c); CRS_C = null; ldSync();
   if (typeof netLocSet === 'function') netLocSet('cdirty', true);   // сеть: состав курса уйдёт на компьютеры класса (net.js)
 }
-/* другой встроенный курс: состав - как в нём задумано (выключенное прежде сбрасывается), паспорт - его */
-function crsPick(id) { const c = Object.assign({}, crsGet()); c.id = id; c.off = { labs: [], sims: [], topics: [] }; CRS_TXT.forEach(k => delete c[k]); crsSave(c); }
-function crsSet(k, v) { const c = Object.assign({}, crsGet()); if (v === '' || v == null) delete c[k]; else c[k] = v; crsSave(c); }
+/* курс, который преподаватель смотрит и правит (у школы - по классам, состав каждого класса свой) */
+function crsPick(id) { const c = Object.assign({}, crsGet()); if (!c.offs && c.off) { c.offs = { [c.id || crsList()[0].id]: c.off }; } delete c.off; c.id = id; crsSave(c); }
+function crsSet(k, v) { const c = Object.assign({}, crsGet()); if (v === '' || v == null) delete c[k]; else c[k] = v; if (!c.id) c.id = crsBase().id; crsSave(c); }
+function crsOffSet(fn) {
+  const c = Object.assign({}, crsGet()), id = crsBase().id, offs = Object.assign({}, c.offs || {});
+  if (!c.offs && c.off) offs[c.id || crsList()[0].id] = c.off;
+  const off = Object.assign({ labs: [], sims: [], topics: [] }, offs[id] || {}); fn(off); offs[id] = off; c.offs = offs; delete c.off; crsSave(c);
+}
 function crsToggle(kind, id) {
-  const c = Object.assign({}, crsGet()), off = Object.assign({ labs: [], sims: [], topics: [] }, c.off || {}), s = String(id), L = (off[kind] || []).map(String);
+  const s = String(id), L = (crsOff(kind) ? [...crsOff(kind)] : []);
   if (kind === 'topics' && !L.includes(s) && crsTopics().length <= 1) return false;   // хоть одна тема - иначе тестам и экзамену не из чего брать вопросы
-  off[kind] = L.includes(s) ? L.filter(x => x !== s) : L.concat(s); c.off = off; crsSave(c); return true;
+  crsOffSet(off => { off[kind] = L.includes(s) ? L.filter(x => x !== s) : L.concat(s); }); return true;
 }
 /* «все» / «ничего» по разделу: курс с нуля - выключить встроенное и собрать своё; темы - не меньше одной */
 function crsAll(kind, ids, on) {
-  const c = Object.assign({}, crsGet()), off = Object.assign({ labs: [], sims: [], topics: [] }, c.off || {}), S = ids.map(String);
-  off[kind] = on ? (off[kind] || []).map(String).filter(x => !S.includes(x)) : [...new Set((off[kind] || []).map(String).concat(kind === 'topics' ? S.slice(1) : S))];
-  c.off = off; crsSave(c);
+  const S = ids.map(String), L = [...crsOff(kind)];
+  crsOffSet(off => { off[kind] = on ? L.filter(x => !S.includes(x)) : [...new Set(L.concat(kind === 'topics' ? S.slice(1) : S))]; });
 }
 const crsSig = d => hmac256(SIG_KEY, JSON.stringify(['fzn-course', d.course || {}, d.at || '', d.by || '']));
 /* принять состав курса из сети или из файла: только строки, числа и описания ЛР (они компилируются заново) */
@@ -52,6 +100,8 @@ function crsClean(x) {
   CRS_TXT.concat('id').forEach(k => { if (typeof x[k] === 'string') n[k] = x[k].slice(0, 400); });
   const off = x.off || {}; n.off = { labs: (Array.isArray(off.labs) ? off.labs : []).map(String).slice(0, 200), sims: (Array.isArray(off.sims) ? off.sims : []).map(String).slice(0, 50), topics: (Array.isArray(off.topics) ? off.topics : []).map(String).slice(0, 30) };
   n.labs = (Array.isArray(x.labs) ? x.labs : []).map(ldClean).filter(Boolean).slice(0, 40);
+  const oc = o => ({ labs: (Array.isArray(o.labs) ? o.labs : []).map(String).slice(0, 200), sims: (Array.isArray(o.sims) ? o.sims : []).map(String).slice(0, 50), topics: (Array.isArray(o.topics) ? o.topics : []).map(String).slice(0, 30) });
+  if (x.offs && typeof x.offs === 'object') { n.offs = {}; Object.keys(x.offs).slice(0, 30).forEach(k => { if (/^[\w-]{1,40}$/.test(k) && x.offs[k] && typeof x.offs[k] === 'object') n.offs[k] = oc(x.offs[k]); }); }
   return n;
 }
 function crsFromNet(d, force) {
@@ -87,6 +137,9 @@ function ldClean(x) {
   return { id: String(x.id || 'ld' + n).slice(0, 40), n, at: String(x.at || ''), src };
 }
 const ldDefs = () => (crsGet().labs || []);
+/* встроенные работы-описания (course/labs.json, вставляет build.py): номера 41+, у каждого курса - свои */
+const CRS_LD = typeof COURSE_LD !== 'undefined' ? COURSE_LD : [];
+const ldCourse = () => { const L = crsBase().labs || []; return CRS_LD.filter(x => L.includes(x.n)).map(x => ({ id: 'crs' + x.n, n: x.n, at: 'v' + (x.v || 1), src: x.src, builtin: true })); };
 const LD_REG = {};          // n → id описания, зарегистрированного в реестре работ
 const ldLines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
 const ldParts = s => s.split(';').map(x => x.trim());
@@ -171,7 +224,7 @@ function ldCompile(src0) {
   const equip = ldLines(src.equip).map(l => { const [a, b = '', c = ''] = ldParts(l); return [a, b || '—', c || '—']; });
   if (!equip.length) E('Нет оборудования');
   const topic = Math.round(ldNum(src.topic || '0'));
-  return { errs, title, aim, short: (src.short || '').trim() || title.split(/\s+/).slice(0, 3).join(' '), sec: (src.sec || '').trim() || 'Своя работа', topic: topic >= 1 && topic <= 9 ? topic : 0,
+  return { errs, title, aim, short: (src.short || '').trim() || title.split(/\s+/).slice(0, 3).join(' '), sec: (src.sec || '').trim() || 'Своя работа', topic: topic >= 1 && topic <= 99 ? topic : 0,
     equip, hod: ldLines(src.hod), prep: ldLines(src.prep), theory: src.theory || '', safety: src.safety || '', consts, constL, exps, calc, result, graph, concl: (src.concl || '').trim(), admit: A.list, cq: C.list };
 }
 /* значения обработки по записям курсанта (для проверки его чисел, отчёта и сводки) */
@@ -188,18 +241,18 @@ function ldCalc(C, S) {
 }
 const ldUnit = u => (u ? ', ' + esc(u) : '');
 /* обложка своей работы — рисунок в коде: колба и номер */
-function ldCover(n, C) {
+function ldCover(n, C, noNum) {
   const t = esc((C.short || '').slice(0, 26));
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E4E79"/><stop offset="1" stop-color="#0E2A44"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/>
     <g fill="none" stroke="#F2B544" stroke-width="5" stroke-linejoin="round"><path d="M138 40h44M148 40v38l-34 58a10 10 0 0 0 9 15h74a10 10 0 0 0 9-15l-34-58V40"/></g><path d="M124 120h72l12 21a6 6 0 0 1-5 9h-86a6 6 0 0 1-5-9z" fill="#3FA7D6" opacity=".85"/>
-    <circle cx="150" cy="128" r="5" fill="#fff" opacity=".7"/><circle cx="170" cy="138" r="3.5" fill="#fff" opacity=".6"/><text x="300" y="40" text-anchor="end" font-family="Golos UI, sans-serif" font-size="34" font-weight="700" fill="#fff" opacity=".9">${n}</text>
+    <circle cx="150" cy="128" r="5" fill="#fff" opacity=".7"/><circle cx="170" cy="138" r="3.5" fill="#fff" opacity=".6"/><text x="300" y="40" text-anchor="end" font-family="Golos UI, sans-serif" font-size="34" font-weight="700" fill="#fff" opacity=".9">${noNum ? '' : n}</text>
     <text x="20" y="168" font-family="Golos UI, sans-serif" font-size="15" fill="#DCE8F5">${t}</text></svg>`);
 }
 /* описание → D для leRegister */
-function ldMake(n, C) {
+function ldMake(n, C, builtin) {   // builtin - работа курса (школа): номер на обложке не рисуется, у ученика он по порядку в программе
   const mk = id => C.exps.find(e => e.id === id);
   const D = {
-    title: C.title, short: C.short, aim: C.aim, icon: 'flask-conical', ld: true, cover: ldCover(n, C),
+    title: C.title, short: C.short, aim: C.aim, icon: 'flask-conical', ld: true, cover: ldCover(n, C, builtin),
     hidden: () => ({}), rig0: () => ({ pk: {} }),
     prep: {
       view: () => leCard('Подготовка установки', `<p class="mute small">Соберите установку на лабораторном столе по описанию и схеме. Отметьте каждый выполненный шаг и нажмите «Проверить».</p>`),
@@ -285,16 +338,18 @@ function ldMake(n, C) {
   return D;
 }
 /* регистрация своих работ: новые и изменённые — в реестр, удалённые — из реестра */
+const ldQo = () => { try { return QORIG; } catch (e) { return null; } };   // guard.js ещё не загружен - он сам соберёт вопросы всех работ
 function ldSync() {
   if (typeof leRegister !== 'function') return;
   const want = {}; ldDefs().forEach(x => { if (x && x.n >= 15 && !want[x.n]) want[x.n] = x; });
-  Object.keys(LD_REG).forEach(n => { const x = want[n]; if (!x || LD_REG[n] !== x.id + '@' + x.at) { delete LABS[n]; delete LE[n]; delete LD_REG[n]; if (typeof QORIG !== 'undefined') delete QORIG[n]; } });
+  ldCourse().forEach(x => { if (!want[x.n]) want[x.n] = x; });   // встроенные работы-описания курса (школа 7–11): только своего курса
+  Object.keys(LD_REG).forEach(n => { const x = want[n]; if (!x || LD_REG[n] !== x.id + '@' + x.at) { delete LABS[n]; delete LE[n]; delete LD_REG[n]; const Q = ldQo(); if (Q) delete Q[n]; } });
   Object.values(want).forEach(x => {
     if (LD_REG[x.n] || (LABS[x.n] && !LE[x.n]) || (LE[x.n] && !LE[x.n].ld)) return;   // встроенные работы не заменяются
     const C = ldCompile(x.src); if (C.errs.length) return;
-    try { leRegister(x.n, ldMake(x.n, C)); } catch (e) { return; }
+    try { leRegister(x.n, ldMake(x.n, C, x.builtin)); } catch (e) { return; }
     LD_REG[x.n] = x.id + '@' + x.at; LAB_SEC[x.n] = C.sec; if (C.topic) LAB_TOPIC[x.n] = C.topic; else delete LAB_TOPIC[x.n];
-    if (typeof QORIG !== 'undefined') QORIG[x.n] = { admit: LABS[x.n].admit.slice(), cq: LABS[x.n].cq.slice() };
+    const Q = ldQo(); if (Q) Q[x.n] = { admit: LABS[x.n].admit.slice(), cq: LABS[x.n].cq.slice() };
   });
 }
-ldSync();
+LD_ON = true; ldSync();

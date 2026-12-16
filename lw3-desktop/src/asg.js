@@ -82,10 +82,10 @@ function asgNewModal() {
   const gs = typeof netTGroups === 'function' ? netTGroups() : [], kids = typeof tClass === 'function' ? tClass('') : [];
   const to = `<option value="">Всем ${who('dp')}</option>${gs.map(g => `<option value="g:${esc(g)}">${grpW('n', 1)} ${esc(g)}</option>`).join('')}
     ${gs.map(g => { const K = kids.filter(k => k.group === g); return K.length ? `<optgroup label="${who('n', 1)}, ${grpW('n')} ${esc(g)}">${K.map(k => `<option value="k:${esc(k.key)}">${esc(k.fio)}</option>`).join('')}</optgroup>` : ''; }).join('')}`;
-  const topics = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-  const what = `<optgroup label="Задачи и самопроверка">${topics.map(t => `<option value="task:${t}">Задачи по теме ${t}: ${esc(plTopic(t))}</option>`).join('')}${topics.map(t => `<option value="test:${t}">Самопроверка по теме ${t}</option>`).join('')}</optgroup>
-    <optgroup label="Конспекты">${topics.map(t => `<option value="note:${t}">Конспект темы ${t}: ${esc(plTopic(t))}</option>`).join('')}</optgroup>
-    <optgroup label="Лабораторные работы">${labNums().map(n => `<option value="lab:${n}">ЛР ${n}. ${esc(labTitle(n))}</option>`).join('')}</optgroup>
+  const topics = crsTopics();   // темы курса (у школы - выбранного класса)
+  const what = `<optgroup label="Задачи и самопроверка">${topics.map(t => `<option value="task:${t}">Задачи по теме ${tpNo(t)}: ${esc(plTopic(t))}</option>`).join('')}${topics.map(t => `<option value="test:${t}">Самопроверка по теме ${tpNo(t)}</option>`).join('')}</optgroup>
+    <optgroup label="Конспекты">${topics.map(t => `<option value="note:${t}">Конспект темы ${tpNo(t)}: ${esc(plTopic(t))}</option>`).join('')}</optgroup>
+    <optgroup label="Лабораторные работы">${labNums().map(n => `<option value="lab:${n}">ЛР ${labNo(n)}. ${esc(labTitle(n))}</option>`).join('')}</optgroup>
     <option value="x:0">Своё задание (только текст)</option>`;
   const due = plIso(plAdd(new Date(), 7));
   modal(`${ic('clipboard-list')} Новое задание`, `<div class="asg-form">

@@ -23,34 +23,39 @@ const exitCan = () => !!entryAtt() && !exitAtt() && exitOpen();
 // набор: по ENTRY_PER из каждого раздела + случайные из остальных; порядок — от 7 класса к 11; avoid - вопросы входного контроля (для выходного)
 function entryPick(avoid) {
   const no = new Set(avoid || []), fresh = l => l.filter(id => !no.has(id)).concat(l.filter(id => no.has(id)));
-  const by = ENTRY_SEC.map(s => fresh(shuffle(ENTRY_Q.filter(q => q.sec === s.id)).map(q => q.id)));
+  const SS = entrySecs(), by = SS.map(s => fresh(shuffle(ENTRY_Q.filter(q => q.sec === s.id)).map(q => q.id)));
   const rest = shuffle(by.flatMap(l => l.slice(ENTRY_PER))), extra = rest.filter(id => !no.has(id)).concat(rest.filter(id => no.has(id)));
-  const ids = by.flatMap(l => l.slice(0, ENTRY_PER)).concat(extra.slice(0, Math.max(0, ENTRY_N - ENTRY_SEC.length * ENTRY_PER)));
+  const ids = by.flatMap(l => l.slice(0, ENTRY_PER)).concat(extra.slice(0, Math.max(0, ENTRY_N - SS.length * ENTRY_PER)));
   return ids.sort((a, b) => entrySecOf(a) - entrySecOf(b));
 }
 // итог по разделам: { 1: [верно, всего], … }
 function entrySecStat(items) { const S = {}; (items || []).forEach(x => { const k = entrySecOf(x.id), s = S[k] = S[k] || [0, 0]; s[1]++; if (x.ok) s[0]++; }); return S; }
 const entryPct = s => s && s[1] ? Math.round(s[0] / s[1] * 100) : null;
 const entryLvl = p => 'e-' + (p == null ? 'none' : p >= 75 ? 'ok' : p >= 50 ? 'warn' : 'bad');
-const ENTRY_NAME = 'Входной контроль: физика 7–11 классов';
+/* разделы контроля - то, что пройдено к этому классу (course.js: 8 класс - физика 7 класса и т. д.); ЧВВМУ и вуз - все 12 */
+const entrySecs = () => { const E = typeof crsEntrySec === 'function' ? crsEntrySec() : null; return E ? ENTRY_SEC.filter(s => E.includes(s.id)) : ENTRY_SEC; };
+function entryRange() { const L = entrySecs(); if (!L.length) return ''; const lo = parseInt(L[0].g, 10), hi = +String(L[L.length - 1].g).split('–').pop(); return lo === hi ? `${lo} класса` : `${lo}–${hi} классов`; }
+const entryNum = () => Math.min(ENTRY_N, ENTRY_Q.filter(q => entrySecs().some(s => s.id === q.sec)).length);
+const ENTRY_NAME = 'Входной контроль: физика 7–11 классов';   // в файлах и сводках прежних версий
 const entrySecName = s => `${s.g} кл. ${s.t}`;
 
 /* ---------- курсант ---------- */
 // разделы с результатом: полоски по разделам (две колонки)
 function entrySecHtml(sec) {
-  return `<div class="ec-secs">${ENTRY_SEC.map(s => { const v = sec ? sec[s.id] : null, p = entryPct(v);
+  return `<div class="ec-secs">${entrySecs().map(s => { const v = sec ? sec[s.id] : null, p = entryPct(v);
     return `<div class="ec-sec ${entryLvl(p)}"><span class="ec-g">${s.g}</span><span class="ec-t" title="${esc(entrySecName(s))}">${esc(s.t)}</span>${v ? `<b>${v[0]} из ${v[1]}</b>` : '<b class="mute">—</b>'}<span class="fz-bar"><i style="width:${p == null ? 0 : Math.max(4, p)}%"></i></span></div>`; }).join('')}</div>`;
 }
 function entryWeakHtml(sec) {
-  const weak = ENTRY_SEC.filter(s => { const p = entryPct(sec[s.id]); return p != null && p < 50; });
+  const weak = entrySecs().filter(s => { const p = entryPct(sec[s.id]); return p != null && p < 50; });
   return weak.length ? `<div class="ec-weak"><b>${ic('book-open')} Что повторить</b><p>${weak.map(s => esc(entrySecName(s))).join('; ')}.</p></div>`
     : `<div class="ec-weak e-ok"><b>${ic('circle-check')} Пробелов по разделам нет</b><p>Во всех разделах верно не меньше половины ответов.</p></div>`;
 }
 function pgEntry() {
   const a = entryAtt();
-  if (!a) return pgHead('Входной контроль', 'Школьная физика 7–11 классов: что вы помните перед курсом') +
-    `<div class="ec-wrap"><section class="fz-tile ec-start"><span class="fz-n">Входной контроль</span><h2>${ENTRY_N} вопросов по всем разделам школьной физики</h2>
-      <ul class="ec-rules"><li>${ic('list-checks')}<span>По 2–3 вопроса из каждого из 12 разделов, с 7 по 11 класс. У каждого ${who('g')} свой набор вопросов.</span></li>
+  if (typeof entryOn === 'function' && !entryOn()) return pgHead('Входной контроль', 'В этом курсе его нет') + `<section class="fz-tile"><p class="mute">Входной контроль проверяет школьную физику прошлых классов. В 7 классе физика только начинается — проверять пока нечего.</p></section>`;
+  if (!a) return pgHead('Входной контроль', `Школьная физика ${entryRange()}: что вы помните перед курсом`) +
+    `<div class="ec-wrap"><section class="fz-tile ec-start"><span class="fz-n">Входной контроль</span><h2>${entryNum()} вопросов по ${entrySecs().length === ENTRY_SEC.length ? 'всем разделам школьной физики' : 'физике ' + entryRange()}</h2>
+      <ul class="ec-rules"><li>${ic('list-checks')}<span>По 2–3 вопроса из каждого раздела (${entrySecs().length}), физика ${entryRange()}. У каждого ${who('g')} свой набор вопросов.</span></li>
         <li>${ic('timer')}<span>На вопрос — 1–2 минуты. Вернуться к предыдущему вопросу нельзя.</span></li>
         <li>${ic('lock')}<span><b>Попытка одна.</b> Если закрыть программу, контроль засчитается с данными ответами.</span></li>
         <li>${ic('graduation-cap')}<span>Результат увидит преподаватель: по нему видно, с чем вы пришли на курс, и как потом вырастут оценки.</span></li></ul>
@@ -74,7 +79,7 @@ function pgEntry() {
 const tDeltaTxt = d => `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}`;
 // разделы: было → стало (выходной контроль)
 function entryCmpHtml(a, b) {
-  return `<div class="ec-secs">${ENTRY_SEC.map(s => { const p = entryPct(a[s.id]), q = entryPct(b[s.id]), d = p != null && q != null ? q - p : null;
+  return `<div class="ec-secs">${entrySecs().map(s => { const p = entryPct(a[s.id]), q = entryPct(b[s.id]), d = p != null && q != null ? q - p : null;
     return `<div class="ec-sec ${entryLvl(q)}"><span class="ec-g">${s.g}</span><span class="ec-t" title="${esc(entrySecName(s))}">${esc(s.t)}</span><b>${p == null ? '—' : p + ' %'} → ${q == null ? '—' : q + ' %'}${d ? ` <small class="${d > 0 ? 'ok' : 'bad'}">${tDeltaTxt(d)}</small>` : ''}</b><span class="fz-bar"><i style="width:${q == null ? 0 : Math.max(4, q)}%"></i></span></div>`; }).join('')}</div>`;
 }
 function entryResultHtml(r) {
@@ -87,7 +92,7 @@ function entryResultHtml(r) {
 // сводка для сети училища (в файле участника): преподаватель видит контроль и динамику без файлов
 function entryNetSum() {
   if (!PROFILE) return null; const T = tsLoad(), a = T.att.find(x => x.kind === 'entry'), xa = T.att.find(x => x.kind === 'exit'), ex = T.att.filter(x => x.kind === 'exam' && !x.aborted);
-  const best = t => ex.filter(x => x.topic === t).reduce((m, x) => Math.max(m, x.score), -1), tb = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(best).filter(v => v >= 0), fin = best('final');
+  const best = t => ex.filter(x => x.topic === t).reduce((m, x) => Math.max(m, x.score), -1), tb = crsTopics().map(best).filter(v => v >= 0), fin = best('final');
   const res = { fin: fin >= 0 ? fin : null, tavg: tb.length ? Math.round(tb.reduce((s, v) => s + v, 0) / tb.length) : null, tn: tb.length };
   const sum = a => a ? { id: a.id, date: a.date, n: a.n, right: a.right, score: a.score, grade: a.grade, aborted: !!a.aborted, spent: a.spent, sec: a.sec || entrySecStat(a.items) } : null;
   return { entry: sum(a), exit: sum(xa), res };
@@ -96,11 +101,11 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-fz]'); if (!b) return;
   if (b.dataset.fz === 'entry') {
     if (entryAtt()) return toast('Входной контроль уже пройден: попытка одна.', 'bad');
-    fzAsk(`${ENTRY_N} вопросов по физике 7–11 классов, на каждый — своё время. Вернуться к вопросу нельзя. <b>Попытка одна</b>: прервать контроль — значит закончить его с данными ответами.`, () => tStart('exam', 'entry'), { title: 'Начать входной контроль?', yes: 'Начать', icon: 'list-checks' });
+    fzAsk(`${entryNum()} вопросов по физике ${entryRange()}, на каждый — своё время. Вернуться к вопросу нельзя. <b>Попытка одна</b>: прервать контроль — значит закончить его с данными ответами.`, () => tStart('exam', 'entry'), { title: 'Начать входной контроль?', yes: 'Начать', icon: 'list-checks' });
   }
   if (b.dataset.fz === 'exit') {
     if (!exitCan()) return toast('Выходной контроль пока закрыт.', 'bad');
-    fzAsk(`${ENTRY_N} вопросов по тем же 12 разделам, но других. <b>Попытка одна</b>: прервать контроль - значит закончить его с данными ответами.`, () => tStart('exam', 'exit'), { title: 'Начать выходной контроль?', yes: 'Начать' });
+    fzAsk(`${entryNum()} вопросов по тем же разделам, но других. <b>Попытка одна</b>: прервать контроль - значит закончить его с данными ответами.`, () => tStart('exam', 'exit'), { title: 'Начать выходной контроль?', yes: 'Начать' });
   }
   if (b.dataset.fz === 'entryback') { TQ = null; clearInterval(tTimer.h); SCREEN = 'labs'; if (typeof PAGE !== 'undefined') PAGE = 'entry'; render(); }
 });

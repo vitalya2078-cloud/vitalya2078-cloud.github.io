@@ -232,7 +232,7 @@ function hpPlanData() {
     const late = typeof tLate === 'function' && tDue(n) ? tLate(n, done, S && S.saved) : !done && !!due && Date.now() > new Date(due + 'T23:59:59').getTime();
     return { n, t: labTitle(n), done, go: !!(S && !done && (S.max || 0) > 0), st: S ? labStatus(n, S) : 'не начата', due, late }; });
   let week = null;
-  if (PL) { const N = plNow(PL), w = PL.weeks[N.i]; week = { n: N.i + 1, st: N.st, memo: w.memo || '', items: (w.items || []).map(x => ({ k: x.k, v: x.v, t: plText(x), s: { note: `прочитать конспект темы ${x.v}`, lab: `подготовить допуск к ЛР ${x.v}`, task: `решить задачи по теме ${x.v}`, test: `самопроверка по теме ${x.v}` }[x.k] || plText(x), done: plSt(x).done })) }; }
+  if (PL) { const N = plNow(PL), w = PL.weeks[N.i]; week = { n: N.i + 1, st: N.st, memo: w.memo || '', items: (w.items || []).map(x => ({ k: x.k, v: x.v, t: plText(x), s: { note: `прочитать конспект темы ${x.v}`, lab: `подготовить допуск к ЛР ${labNo(x.v)}`, task: `решить задачи по теме ${x.v}`, test: `самопроверка по теме ${x.v}` }[x.k] || plText(x), done: plSt(x).done })) }; }
   const W = typeof fzWeakTopics === 'function' ? fzWeakTopics() : {}; const weak = Object.keys(W).map(k => ({ id: k, t: W[k].title, k: W[k].k })).sort((a, b) => b.k - a.k);
   const wrong = typeof stWrongIds === 'function' ? stWrongIds().length : 0;
   return { labs, weak, wrong, week };
@@ -244,7 +244,7 @@ function hpClassData() {
   const D = tSummaryData(rows);
   const labs = D.exp.map(n => ({ n, done: rows.filter(x => x.labs[n] && x.labs[n].done).length, late: rows.filter(x => !(x.labs[n] && x.labs[n].done) && tLate(n, false)).length }));
   const behind = D.miss.map(m => ({ fio: m.x.fio, left: m.list.length })).sort((a, b) => b.left - a.left);
-  const w = D.topics[0]; const tName = t => (BANK && BANK.topics[t - 1] ? BANK.topics[t - 1].title : 'тема ' + t);
+  const w = D.topics[0]; const tName = t => tpTitle(t) || 'тема ' + t;
   const weakQ = w && w.n >= 5 && w.ok / w.n < 0.75 ? `Слабее всего тема «${tName(w.t)}»: верно ${Math.round(w.ok / w.n * 100)} % ответов на экзаменах.` + (D.hard[0] ? ` Чаще всего ошибаются в вопросе № ${D.hard[0].id} - его стоит разобрать на занятии.` : '') : '';
   return { n: rows.length, files: rows.reduce((s, x) => s + Object.keys(x.labs).length + x.ex.length, 0), labs, behind, weakQ };
 }

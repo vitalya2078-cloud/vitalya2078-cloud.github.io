@@ -125,8 +125,8 @@ function tStudentData(key) {
 }
 function tStudentHtml(key) {
   const D = tStudentData(key), { c, j, e, J, st, best } = D;
-  const labs = labNums().map(n => { const x = j.labs[n]; return `<div class="sc-lab ${x ? (x.done ? 'ok' : 'go') : ''}" title="${esc(labTitle(n))}${x ? ': ' + esc(x.stage) : ''}"><b>ЛР ${n}</b><small>${x ? (x.done ? 'защищена' : esc(x.stage)) : '—'}</small></div>`; }).join('');
-  const tops = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(t => `<div class="sc-ex">${best[t] ? `<span class="fz-best g${best[t].grade}">${best[t].score}</span>` : '<span class="mute">—</span>'}<small>тема ${t}</small></div>`).join('');
+  const labs = [...new Set([...labNums(), ...Object.keys(j.labs || {}).map(Number).filter(n => LABS[n])])].map(n => { const x = j.labs[n]; return `<div class="sc-lab ${x ? (x.done ? 'ok' : 'go') : ''}" title="${esc(labTitle(n))}${x ? ': ' + esc(x.stage) : ''}"><b>ЛР ${labNo(n)}</b><small>${x ? (x.done ? 'защищена' : esc(x.stage)) : '—'}</small></div>`; }).join('');
+  const tops = [...new Set([...crsTopics(), ...Object.keys(best).filter(k => /^\d+$/.test(k)).map(Number)])].map(t => `<div class="sc-ex" title="${esc(tpTitle(t))}">${best[t] ? `<span class="fz-best g${best[t].grade}">${best[t].score}</span>` : '<span class="mute">—</span>'}<small>тема ${crsTopics().includes(t) ? tpNo(t) : t}</small></div>`).join('');   // темы курса + сданные по другим программам
   const fin = best.final, tk = j.tk || [];
   const marks = J && st ? J.cols.map(col => { const m = (J.marks[key] || {})[col.uid]; return m && m.s != null ? `<span class="sc-m" title="${esc(col.title)}">${esc(col.title.slice(0, 18))}: <b>${m.s}</b></span>` : ''; }).filter(Boolean).join('') : '';
   const debts = st && st.debts ? st.debts.map(d => esc(d.title || d)).join(', ') : '';
@@ -158,7 +158,7 @@ function tReportData(group) {
   return { group, n: cls.length || J.length, fin: avg(fin), finN: fin.length, entry: avg(E.map(x => x.a.score)), entryN: E.length, exit: avg(E.filter(x => x.exit).map(x => x.exit.score)), exitN: E.filter(x => x.exit).length,
     done: J.reduce((s, x) => s + Object.values(x.labs).filter(l => l.done).length, 0), miss: S.miss, topics: S.topics.slice(0, 3), weakSec: C.filter(c => c.p != null).sort((a, b) => a.p - b.p).slice(0, 3) };
 }
-const tTopicName = t => BANK && BANK.topics[t - 1] ? BANK.topics[t - 1].title : `Тема ${t}`;
+const tTopicName = t => tpTitle(t) || `Тема ${t}`;
 function tReportHtml(group) {
   const R = tReportData(group);
   return `<div class="trp"><h1>Отчёт по ${grpW('d')}${group ? ' ' + esc(group) : ''}</h1><p class="mute">Физика · ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })} · ${who('gp')}: ${R.n}</p>

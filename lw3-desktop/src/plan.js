@@ -14,7 +14,7 @@ const plIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const plDate = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
 const plDm = d => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 const plAdd = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const plTopic = n => (typeof NOTES !== 'undefined' && NOTES && NOTES.byId && NOTES.byId['t' + n] ? NOTES.byId['t' + n].title : '') || PL_TOPICS[n - 1] || `Тема ${n}`;
+const plTopic = n => (typeof NOTES !== 'undefined' && NOTES && NOTES.byId && NOTES.byId['t' + n] ? NOTES.byId['t' + n].title : '') || (n > 9 && typeof tpTitle === 'function' ? tpTitle(n) : '') || PL_TOPICS[n - 1] || `Тема ${n}`;   // школьные темы (71+) - из курса
 const plOk = p => !!(p && p.format === PL_FMT && plDate(p.start) && Array.isArray(p.weeks) && p.weeks.length);
 const plLocal = () => { const p = store.get(PL_KEY, null); return plOk(p) ? p : null; };
 function plSave(p) { p.format = PL_FMT; p.v = 1; p.at = new Date().toISOString(); store.set(PL_KEY, p); if (typeof netLocSet === 'function') { netLocSet('pdirty', true); if (typeof netSync === 'function') netSync(); } }

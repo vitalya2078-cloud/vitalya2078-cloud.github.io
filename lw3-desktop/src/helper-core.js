@@ -754,7 +754,7 @@ const HP = (() => {
   };
   function stepTalk(ctx) {
     const s = ctx.stepInfo, n = ctx.lab, kind = STEP_KIND[s.id] ? s.id : 'exp', r = R();
-    P(r, `**ЛР ${n}, шаг «${s.title}»** (${s.i} из ${s.n}). ${STEP_KIND[kind]}`);
+    P(r, `**ЛР ${labNo(n)}, шаг «${s.title}»** (${s.i} из ${s.n}). ${STEP_KIND[kind]}`);
     if (s.task && kind === 'exp') P(r, `**Задание опыта.** ${s.task.replace(/^Задание\s*/, '')}`);
     if (s.now && !/выполнен/.test(s.now)) P(r, `**Сейчас.** ${s.now}`);
     else if (s.now) P(r, `**Сейчас.** ${s.now}${s.next ? ` Можно переходить к шагу «${s.next}».` : ''}`);
@@ -795,10 +795,10 @@ const HP = (() => {
     const late = p.labs.filter(l => l.late && !l.done), go = p.labs.filter(l => l.go && !l.late), next = p.labs.find(l => !l.done && !l.go && !l.late), due = p.labs.filter(l => l.due && !l.done && !l.late).sort((a, b) => a.due.localeCompare(b.due))[0];
     const items = [], wk = p.week && p.week.st === 'in' ? p.week.items.filter(x => !x.done && x.k !== 'x') : [];
     if (wk.length) items.push(`По плану занятий на этой неделе (${p.week.n}-я): ${wk.slice(0, 3).map(x => x.s || x.t).join('; ')}${wk.length > 3 ? ' и ещё ' + (wk.length - 3) : ''}.`);
-    late.forEach(l => items.push(`**ЛР ${l.n}** - срок сдачи прошёл (${l.due.split('-').reverse().join('.')}), работа ${l.st}. Это первым делом.`));
-    go.slice(0, 2).forEach(l => items.push(`Закончить **ЛР ${l.n}** «${l.t}» - сейчас ${l.st}.`));
-    if (due && !go.includes(due)) items.push(`Ближайший срок - **ЛР ${due.n}** до ${due.due.split('-').reverse().join('.')}.`);
-    if (!go.length && next) items.push(`Начать **ЛР ${next.n}** «${next.t}».`);
+    late.forEach(l => items.push(`**ЛР ${labNo(l.n)}** - срок сдачи прошёл (${l.due.split('-').reverse().join('.')}), работа ${l.st}. Это первым делом.`));
+    go.slice(0, 2).forEach(l => items.push(`Закончить **ЛР ${labNo(l.n)}** «${l.t}» - сейчас ${l.st}.`));
+    if (due && !go.includes(due)) items.push(`Ближайший срок - **ЛР ${labNo(due.n)}** до ${due.due.split('-').reverse().join('.')}.`);
+    if (!go.length && next) items.push(`Начать **ЛР ${labNo(next.n)}** «${next.t}».`);
     if (p.wrong) items.push(`Повторить вопросы с ошибками: их ${p.wrong} - раздел «Тесты», «Работа над ошибками».`);
     if (p.weak[0]) items.push(`Подтянуть тему **«${p.weak[0].t}»** - по ней больше всего ошибок.`);
     if (!items.length) { P(r, 'Долгов нет - все работы защищены, ошибок на повторение нет. Можно пройти экзамен по теме или потренироваться на тренажёре РБМК.'); return r; }
@@ -820,7 +820,7 @@ const HP = (() => {
     if (ctx.mobile) return P(r, 'Журнал ' + hpGrp('g') + ' - в кабинете преподавателя программы «Физпрактикум». Здесь я отвечаю на вопросы по физике и разбираю задачи.');
     if (!c || !c.n) return P(r, 'Пока нет данных по ' + hpGrp('d') + ': загрузите файлы работ ' + hpWho('gp') + ' в кабинете («Загрузить работы») - и я расскажу, как идут дела.');
     P(r, `В ${hpGrp('p')} ${c.n} ${c.n % 10 === 1 && c.n % 100 !== 11 ? hpWho('n') : c.n % 10 >= 2 && c.n % 10 <= 4 && (c.n % 100 < 10 || c.n % 100 >= 20) ? hpWho('g') : hpWho('gp')}, загружено работ: ${c.files}.`);
-    if (c.labs && c.labs.length) P(r, 'По работам: ' + c.labs.map(l => `ЛР ${l.n} - защищено ${l.done} из ${c.n}${l.late ? `, просрочено ${l.late}` : ''}`).join('; ') + '.');
+    if (c.labs && c.labs.length) P(r, 'По работам: ' + c.labs.map(l => `ЛР ${labNo(l.n)} - защищено ${l.done} из ${c.n}${l.late ? `, просрочено ${l.late}` : ''}`).join('; ') + '.');
     if (c.behind && c.behind.length) P(r, 'Больше всего отстают: ' + c.behind.slice(0, 5).map(x => `${x.fio} (${x.left} ${x.left === 1 ? 'работа' : x.left < 5 ? 'работы' : 'работ'})`).join(', ') + '.');
     if (c.weakQ) P(r, c.weakQ);
     r.go = 'page:teacher'; return r;

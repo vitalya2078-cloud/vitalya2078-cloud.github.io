@@ -186,8 +186,9 @@ const hue = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charC
 const ava = (fio, size = '') => `<span class="ava ${size}" style="background:hsl(${hue(fio)} 70% 68%)">${esc(initials(fio))}</span>`;
 /* отметка о принятии лицензионного соглашения (редакция и дата) */
 function acctEula(id) { const list = profiles(), p = list.find(x => x.id === id); if (!p) return; p.eula = { v: '1.2', at: new Date().toISOString() }; store.set(PKEY, list); }
-function addProfile(fio, group) {
+function addProfile(fio, group, grade) {
   const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fio: fio.trim(), group: group.trim(), created: new Date().toISOString() };
+  if (grade) p.grade = +grade;
   store.set(PKEY, [p, ...profiles()]); return p;
 }
 function ensureMeta(S) {
@@ -204,7 +205,7 @@ function profileState(p) { return store.get(workKey(p.id), null); }
 function profileStatus(p) {   // кратко по всем работам курсанта
   const st = labNums().map(n => [n, labState(n, p.id)]).filter(([, S]) => S && (S.max || S.done));
   if (!st.length) return 'работы не начаты';
-  return st.map(([n, S]) => `ЛР ${n}: ${S.done ? 'защищена' : 'шаг ' + ((S.max || 0) + 1)}`).join(' · ');
+  return st.map(([n, S]) => `ЛР ${labNo(n)}: ${S.done ? 'защищена' : 'шаг ' + ((S.max || 0) + 1)}`).join(' · ');
 }
 
 /* ---------- вход и регистрация (пароль хранится только как хеш — app-core.js) ---------- */
@@ -220,12 +221,14 @@ function vHome() {
         : `<p class="mute small">${sel.pwReset ? 'Пароль сброшен преподавателем.' : 'У этой учётной записи ещё нет пароля.'} Придумайте новый:</p>${pwField('au-n1', 'Новый пароль', 'new-password')}${pwField('au-n2', 'Ещё раз', 'new-password')}<button class="btn wide big mt" data-d="setpw" data-primary>Сохранить и войти ${kbd('Enter')}</button>`) : ''}
       ${sel ? `<button type="button" class="fz-lnk fz-dell" data-d="acc-del" data-v="${sel.id}">${ic('trash-2')} Удалить эту учётную запись</button>` : ''}`;
   const reg = `<div style="display:grid; gap:12px"><label class="field">ФИО<input id="np-fio" placeholder="Иванов Иван Иванович" autocomplete="off"></label>
-      <label class="field">${grpW('n', 1)}<input id="np-group" placeholder="103" autocomplete="off"></label><div class="fz-pw2">${pwField('np-pw', 'Пароль', 'new-password')}${pwField('np-pw2', 'Пароль ещё раз', 'new-password')}</div>
+      ${(g => g ? `<div class="fz-pw2">` : '')(crsGradeSel('np-grade'))}<label class="field">${grpW('n', 1)}<input id="np-group" placeholder="${{ school: '8Б', college: '1-ТМ' }[orgP().kind] || '103'}" autocomplete="off"></label>${(g => g ? g + '</div>' : '')(crsGradeSel('np-grade'))}<div class="fz-pw2">${pwField('np-pw', 'Пароль', 'new-password')}${pwField('np-pw2', 'Пароль ещё раз', 'new-password')}</div>
       <label class="fz-eula-ok"><input type="checkbox" id="np-eula"><span>Я принимаю условия <button type="button" class="fz-lnk" data-fz="eula">лицензионного соглашения</button></span></label>
       <button class="btn cta wide big mt" data-d="register" data-primary>Зарегистрироваться ${kbd('Enter')}</button>
       <p class="mute small">Учётная запись и результаты хранятся только на этом компьютере.</p></div>`;
-  const feat = [['flask-conical', '14 лабораторных работ', 'По методическим указаниям ' + depW('g') + ': допуск, опыты, обработка результатов, отчёт и защита.'],
-    ['graduation-cap', `${nPl(BANK_N, 'вопрос', 'вопроса', 'вопросов')} по 9 темам`, 'Самопроверка с разбором, экзамены по темам и итоговый экзамен по 100-балльной шкале.'],
+  const KC = crsList().filter(x => (x.kinds || []).includes(orgP().kind)), kTop = new Set(KC.flatMap(x => (x.topics || []).filter(t => t.test !== false && t.n != null).map(t => t.n))), kLab = new Set(KC.flatMap(x => x.labs || [])), many = KC.length > 1;
+  const nQ = BANK ? BANK.q.filter(q => kTop.has(+String(q.id).split('.')[0])).length : BANK_N;   // вопросы тем этого заведения (школа: и темы 7–9 классов)
+  const feat = [['flask-conical', many ? nPl(kLab.size, 'лабораторная работа', 'лабораторные работы', 'лабораторных работ') : '14 лабораторных работ', orgP().kind === 'vvmu' ? 'По методическим указаниям ' + depW('g') + ': допуск, опыты, обработка результатов, отчёт и защита.' : `По программе ${CRS_GR[orgP().kind] && CRS_GR[orgP().kind].w === 'Класс' ? 'каждого класса' : 'каждого курса'}: допуск, опыты, обработка результатов, отчёт и защита.`],
+    ['graduation-cap', `${nPl(nQ, 'вопрос', 'вопроса', 'вопросов')} по ${nPl(kTop.size, 'теме', 'темам', 'темам')}`, 'Самопроверка с разбором, экзамены по темам и итоговый экзамен по 100-балльной шкале.'],
     ['notebook-pen', 'Конспекты и видеоуроки', 'Определения, законы и формулы по каждой теме курса физики.'],
     ['shield-check', 'Результаты для преподавателя', 'Отчёты и результаты экзаменов сохраняются в файлы, защищённые от изменения.']];
   ui.main.innerHTML = `<div class="login fz-login">
@@ -595,7 +598,8 @@ document.addEventListener('click', e => {
       const fio = $('#np-fio').value.trim(), group = $('#np-group').value.trim(), pw = $('#np-pw').value, pw2 = $('#np-pw2').value, err = acctValidate(fio, group, pw, pw2);
       if (err) { auMsg(err); break; }
       if (!$('#np-eula').checked) { auMsg('Чтобы продолжить, примите условия лицензионного соглашения.'); break; }
-      const p = acctSetPw(addProfile(fio, group).id, pw); acctEula(p.id); openProfile(p, true); break;
+      if (crsGradeSel('x') && !crsGradeOf('np-grade')) { auMsg(`Выберите ${CRS_GR[orgP().kind].w.toLowerCase()}: от него зависит программа.`); break; }
+      const p = acctSetPw(addProfile(fio, group, crsGradeOf('np-grade')).id, pw); acctEula(p.id); openProfile(p, true); break;
     }
     case 'import': pickFiles('continue'); break;
     case 'teacher': SCREEN = 'lock'; render(); break;

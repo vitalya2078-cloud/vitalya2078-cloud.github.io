@@ -14,7 +14,7 @@ function srIndex() {
   const it = [];
   NAV.forEach(([k, t, i]) => it.push({ g: 'Разделы', t, i, a: { k: 'page', v: k }, h: fzNorm(t) }));
   simsOn().forEach(([k, t, sub, i]) => it.push({ g: 'Тренажёры', t, sub, i, a: { k: 'page', v: k }, h: fzNorm(`${t} тренажёр опыт ${sub}`) }));
-  labNums().forEach(n => it.push({ g: 'Лабораторные работы', t: `ЛР № ${n}. ${labTitle(n)}`, i: 'flask-conical', a: { k: 'lab', v: n }, h: fzNorm(`лр ${n} ${labTitle(n)} лабораторная работа`) }));
+  labNums().forEach(n => it.push({ g: 'Лабораторные работы', t: `ЛР № ${labNo(n)}. ${labTitle(n)}`, i: 'flask-conical', a: { k: 'lab', v: n }, h: fzNorm(`лр ${n} ${labTitle(n)} лабораторная работа`) }));
   if (NOTES) NOTES.notes.forEach(x => {
     it.push({ g: 'Конспекты', t: x.title, sub: nKind(x), i: 'notebook-pen', a: { k: 'note', v: x.id }, h: fzNorm(`${x.title} ${nKind(x)} конспект`) });
     x.idx.forEach(s => it.push({ g: 'Разделы конспектов', t: s.h, sub: `${nKind(x)}. ${x.title}`, i: 'book-open', a: { k: 'note', v: x.id, s: s.s }, h: fzNorm(s.h), body: s.t, nb: fzNorm(s.t) }));
@@ -109,13 +109,13 @@ document.addEventListener('keydown', e => {
 
 /* ---------- вопрос дня ---------- */
 let WQ_OFF = 0, WQ_PICK = null;
-function wqPool() { return BANK ? BANK.q.filter(q => !q.broken && !(q.p && q.p.length) && !/^Вариант \d$/.test(q.a) && q.x && q.x.length >= 2 && q.t.length < 260) : []; }
+function wqPool() { return BANK ? BANK.q.filter(q => (typeof topicOn !== 'function' || topicOn(+q.id.split('.')[0])) && /^\d+\./.test(q.id) && !q.broken && !(q.p && q.p.length) && !/^Вариант \d$/.test(q.a) && q.x && q.x.length >= 2 && q.t.length < 260) : []; }
 function wqCur() { const P = wqPool(); if (!P.length) return null; return P[(fzHash(fzToday() + (PROFILE ? PROFILE.id : '')) + WQ_OFF * 7919) % P.length]; }
 function wqHtml() {
   const q = wqCur(); if (!q) return '';
   const opts = [q.a, ...q.x].map(o => [o, fzHash(q.id + o)]).sort((a, b) => a[1] - b[1]).map(o => o[0]);
   const t = +q.id.split('.')[0], ans = WQ_PICK != null;
-  return `<section class="fz-tile fz-w fz-wq"><div class="fz-wh"><h2>${ic('circle-help')} Вопрос дня</h2><span class="fz-wtag">Тема ${t}</span></div>
+  return `<section class="fz-tile fz-w fz-wq"><div class="fz-wh"><h2>${ic('circle-help')} Вопрос дня</h2><span class="fz-wtag">Тема ${tpNo(t)}</span></div>
     <p class="fz-wqt">${qTx(q.t)}</p><div class="fz-wqo">${opts.map((o, i) => `<button class="${ans ? (o === q.a ? 'ok' : i === WQ_PICK ? 'bad' : '') : ''}" data-d="wq" data-v="${i}" ${ans ? 'disabled' : ''}>${qTx(o)}</button>`).join('')}</div>
     ${ans ? `<p class="fz-verdict ${opts[WQ_PICK] === q.a ? 'ok' : 'bad'}">${opts[WQ_PICK] === q.a ? 'Верно!' : `Неверно. Правильный ответ: ${qTx(q.a)}.`}${q.e && q.e.r ? `<span class="fz-wqe">${qTx(q.e.r)}</span>` : ''}</p>` : ''}
     <div class="row fz-wrow"><button class="btn ghost" data-d="wq-next">${ic('repeat')} Другой вопрос</button><button class="btn ghost" data-d="note" data-v="t${t}">${ic('notebook-pen')} Конспект темы</button></div></section>`;
@@ -150,7 +150,7 @@ function fdHtml() {
 function rpHtml() {
   if (!BANK) return '';
   const T = tsLoad(), ex = T.att.filter(a => a.kind === 'exam');
-  const rows = BANK.topics.map(tp => { const q = bankTopic(tp.id), wrong = q.filter(x => T.self[x.id] === 0).length, ok = q.filter(x => T.self[x.id] === 1).length, b = ex.filter(a => a.topic === tp.id).reduce((m, a) => Math.max(m, a.score), -1);
+  const rows = bankTopicsOn().map(tp => { const q = bankTopic(tp.id), wrong = q.filter(x => T.self[x.id] === 0).length, ok = q.filter(x => T.self[x.id] === 1).length, b = ex.filter(a => a.topic === tp.id).reduce((m, a) => Math.max(m, a.score), -1);
     return { tp, wrong, ok, n: q.length, b, k: wrong * 3 + (b >= 0 ? (100 - b) / 10 : 4) - ok / 20 }; }).sort((a, b) => b.k - a.k).slice(0, 3);
   const P = typeof plEff === 'function' ? plEff() : null, tab = P && lsGet('fz-rptab', 'plan') === 'plan';
   const head = P ? `<div class="fz-wh pl-tabs"><div class="pl-tb"><button class="${tab ? '' : 'on'}" data-pl="tab" data-v="rp">${ic('target')} Что повторить</button><button class="${tab ? 'on' : ''}" data-pl="tab" data-v="plan">${ic('calendar')} На этой неделе</button></div>${tab ? `<button class="btn ghost pl-allb" data-pl="all">Весь план</button>` : ''}</div>` : `<div class="fz-wh"><h2>${ic('target')} Что повторить</h2></div>`;
@@ -205,7 +205,7 @@ function fzWidgets() {
   let done = 0, go = 0;
   const labs = labNums().map(n => { const S = labState(n, PROFILE.id), st = S && S.done ? 'done' : S && (S.max || 0) > 0 ? 'go' : '', sw = st === 'done' ? 'защищена' : st === 'go' ? 'в работе' : 'не начата';
     if (st === 'done') done++; else if (st === 'go') go++;
-    return `<button class="fz-ml ${st}" data-d="lab" data-v="${n}" title="ЛР ${n}. ${esc(labTitle(n).replace(/\.+$/, ''))} - ${sw}"><b>${n}</b><i class="fz-mln">${esc((LABS[n].short || labTitle(n)).replace(/\.+$/, ''))}</i><small>${sw}</small></button>`; }).join('');
+    return `<button class="fz-ml ${st}" data-d="lab" data-v="${n}" title="ЛР ${labNo(n)}. ${esc(labTitle(n).replace(/\.+$/, ''))} - ${sw}"><b>${labNo(n)}</b><i class="fz-mln">${esc((LABS[n].short || labTitle(n)).replace(/\.+$/, ''))}</i><small>${sw}</small></button>`; }).join('');
   return `<section class="fz-tile fz-labst"><div class="fz-lsh"><h2>Лабораторные работы</h2>
       <span class="fz-lsp" title="Лабораторных работ защищено"><b>${done}</b> из ${N} защищено${go ? ` · ${go} в работе` : ''}</span>
       <span class="fz-lss"><span title="Вопросов тестов решено верно">${ic('circle-check')} ${solved}</span><span title="${last ? `Последний экзамен: ${nPl(last.score, 'балл', 'балла', 'баллов')}, оценка «${last.grade}»` : 'Экзамены ещё не сдавались'}">${ic('graduation-cap')} ${last ? last.score + ' · «' + last.grade + '»' : '—'}</span></span></div>
@@ -220,9 +220,9 @@ function resChart() {
   const ex = tsLoad().att.filter(a => a.kind === 'exam'); if (!ex.length) return '';
   const best = t => ex.filter(a => a.topic === t).reduce((m, a) => (!m || a.score > m.score ? a : m), null);
   const fin = best('final'), n = new Set(ex.map(a => a.topic)).size, avg = Math.round(ex.reduce((s, a) => s + a.score, 0) / ex.length);
-  const bars = BANK.topics.map(tp => { const b = best(tp.id);
-    return `<div class="fz-cb" title="${esc(topicName(tp.id))}: ${b ? `лучший балл ${b.score}, оценка «${b.grade}»` : 'экзамен не сдавался'}"><span class="fz-cbl">${tp.id}. ${esc(tp.title)}</span><span class="fz-cbt">${b ? `<i style="width:${Math.max(b.score, 1)}%"></i>` : ''}<s style="left:60%"></s></span><b>${b ? b.score : '—'}</b>${b ? `<span class="fz-best g${b.grade}">«${b.grade}»</span>` : '<span></span>'}</div>`; }).join('');
-  return `<div class="fz-rsum"><div class="fz-pst">${ic('graduation-cap')}<b>${ex.length}</b><span>экзаменов сдано</span></div><div class="fz-pst">${ic('layers')}<b>${n}<small> / 10</small></b><span>тем с экзаменом (с итоговым)</span></div>
+  const bars = bankTopicsOn().map(tp => { const b = best(tp.id);
+    return `<div class="fz-cb" title="${esc(topicName(tp.id))}: ${b ? `лучший балл ${b.score}, оценка «${b.grade}»` : 'экзамен не сдавался'}"><span class="fz-cbl">${tp.no}. ${esc(tp.title)}</span><span class="fz-cbt">${b ? `<i style="width:${Math.max(b.score, 1)}%"></i>` : ''}<s style="left:60%"></s></span><b>${b ? b.score : '—'}</b>${b ? `<span class="fz-best g${b.grade}">«${b.grade}»</span>` : '<span></span>'}</div>`; }).join('');
+  return `<div class="fz-rsum"><div class="fz-pst">${ic('graduation-cap')}<b>${ex.length}</b><span>экзаменов сдано</span></div><div class="fz-pst">${ic('layers')}<b>${n}<small> / ${crsTopicN() + 1}</small></b><span>тем с экзаменом (с итоговым)</span></div>
     <div class="fz-pst">${ic('award')}<b>${avg}</b><span>средний балл</span></div><div class="fz-pst">${ic('trophy')}<b>${fin ? fin.score : '—'}</b><span>${fin ? `итоговый экзамен, «${fin.grade}»` : 'итоговый экзамен не сдавался'}</span></div></div>
     <section class="fz-tile fz-chart"><h2>${ic('chart-column')} Лучший балл экзамена по темам</h2><p>Шкала от 0 до 100. Вертикальная черта показывает порог оценки «3» (60 баллов).</p>${bars}</section>`;
 }

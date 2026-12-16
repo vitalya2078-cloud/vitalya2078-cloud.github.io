@@ -37,7 +37,7 @@ function hodRender() {
   if (!el) { el = document.createElement('aside'); el.id = 'hod'; document.body.appendChild(el); }
   const cur = hodNow(), st = LAB === 3 && L3S && SCREEN === 'work' ? l3St() : '', n = LAB === 3 && L3S ? L3S.runs.length : 0, list = LAB === 3 ? HOD : curLab().hod;
   el.className = (HOD_OPEN && SCREEN === 'work' ? 'open ' : '') + (document.body.classList.contains('full') ? 'right' : 'left');
-  el.innerHTML = `<header><div><b>Ход работы</b><span>Порядок выполнения работы — методичка, ЛР № ${LAB}</span></div><button class="tb-ic" data-d="hod" title="Закрыть (H)">${ic('x')}</button></header>
+  el.innerHTML = `<header><div><b>Ход работы</b><span>Порядок выполнения работы — методичка, ЛР № ${labNo(LAB)}</span></div><button class="tb-ic" data-d="hod" title="Закрыть (H)">${ic('x')}</button></header>
     ${st === 'exp' && n < L3.N ? `<p class="hod-run">Сейчас: опыт ${n + 1} из ${L3.N}</p>` : ''}
     <ol>${list.map((t, i) => `<li class="${i + 1 === cur ? 'cur' : ''}"><i>${i + 1}</i><span>${t}</span></li>`).join('')}</ol>`;
   const c = el.querySelector('li.cur'); if (c && HOD_OPEN) c.scrollIntoView({ block: 'nearest' });

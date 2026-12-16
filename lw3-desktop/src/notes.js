@@ -41,6 +41,7 @@ const nKind = x => (x.kind === 'topic' ? `Тема ${x.n}` : `Лаборатор
 function pgNotes() {
   if (!NOTES) { notesLoad().then(() => { if (SCREEN === 'labs' && PAGE === 'notes') render(); }); return pgHead('Конспекты') + '<p class="mute">Загрузка…</p>'; }
   if (/^k:/.test(NOTE)) { const k = knAll().find(y => y.id === NOTE.slice(2)); if (k) return knView(k); NOTE = ''; }
+  if (/^p:/.test(NOTE)) { const pt = progTopics().find(y => y.id === NOTE); if (pt) return progView(pt); NOTE = ''; }
   const x = NOTE && NOTES.byId[NOTE];
   if (x) return noteView(x);
   const R = nRead(), list = k => NOTES.notes.filter(x => x.kind === k && (typeof topicOn !== 'function' || (k === 'topic' ? topicOn(x.n) : k === 'lab' ? labNums().includes(x.n) : true)));   // только курс (course.js)
@@ -52,16 +53,38 @@ function pgNotes() {
   const K = knAll().map(k => Object.assign({}, k, { id: 'k:' + k.id }));
   let tab = 'topic'; try { tab = localStorage.getItem('fz-ntab') || 'topic'; } catch (e) {}
   if (!['topic', 'lab', 'kn'].includes(tab) || (tab === 'kn' && !K.length)) tab = 'topic';
-  const T = list('topic'), L = list('lab'), rd = a => a.filter(x => R[x.id]).length;
+  const T = list('topic').concat(progTopics()), L = list('lab'), rd = a => a.filter(x => R[x.id]).length;
   const tb = (k, t, a) => `<button class="${tab === k ? 'on' : ''}" data-d="ntab" data-v="${k}">${t} <small>${rd(a)}/${a.length}</small></button>`;
   const kcard = x => `<button class="fz-ncard kn" data-d="note" data-v="${esc(x.id)}"><span class="fz-tn">${ic('notebook-pen')}</span>
       <span class="fz-nct"><small>${esc(knPlace(x.place))}</small><b>${esc(x.title || 'Конспект')}</b>
       <span class="fz-ntags">${x.video ? `<i>${ic('video')} Видео</i>` : ''}${x.by ? `<i>${esc(x.by)}</i>` : ''}${R[x.id] ? `<i class="ok">${ic('check')} Прочитано</i>` : ''}</span></span></button>`;
   return pgHead('Конспекты', '', `<div class="fz-pt">${tb('topic', 'Темы курса', T)}${tb('lab', 'Лабораторные работы', L)}${K.length ? tb('kn', 'От преподавателя', K) : ''}</div><button class="btn line kn-load" data-d="knload" title="Открыть файл конспектов от преподавателя">${ic('upload')} Файл конспектов</button>`) +
-    `<div class="fz-ngrid fz-ngt" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${T.map(card).join('')}</div>
-     <p class="mute small fz-nlit" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${ic('book-open')} Конспекты — краткое изложение тем для подготовки к занятиям и экзаменам. Полный курс — в учебниках из рабочей программы дисциплины: Т. И. Трофимова, И. В. Савельев, А. А. Детлаф и Б. М. Яворский.</p>
+    `<div class="fz-ngrid fz-ngt" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${T.map(x => x.kind === 'prog' ? pcard(x) : card(x)).join('')}</div>
+     <p class="mute small fz-nlit" data-ntab="topic"${tab === 'topic' ? '' : ' hidden'}>${ic('book-open')} Конспекты — краткое изложение тем для подготовки к занятиям и экзаменам. ${noteLit()}</p>
      <div class="fz-ngrid fz-ngl" data-ntab="lab"${tab === 'lab' ? '' : ' hidden'}>${L.map(card).join('')}</div>
      ${K.length ? `<div class="fz-ngrid fz-ngt" data-ntab="kn"${tab === 'kn' ? '' : ' hidden'}>${K.map(kcard).join('')}</div>` : ''}`;
+}
+/* темы курса без готового конспекта (школа 7–9 классов): карточка «что изучаем» по федеральной рабочей программе */
+function progTopics() {
+  if (typeof crsTopics !== 'function') return [];
+  const has = new Set(NOTES.notes.filter(x => x.kind === 'topic').map(x => x.n)), B = crsBase();
+  return crsTopics().filter(n => !has.has(n)).map(n => { const t = (B.topics || []).find(y => y.n === n) || {}; return { id: 'p:' + n, kind: 'prog', n, title: tpTitle(n), prog: t.prog || [], h: t.h, labs: t.labs || [] }; });
+}
+const pcard = x => `<button class="fz-ncard topic" data-d="note" data-v="${x.id}"><span class="fz-tn">${tpNo(x.n)}</span>
+    <span class="fz-nct"><small>Программа темы</small><b>${esc(x.title)}</b><span class="fz-ntags">${x.h ? `<i>${ic('clock')} ${nPl(x.h, 'урок', 'урока', 'уроков')}</i>` : ''}${x.prog.length ? `<i>${ic('list')} ${nPl(x.prog.length, 'пункт', 'пункта', 'пунктов')}</i>` : ''}</span></span></button>`;
+function noteLit() {
+  const k = orgP().kind, g = typeof profGrade === 'function' && PROFILE ? profGrade(PROFILE) : null;
+  if (k === 'school') return `Полный курс — в школьном учебнике физики${g ? ` для ${g} класса` : ''} из федерального перечня учебников.`;
+  if (k === 'college') return 'Полный курс — в учебнике физики для профессиональных образовательных организаций из рабочей программы.';
+  return 'Полный курс — в учебниках из рабочей программы дисциплины: Т. И. Трофимова, И. В. Савельев, А. А. Детлаф и Б. М. Яворский.';
+}
+function progView(p) {
+  const L = p.labs.filter(n => labNums().includes(n));
+  return pgHead(`Тема ${tpNo(p.n)}. ${esc(p.title)}`, 'Что изучаем — по федеральной рабочей программе', `<button class="btn line" data-d="notes">${ic('chevron-left')} Все конспекты</button>`) +
+    `<div class="fz-prog"><section class="fz-tile"><ol>${p.prog.map(t => `<li>${esc(t)}</li>`).join('') || '<li>Содержание темы - в учебнике и на уроке.</li>'}</ol>
+      <p class="mute small">${ic('notebook-pen')} Готового конспекта этой темы пока нет: его может добавить преподаватель в кабинете («Конспекты»). Объяснение — в учебнике и на уроке.</p></section>
+    <aside class="fz-tile"><h2>${ic('graduation-cap')} Проверить себя</h2><div class="fz-progb"><button class="btn line" data-fz="self" data-v="${p.n}">${ic('book-open')} Самопроверка по теме</button><button class="btn line" data-fz="exam" data-v="${p.n}">${ic('timer')} Экзамен по теме</button></div>
+      ${L.length ? `<h2 class="mt">${ic('flask-conical')} Лабораторные работы</h2><div class="fz-progb">${L.map(n => `<button class="btn line" data-d="lab" data-v="${n}">ЛР ${labNo(n)}. ${esc(LABS[n].short || labTitle(n))}</button>`).join('')}</div>` : ''}</aside></div>`;
 }
 function noteView(x0) {
   const all = NOTES.notes, i = all.indexOf(x0), prev = all[i - 1], next = all[i + 1];

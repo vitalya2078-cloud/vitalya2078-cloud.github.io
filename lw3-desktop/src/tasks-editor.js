@@ -73,7 +73,7 @@ function vTeacherTBank() {
       <button class="btn line" data-t="tb-load">${ic('upload')} Открыть файл задач</button>
       <button class="btn line" data-t="tb-export" ${A.length ? '' : 'disabled'}>${ic('download')} Сохранить файл задач${TBSEL.size ? ` (${TBSEL.size})` : ''}</button>
       <button class="btn" data-t="tb-new">${ic('plus')} Новая задача</button></div>
-    ${A.length ? TK_TOPICS.map(tp => { const list = A.filter(d => +d.topic === tp.id); if (!list.length) return '';
+    ${A.length ? tkTopicsEd().map(tp => { const list = A.filter(d => +d.topic === tp.id); if (!list.length) return '';
       return `<section class="card mt tb-topic"><h2><span class="tk-tn">${tp.id}</span>${esc(tp.t)} <small class="mute">· ${list.length}</small></h2>
         ${list.map(d => { let ok = true; try { tkHydrate(JSON.parse(JSON.stringify(d))); } catch (e) { ok = false; }
           return `<div class="tb-row"><label class="tb-sel"><input type="checkbox" data-tbsel="${esc(d.id)}" ${TBSEL.has(d.id) ? 'checked' : ''}></label><b>${esc(d.title || 'Без названия')}</b>${ok ? '' : ` <span class="pill bad">${ic('circle-x')} с ошибками</span>`}<span class="mute small">${esc(String(d.text || '').slice(0, 90))}${String(d.text || '').length > 90 ? '…' : ''}</span><span class="sp"></span>
@@ -102,7 +102,7 @@ function tbEditor() {
       <button class="btn ghost" data-t="tb-cancel">${ic('chevron-left')} К списку</button><button class="btn line" data-t="tb-check">${ic('list-checks')} Проверить задачу</button><button class="btn" data-t="tb-save">${ic('circle-check')} Сохранить</button></div>
     <div class="tb-ed">
       ${tbAutoHtml(E)}
-      <section class="card mt"><div class="tb-g3"><label class="field">Тема<select data-tbf="topic">${TK_TOPICS.map(tp => `<option value="${tp.id}" ${+E.topic === tp.id ? 'selected' : ''}>${tp.id}. ${esc(tp.t)}</option>`).join('')}</select></label>
+      <section class="card mt"><div class="tb-g3"><label class="field">Тема<select data-tbf="topic">${tkTopicsEd().map(tp => `<option value="${tp.id}" ${+E.topic === tp.id ? 'selected' : ''}>${esc(tkTopicLbl(tp))}</option>`).join('')}</select></label>
         <label class="field">Название${inp('title', E.title, 'Истечение воды из бака')}</label><label class="field">Подраздел${inp('sec', E.sec, 'Необязательно: Механика жидкостей')}</label></div>
         <label class="field mt">Условие <small class="mute">- числа вставляйте обозначением в фигурных скобках: <code>{h}</code>; программа подставит значение варианта с единицей</small>
           <textarea data-tbf="text" rows="3" placeholder="Вода вытекает из бака через отверстие площадью {S}, уровень воды над отверстием {h}. Определите скорость истечения.">${esc(E.text)}</textarea></label>${tbImgHtml(E)}</section>

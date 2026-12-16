@@ -72,7 +72,7 @@ function wowStreak() {
 function wowStats() {
   const id = PROFILE.id, ns = labNums(), st = ns.map(n => labState(n, id)).filter(Boolean), done = st.filter(S => S.done);
   const T = tsLoad(), ex = T.att.filter(a => a.kind === 'exam' && !a.aborted), best = t => ex.filter(a => a.topic === t).reduce((m, a) => Math.max(m, a.score), -1);
-  const tb = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(best), fin = best('final'), self = Object.values(T.self).filter(v => v === 1).length;
+  const tb = crsTopics().map(best), fin = best('final'), self = Object.values(T.self).filter(v => v === 1).length;
   const R = Object.assign({ career: {}, history: { safe: 0 } }, store.get(workKey(id) + '-rbmk', {}));
   const shifts = Object.keys(R.career || {}).length, nightSafe = (R.history && R.history.safe) || 0;
   let read = 0, notesN = 23; try { const by = typeof NOTES !== 'undefined' && NOTES && NOTES.byId; const R = store.get('fz-nread-' + id, {}); read = Object.keys(R).filter(k => !by || by[k]).length; if (by) notesN = Object.keys(by).length; } catch (e) {}

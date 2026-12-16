@@ -5,22 +5,25 @@
 /* ---------- курс: паспорт, состав, пакет ---------- */
 function vTeacherCourse() {
   const P = crsPass(), B = crsBase(), c = crsGet(), offL = crsOff('labs'), offS = crsOff('sims'), offT = crsOff('topics');
-  const all = labAll().filter(n => n >= 15 || !B.labs || B.labs.includes(n)), simL = SIMS.filter(x => !B.sims || B.sims.includes(x[0]));
+  const all = [...new Set([...(B.labs || labAll()).filter(n => LABS[n]), ...labAll().filter(n => crsOwnLab(n))])], KL = crsList().filter(x => (x.kinds || []).includes(orgP().kind)), simL = SIMS.filter(x => !B.sims || B.sims.includes(x[0]));
   const fld = (k, t, wide) => `<label class="field ${wide ? 'org-w' : ''}">${t}${k === 'about' ? `<textarea class="inp" rows="2" data-crs="${k}" placeholder="${esc(P[k] || '')}" title="Пустое поле - значение встроенного курса">${esc(c[k] || '')}</textarea>` : `<input class="inp" data-crs="${k}" value="${esc(c[k] || '')}" placeholder="${esc(P[k] || '')}" autocomplete="off">`}</label>`;
   const nTk = (() => { try { return tkAllTasks().length; } catch (e) { return 0; } })(), nOwn = ldDefs().length;
   const chk = (kind, id, on, t, sub, tip = '') => `<label class="crs-i ${on ? 'on' : 'off'}" title="${esc(tip)}"><input type="checkbox" data-t="crs-tg" data-k="${kind}" data-v="${esc(String(id))}" ${on ? 'checked' : ''}>${CRS_X}<span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</label>`;
-  const labs = all.map(n => chk('labs', n, !offL.has(String(n)), `ЛР ${n}. ${esc(LABS[n].short || labTitle(n))}`, LE[n] && LE[n].ld ? 'своя' : '', labTitle(n))).join('');
+  const labs = all.map(n => chk('labs', n, !offL.has(String(n)), `ЛР ${labNo(n)}. ${esc(LABS[n].short || labTitle(n))}`, crsOwnLab(n) ? 'своя' : '', labTitle(n))).join('');
   const sims = simL.map(x => chk('sims', x[0], !offS.has(x[0]), esc(x[1]))).join('');
-  const tops = (B.topics || []).map(t => chk('topics', t.n, !offT.has(String(t.n)), `${t.n}. ${esc(t.t)}`, '', t.t)).join('');
+  let tno = 0; const hrs = t => t.h ? nPl(t.h, 'час', 'часа', 'часов') : '';
+  const tops = (B.topics || []).map(t => t.test === false || t.n == null ? `<div class="crs-i crs-nt" title="Раздел без отдельного теста: проходится на уроках и в конспектах"><span>${esc(t.t)}</span><small>${[hrs(t), 'без теста'].filter(Boolean).join(' · ')}</small></div>`
+    : chk('topics', t.n, !offT.has(String(t.n)), `${++tno}. ${esc(t.t)}`, hrs(t), t.t)).join('');
+  const tIds = (B.topics || []).filter(t => t.test !== false && t.n != null).map(t => t.n);
   const both = (kind, ids) => `<span class="crs-all"><button class="btn ghost" data-t="crs-all" data-k="${kind}" data-v="${ids.join(',')}" data-on="1" title="Включить все">все</button><button class="btn ghost" data-t="crs-all" data-k="${kind}" data-v="${ids.join(',')}" data-on="" title="${kind === 'topics' ? 'Оставить одну тему' : 'Выключить все - курс с нуля'}">ничего</button></span>`;
-  const pick = crsList().length > 1 ? `<div class="fz-seg crs-pk">${crsList().map(x => `<button class="${x.id === B.id ? 'on' : ''}" data-t="crs-pick" data-v="${esc(x.id)}" title="${esc(x.title + ' - ' + (x.for || ''))}">${esc(x.pick || x.title)}<small>${esc(x.title)}</small></button>`).join('')}</div>` : '';
+  const pick = KL.length > 1 ? `<div class="fz-seg crs-pk" title="${CRS_GR[orgP().kind] ? `У каждого ${CRS_GR[orgP().kind].w === 'Класс' ? 'класса' : 'курса'} своя программа. ${who('np', 1)} видят программу своего ${CRS_GR[orgP().kind].w === 'Класс' ? 'класса' : 'курса'} - его выбирают при регистрации.` : ''}">${KL.map(x => `<button class="${x.id === B.id ? 'on' : ''}" data-t="crs-pick" data-v="${esc(x.id)}" title="${esc(x.title + ' - ' + (x.for || ''))}">${esc(x.pick || x.title)}${KL.length > 3 ? '' : `<small>${esc(x.title)}</small>`}</button>`).join('')}</div>` : '';
   ui.main.innerHTML = `<div class="head"><div><h1>Курс</h1><p class="mute">${esc(P.title || 'Курс')}: ${crsTopics().length} тем · ${labNums().length} ЛР · ${simsOn().length} тренажёров · ${BANK_N} вопросов тестов · ${nTk} задач. Состав сам уходит на компьютеры ${grpW('g')} по сети ${orgW('g')}; без сети - файлом пакета.</p></div></div>
     <div class="crs-g"><div class="crs-c"><section class="fz-tile"><h2>${ic('layers')} Курс</h2>${pick}
       <div class="org-f mt">${fld('title', 'Название курса')}${fld('for', 'Для кого')}</div>
       <details class="crs-more"><summary>${ic('chevron-down')} Уровень, часы, описание</summary><div class="org-f">${fld('level', 'Уровень')}${fld('hours', 'Часы')}${fld('about', 'Описание', 1)}</div></details>
       ${c.from ? `<p class="mute small">Состав курса получен по сети ${orgW('g')} от преподавателя ${esc(c.from)}.</p>` : ''}
       <div class="crs-b crs-b2 mt" title="В пакете - паспорт, состав, свои лабораторные работы, конспекты, задачи и исправления вопросов тестов: перенести курс на другой компьютер или в другое учебное заведение"><button class="btn" data-t="crs-file">${ic('download')} Сохранить пакет</button><button class="btn line" data-t="crs-load">${ic('upload')} Открыть пакет</button></div></section>
-      <section class="fz-tile"><h2>${ic('book-open')} Темы${both('topics', (B.topics || []).map(t => t.n))}</h2><div class="crs-l crs-2">${tops}</div></section></div>
+      <section class="fz-tile"><h2>${ic('book-open')} Темы${both('topics', tIds)}</h2><div class="crs-l ${(B.topics || []).some(t => t.h) ? 'crs-hrs' : 'crs-2'}">${tops}</div></section></div>
     <section class="fz-tile"><h2>${ic('flask-conical')} Лабораторные работы${both('labs', all)}</h2><div class="crs-l crs-2">${labs}</div>
       <h2 class="mt">${ic('gauge')} Тренажёры${both('sims', simL.map(x => x[0]))}</h2><div class="crs-l crs-2">${sims}</div>
       <div class="crs-b mt"><button class="btn line" data-t="tlab" data-v="ldef">${ic('plus')} Своя лабораторная работа</button><span class="mute small">${nOwn ? `Своих работ: ${nOwn}. ` : ''}Выключенное ${who('np')} не видят: темы - в конспектах, тестах и задачах; сданное остаётся в журнале.</span></div></section></div>`;
@@ -31,7 +34,7 @@ document.addEventListener('change', e => { const i = e.target.closest && e.targe
 let LDE = null, LDT = 'pass', LDCHK = null;   // черновик (id, n, src), вкладка конструктора, итог проверки
 try { LDE = JSON.parse(localStorage.getItem('fz-ld-draft') || 'null'); } catch (e) { LDE = null; }
 const ldDraftSave = () => { try { localStorage.setItem('fz-ld-draft', JSON.stringify(LDE)); } catch (e) {} };
-const ldNextN = () => Math.max(14, ...labAll(), ...ldDefs().map(x => x.n)) + 1;
+const ldNextN = () => { const busy = new Set([...labAll(), ...ldDefs().map(x => x.n), ...CRS_LD.map(x => x.n)]); let n = 15; while (busy.has(n)) n++; return n; };   // встроенные работы курсов (41+) номер не отдают
 const LD_PH = {
   equip: 'По строке на прибор: наименование; предел измерения; погрешность\nЛинейка измерительная; 100 см; ±1 мм\nСекундомер; 60 мин; ±0,2 с',
   prep: 'По строке на шаг (обучающийся отмечает каждый)\nЗакрепить нить с шариком в лапке штатива\nИзмерить длину маятника',
@@ -81,7 +84,7 @@ function vTeacherLdef() {
 function ldEditor() {
   const s = LDE.src, ta = (k, t, rows = 6) => `<label class="field">${t}<textarea class="inp ld-ta" rows="${rows}" data-ld="${k}" placeholder="${esc(LD_PH[k] || '')}" spellcheck="false">${esc(s[k] || '')}</textarea></label>`;
   const inp = (k, t, ph = '') => `<label class="field">${t}<input class="inp" data-ld="${k}" value="${esc(s[k] || '')}" placeholder="${esc(LD_PH[k] || ph)}" autocomplete="off"></label>`;
-  const topics = `<label class="field">Тема курса<select class="inp" data-ld="topic"><option value="">- без темы -</option>${Array.from({ length: 9 }, (_, i) => `<option value="${i + 1}" ${+s.topic === i + 1 ? 'selected' : ''}>${i + 1}. ${esc(typeof plTopic === 'function' ? plTopic(i + 1) : 'Тема ' + (i + 1))}</option>`).join('')}</select></label>`;
+  const topics = `<label class="field">Тема курса<select class="inp" data-ld="topic"><option value="">- без темы -</option>${[...new Set([...crsTopics(), 1, 2, 3, 4, 5, 6, 7, 8, 9])].map(n => `<option value="${n}" ${+s.topic === n ? 'selected' : ''}>${n < 10 ? n + '. ' : ''}${esc(tpTitle(n))}</option>`).join('')}</select></label>`;
   const tabs = [['pass', 'Паспорт и теория'], ['exp', 'Опыты и обработка'], ['qs', 'Допуск и защита']];
   const body = LDT === 'exp' ? `<div class="ld-g">${ta('consts', 'Постоянные', 3)}${ta('exps', 'Опыты и таблицы измерений', 9)}</div><div class="ld-g">${ta('calc', 'Обработка: формулы', 6)}<div>${inp('result', 'Результат работы')}${inp('graph', 'График (необязательно)')}${ta('concl', 'Черновик вывода (необязательно)', 2)}</div></div>`
     : LDT === 'qs' ? `<div class="ld-g">${ta('admit', 'Допуск: вопросы с вариантами (не меньше 4)', 17)}${ta('cq', 'Защита: контрольные вопросы (не меньше 4)', 17)}</div>`
@@ -104,7 +107,7 @@ document.addEventListener('click', e => {
   switch (d.t) {
     case 'crs-tg': if (!crsToggle(d.k, d.v)) toast('Хотя бы одна тема должна остаться в курсе: из неё тесты и итоговый экзамен.', 'bad'); render(); break;
     case 'crs-all': crsAll(d.k, d.v.split(',').filter(Boolean), !!d.on); render(); break;
-    case 'crs-pick': if (d.v !== crsBase().id) fzAsk(`Курс «${esc((crsList().find(x => x.id === d.v) || {}).title || '')}»: темы, работы и тренажёры - как в нём задумано. Свои лабораторные работы остаются.`, () => { crsPick(d.v); render(); }, { title: 'Сменить курс?', yes: 'Сменить' }); break;
+    case 'crs-pick': if (d.v !== crsBase().id) { crsPick(d.v); render(); } break;   // у каждого курса свой состав: переключение ничего не сбрасывает
     case 'crs-file': { let notes = '', tasks = ''; try { const kn = knOwn(); if (kn.length) notes = knPack(kn); } catch (er) {} try { const tb = tbDefs(); if (tb.length) tasks = tkPackDefs(tb); } catch (er) {}
       const ex = {}; if (notes) ex.notes = notes; if (tasks) ex.tasks = tasks; try { if (Object.keys(qfOwn().q).length) ex.qfix = qfPack(); } catch (er) {} saveFile(`Курс ${safeName(crsPass().title || 'курс')}.lw3`, crsFileText(Object.keys(ex).length ? ex : null)); break; }
     case 'crs-load': pickFiles('course'); break;

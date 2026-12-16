@@ -2177,7 +2177,7 @@ body.rb-night::before{content:''; position:fixed; inset:0; z-index:44; pointer-e
 @media (max-height:820px){ .fz-nrow:nth-child(n+4){display:none} }
 
 /* п. 68: названия ЛР в списке полностью - без многоточий */
-.fz-ltc{aspect-ratio:16/7} .fz-ltb b{font-size:13px; line-height:1.25; display:block; -webkit-line-clamp:unset; overflow:visible; min-height:5em}
+.fz-ltc{aspect-ratio:16/7} .fz-ltb b{font-size:13px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; min-height:5em}   /* не длиннее 4 строк: полное название - справа и в подсказке */
 @media (min-width:1600px){ .fz-ltc{aspect-ratio:16/8} .fz-ltb b{font-size:14px; min-height:3.75em} }
 
 /* п. 81: конспект - сначала текст, видеоурок по кнопке */
@@ -2508,3 +2508,16 @@ body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
 .crs-pk{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr)} .crs-pk button{display:grid; gap:1px; text-align:left; line-height:1.2} .crs-pk small{font-size:12px; font-weight:500; opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .crs-more{margin-top:8px} .crs-more summary{cursor:pointer; color:var(--mute); font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px; list-style:none} .crs-more summary::-webkit-details-marker{display:none}
 .crs-more summary svg{width:15px; height:15px; transition:transform .2s} .crs-more[open] summary svg{transform:rotate(180deg)} .crs-more .org-f{margin-top:8px}
+/* разделы курса без теста (школьная программа: повторение, астрономия) и часы по программе */
+.crs-i.crs-nt{cursor:default; padding-left:38px; color:var(--mute)} .crs-i.crs-nt:hover{background:none}
+.crs-i.crs-nt small, .crs-i small.crs-h{color:var(--mute); border-color:color-mix(in srgb, var(--mute) 45%, transparent); font-weight:600}
+/* программа темы (тема без готового конспекта) */
+.fz-prog{display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start}
+.fz-prog ol{margin:0; padding-left:22px; display:grid; gap:10px; line-height:1.55; max-height:calc(100vh - 260px); overflow:auto} .fz-prog ol li::marker{color:var(--acc); font-weight:700}
+.fz-progb{display:grid; gap:8px} .fz-progb .btn{justify-content:flex-start; text-align:left}
+.crs-i span i.crs-h{font-style:normal; color:var(--mute); font-size:12.5px; margin-left:6px}
+.fz-bt{min-width:0} .fz-bt small{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}   /* длинное название заведения - в одну строку */
+.crs-c{grid-template-columns:minmax(0,1fr)} .crs-c > *{min-width:0}   /* длинные названия тем не раздвигают колонку */
+.crs-l{grid-template-columns:minmax(0,1fr)} .crs-l.crs-hrs .crs-i small{color:var(--mute); border:none; font-weight:500; padding:0; white-space:nowrap}
+.crs-l.crs-hrs{max-height:max(150px, calc(100vh - 585px))}
+.crs-g{width:100%} .crs-pk button{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:6px; padding-right:6px; text-align:center}   /* «10 класс» в одну строку */

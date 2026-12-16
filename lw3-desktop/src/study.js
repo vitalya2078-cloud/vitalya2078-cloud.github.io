@@ -77,7 +77,7 @@ function tSummaryData(rows) {
 function vTeacherSummary() {
   const all = tJournal(), groups = [...new Set(all.map(x => x.group).filter(Boolean))], rows = TJG ? all.filter(x => x.group === TJG) : all, D = tSummaryData(rows);
   const done = rows.reduce((s, x) => s + Object.values(x.labs).filter(l => l.done).length, 0);
-  const tName = t => BANK && BANK.topics[t - 1] ? `Тема ${t}. ${BANK.topics[t - 1].title}` : `Тема ${t}`;
+  const tName = t => tpTitle(t) ? `Тема ${tpNo(t)}. ${tpTitle(t)}` : `Тема ${t}`;
   ui.main.innerHTML = `<div class="head"><div><h1>Сводка по ${grpW('d')}</h1><p class="mute">Кто какие работы не сдал, слабые темы и трудные вопросы — по загруженным файлам работ и экзаменов.</p></div><div class="sp"></div>
       ${rows.length ? `<button class="btn line" data-t="xlsx">${ic('grid-3x3')} Всё в Excel (.xlsx)</button>` : ''}</div>
     ${groups.length > 1 ? `<div class="ttabs mb"><button data-t="jgroup" data-v="" class="${TJG ? '' : 'on'}">Все ${grpW('np')}</button>${groups.map(g => `<button data-t="jgroup" data-v="${esc(g)}" class="${TJG === g ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>` : ''}
