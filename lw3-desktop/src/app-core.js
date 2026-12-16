@@ -120,7 +120,7 @@ function acctValidate(fio, group, pw, pw2) {
 
 /* ---------- обложки и разделы лабораторных ---------- */
 const LAB_SEC = { 1: 'Механика', 2: 'Механика', 3: 'Термодинамика', 4: 'Электричество', 5: 'Электричество', 6: 'Магнетизм', 7: 'Магнетизм', 8: 'Магнетизм', 9: 'Ядерная физика', 10: 'Ядерная физика', 11: 'Ядерная физика', 12: 'Ядерная физика', 13: 'Ядерная физика', 14: 'Ядерная физика' };
-const cover = n => `img/covers/c${n}.webp`;
+const cover = n => (typeof LE !== 'undefined' && LE[n] && LE[n].cover) || `img/covers/c${n}.webp`;   // своя ЛР (course.js) - обложка рисунком в коде
 function labCards(attr) {
   return `<div class="fz-grid">${labNums().map(n => {
     const L = LABS[n], S = PROFILE ? labState(n, PROFILE.id) : null, N = L.steps.length, at = S ? Math.min((S.max || 0) + (S.done ? 1 : 0), N) : 0;

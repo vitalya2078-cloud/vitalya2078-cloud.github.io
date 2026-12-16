@@ -13,7 +13,7 @@ let SR = { q: '', items: [], sel: 0 };
 function srIndex() {
   const it = [];
   NAV.forEach(([k, t, i]) => it.push({ g: 'Разделы', t, i, a: { k: 'page', v: k }, h: fzNorm(t) }));
-  SIMS.forEach(([k, t, sub, i]) => it.push({ g: 'Тренажёры', t, sub, i, a: { k: 'page', v: k }, h: fzNorm(`${t} тренажёр опыт ${sub}`) }));
+  simsOn().forEach(([k, t, sub, i]) => it.push({ g: 'Тренажёры', t, sub, i, a: { k: 'page', v: k }, h: fzNorm(`${t} тренажёр опыт ${sub}`) }));
   labNums().forEach(n => it.push({ g: 'Лабораторные работы', t: `ЛР № ${n}. ${labTitle(n)}`, i: 'flask-conical', a: { k: 'lab', v: n }, h: fzNorm(`лр ${n} ${labTitle(n)} лабораторная работа`) }));
   if (NOTES) NOTES.notes.forEach(x => {
     it.push({ g: 'Конспекты', t: x.title, sub: nKind(x), i: 'notebook-pen', a: { k: 'note', v: x.id }, h: fzNorm(`${x.title} ${nKind(x)} конспект`) });

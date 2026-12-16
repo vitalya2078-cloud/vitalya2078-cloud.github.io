@@ -7,7 +7,7 @@
    ===================================================================== */
 const Q_N = 8, Q_WAIT = 120000;
 const QORIG = {};
-labNums().forEach(n => { QORIG[n] = { admit: LABS[n].admit.slice(), cq: LABS[n].cq.slice() }; });
+labAll().forEach(n => { QORIG[n] = { admit: LABS[n].admit.slice(), cq: LABS[n].cq.slice() }; });
 const qFull = (n, kind) => QORIG[n][kind].concat((QPOOL[n] || {})[kind] || []);
 function qPick(n, kind) { const full = qFull(n, kind); return shuffle(full.map((_, i) => i)).slice(0, Math.min(Q_N, full.length)); }
 /* набор вопросов попытки; для старых сохранений с ответами — исходный порядок, чтобы ответы совпали */

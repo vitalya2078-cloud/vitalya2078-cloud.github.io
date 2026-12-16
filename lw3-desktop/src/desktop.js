@@ -458,13 +458,15 @@ $('#file-in').addEventListener('change', async e => {
   if (m === 'knotes') return knImport(await readFile(files[0]));
   if (m === 'plan') return plImport(await readFile(files[0]));
   if (m === 'qfix') return qfImport(await readFile(files[0]));
+  if (m === 'course') return crsImport(await readFile(files[0]));
   if (m === 'backup') return fzBackupLoad(await readFile(files[0]));
   if (SCREEN === 'teacher') return teacherAdd(files);
   continueFrom(await readFile(files[0]));
 });
 function continueFrom(text) {
   if (/"format"\s*:\s*"fz-notes"/.test(text.slice(0, 200))) return knImport(text);
-  if (/"format"\s*:\s*"fz-org"/.test(text.slice(0, 200))) return orgImport(text);   // профиль учебного заведения (app-core.js)
+  if (/"format"\s*:\s*"fz-org"/.test(text.slice(0, 200))) return orgImport(text);
+  if (/"format"\s*:\s*"fz-course"/.test(text.slice(0, 200))) return crsImport(text);   // пакет курса (course.js)   // профиль учебного заведения (app-core.js)
   if (/"format"\s*:\s*"fz-plan"/.test(text.slice(0, 200))) return plImport(text);
   if (/"format"\s*:\s*"fz-qfix"/.test(text.slice(0, 200))) return qfImport(text);
   if (/"format"\s*:\s*"fz-backup"/.test(text.slice(0, 200))) return fzBackupLoad(text);
@@ -504,7 +506,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 document.addEventListener('keydown', e => { const el = $('#ask'); if (!el || el.hidden) return; if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); askClose(e.key === 'Enter'); } }, true);
 function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; if (SCREEN === 'work' && PROFILE) { const L = curLab(), S = L.S(); if (S && L.steps[S.step][0] === 'report') $('#printroot').innerHTML = L.report(); } }
 /* Удаление учётной записи — из настроек профиля и с окна входа. Подтверждение паролем этой записи (если он задан). */
-function acctDelete(id) { store.set(PKEY, profiles().filter(x => x.id !== id)); labNums().forEach(n => store.del(LABS[n].key(id))); store.del(testKey(id)); store.del(workKey(id) + '-rbmk'); }
+function acctDelete(id) { store.set(PKEY, profiles().filter(x => x.id !== id)); labAll().forEach(n => store.del(LABS[n].key(id))); store.del(testKey(id)); store.del(workKey(id) + '-rbmk'); }
 function askDelete(id) {
   const p = profiles().find(x => x.id === id); if (!p) return;
   modal(`${ic('trash-2')} Удалить учётную запись`, `<div class="fz-delbox">

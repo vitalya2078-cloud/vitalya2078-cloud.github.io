@@ -41,7 +41,7 @@ function vApp() {
   ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''} ${mini && !NAVMINI ? 'force' : ''}"><nav class="fz-nav">
       <div class="fz-brow"><button class="fz-brand" data-d="brand" title="На главную">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>${esc(orgShort())}</small></span></button><button class="tb-ic fz-nmb" data-d="navmini" title="${NAVMINI ? 'Закрепить меню открытым' : 'Сворачивать меню (раскрывается при наведении)'} (Ctrl+B)">${ic(NAVMINI ? 'pin' : 'panel-left-close')}</button></div>
       <button class="fz-ni fz-sbtn" data-d="search"${tip('Поиск (Ctrl+K)')}>${ic('search')}<span>Поиск</span><kbd>Ctrl K</kbd></button>
-      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${grpTxt(g)}</span></div>` : '') + items.map(([k, t0, i], _, __, t = grpTxt(t0)) => `<button class="fz-ni ${PAGE === k || (k === 'sims' && SIM_PAGES.includes(PAGE)) ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
+      ${NAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${grpTxt(g)}</span></div>` : '') + items.filter(x => x[0] !== 'sims' || simsOn().length).map(([k, t0, i], _, __, t = grpTxt(t0)) => `<button class="fz-ni ${PAGE === k || (k === 'sims' && SIM_PAGES.includes(PAGE)) ? 'on' : ''}" data-d="page" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${k === 'chat' || k === 'journal' ? netNavCnt(k) : ''}</button>`).join('')).join('')}
       <span class="fz-sp"></span>
     </nav><div class="fz-col">${fzBar(H)}<main class="fz-page ${(PAGE === 'notes' && NOTE) || (PAGE === 'tasks' && TK) ? 'wide' : ''} ${PAGE === 'tasks' && TK ? 'tkpage' : ''} ${PAGE === 'helper' ? 'hpxpage' : ''}">${body}</main></div><div class="fz-right">${fzRail()}<div class="fz-acts" hidden></div></div><div class="fz-cap">${fzCapTmr()}<button class="tb-ic" data-d="theme" title="${isLight() ? 'Тёмная тема' : 'Светлая тема'}">${ic(isLight() ? 'moon' : 'sun')}</button>
       <div class="fz-me ${NAVME.some(x => x[0] === PAGE) ? 'on' : ''} ${UMENU ? 'open' : ''}">
@@ -97,7 +97,7 @@ const SM_ART = {
 function pgSims() {
   const art = (k, pic) => pic ? `<img src="img/${k}/${pic}" alt="">` : k === 'ship' ? SM_SHIP_ART : SM_ART[k] ? SM_ART[k] : k === 'optics' ? `<div class="sm-op"><img src="img/optics/candle.webp" alt=""><img src="img/optics/holder.webp" alt=""><img src="img/optics/screen.webp" alt=""></div>` : '';
   return pgHead('Тренажёры', 'Опыты и тренировки, где можно пробовать без оценок и без записи в журнал') +
-    `<div class="sm-grid">${SIMS.map(([k, t, sub, i, pic]) => `<div class="sm-card" data-d="page" data-v="${k}" role="button" tabindex="0"><span class="sm-art">${art(k, pic)}</span><span class="sm-tx"><b>${ic(i)}${t}</b><small>${sub}</small>
+    `<div class="sm-grid">${simsOn().map(([k, t, sub, i, pic]) => `<div class="sm-card" data-d="page" data-v="${k}" role="button" tabindex="0"><span class="sm-art">${art(k, pic)}</span><span class="sm-tx"><b>${ic(i)}${t}</b><small>${sub}</small>
       <span class="sm-act"><button class="btn line" data-d="page" data-v="${k}">${ic('play')} Открыть</button><button class="btn ghost" data-d="simguide" data-v="${k}">${ic('book-open')} Как пользоваться</button></span></span></div>`).join('')}</div>`;
 }
 // «Как пользоваться» тренажёром: окно с оглавлением слева (sims-guide.js, грузится при первом открытии)
@@ -493,7 +493,7 @@ function gAdmit(S, L) {
     ? gQuestion(list, S, 'admit', AQ, L.act, 40 + L.no * 20, S.admitChecked) + `<div class="qs-nav"><button class="btn ghost" data-d="aq" data-v="${AQ - 1}" ${AQ ? '' : 'disabled'}>${ic('chevron-left')} Назад</button><span class="mute small">1–4 — выбрать ответ</span>
       <button class="btn ${S.admit[AQ] ? '' : 'line'}" data-d="aq" data-v="${AQ + 1}" data-primary>${AQ === N - 1 ? 'К сдаче' : 'Дальше'} ${kbd('Enter')}</button></div>`
     : `<div class="qs-n">Сдача допуска</div><h2 class="qs-q">${S.admitOk ? 'Допуск сдан' : `Отвечено ${answered} из ${N}`}</h2>
-      <p class="mute">${S.admitOk ? 'Можно переходить к подготовке установки.' : 'Нужно не меньше 6 верных ответов из 8. Вернуться к любому вопросу — кнопки с номерами вверху.'}</p>
+      <p class="mute">${S.admitOk ? 'Можно переходить к подготовке установки.' : `Нужно не меньше ${lePass(N)} верных ответов из ${N}. Вернуться к любому вопросу — кнопки с номерами вверху.`}</p>
       <div class="qs-nav"><button class="btn ghost" data-d="aq" data-v="${N - 1}">${ic('chevron-left')} Назад</button><span></span>
       ${S.admitOk ? `<button class="btn" data-${L.act}="next" data-primary>К подготовке ${kbd('Enter')}</button>` : `<button class="btn" data-${L.act}="admitCheck" data-primary ${answered ? '' : 'disabled'}>${ic('circle-check')} Сдать допуск ${kbd('Enter')}</button>`}</div>`;
   return gTop(S, L) + `<div class="qs"><div class="qs-main"><div class="qs-aim"><span class="kicker">Цель работы</span>${esc(labAim(L.no))}</div>${qWaitBox(S, 'admit')}${gDots(list, S, 'admit', AQ, S.admitChecked, 'aq')}<section class="qs-card">${body}</section></div>${gTheorySide(L, !S.admitOk)}</div>`;
@@ -504,7 +504,7 @@ function gConcl(S, L) {
   const q = CQI < N
     ? gQuestion(list, S, 'cq', CQI, L.act, 70 + L.no * 20, S.cqChecked) + `<div class="qs-nav"><button class="btn ghost" data-d="cqi" data-v="${CQI - 1}" ${CQI ? '' : 'disabled'}>${ic('chevron-left')} Назад</button><span></span>
       <button class="btn ${S.cq[CQI] ? '' : 'line'}" data-d="cqi" data-v="${CQI + 1}">${CQI === N - 1 ? 'К сдаче' : 'Дальше'}</button></div>`
-    : `<div class="qs-n">Защита</div><h2 class="qs-q">${S.cqOk ? 'Защита принята' : `Отвечено ${answered} из ${N}`}</h2><p class="mute">${S.cqOk ? 'Отчёт готов.' : `Нужно не меньше 6 верных ответов из ${N}.`}</p>
+    : `<div class="qs-n">Защита</div><h2 class="qs-q">${S.cqOk ? 'Защита принята' : `Отвечено ${answered} из ${N}`}</h2><p class="mute">${S.cqOk ? 'Отчёт готов.' : `Нужно не меньше ${lePass(N)} верных ответов из ${N}.`}</p>
       <div class="qs-nav"><button class="btn ghost" data-d="cqi" data-v="${N - 1}">${ic('chevron-left')} Назад</button><span></span>
       ${S.cqOk ? `<button class="btn" data-${L.act}="next" data-primary>К отчёту ${kbd('Enter')}</button>` : `<button class="btn" data-${L.act}="cqCheck" data-primary ${answered ? '' : 'disabled'}>${ic('circle-check')} Проверить ответы ${kbd('Enter')}</button>`}</div>`;
   return gTop(S, L) + `<div class="pg"><div class="grid2 even">

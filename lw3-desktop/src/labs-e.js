@@ -227,8 +227,8 @@ document.addEventListener('click', e => {
     case 'go': leGo(+d.v); break;
     case 'next': leAdvance(); break;
     case 'admit': S.admit[d.q] = d.v; S.admitChecked = false; leSave(); render(); break;
-    case 'admitCheck': { const n2 = D.admit.filter(([, a], i) => S.admit[i] === a).length; S.admitChecked = true; S.admitOk = n2 >= 6; leSave(); render();
-      toast(S.admitOk ? `Допуск сдан: ${n2} из ${D.admit.length}` : `Верно ${n2} из ${D.admit.length} — нужно 6. Перечитайте теорию и попробуйте снова.`, S.admitOk ? '' : 'bad'); break; }
+    case 'admitCheck': { const n2 = D.admit.filter(([, a], i) => S.admit[i] === a).length; S.admitChecked = true; S.admitOk = n2 >= lePass(D.admit.length); leSave(); render();
+      toast(S.admitOk ? `Допуск сдан: ${n2} из ${D.admit.length}` : `Верно ${n2} из ${D.admit.length} — нужно ${lePass(D.admit.length)}. Перечитайте теорию и попробуйте снова.`, S.admitOk ? '' : 'bad'); break; }
     case 'ctl': { const st = leSt(S), msg = D.act(S, d.c, d.v, st); leSave(); render(); if (msg) lwMsg(msg, 1); break; }
     case 'prepCheck': { const bad = D.prep.check(S); if (bad.length) { S.prepOk = false; leSave(); render(); lwMsg('Не совпадает: ' + bad.join('; ') + '.', 1); break; }
       S.prepOk = true; leSave(); render(); toast('Подготовка выполнена'); break; }
@@ -253,8 +253,8 @@ document.addEventListener('click', e => {
       toast(bad ? `Таблица ${d.v}: ошибок — ${bad}. Красные ячейки пересчитайте.` : `Таблица ${d.v} заполнена верно`, bad ? 'bad' : ''); break; }
     case 'reconcl': S.concl = D.concl(S, D.calc(S)); leSave(); render(); break;
     case 'cq': S.cq[d.q] = d.v; S.cqChecked = false; leSave(); render(); break;
-    case 'cqCheck': { const n2 = D.cq.filter(([, a], i) => S.cq[i] === a).length; S.cqChecked = true; S.cqOk = n2 >= 6; leSave(); render();
-      toast(S.cqOk ? `Защита: ${n2} из ${D.cq.length}` : `Верно ${n2} из ${D.cq.length} — нужно 6.`, S.cqOk ? '' : 'bad');
+    case 'cqCheck': { const n2 = D.cq.filter(([, a], i) => S.cq[i] === a).length; S.cqChecked = true; S.cqOk = n2 >= lePass(D.cq.length); leSave(); render();
+      toast(S.cqOk ? `Защита: ${n2} из ${D.cq.length}` : `Верно ${n2} из ${D.cq.length} — нужно ${lePass(D.cq.length)}.`, S.cqOk ? '' : 'bad');
       if (S.cqOk && !S.done) { S.done = true; leSave(); addXP(100, 'Лабораторная работа'); } break; }
     case 'print': window.print(); break;
     case 'restart': fzAsk('Записи и таблицы будут очищены.', () => { const keep = { dx: S.dx, fio: S.fio, group: S.group }; LES = Object.assign(leFresh(n), { _k: LE_KEYS[n] }, keep); if (LES.dx) LES.dx = { t: {} }; leSave(); render(); }, { title: `Начать работу № ${n} заново?`, yes: 'Начать заново', danger: true }); break;

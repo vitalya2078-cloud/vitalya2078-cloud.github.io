@@ -2469,5 +2469,38 @@ body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
 .org-r{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line)} .org-r span{color:var(--mute)} .org-r b{text-align:right}
 .org-f{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 12px} .org-f .field input{width:100%} .org-w{grid-column:1 / -1}
 /* значок уровня без морской темы (профиль заведения): вместо погон */
-.wow-lvb{display:grid; place-items:center; flex:none; border-radius:50%; background:radial-gradient(circle at 35% 30%, #FFE7A8, #E8B64A 55%, #B9852A); box-shadow:0 0 0 3px rgba(232,182,74,.35), 0 4px 10px rgba(0,0,0,.18); color:#5A3A08}
-.wow-lvb b{font-weight:800; line-height:1} .wow-lad i .wow-lvb{margin:0 auto; font-size:12px !important}
+.wow-lvb{display:block; flex:none; filter:drop-shadow(0 3px 6px rgba(0,0,0,.22))} .wow-lvb svg{display:block; width:100%; height:100%}
+.wow-lad i{display:flex; align-items:center; justify-content:center} .wow-lad i .wow-lvb{margin:0; filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))} .wow-lad div:not(.past):not(.cur) .wow-lvb{filter:grayscale(.6)}
+/* Курс (course-ed.js): паспорт, состав, свои лабораторные */
+.tpage .head .sp{flex:1}
+.crs-g{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:16px; align-items:start} .crs-c{display:grid; gap:16px}
+.crs-g .fz-tile h2{margin-bottom:10px}
+.crs-l{display:grid; gap:0; max-height:calc(50vh - 120px); overflow:auto; padding-right:4px} .crs-l.crs-2{grid-template-columns:repeat(2, minmax(0,1fr))}
+.crs-b > .small{flex:1 1 220px} .crs-b2{display:grid; grid-template-columns:1fr 1fr} .crs-b2 .btn{width:100%; padding-inline:10px; justify-content:center}
+.crs-i{position:relative; display:flex; align-items:center; gap:10px; padding:3px 8px; border-radius:10px; cursor:pointer; border:1px solid transparent; transition:background .15s, border-color .15s}
+.crs-i:hover{background:color-mix(in srgb, var(--acc) 7%, transparent)} .crs-i.on{background:color-mix(in srgb, var(--acc) 5%, transparent)}
+.crs-i input{position:absolute; opacity:0; width:1px; height:1px; pointer-events:none} .crs-i:focus-within{border-color:var(--acc)}
+.crs-i span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .crs-i small{color:var(--acc); font-weight:700; font-size:12px; padding:1px 7px; border:1px solid var(--acc); border-radius:999px}
+.crs-i.off span{color:var(--mute); text-decoration:line-through; text-decoration-color:color-mix(in srgb, var(--mute) 60%, transparent)}
+.crs-x{flex:none; width:20px; height:20px; border-radius:7px 3px 7px 3px; border:2px dashed color-mix(in srgb, var(--mute) 75%, transparent); display:grid; place-items:center; transition:background .2s, border-color .2s, box-shadow .2s, transform .2s}
+.crs-x svg{width:15px; height:15px; fill:none; stroke:#fff; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:22; stroke-dashoffset:22; transition:stroke-dashoffset .28s ease .05s}
+.crs-i.on .crs-x{border:2px solid var(--acc); background:linear-gradient(135deg, color-mix(in srgb, var(--acc) 82%, #fff), var(--acc)); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent); transform:rotate(-6deg)}
+.crs-i.on .crs-x svg{stroke-dashoffset:0}
+.crs-i:active .crs-x{transform:scale(.88)}
+.ld-pk{width:100%; text-align:left; font:inherit; color:var(--tx); background:transparent; padding:8px 10px; margin-bottom:4px} .ld-pk span{white-space:normal}
+.ld-pk.on{border-color:color-mix(in srgb, var(--acc) 35%, transparent)}
+.crs-n{display:flex; flex-wrap:wrap; gap:8px} .crs-n span{padding:6px 10px; border:1px solid var(--line); border-radius:999px; font-size:13px} .crs-n b{font-size:15px}
+.crs-b{display:flex; flex-wrap:wrap; gap:8px; align-items:center} .crs-b .btn{width:auto; flex:0 0 auto}
+.ld-list{display:grid; gap:8px} .ld-r{display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:10px} .ld-r > div{flex:1; min-width:0; display:grid; gap:2px} .ld-r .btn{width:auto}
+.ld-n{font-weight:800; color:var(--acc); white-space:nowrap} .ld-r .bad{color:var(--bad, #D14343)}
+.ld-how{margin:0; padding-left:20px; display:grid; gap:8px; line-height:1.45}
+.ld-ed{display:grid; gap:12px} .ld-g{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px} .ld-g > div{display:grid; gap:10px; align-content:start}
+.ld-g3{display:grid; grid-template-columns:2fr 1.1fr 2fr 1fr 1.4fr; gap:12px; align-items:end} .ld-g3 .field{white-space:nowrap} .ld-ed .field input, .ld-ed .field select{width:100%}
+.card.ld-ed textarea.ld-ta.inp{width:100%; resize:vertical; font:13px/1.45 ui-monospace, Consolas, monospace; min-height:0; height:auto}
+.ld-err{border:1px solid var(--bad, #D14343); border-radius:10px; padding:8px 12px} .ld-err ul{margin:6px 0 0; padding-left:20px; font-size:13px}
+@media (max-height:800px){ .ld-ed{gap:8px} }
+.crs-g textarea.inp{min-height:0; height:62px; resize:none; font-size:13px; line-height:1.35}
+/* длинная страница (конструктор ЛР): шапка с кнопками и вкладками закреплена, содержимое уходит под неё с лёгким размытием */
+.ld-top{position:sticky; top:0; z-index:5; margin:-8px -10px 12px; padding:8px 10px 2px; background:color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter:blur(7px) saturate(1.2); backdrop-filter:blur(7px) saturate(1.2); border-radius:0 0 14px 14px}
+.ld-top::after{content:''; position:absolute; left:0; right:0; bottom:-10px; height:10px; pointer-events:none; background:linear-gradient(color-mix(in srgb, var(--bg) 45%, transparent), transparent)}
+.ld-top .head{margin-bottom:10px} .ld-top .ttabs.mb{margin-bottom:6px}

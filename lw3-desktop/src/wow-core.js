@@ -94,7 +94,7 @@ const wowN = () => orgNavy()
 const wowRankIdx = pts => WOW_RANKS.reduce((k, r, i) => (pts >= r[0] ? i : k), 0);
 
 /* погон - картинка (повседневные погоны ВМФ); у матроса - буква «Ф» поверх (генератор буквы коверкает) */
-const wowPogon = (kind, w = 64) => !orgNavy() ? `<span class="wow-lvb" style="width:${Math.round(w * 1.3)}px; height:${Math.round(w * 1.3)}px; font-size:${Math.round(w * .55)}px"><b>${parseInt(kind.slice(1), 10)}</b></span>` : `<span class="wow-pg" style="width:${w}px; height:${Math.round(w * 2.4)}px"><img src="img/rank/${kind}.webp" alt="" draggable="false">${kind === 'r1' ? `<b style="font-size:${Math.round(w * .42)}px">Ф</b>` : ''}</span>`;
+const wowPogon = (kind, w = 64) => !orgNavy() ? `<span class="wow-lvb" style="width:${Math.round(w * 1.5)}px; height:${Math.round(w * 1.5)}px"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50.0,7.0 61.8,37.8 94.7,39.5 69.0,60.2 77.6,92.0 50.0,74.0 22.4,92.0 31.0,60.2 5.3,39.5 38.2,37.8" fill="#F2C14E" stroke="#B9852A" stroke-width="4" stroke-linejoin="round"/><polygon points="50.0,7.0 61.8,37.8 94.7,39.5 69.0,60.2 77.6,92.0 50.0,74.0 22.4,92.0 31.0,60.2 5.3,39.5 38.2,37.8" fill="none" stroke="#FFE7A8" stroke-width="2" stroke-linejoin="round" transform="translate(50 54) scale(.72) translate(-50 -54)"/><text x="50" y="58" text-anchor="middle" dominant-baseline="middle" font-size="${parseInt(kind.slice(1), 10) > 9 ? 26 : 32}" font-weight="800" fill="#5A3A08" font-family="Golos UI, system-ui">${parseInt(kind.slice(1), 10)}</text></svg></span>` : `<span class="wow-pg" style="width:${w}px; height:${Math.round(w * 2.4)}px"><img src="img/rank/${kind}.webp" alt="" draggable="false">${kind === 'r1' ? `<b style="font-size:${Math.round(w * .42)}px">Ф</b>` : ''}</span>`;
 const wowMedalSvg = (m, on) => `<span class="wow-md${on ? ' on' : ''}" title="${esc(m[1])} - ${esc(m[2])}${on ? '' : ' (ещё не получена)'}"><img src="img/medal/${m[0]}.webp" alt="" draggable="false"></span>`;
 
 /* профиль: вкладка «Звание и награды» - китель (погоны, звание, путь до следующего) и медали */
@@ -106,7 +106,7 @@ function wowAwardsHtml() {
       <div class="wow-next">${nx ? `<span>${WN.to} «${esc(nx[1])}» - ${nPl(nx[0] - s.pts, 'балл', 'балла', 'баллов')}</span>` : `<span>${WN.top}</span>`}<span class="fz-bar"><i style="width:${pr}%"></i></span></div>
       <p class="wow-how">${WN.how}: защищённая работа - 100, лучший экзамен по теме - его баллы, итоговый - вдвое, верный ответ самопроверки - ½, смена тренажёра РБМК - 40.</p></div></section>
     <section class="fz-tile wow-mds"><h2>${ic('medal')} Награды <small>${got} из ${WOW_MEDALS.length}</small></h2><div class="wow-mgrid">${WOW_MEDALS.map(m => `<div class="wow-mi${s.medals[m[0]] ? ' on' : ''}">${wowMedalSvg(m, s.medals[m[0]])}<span><b>${esc(m[1])}</b><small>${esc(m[2])}</small></span></div>`).join('')}</div></section>
-    <section class="fz-tile wow-ladder"><h2>${ic(WN.li)} ${WN.lad}</h2><div class="wow-lad">${RK.map((x, i) => `<div class="${i < k ? 'past' : i === k ? 'cur' : ''}"><i>${wowPogon(x[2], 17)}</i><b>${esc(x[1])}</b><small>${x[0]}</small></div>`).join('')}</div></section></div>`;
+    <section class="fz-tile wow-ladder"><h2>${ic(WN.li)} ${WN.lad}</h2><div class="wow-lad">${RK.map((x, i) => `<div class="${i < k ? 'past' : i === k ? 'cur' : ''}"><i>${wowPogon(x[2], orgNavy() ? 17 : 25)}</i><b>${esc(x[1])}</b><small>${x[0]}</small></div>`).join('')}</div></section></div>`;
 }
 const _wowPgProfile = pgProfile;
 pgProfile = function () {

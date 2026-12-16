@@ -82,7 +82,7 @@ async function netSync(force) {
   if (NETBUSY || !(NET.lan || NET.demo)) return; NETBUSY = true;
   try {
     const me = netMe();
-    const list = await NETFS.list(), users = {}, jrn = {}, kn = {}, pl = {}, asg = {}, qf = {}; let og = null;
+    const list = await NETFS.list(), users = {}, jrn = {}, kn = {}, pl = {}, asg = {}, qf = {}; let og = null, cg = null;
     for (const [name, text] of list) {
       if (!/^fzn-/.test(name)) continue;
       let d; try { d = JSON.parse(text); } catch (e) { continue; }
@@ -91,6 +91,7 @@ async function netSync(force) {
       else if (d.kind === 'fzn-asg' && d.tid) asg[d.tid] = d;
       else if (d.kind === 'fzn-qfix' && d.tid && typeof qfSig === 'function' && d.sig === qfSig(d)) qf[d.tid] = d;   // исправления вопросов тестов (qfix.js)
       else if (d.kind === 'fzn-org' && d.tid && d.sig === orgSig(d)) { if (!og || String(d.at || '') > String(og.at || '')) og = d; }   // профиль учебного заведения (app-core.js)
+      else if (d.kind === 'fzn-course' && d.tid && typeof crsSig === 'function' && d.sig === crsSig(d)) { if (!cg || String(d.at || '') > String(cg.at || '')) cg = d; }   // состав курса и свои ЛР (course.js)
       else if (d.kind === 'fzn-note' && d.id) { const c = kn[d.id]; if (!c || String(d.at || '') >= String(c.at || '')) kn[d.id] = d; }
       else if (d.kind === 'fzn-journal' && d.group) {
         const g = netGroup(d.group).toLowerCase(); (jrn[g] = jrn[g] || []).push(d);
@@ -106,7 +107,7 @@ async function netSync(force) {
     if (!NET.demo) { try { NET.peers = +((await tauri('lan_status', { pk: TEACHER_PW.lanpk || '' })) || {}).peers || 0; } catch (e) { NET.peers = 0; } }
     const qfCh = JSON.stringify(Object.values(qf).map(x => [x.tid, x.at])) !== JSON.stringify(Object.values(NET.qfix || {}).map(x => [x.tid, x.at]));
     NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.plans = pl; NET.asg = asg; NET.qfix = qf; if (qfCh && typeof qfApply === 'function' && typeof BANK !== 'undefined' && BANK) qfApply();
-    const orgCh = !!og && orgFromNet(og);   // преподаватель сменил тип или название заведения - слова и шапка меню меняются сразу NET.on = NET.demo || NET.peers > 0; NET.at = Date.now();
+    const orgCh = (!!og && orgFromNet(og)) | (!!cg && typeof crsFromNet === 'function' && crsFromNet(cg));   // преподаватель сменил тип или название заведения - слова и шапка меню меняются сразу NET.on = NET.demo || NET.peers > 0; NET.at = Date.now();
     // отдать свои данные - после чтения сети, чтобы на новом компьютере не затереть свои прежние сообщения
     const first = !!me && NET.sent !== me.id; if (me) NET.sent = me.id;
     if (me && (force || first || netLoc('dirty', false))) {
@@ -144,6 +145,12 @@ async function netSync(force) {
       const o = store.get(ORG_KEY, null);
       if (o && o.at && !o.from) { const d = { v: 1, kind: 'fzn-org', tid: me.id, by: me.fio, at: o.at, org: o }; d.sig = orgSig(d); await NETFS.write(`fzn-o-${me.id}.lw3`, JSON.stringify(d)); }
       netLocSet('odirty', false);
+    }
+    // состав курса и свои лабораторные работы (вкладка «Курс»): на компьютеры класса
+    if (me && me.role === 't' && (force || first || netLoc('cdirty', false)) && typeof CRS_KEY !== 'undefined') {
+      const c = store.get(CRS_KEY, null);
+      if (c && c.at && !c.from) { const d = { v: 1, kind: 'fzn-course', tid: me.id, by: me.fio, at: c.at, course: crsClean(c) }; d.sig = crsSig(d); await NETFS.write(`fzn-c-${me.id}.lw3`, JSON.stringify(d)); }
+      netLocSet('cdirty', false);
     }
     netLocSet('cache', { users, jrn, kn, pl, asg, qf, at: NET.at });
     if (orgCh) { const a = document.activeElement; if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); }

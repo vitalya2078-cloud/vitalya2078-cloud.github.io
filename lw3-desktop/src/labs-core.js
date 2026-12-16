@@ -34,7 +34,10 @@ const LABS = {
 const curLab = () => LABS[LAB];
 const labTitle = n => LABS[n].title || (LW_LIST.find(w => w.id === n) || {}).title || LABS[n].short;
 const labAim = n => LABS[n].aim || (LW_LIST.find(w => w.id === n) || {}).aim || '';
-const labNums = () => Object.keys(LABS).map(Number).sort((a, b) => a - b);
+const labAll = () => Object.keys(LABS).map(Number).sort((a, b) => a - b);
+/* работы курса: без выключенных преподавателем (course.js) */
+const labNums = () => { const off = typeof crsOff === 'function' ? crsOff('labs') : null; return labAll().filter(n => !off || !off.has(String(n))); };
+const lePass = N => Math.min(6, Math.ceil(N * .75));   // допуск и защита: 6 верных из 8; в своих работах с короткими списками - три четверти
 const labDone = (L, S) => S && L.steps[S.max || 0] && L.steps[S.max || 0][0] === 'report';
 /* вычисление по чужому состоянию (файл студента, демо) */
 function withLabState(n, S, fn) { const back = LABS[n].swap(S); try { return fn(); } finally { back(); } }

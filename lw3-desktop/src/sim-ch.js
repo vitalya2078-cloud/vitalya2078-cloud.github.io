@@ -63,7 +63,7 @@ function simChTick() {
 if (!SIMCH_T) SIMCH_T = setInterval(simChTick, 500);
 // «Попробовать в тренажёре» - для темы t (конспект темы или ЛР, задача)
 function simTryBtns(t, cls) {
-  const L = (SIM_OF_TOPIC[t] || []).map(k => (typeof SIMS !== 'undefined' ? SIMS.find(s => s[0] === k) : null)).filter(Boolean); if (!L.length) return '';
+  const L = (SIM_OF_TOPIC[t] || []).map(k => (typeof SIMS !== 'undefined' ? simsOn().find(s => s[0] === k) : null)).filter(Boolean); if (!L.length) return '';
   return L.map(s => `<button class="${cls || 'btn line'} sch-try" data-d="page" data-v="${s[0]}" title="Попробовать в тренажёре «${esc(s[1])}»">${ic(s[3] || 'gauge')} В тренажёре</button>`).join('');
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-d="simch"]'); if (!b) return; e.stopPropagation(); simChModal(b.dataset.v); }, true);

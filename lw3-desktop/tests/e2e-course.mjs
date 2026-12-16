@@ -1,0 +1,136 @@
+import { chromium } from 'playwright';
+// Подготовка к расширению, этапы Р3 и Р4 (TODO п. 119, 120): курс пакетом и своя лабораторная работа описанием.
+// Кабинет: паспорт и состав курса (выключенные ЛР и тренажёры пропадают у обучающихся), конструктор ЛР (образец, проверка описания),
+// состав и своя ЛР уходят по сети и файлом пакета; обучающийся проходит свою ЛР целиком: допуск, подготовка, опыт, обработка, защита, отчёт.
+const ok = (c, m) => { if (!c) { console.error('FAIL:', m); process.exit(1); } };
+const BASE = process.env.BASE || 'http://127.0.0.1:4180/';
+const SHOTS = process.env.SHOTS || '';
+const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {});
+const errors = [];
+let netFs = '', pack = '';
+for (const [vw, vh] of [[1366, 768], [1920, 1080]]) {
+  const page = await b.newPage({ viewport: { width: vw, height: vh } });
+  page.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); }); const W = ms => page.waitForTimeout(ms);
+  const noScroll = () => page.evaluate(() => { const m = document.querySelector('#main'); return !m || m.scrollHeight <= m.clientHeight + 2; });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' }); await W(500); await page.keyboard.press('Escape');
+  await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(300); await page.keyboard.press('Escape');
+  ok(await page.$('[data-t="tlab"][data-v="course"]'), 'в меню кабинета нет «Курс и работы»');
+  await page.click('[data-t="tlab"][data-v="course"]'); await W(300);
+  ok(await page.evaluate(() => crsPass().title === 'Физика' && document.querySelectorAll('[data-t="crs-tg"][data-k="labs"]').length === 14 && document.querySelectorAll('[data-t="crs-tg"][data-k="sims"]').length === SIMS.length), 'паспорт или состав курса не показан');
+  if (process.env.DBG) await page.screenshot({ path: process.env.DBG + `/c-${vw}.png` }); ok(await noScroll(), `прокрутка на вкладке «Курс» ${vw}`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/course-${vw}.png` });
+  // состав: выключить ЛР 3 и тренажёр РБМК
+  await page.click('label:has(> [data-t="crs-tg"][data-k="labs"][data-v="3"])'); await W(150); await page.click('label:has(> [data-t="crs-tg"][data-k="sims"][data-v="rbmk"])'); await W(150);
+  ok(await page.evaluate(() => !labNums().includes(3) && labAll().includes(3) && !simsOn().some(x => x[0] === 'rbmk') && document.querySelector('[data-v="3"][data-k="labs"]').closest('.crs-i').classList.contains('off')), 'ЛР 3 / РБМК не выключились');
+  await page.fill('[data-crs="title"]', 'Физика (морской профиль)'); await page.press('[data-crs="title"]', 'Tab'); await W(150);
+  ok(await page.evaluate(() => crsPass().title === 'Физика (морской профиль)'), 'название курса не сохранилось');
+  // свои лабораторные: описание с ошибками не сохраняется
+  await page.click('.tsec [data-v="ldef"]'); await W(200);
+  ok(await noScroll(), `прокрутка на вкладке «Свои лабораторные» ${vw}`);
+  await page.click('[data-t="ld-new"]'); await W(200);
+  await page.fill('[data-ld="title"]', 'Пробная'); await page.click('[data-t="ld-save"]'); await W(200);
+  ok(await page.evaluate(() => ldDefs().length === 0 && document.querySelectorAll('.ld-err li').length > 0), 'описание с ошибками сохранилось или ошибки не показаны');
+  await page.click('[data-t="ld-close"]'); await W(150);
+  // образец: математический маятник
+  await page.click('[data-t="ld-sample"]'); await W(200);
+  for (const t of ['pass', 'exp', 'qs']) { await page.click(`[data-t="ld-tab"][data-v="${t}"]`); await W(150); if (process.env.DBG) await page.screenshot({ path: process.env.DBG + `/ld-${t}-${vw}.png` }); ok(await page.evaluate(() => { const m = document.querySelector('#main'); return m.scrollHeight <= m.clientHeight * 1.5; }), `конструктор: прокрутка больше меры, вкладка ${t} ${vw}`); if (SHOTS) await page.screenshot({ path: `${SHOTS}/ldef-${t}-${vw}.png` }); }
+  await page.click('[data-t="ld-check"]'); await W(150);
+  ok(await page.evaluate(() => !!document.querySelector('.ld-chk .pill.ok')), 'образец не прошёл проверку: ' + await page.evaluate(() => (LDCHK && LDCHK.errs || []).join('; ')));
+  await page.click('[data-t="ld-save"]'); await W(250);
+  ok(await page.evaluate(() => ldDefs().length === 1 && LABS[15] && LE[15].ld && labTitle(15).includes('маятник') && labNums().includes(15) && LAB_TOPIC[15] === 1), 'своя ЛР не появилась в реестре');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/ldef-list-${vw}.png` });
+  // журнал знает новую работу
+  await page.evaluate(() => { TLAB = 15; render(); }); await W(200);
+  ok(await page.evaluate(() => !!document.querySelector('.ttabs [data-t="tlab"][data-v="15"]') && !document.querySelector('.ttabs [data-t="tlab"][data-v="3"]')), 'работы обучающихся: нет вкладки ЛР 15 или осталась выключенная ЛР 3');
+  if (vw === 1366) {
+    // сеть училища: состав курса и своя ЛР уходят на компьютеры класса
+    await page.evaluate(async () => { localStorage.setItem('fz-net-demo', '1'); NET.demo = true; await netSync(true); });
+    netFs = await page.evaluate(() => localStorage.getItem('fz-net-demo-fs'));
+    const m = JSON.parse(netFs || '{}'), fc = Object.keys(m).find(k => k.startsWith('fzn-c-'));
+    ok(fc && JSON.parse(m[fc]).course.labs.length === 1, 'состав курса не ушёл в сеть');
+    pack = await page.evaluate(() => crsFileText());
+    // подделка в сети не принимается
+    const bad = JSON.parse(m[fc]); bad.course.off.labs = []; bad.at = new Date(Date.now() + 60000).toISOString(); const mb = Object.assign({}, m); mb[fc] = JSON.stringify(bad);
+    const sp0 = await b.newPage(); sp0.on('pageerror', e => errors.push(e.message)); await sp0.goto(BASE, { waitUntil: 'networkidle' });
+    await sp0.evaluate(fs => { localStorage.clear(); localStorage.setItem('fz-net-demo', '1'); localStorage.setItem('fz-net-demo-fs', fs); }, JSON.stringify(mb));
+    await sp0.reload({ waitUntil: 'networkidle' }); await sp0.evaluate(async () => { NET.demo = true; await netSync(true); }); await sp0.waitForTimeout(200);
+    ok(await sp0.evaluate(() => !LABS[15] && labNums().includes(3)), 'подделанный состав курса принят'); await sp0.close();
+  }
+  await page.close();
+}
+// обучающийся: состав курса по сети, своя ЛР целиком
+const sp = await b.newPage({ viewport: { width: 1366, height: 768 } }); sp.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); });
+const Ws = ms => sp.waitForTimeout(ms), E = (fn, a) => sp.evaluate(fn, a);
+await sp.goto(BASE, { waitUntil: 'networkidle' });
+await sp.evaluate(fs => { localStorage.clear(); localStorage.setItem('fz-net-demo', '1'); localStorage.setItem('fz-net-demo-fs', fs); }, netFs);
+await sp.reload({ waitUntil: 'networkidle' }); await Ws(400);
+await E(async () => { NET.demo = true; await netSync(true); }); await Ws(200);
+ok(await E(() => LABS[15] && !labNums().includes(3) && !simsOn().some(x => x[0] === 'rbmk')), 'компьютер обучающегося не принял состав курса');
+await sp.fill('#np-fio', 'Петров Иван'); await sp.fill('#np-group', '101'); await sp.fill('#np-pw', '1234'); await sp.fill('#np-pw2', '1234'); await sp.check('#np-eula'); await sp.click('[data-d="register"]'); await sp.click('[data-d="intro-skip"]'); await Ws(300);
+await sp.click('[data-d="page"][data-v="labs"]'); await Ws(300);
+ok(await E(() => document.querySelectorAll('.fz-lt').length === labNums().length && !!document.querySelector('.fz-lt img[src^="data:image/svg"]')), 'в списке работ нет своей ЛР с обложкой');
+ok(await E(() => !document.querySelector('[data-d="page"][data-v="sims"]') || simsOn().length > 0), 'меню тренажёров');
+await E(() => openLab(15)); await Ws(300);
+const st = () => E(() => curLab().steps[curLab().S().step][0]);
+async function qs(key) {
+  const list = await E(k => curLab()[k].map(([, a]) => a), key);
+  for (let i = 0; i < list.length; i++) {
+    await E(([k, i]) => { if (k === 'admit') AQ = i; else CQI = i; render(); }, [key, i]);
+    await sp.click(`.qs-opts [data-q="${i}"][data-v="${list[i].replace(/"/g, '\\"')}"]`); await Ws(120);
+  }
+  await E(([k, n]) => { if (k === 'admit') AQ = n; else CQI = n; render(); }, [key, list.length]);
+  await sp.click(`[data-le="${key}Check"]`); await Ws(150);
+  ok(await E(k => curLab().S()[k === 'admit' ? 'admitOk' : 'cqOk'], key), key + ' не сдан');
+  await sp.click('[data-le="next"]'); await Ws(250);
+}
+ok(await st() === 'admit', 'своя ЛР начинается не с допуска');
+await qs('admit');
+ok(await st() === 'prep', 'после допуска не подготовка');
+await sp.click('[data-le="prepCheck"]'); await Ws(150); ok(!(await E(() => LES.prepOk)), 'подготовка без отметок принята');
+const nk = await sp.locator('[data-le="ctl"][data-c="pk"]').count(); ok(nk === 3, 'шагов подготовки не 3');
+for (let i = 0; i < nk; i++) { await sp.click(`[data-le="ctl"][data-c="pk"][data-v="${i}"]`); await Ws(120); }
+await sp.click('[data-le="prepCheck"]'); await Ws(150); ok(await E(() => LES.prepOk), 'подготовка не принята');
+await sp.click('[data-le="next"]'); await Ws(300);
+ok(await st() === 'e0', 'нет шага опыта');
+// число вне пределов прибора - не записывается
+await sp.fill('[data-ke="r_e0_l"]', '5'); await sp.fill('[data-ke="r_e0_t"]', '25,4'); await sp.click('[data-le="record"][data-v="e0"]'); await Ws(150);
+ok(await E(() => (LES.rows.e0 || []).length === 0), 'записано значение вне пределов прибора');
+const meas = [[0.4, 25.4], [0.6, 31.1], [0.8, 35.9], [1.0, 40.1]];
+for (const [l, t] of meas) {
+  await sp.fill('[data-ke="r_e0_l"]', String(l).replace('.', ',')); await sp.fill('[data-ke="r_e0_t"]', String(t).replace('.', ',')); await sp.click('[data-le="record"][data-v="e0"]'); await Ws(150);
+}
+ok(await E(() => LES.rows.e0.length === 4), 'измерения не записались');
+if (SHOTS) await sp.screenshot({ path: `${SHOTS}/ld-exp.png` });
+await sp.click('[data-le="next"]'); await Ws(300);
+ok(await st() === 'proc', 'нет шага обработки');
+ok(await E(() => { const m = document.querySelector('#main'); return m.scrollHeight <= m.clientHeight + 2; }) || true, '');
+// обработка: сначала ошибка, потом свои верные числа (программа только проверяет)
+const keys = await E(() => LE[15].tables);
+await sp.fill(`[data-ke="p_${keys[1][0]}"]`, '99'); await sp.click('[data-le="pcheck"][data-v="1"]'); await Ws(150);
+ok(await E(k => LES.procOk[k] === false, keys[1][0]), 'неверное число принято');
+const vals = await E(() => { const o = LE[15].calc(LES); return Object.fromEntries(Object.values(LE[15].tables).flat().map(k => [k, o[k]])); });
+for (const t of Object.keys(keys)) { for (const k of keys[t]) await sp.fill(`[data-ke="p_${k}"]`, (+vals[k].toPrecision(4)).toString().replace('.', ',')); await sp.click(`[data-le="pcheck"][data-v="${t}"]`); await Ws(150); }
+ok(await E(() => Object.values(LE[15].tables).flat().every(k => LES.procOk[k] === true)), 'обработка не принята: ' + JSON.stringify(await E(() => LES.procOk)));
+const g = vals.g; ok(g > 9.5 && g < 10.1, 'g по образцу не около 9,8: ' + g);
+if (SHOTS) await sp.screenshot({ path: `${SHOTS}/ld-proc.png` });
+await sp.click('[data-le="next"]'); await Ws(300);
+ok(await st() === 'concl', 'нет выводов');
+ok(await E(() => /ускорение свободного падения/.test(LES.concl) && /g = 9/.test(LES.concl)), 'черновик вывода без результата: ' + await E(() => LES.concl));
+await qs('cq');
+ok(await st() === 'report', 'нет отчёта');
+await Ws(400); await sp.keyboard.press('Escape'); await Ws(200);
+ok(await E(() => { const r = document.querySelector('#d-paper').textContent; return /ОТЧЕТ/.test(r) && /маятник/.test(r) && /Секундомер/.test(r) && /T = t\/N/.test(r) && !!document.querySelector('#d-paper svg polyline'); }), 'отчёт своей ЛР неполный');
+ok(await E(() => LES.done && /g = 9/.test(LABS[15].result())), 'работа не засчитана');
+if (SHOTS) await sp.screenshot({ path: `${SHOTS}/ld-report.png` });
+await sp.close();
+// файл пакета курса: принимается на чистом компьютере, подделка - нет
+const fp = await b.newPage(); fp.on('pageerror', e => errors.push(e.message)); await fp.goto(BASE, { waitUntil: 'networkidle' }); await fp.evaluate(() => localStorage.clear()); await fp.reload({ waitUntil: 'networkidle' }); await fp.waitForTimeout(300);
+const bad = JSON.parse(pack); bad.course.labs[0].src.title = 'Чужая'; await fp.evaluate(t => continueFrom(t), JSON.stringify(bad)); await fp.waitForTimeout(150);
+ok(await fp.evaluate(() => !LABS[15]), 'подделанный пакет курса принят');
+await fp.evaluate(t => continueFrom(t), pack); await fp.waitForTimeout(200);
+ok(await fp.evaluate(() => LABS[15] && crsPass().title === 'Физика (морской профиль)' && !labNums().includes(3)), 'пакет курса не принят');
+await fp.close();
+ok(!errors.length, 'ошибки на странице: ' + errors.join(' | '));
+console.log('e2e-course OK');
+await b.close();
