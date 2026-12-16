@@ -420,7 +420,7 @@ function packTask(W) {
   const body = { format: RESULT_FORMAT, v: 1, kind: 'task', lab: 'task', app: APP_VER, saved: new Date().toISOString(), student: { fio: PROFILE.fio, group: PROFILE.group || '' }, state, summary: { grade: W.grade } };
   return JSON.stringify(Object.assign({}, body, { sig: hmac256(SIG_KEY, JSON.stringify(body)) }));
 }
-const taskFileName = W => `Задача_${W.id}_${safeName(PROFILE.fio) || 'курсант'}${PROFILE.group ? '_' + safeName(PROFILE.group) : ''}.lw3`;
+const taskFileName = W => `Задача_${W.id}_${safeName(PROFILE.fio) || who('n')}${PROFILE.group ? '_' + safeName(PROFILE.group) : ''}.lw3`;
 async function tkSubmitFile(W, auto) {
   if (IS_TAURI && typeof FOLDER !== 'undefined' && FOLDER) {
     try { const p = await tauri('write_lw3', { dir: FOLDER, name: taskFileName(W), contents: packTask(W) }); toast(`${ic('circle-check')} Решение сдано в папку: ${esc(p)}`); return; }
@@ -529,16 +529,16 @@ function tRowTask(r) {
 }
 function vTeacherTask() {
   const rows = TVIEW.map(tRowTask), fake = rows.filter(r => !r.auth).length, avg = rows.length ? (rows.reduce((s, r) => s + (r.final || 0), 0) / rows.length).toFixed(1).replace('.', ',') : '—';
-  ui.main.innerHTML = `<div class="head"><div><h1>Решения задач</h1><p class="mute">Файлы решений с практических занятий. Откройте решение, чтобы увидеть лист курсанта целиком и при необходимости поставить свою оценку.</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Решения задач</h1><p class="mute">Файлы решений с практических занятий. Откройте решение, чтобы увидеть лист ${who('g')} целиком и при необходимости поставить свою оценку.</p></div><div class="sp"></div>
       <button class="btn line" data-t="csv" ${rows.length ? '' : 'disabled'}>${ic('grid-3x3')} В Excel (CSV)</button><button class="btn" data-t="add">${ic('plus')} Добавить файлы</button></div>
     <div class="stats"><div class="stat"><small>Решений</small><b>${rows.length}</b></div><div class="stat"><small>Средняя оценка</small><b>${avg}</b></div>
       <div class="stat"><small>Подлинность</small><b style="color:${fake ? 'var(--bad)' : 'var(--ok)'}">${rows.length ? (fake ? `${fake} под вопросом` : 'всё в порядке') : '—'}</b></div></div>
-    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Задача</th><th>Вариант</th><th>Сдано</th><th>Подсказки</th><th>Программа</th><th>Итог</th><th>Подлинность</th></tr>
+    <section class="card mt" style="padding:0; overflow:hidden">${rows.length ? `<table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Задача</th><th>Вариант</th><th>Сдано</th><th>Подсказки</th><th>Программа</th><th>Итог</th><th>Подлинность</th></tr>
       ${rows.map((r, i) => `<tr class="r" data-t="open" data-v="${i}"><td><div style="display:flex; gap:10px; align-items:center">${ava(r.fio)}<b>${esc(r.fio)}</b></div></td><td>${esc(r.group)}</td>
         <td>${esc(r.x.title || r.x.tid)}${r.x.W && r.x.W.att > 1 ? ` <span class="pill warn">попытка ${r.x.W.att}</span>` : ''}</td><td class="n">${r.x.no || ''}</td><td data-s="${r.x.W && r.x.W.at ? +new Date(r.x.W.at) : ''}">${r.x.W && r.x.W.at ? new Date(r.x.W.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</td>
         <td class="n">${r.x.W ? r.x.W.hints : ''}</td><td><span class="fz-best g${r.x.grade}">«${r.x.grade}»</span></td><td>${r.man ? `<span class="fz-best g${r.man}">«${r.man}»</span> <small class="mute">преп.</small>` : `<span class="fz-best g${r.final}">«${r.final}»</span>`}</td>
         <td>${sigPill(r.auth, r.old)}</td></tr>`).join('')}</table>`
-      : '<p class="mute center" style="padding:30px">Файлов решений пока нет. Курсант сохраняет файл после сдачи задачи (или он сам попадает в папку класса).</p>'}</section>`;
+      : '<p class="mute center" style="padding:30px">Файлов решений пока нет. ' + who('n', 1) + ' сохраняет файл после сдачи задачи (или он сам попадает в папку класса).</p>'}</section>`;
 }
 function tOpenTask(r) {
   const row = tRowTask(r), x = row.x; let T = tkTask(x.tid); if (!T && x.def) try { T = tkHydrate(x.def); } catch (e) {}

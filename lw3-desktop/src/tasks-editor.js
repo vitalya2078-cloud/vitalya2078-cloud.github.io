@@ -29,7 +29,7 @@ function tbCheck(def) {
   if (errs.length) return { errs, warns };
   rows.filter(r => r.role === 'given' || r.role === 'const').forEach(r => { const s = tkSymList(r)[0], n = tkNormSym(s);
     if (!new RegExp('\\{\\s*(' + tkSymList(r).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s*\\}').test(def.text) && r.role === 'given') warns.push(`Величина ${s} не вставлена в условие (напишите {${s}} в тексте).`); void n; });
-  if (!T.sol.length) warns.push('Нет эталонного решения — курсант не увидит его после сдачи, проверка формул по нему не выполнена.');
+  if (!T.sol.length) warns.push('Нет эталонного решения — ' + who('n') + ' не увидит его после сдачи, проверка формул по нему не выполнена.');
   if (T.hints.length < 3) warns.push('Подсказок меньше трёх.');
   const out = [];
   for (let s = 0; s < 3; s++) {
@@ -69,7 +69,7 @@ function tbSIUnit(U) {
 function vTeacherTBank() {
   if (TBE) return tbEditor();
   const A = tbDefs();
-  ui.main.innerHTML = `<div class="head"><div><h1>Конструктор задач</h1><p class="mute">Составьте свои задачи по темам курса. Курсанты получают их файлом: «Сохранить файл задач» → передайте файл → у курсанта «Практические занятия» → «Загрузить задачи преподавателя».</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Конструктор задач</h1><p class="mute">Составьте свои задачи по темам курса. ${who('np', 1)} получают их файлом: «Сохранить файл задач» → передайте файл → у ${who('g')} «Практические занятия» → «Загрузить задачи преподавателя».</p></div><div class="sp"></div>
       <button class="btn line" data-t="tb-load">${ic('upload')} Открыть файл задач</button>
       <button class="btn line" data-t="tb-export" ${A.length ? '' : 'disabled'}>${ic('download')} Сохранить файл задач${TBSEL.size ? ` (${TBSEL.size})` : ''}</button>
       <button class="btn" data-t="tb-new">${ic('plus')} Новая задача</button></div>
@@ -79,7 +79,7 @@ function vTeacherTBank() {
           return `<div class="tb-row"><label class="tb-sel"><input type="checkbox" data-tbsel="${esc(d.id)}" ${TBSEL.has(d.id) ? 'checked' : ''}></label><b>${esc(d.title || 'Без названия')}</b>${ok ? '' : ` <span class="pill bad">${ic('circle-x')} с ошибками</span>`}<span class="mute small">${esc(String(d.text || '').slice(0, 90))}${String(d.text || '').length > 90 ? '…' : ''}</span><span class="sp"></span>
             <button class="btn ghost" data-t="tb-edit" data-v="${esc(d.id)}">${ic('pencil')} Изменить</button><button class="btn ghost" data-t="tb-dup" data-v="${esc(d.id)}" title="Копия">${ic('copy')}</button><button class="btn ghost" data-t="tb-del" data-v="${esc(d.id)}" title="Удалить">${ic('trash-2')}</button></div>`; }).join('')}</section>`; }).join('')
       + `<p class="mute small mt">Отметьте задачи галочками, чтобы сохранить в файл только их; без отметок в файл попадут все задачи (${A.length}).</p>`
-    : `<section class="card mt center" style="padding:36px"><p>${ic('square-function')}</p><p>Своих задач пока нет.</p><p class="mute">Нажмите «Новая задача». Встроенный сборник (${nPl(TK_BANK.length, 'задача', 'задачи', 'задач')} по 9 темам) у курсантов уже есть.</p></section>`}`;
+    : `<section class="card mt center" style="padding:36px"><p>${ic('square-function')}</p><p>Своих задач пока нет.</p><p class="mute">Нажмите «Новая задача». Встроенный сборник (${nPl(TK_BANK.length, 'задача', 'задачи', 'задач')} по 9 темам) у ${who('gp')} уже есть.</p></section>`}`;
 }
 function tbEditor() {
   const E = TBE, C = TBCHK;
@@ -98,7 +98,7 @@ function tbEditor() {
         <table class="tt mt"><tr><th>Величина</th><th>Вариант 1</th><th>Вариант 2</th><th>Вариант 3</th></tr>
           ${Object.values(V.Q).map(d => `<tr><td>${tkTexSym(d.s[0])} <small class="mute">${esc(d.n || TB_ROLES.find(r => r[0] === (d.role === 'fixed' ? 'given' : d.role))[1])}</small></td>${C.out.map(x => { const q = x.V.Q[d.k], U = unTry(q.u) || { f: 1 };
             return `<td>${q.role === 'find' || q.role === 'aux' ? `<b>${fmShow((q.si - (U.off || 0)) / U.f, 4)}</b>` : fmShow(q.v, 4)} ${esc(unNice(q.u))}</td>`; }).join('')}</tr>`).join('')}</table></div>`; })();
-  ui.main.innerHTML = `<div class="head"><div><h1>${E._new ? 'Новая задача' : 'Задача'}</h1><p class="mute">Формулы — в той же записи, что у курсантов: <code>sqrt(2 g h)</code>, <code>rho g h</code>, <code>m v^2/2</code>, <code>p_0</code>. Числа — в единицах из колонки «Единица».</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>${E._new ? 'Новая задача' : 'Задача'}</h1><p class="mute">Формулы — в той же записи, что у ${who('gp')}: <code>sqrt(2 g h)</code>, <code>rho g h</code>, <code>m v^2/2</code>, <code>p_0</code>. Числа — в единицах из колонки «Единица».</p></div><div class="sp"></div>
       <button class="btn ghost" data-t="tb-cancel">${ic('chevron-left')} К списку</button><button class="btn line" data-t="tb-check">${ic('list-checks')} Проверить задачу</button><button class="btn" data-t="tb-save">${ic('circle-check')} Сохранить</button></div>
     <div class="tb-ed">
       ${tbAutoHtml(E)}
@@ -106,11 +106,11 @@ function tbEditor() {
         <label class="field">Название${inp('title', E.title, 'Истечение воды из бака')}</label><label class="field">Подраздел${inp('sec', E.sec, 'Необязательно: Механика жидкостей')}</label></div>
         <label class="field mt">Условие <small class="mute">- числа вставляйте обозначением в фигурных скобках: <code>{h}</code>; программа подставит значение варианта с единицей</small>
           <textarea data-tbf="text" rows="3" placeholder="Вода вытекает из бака через отверстие площадью {S}, уровень воды над отверстием {h}. Определите скорость истечения.">${esc(E.text)}</textarea></label>${tbImgHtml(E)}</section>
-      <section class="card mt"><h2>Величины <span class="th-info" tabindex="0" data-tip="«Дано» - случайное значение от … до … с шагом (у каждого курсанта свой вариант; для постоянного числа заполните только «от»). «Справочная» - постоянная (g, плотность…). «Найти» и «Промежуточная» - вычисляются по формуле из других величин; это эталон для проверки ответа. Через запятую можно указать другие допустимые обозначения: v, υ. Формулы: sqrt(2 g h), rho g h, m v^2/2, p_0.">${ic('info')}</span></h2>
+      <section class="card mt"><h2>Величины <span class="th-info" tabindex="0" data-tip="«Дано» - случайное значение от … до … с шагом (у каждого ${who('g')} свой вариант; для постоянного числа заполните только «от»). «Справочная» - постоянная (g, плотность…). «Найти» и «Промежуточная» - вычисляются по формуле из других величин; это эталон для проверки ответа. Через запятую можно указать другие допустимые обозначения: v, υ. Формулы: sqrt(2 g h), rho g h, m v^2/2, p_0.">${ic('info')}</span></h2>
         <table class="tt tb-q"><tr><th>Обозначение</th><th>Что это</th><th>Роль</th><th colspan="3">Значение / формула</th><th>Единица</th><th></th></tr>${rows}</table>
         <div class="row mt"><button class="btn line" data-t="tb-qadd" data-v="given">${ic('plus')} Дано</button><button class="btn line" data-t="tb-qadd" data-v="const">${ic('plus')} Справочная</button><button class="btn line" data-t="tb-qadd" data-v="find">${ic('plus')} Найти</button><button class="btn line" data-t="tb-qadd" data-v="aux">${ic('plus')} Промежуточная</button></div></section>
       <section class="card mt tb-g2"><div><h2>Подсказки</h2><p class="mute small">Каждая снижает оценку на 1 балл.</p>${[0, 1, 2].map(i => `<label class="field">Подсказка ${i + 1}<input data-tbf="hints.${i}" value="${esc(E.hints[i] || '')}" autocomplete="off"></label>`).join('')}</div>
-        <div><h2>Эталонное решение</h2><p class="mute small">По строке на формулу, в общем виде. Курсант видит его после сдачи; программа проверяет, что формулы верны.</p>
+        <div><h2>Эталонное решение</h2><p class="mute small">По строке на формулу, в общем виде. ${who('n', 1)} видит его после сдачи; программа проверяет, что формулы верны.</p>
           <textarea data-tbf="sol" rows="6" placeholder="v = sqrt(2 g h)&#10;Q = S v">${esc(E.sol.join('\n'))}</textarea></div></section>
       <section class="mt" id="tb-res">${chk}</section>
       ${E._new ? '' : `<div class="row mt"><button class="btn ghost" data-t="tb-del" data-v="${esc(E.id)}">${ic('trash-2')} Удалить задачу</button></div>`}${tbPalHtml()}</div>`;
@@ -136,7 +136,7 @@ document.addEventListener('click', e => {
     case 'tb-new': TBE = Object.assign(tbNew(), { _new: true }); TBCHK = null; render(); ui.main.scrollTop = 0; break;
     case 'tb-edit': { const x = tbDefs().find(q => q.id === d.v); if (!x) break; TBE = JSON.parse(JSON.stringify(x)); while (TBE.hints.length < 3) TBE.hints.push(''); if (!TBE.sol.length) TBE.sol = ['']; TBCHK = null; render(); ui.main.scrollTop = 0; break; }
     case 'tb-dup': { const A = tbDefs(), x = A.find(q => q.id === d.v); if (!x) break; const c = JSON.parse(JSON.stringify(x)); c.id = tbNew().id; c.title = (c.title || '') + ' (копия)'; A.splice(A.indexOf(x) + 1, 0, c); tbSave(A); render(); break; }
-    case 'tb-del': { const x = tbDefs().find(q => q.id === d.v); if (!x) break; fzAsk('У курсантов, уже загрузивших её, она останется.', () => { tbSave(tbDefs().filter(q => q.id !== x.id)); TBSEL.delete(x.id); TBE = null; render(); toast('Задача удалена'); }, { title: `Удалить задачу «${esc(x.title || 'без названия')}»?`, yes: 'Удалить', danger: true }); break; }
+    case 'tb-del': { const x = tbDefs().find(q => q.id === d.v); if (!x) break; fzAsk('У ' + who('gp') + ', уже загрузивших её, она останется.', () => { tbSave(tbDefs().filter(q => q.id !== x.id)); TBSEL.delete(x.id); TBE = null; render(); toast('Задача удалена'); }, { title: `Удалить задачу «${esc(x.title || 'без названия')}»?`, yes: 'Удалить', danger: true }); break; }
     case 'tb-cancel': TBE = null; TBCHK = null; render(); break;
     case 'tb-qadd': TBE.q.push(tbNewRow(d.v)); render(); break;
     case 'tb-qdel': TBE.q.splice(+d.v, 1); if (!TBE.q.length) TBE.q.push(tbNewRow('given')); render(); break;
@@ -144,7 +144,7 @@ document.addEventListener('click', e => {
     case 'tb-save': { const def = tbClean(TBE), C = tbCheck(def); TBCHK = C;
       const save = () => { const A = tbDefs(), i = A.findIndex(x => x.id === def.id); def.at = new Date().toISOString(); if (i >= 0) A[i] = def; else A.push(def); tbSave(A);
         TBE = null; TBCHK = null; render(); toast(`${ic('circle-check')} Задача «${esc(def.title || 'без названия')}» сохранена`); };
-      if (C.errs.length) { render(); fzAsk('Курсанты не смогут её решать, в файл задач она не попадёт.', save, { title: 'В задаче есть ошибки. Сохранить черновик?', yes: 'Сохранить черновик' }); break; }
+      if (C.errs.length) { render(); fzAsk(who('np', 1) + ' не смогут её решать, в файл задач она не попадёт.', save, { title: 'В задаче есть ошибки. Сохранить черновик?', yes: 'Сохранить черновик' }); break; }
       save(); break; }
     case 'tb-load': pickFiles('tbank'); break;
     case 'tb-export': tbExport(); break;

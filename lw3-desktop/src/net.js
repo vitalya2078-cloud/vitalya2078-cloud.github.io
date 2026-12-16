@@ -82,7 +82,7 @@ async function netSync(force) {
   if (NETBUSY || !(NET.lan || NET.demo)) return; NETBUSY = true;
   try {
     const me = netMe();
-    const list = await NETFS.list(), users = {}, jrn = {}, kn = {}, pl = {}, asg = {}, qf = {};
+    const list = await NETFS.list(), users = {}, jrn = {}, kn = {}, pl = {}, asg = {}, qf = {}; let og = null;
     for (const [name, text] of list) {
       if (!/^fzn-/.test(name)) continue;
       let d; try { d = JSON.parse(text); } catch (e) { continue; }
@@ -90,6 +90,7 @@ async function netSync(force) {
       else if (d.kind === 'fzn-plan' && d.tid) { if (!d.del) pl[d.tid] = d; }
       else if (d.kind === 'fzn-asg' && d.tid) asg[d.tid] = d;
       else if (d.kind === 'fzn-qfix' && d.tid && typeof qfSig === 'function' && d.sig === qfSig(d)) qf[d.tid] = d;   // исправления вопросов тестов (qfix.js)
+      else if (d.kind === 'fzn-org' && d.tid && d.sig === orgSig(d)) { if (!og || String(d.at || '') > String(og.at || '')) og = d; }   // профиль учебного заведения (app-core.js)
       else if (d.kind === 'fzn-note' && d.id) { const c = kn[d.id]; if (!c || String(d.at || '') >= String(c.at || '')) kn[d.id] = d; }
       else if (d.kind === 'fzn-journal' && d.group) {
         const g = netGroup(d.group).toLowerCase(); (jrn[g] = jrn[g] || []).push(d);
@@ -104,7 +105,8 @@ async function netSync(force) {
     // сетевой модуль: сколько компьютеров с программой видно сейчас (без соседей - работаем с копиями на этом компьютере)
     if (!NET.demo) { try { NET.peers = +((await tauri('lan_status', { pk: TEACHER_PW.lanpk || '' })) || {}).peers || 0; } catch (e) { NET.peers = 0; } }
     const qfCh = JSON.stringify(Object.values(qf).map(x => [x.tid, x.at])) !== JSON.stringify(Object.values(NET.qfix || {}).map(x => [x.tid, x.at]));
-    NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.plans = pl; NET.asg = asg; NET.qfix = qf; if (qfCh && typeof qfApply === 'function' && typeof BANK !== 'undefined' && BANK) qfApply(); NET.on = NET.demo || NET.peers > 0; NET.at = Date.now();
+    NET.users = users; NET.jrn = jrn; NET.knotes = kn; NET.plans = pl; NET.asg = asg; NET.qfix = qf; if (qfCh && typeof qfApply === 'function' && typeof BANK !== 'undefined' && BANK) qfApply();
+    const orgCh = !!og && orgFromNet(og);   // преподаватель сменил тип или название заведения - слова и шапка меню меняются сразу NET.on = NET.demo || NET.peers > 0; NET.at = Date.now();
     // отдать свои данные - после чтения сети, чтобы на новом компьютере не затереть свои прежние сообщения
     const first = !!me && NET.sent !== me.id; if (me) NET.sent = me.id;
     if (me && (force || first || netLoc('dirty', false))) {
@@ -137,7 +139,14 @@ async function netSync(force) {
       const d = { v: 1, kind: 'fzn-qfix', tid: me.id, by: me.fio, at: new Date().toISOString(), q: qfOwn().q }; d.sig = qfSig(d);
       await NETFS.write(`fzn-q-${me.id}.lw3`, JSON.stringify(d)); netLocSet('qdirty', false);
     }
+    // профиль учебного заведения (вкладка «Учебное заведение»): на компьютеры класса
+    if (me && me.role === 't' && (force || first || netLoc('odirty', false))) {
+      const o = store.get(ORG_KEY, null);
+      if (o && o.at && !o.from) { const d = { v: 1, kind: 'fzn-org', tid: me.id, by: me.fio, at: o.at, org: o }; d.sig = orgSig(d); await NETFS.write(`fzn-o-${me.id}.lw3`, JSON.stringify(d)); }
+      netLocSet('odirty', false);
+    }
     netLocSet('cache', { users, jrn, kn, pl, asg, qf, at: NET.at });
+    if (orgCh) { const a = document.activeElement; if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); }
     if (changed || first) netRefresh(); else netBadges();
   } catch (e) {
     const was = NET.on; NET.on = false; NET.err = ''; if (was) netRefresh();
@@ -209,8 +218,8 @@ function netOffCard(what) {
   if (NET.on) return '';
   const t = SCREEN === 'teacher';
   return `<section class="nt-off"><span class="nt-offi">${ic('link')}</span><div><b>${what} включится сам, когда компьютер будет в сети училища</b>
-    <p>${t ? 'Пока сети нет, всё, что вы выставляете, сохраняется на этом компьютере и уйдёт курсантам автоматически, как только сеть появится.' : 'Пока сети нет, показана последняя полученная копия.'}
-    ${NET.lanErr ? `${esc(NET.lanErr.replace(/^Error:\s*/, ''))}. Обычно помогает перезапуск программы; если не помогло - сообщите в ИТ-отдел, что программе нужны порты UDP 47321 и TCP 47322.` : NET.lan ? 'Сейчас программа не видит других компьютеров с Физпрактикумом. Проверьте сетевой кабель или Wi-Fi училища; при первом запуске Windows может спросить разрешение для сети - нужно разрешить для частной сети.' : (t ? 'На этом компьютере обмен по сети училища не настроен: работы курсантов принимайте файлами, журнал можно выгрузить в Excel.' : 'На этом компьютере обмен по сети училища не настроен: результаты сдаются преподавателю файлом.')}</p></div></section>`;
+    <p>${t ? 'Пока сети нет, всё, что вы выставляете, сохраняется на этом компьютере и уйдёт ' + who('dp') + ' автоматически, как только сеть появится.' : 'Пока сети нет, показана последняя полученная копия.'}
+    ${NET.lanErr ? `${esc(NET.lanErr.replace(/^Error:\s*/, ''))}. Обычно помогает перезапуск программы; если не помогло - сообщите в ИТ-отдел, что программе нужны порты UDP 47321 и TCP 47322.` : NET.lan ? 'Сейчас программа не видит других компьютеров с Физпрактикумом. Проверьте сетевой кабель или Wi-Fi училища; при первом запуске Windows может спросить разрешение для сети - нужно разрешить для частной сети.' : (t ? 'На этом компьютере обмен по сети училища не настроен: работы ' + who('gp') + ' принимайте файлами, журнал можно выгрузить в Excel.' : 'На этом компьютере обмен по сети училища не настроен: результаты сдаются преподавателю файлом.')}</p></div></section>`;
 }
 const netChip = (m, col) => {
   const d = netDebt(col, m), s = m && m.s != null && m.s !== '' ? +m.s : null;
@@ -229,7 +238,7 @@ function netSortRows(J, rows) {
 function netTable(J, o = {}) {
   const me = netMe(), rows = netSortRows(J, o.rows || J.rows), sortI = k => NJ.sort === k ? ic(NJ.dir > 0 ? 'chevron-up' : 'chevron-down') : '';
   if (!J.cols.length && !rows.length) return `<section class="nj-empty">${ic('clipboard-list')}<b>${o.empty || 'В журнале пока нет оценок'}</b><p>${o.emptySub || ''}</p></section>`;
-  return `<section class="nj-wrap"><table class="nj"><thead><tr><th class="nj-n">№</th><th class="nj-fio"><button data-n="sort" data-v="fio">Курсант ${sortI('fio')}</button></th>
+  return `<section class="nj-wrap"><table class="nj"><thead><tr><th class="nj-n">№</th><th class="nj-fio"><button data-n="sort" data-v="fio">${who('n', 1)} ${sortI('fio')}</button></th>
       ${J.cols.map(c => `<th class="nj-col" title="${esc(netKind(c.kind) + (c.topic ? ' · ' + c.topic : '') + (c.due ? ' · срок ' + c.due.split('-').reverse().join('.') : '') + (c.by ? ' · ' + c.by : ''))}"><button data-n="sort" data-v="c:${c.uid}"><b>${esc(c.title)}</b><small>${esc(netKind(c.kind))}${c.date ? ' · ' + netWhen(c.date) : ''}</small>${sortI('c:' + c.uid)}</button>${o.edit ? `<button class="nj-ce" data-n="col" data-v="${c.id}" title="Изменить колонку">${ic('pencil')}</button>` : ''}</th>`).join('')}
       <th class="nj-avg"><button data-n="sort" data-v="avg">Средний ${sortI('avg')}</button></th><th class="nj-dc"><button data-n="sort" data-v="debts">Долги ${sortI('debts')}</button></th></tr></thead>
     <tbody>${rows.map((r, i) => { const st = netRowStat(J, r.key), mine = me && me.key === r.key, row = J.marks[r.key] || {};
@@ -282,13 +291,13 @@ function vTeacherGrades() {
   // курсанты из загруженных файлов - тоже в списке
   if (NJG && typeof tJournal === 'function') for (const x of tJournal()) if (netGroup(x.group) === NJG) { const k = netKeyOf(x.fio, x.group); if (!J.rows.some(r => r.key === k)) J.rows.push({ key: k, fio: x.fio }); }
   const mine = J.cols.filter(c => c.uid.startsWith(me.id + ':')).length, debtors = J.rows.filter(r => netRowStat(J, r.key).debts.length).length;
-  ui.main.innerHTML = `<div class="head"><div><h1>Журнал успеваемости</h1><p class="mute">Баллы 0-100 по шкале училища: до 60 - «2», 60-74 - «3», 75-89 - «4», 90-100 - «5». Курсанты видят журнал своего класса в программе, как только компьютер в сети училища.</p></div><div class="sp"></div>${netStatus()}</div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Журнал успеваемости</h1><p class="mute">Баллы 0-100 по шкале училища: до 60 - «2», 60-74 - «3», 75-89 - «4», 90-100 - «5». ${who('np', 1)} видят журнал своего класса в программе, как только компьютер в сети училища.</p></div><div class="sp"></div>${netStatus()}</div>
     ${netOffCard('Журнал')}${NET.err ? `<section class="nt-warn">${ic('circle-help')} ${esc(NET.err)}</section>` : ''}
     <div class="nj-bar"><div class="nj-gs">${gs.map(g => `<button class="${g === NJG ? 'on' : ''}" data-n="grp" data-v="${esc(g)}">${esc(g)}</button>`).join('')}<button class="nj-addg" data-n="addgrp" title="Добавить класс">${ic('plus')} Класс</button></div><span class="sp"></span>
-      ${NJG ? `<label class="nj-open"><input type="checkbox" data-n="open" ${tj.open ? 'checked' : ''}> Курсанты видят оценки всего класса</label>
-      <button class="btn line" data-n="addst">${ic('user')} Курсант</button><button class="btn" data-n="col" data-v="">${ic('plus')} Колонка</button>` : ''}</div>
-    ${NJG ? `<div class="nj-mini"><span>${nPl(J.rows.length, 'курсант', 'курсанта', 'курсантов')}</span><span>${nPl(J.cols.length, 'колонка', 'колонки', 'колонок')}${J.cols.length !== mine ? ` (ваших ${mine})` : ''}</span><span class="${debtors ? 'bad' : ''}">${debtors ? `${ic('flag')} с задолженностями: ${debtors}` : 'задолженностей нет'}</span></div>
-      ${netTable(J, { edit: true, empty: 'Добавьте первую колонку', emptySub: 'Колонка - это то, за что ставится балл: лабораторная, допуск, экзамен, контрольная. Курсанты класса появятся сами, когда войдут в программу в сети, или добавьте их кнопкой «Курсант».' })}`
+      ${NJG ? `<label class="nj-open"><input type="checkbox" data-n="open" ${tj.open ? 'checked' : ''}> ${who('np', 1)} видят оценки всего класса</label>
+      <button class="btn line" data-n="addst">${ic('user')} ${who('n', 1)}</button><button class="btn" data-n="col" data-v="">${ic('plus')} Колонка</button>` : ''}</div>
+    ${NJG ? `<div class="nj-mini"><span>${nPl(J.rows.length, who('n'), who('g'), who('gp'))}</span><span>${nPl(J.cols.length, 'колонка', 'колонки', 'колонок')}${J.cols.length !== mine ? ` (ваших ${mine})` : ''}</span><span class="${debtors ? 'bad' : ''}">${debtors ? `${ic('flag')} с задолженностями: ${debtors}` : 'задолженностей нет'}</span></div>
+      ${netTable(J, { edit: true, empty: 'Добавьте первую колонку', emptySub: 'Колонка - это то, за что ставится балл: лабораторная, допуск, экзамен, контрольная. ' + who('np', 1) + ' класса появятся сами, когда войдут в программу в сети, или добавьте их кнопкой «' + who('n', 1) + '».' })}`
       : `<section class="nj-empty">${ic('users')}<b>Классов пока нет</b><p>Нажмите «+ Класс» и введите номер класса - или загрузите файлы работ: классы появятся из них сами.</p></section>`}`;
 }
 /* редактор оценки и колонки - во всплывающем окне */
@@ -300,7 +309,7 @@ function netEditCell(key, cid) {
   modal(`${esc(r.fio)} · ${esc(c.title)}`, `<div class="nj-ed"><label>Балл (0-100)<input type="number" id="nj-s" min="0" max="100" step="1" value="${m.s != null ? m.s : ''}" placeholder="например, 82"><span id="nj-g" class="nj-g"></span></label>
     <label>За что<input id="nj-why" value="${esc(m.why || '')}" placeholder="Например: защита ЛР 3, ответил на все вопросы" list="nj-whyl" maxlength="160"></label>
     <div class="nj-chips">${why.map(w => `<button data-n="why" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>
-    <label>Комментарий для курсанта <small>(необязательно)</small><textarea id="nj-note" rows="2" maxlength="400" placeholder="Что исправить, что получилось">${esc(m.note || '')}</textarea></label></div>`,
+    <label>Комментарий для ${who('g')} <small>(необязательно)</small><textarea id="nj-note" rows="2" maxlength="400" placeholder="Что исправить, что получилось">${esc(m.note || '')}</textarea></label></div>`,
     `${m.s != null ? `<button class="btn ghost" data-n="cdel" data-k="${esc(key)}" data-c="${id}">${ic('trash-2')} Убрать</button>` : ''}<button class="btn" data-n="csave" data-k="${esc(key)}" data-c="${id}">${ic('check')} Сохранить ${kbd('Enter')}</button>`);
   const inp = $('#nj-s'); if (inp) { inp.focus(); inp.select(); netGradeHint(); }
 }
@@ -321,17 +330,17 @@ function chRooms() {
   const me = netMe(); if (!me) return [];
   const users = Object.values(NET.users).filter(u => u.id !== me.id), R = [];
   if (me.role === 's') {
-    if (me.group) R.push({ id: 'g:' + me.group.toLowerCase(), t: `Класс ${me.group}`, sub: 'курсанты и преподаватели', icon: 'users' });
+    if (me.group) R.push({ id: 'g:' + me.group.toLowerCase(), t: `Класс ${me.group}`, sub: who('np') + ' и преподаватели', icon: 'users' });
     R.push({ id: 'all', t: 'Кафедра', sub: 'общий чат кафедры физики', icon: 'school' });
     for (const u of users.filter(u => u.role === 't')) R.push({ id: chDm(me.id, u.id), t: u.fio, sub: 'преподаватель', icon: 'graduation-cap', peer: u.id });
     // курсанты пишут друг другу: сначала свой класс, потом остальные
     const g = (me.group || '').toLowerCase(), st = users.filter(u => u.role === 's').sort((a, b) => ((b.group || '').toLowerCase() === g) - ((a.group || '').toLowerCase() === g) || a.fio.localeCompare(b.fio, 'ru'));
-    for (const u of st) R.push({ id: chDm(me.id, u.id), t: u.fio, sub: u.group ? u.group + ' класс' : 'курсант', icon: 'user', peer: u.id });
+    for (const u of st) R.push({ id: chDm(me.id, u.id), t: u.fio, sub: u.group ? u.group + ' класс' : who('n'), icon: 'user', peer: u.id });
   } else {
     R.push({ id: 'all', t: 'Кафедра', sub: 'общий чат кафедры физики', icon: 'school' });
     for (const g of netTGroups()) R.push({ id: 'g:' + g.toLowerCase(), t: `Класс ${g}`, sub: 'весь класс', icon: 'users' });
     for (const u of users.filter(u => u.role === 't')) R.push({ id: chDm(me.id, u.id), t: u.fio, sub: 'преподаватель', icon: 'graduation-cap', peer: u.id });
-    for (const u of users.filter(u => u.role === 's').sort((a, b) => a.fio.localeCompare(b.fio, 'ru'))) R.push({ id: chDm(me.id, u.id), t: u.fio, sub: u.group ? u.group + ' класс' : 'курсант', icon: 'user', peer: u.id });
+    for (const u of users.filter(u => u.role === 's').sort((a, b) => a.fio.localeCompare(b.fio, 'ru'))) R.push({ id: chDm(me.id, u.id), t: u.fio, sub: u.group ? u.group + ' класс' : who('n'), icon: 'user', peer: u.id });
   }
   return R;
 }
@@ -369,7 +378,7 @@ function chUpdate() {
 function chActive(rooms) { return rooms.filter(r => r.id === CHR || chMsgs(r.id).length); }
 function chPick() {
   const rooms = chRooms(); if (!rooms.length) { toast('Укажите класс в профиле - тогда появятся собеседники.', 'bad'); return; }
-  const grp = [['Группы', r => !r.peer], ['Преподаватели', r => r.icon === 'graduation-cap'], ['Курсанты', r => r.icon === 'user']];
+  const grp = [['Группы', r => !r.peer], ['Преподаватели', r => r.icon === 'graduation-cap'], [who('np', 1), r => r.icon === 'user']];
   modal('Новое сообщение', `<label class="ch-find">${ic('search')}<input id="ch-find" placeholder="Найти: фамилия, имя или класс" autocomplete="off"></label>
     <div class="ch-pick">${grp.map(([h, f]) => { const a = rooms.filter(f); return a.length ? `<div class="ch-pg"><small>${h}</small>${a.map(r => `<button class="ch-r" data-n="room" data-v="${esc(r.id)}" data-q="${esc((r.t + ' ' + r.sub).toLowerCase())}"><span class="ch-ri">${ic(r.icon)}</span><span class="ch-rt"><b>${esc(r.t)}</b><small>${esc(r.sub)}</small></span></button>`).join('')}</div>` : ''; }).join('')}
     <p class="ch-nf" hidden>Никого не нашлось. Собеседники появляются, когда их компьютер в сети училища.</p></div>`);
@@ -392,10 +401,10 @@ function chPage() {
       <div class="ch-send"><textarea id="ch-in" rows="1" maxlength="2000" placeholder="${NET.on ? 'Сообщение… (Enter - отправить, Shift+Enter - новая строка)' : 'Нет сети училища: сообщение уйдёт, когда сеть появится'}"></textarea><button class="btn" data-n="send" title="Отправить (Enter)">${ic('send')}<span>Отправить</span></button></div>`
       : `<div class="ch-none">${ic('message-square-text')}<b>Сообщений пока нет</b><span>${all.length ? 'Нажмите «Написать» и выберите, кому: классу, кафедре или лично.' : 'Укажите класс в профиле - тогда появятся собеседники.'}</span>${all.length ? `<button class="btn line" data-n="new">${ic('square-pen')} Написать</button>` : ''}</div>`}</section></div></div>`;
 }
-function pgChat() { netKick(); pgHead('Чат кафедры', 'Курсанты и преподаватели кафедры физики', netStatus()); setTimeout(() => { const b = $('.ch-msgs'); if (b) b.scrollTop = b.scrollHeight; chMarkRead(CHR); netBadges(); }, 0); return PGH.h + chPage(); }
+function pgChat() { netKick(); pgHead('Чат кафедры', who('np', 1) + ' и преподаватели кафедры физики', netStatus()); setTimeout(() => { const b = $('.ch-msgs'); if (b) b.scrollTop = b.scrollHeight; chMarkRead(CHR); netBadges(); }, 0); return PGH.h + chPage(); }
 function vTeacherChat() {
   netKick();
-  ui.main.innerHTML = `<div class="head"><div><h1>Чат кафедры</h1><p class="mute">Сообщения курсантам и преподавателям: всему классу, всей кафедре или лично. Работает в сети училища.</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Чат кафедры</h1><p class="mute">Сообщения ${who('dp')} и преподавателям: всему классу, всей кафедре или лично. Работает в сети училища.</p></div><div class="sp"></div>
     <label class="nj-tname">${ic('user-pen')}<input id="nt-name" value="${esc(lsGet('fz-net-tname', ''))}" placeholder="Ваше имя в чате" maxlength="60"></label></div>${chPage()}`;
   setTimeout(() => { const b = $('.ch-msgs'); if (b) b.scrollTop = b.scrollHeight; chMarkRead(CHR); }, 0);
 }
@@ -422,7 +431,7 @@ document.addEventListener('click', e => {
     case 'cell': if (SCREEN === 'teacher') netEditCell(k, c); else netCellInfo(netClass(netMe().group), k, c); break;
     case 'grp': NJG = v; render(); break;
     case 'addgrp': netPrompt('Номер класса', '', g => { g = netGroup(g); if (!g) return; NJG = g; const j = netTJ(g); netTJSave(j); render(); }); break;
-    case 'addst': netPrompt('Фамилия, имя, отчество курсанта', '', fio => { fio = String(fio || '').trim(); if (!fio) return; const j = netTJ(NJG), key = netKeyOf(fio, NJG); if (!j.roster.some(r => r.key === key)) j.roster.push({ key, fio }); netTJSave(j); render(); }); break;
+    case 'addst': netPrompt('Фамилия, имя, отчество ' + who('g'), '', fio => { fio = String(fio || '').trim(); if (!fio) return; const j = netTJ(NJG), key = netKeyOf(fio, NJG); if (!j.roster.some(r => r.key === key)) j.roster.push({ key, fio }); netTJSave(j); render(); }); break;
     case 'col': netEditCol(v); break;
     case 'colsave': { const t = $('#nj-ct').value.trim(); if (!t) { $('#nj-ct').focus(); return; }
       const j = netTJ(NJG), x = { id: v || netId(Date.now() + t).slice(0, 8), title: t, kind: $('#nj-ck').value, topic: $('#nj-cp').value.trim(), date: $('#nj-cd').value, due: $('#nj-cu').value };

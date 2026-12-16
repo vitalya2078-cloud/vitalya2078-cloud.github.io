@@ -169,7 +169,7 @@ function tbImgData(im) {
 }
 document.addEventListener('change', e => {
   const t = e.target; if (SCREEN !== 'teacher' || !TBE) return;
-  if (t.id === 'tb-imgf') { const f = t.files && t.files[0]; t.value = ''; tbImgRead(f, 1000, im => { TBE.img = tbImgData(im); render(); toast(`${ic('circle-check')} Картинка добавлена - курсант увидит её под условием`); }); }
+  if (t.id === 'tb-imgf') { const f = t.files && t.files[0]; t.value = ''; tbImgRead(f, 1000, im => { TBE.img = tbImgData(im); render(); toast(`${ic('circle-check')} Картинка добавлена - ${who('n')} увидит её под условием`); }); }
   if (t.id === 'tb-ocrf') { const f = t.files && t.files[0]; t.value = ''; tbImgRead(f, 2400, im => {
     const m = $('#tb-amsg'); if (m) m.innerHTML = `<span class="mute">${ic('loader')} Читаю текст с картинки…</span>`;
     fzChunk('helper').then(okc => { if (!okc || typeof hpOcr !== 'function') throw new Error('нет распознавания');
@@ -207,5 +207,5 @@ function tbAutoHtml(E) {
 }
 function tbImgHtml(E) {
   return `<div class="tb-img">${E.img ? `<img src="${E.img}" alt="Рисунок к задаче"><button class="btn ghost" data-t="tb-img">${ic('image')} Заменить</button><button class="btn ghost" data-t="tb-imgdel">${ic('trash-2')} Убрать</button>`
-    : `<button class="btn line" data-t="tb-img">${ic('paperclip')} Картинка к задаче</button><small class="mute">рисунок, схема или график - курсант увидит под условием</small>`}<input type="file" id="tb-imgf" accept="image/png,image/jpeg,image/bmp,image/webp,image/gif" hidden></div>`;
+    : `<button class="btn line" data-t="tb-img">${ic('paperclip')} Картинка к задаче</button><small class="mute">рисунок, схема или график - ${who('n')} увидит под условием</small>`}<input type="file" id="tb-imgf" accept="image/png,image/jpeg,image/bmp,image/webp,image/gif" hidden></div>`;
 }

@@ -467,7 +467,7 @@ function continueFrom(text) {
   if (/"format"\s*:\s*"fz-plan"/.test(text.slice(0, 200))) return plImport(text);
   if (/"format"\s*:\s*"fz-qfix"/.test(text.slice(0, 200))) return qfImport(text);
   if (/"format"\s*:\s*"fz-backup"/.test(text.slice(0, 200))) return fzBackupLoad(text);
-  if (/"format"\s*:\s*"fz-asg"/.test(text.slice(0, 200))) return SCREEN === 'teacher' ? toast('Файл заданий открывает курсант на своём компьютере.', 'bad') : asgImport(text);
+  if (/"format"\s*:\s*"fz-asg"/.test(text.slice(0, 200))) return SCREEN === 'teacher' ? toast('Файл заданий открывает ' + who('n') + ' на своём компьютере.', 'bad') : asgImport(text);
   if (/"format"\s*:\s*"fz-tasks"/.test(text.slice(0, 200))) return fzChunk('work').then(() => SCREEN === 'teacher' ? tbImportFile(text) : tkImportFile(text));
   const r = unpackResult(text);
   if (r.err) return toast(r.err, 'bad');
@@ -475,7 +475,7 @@ function continueFrom(text) {
   if (r.d.kind === 'task') return toast('Это файл решения задачи - его открывает преподаватель в режиме преподавателя.', 'bad');
   if (r.d.kind === 'exam') return toast('Это файл результата экзамена — его открывает преподаватель в режиме преподавателя.', 'bad');
   const S = r.d.state; if (S.v !== 1) return toast('Файл от другой версии работы.', 'bad');
-  const fio = (S.fio || r.d.student.fio || 'Курсант').trim(), group = (S.group || r.d.student.group || '').trim();
+  const fio = (S.fio || r.d.student.fio || who('n', 1)).trim(), group = (S.group || r.d.student.group || '').trim();
   let p = profiles().find(x => x.fio.toLowerCase() === fio.toLowerCase() && (x.group || '') === group);
   const put = q => { store.set(LABS[r.d.lab || 3].key(q.id), S); toast(`Работа «${esc(fio)}» загружена из файла`); openProfile(q, false, r.d.lab || 3); };
   if (p) { const cur = profileState(p); if (cur && (cur.max || 0) > (S.max || 0)) return fzAsk(`У «${esc(fio)}» на этом компьютере работа продвинута дальше, чем в файле.`, () => put(p), { title: 'Заменить работу?', yes: 'Заменить', danger: true }); }

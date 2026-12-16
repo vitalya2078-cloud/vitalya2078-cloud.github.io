@@ -446,7 +446,7 @@ function vTeacherOrg() {
       <p class="mute small mt">Пустое поле — значение для выбранного типа (оно показано серым). Всё сохраняется само.</p></section>
     <section class="fz-tile"><h2>${ic('eye')} Как будет в программе</h2>
       ${row('Обучающиеся', `${who('np')} · нет ${who('gp')} · ${who('dp')}`)}${row('Учебная группа', grpW('n'))}${row('Меню кабинета', `«Работы ${who('gp')}», «${who('np', 1)}»`)}${row('Шапка меню', `Физпрактикум · ${esc(orgShort())}`)}
-      <p class="mute small mt">Пока профиль действует на этом компьютере. На компьютеры класса он будет попадать сам — это следующий шаг (TODO п. 118). Тексты конспектов, Помощника и руководств переведём позже, по этапам.</p></section></div>`;
+      <p class="mute small mt">${o.from ? `Профиль получен по сети училища от преподавателя ${esc(o.from)}. ` : ''}Профиль сам уходит на компьютеры класса по сети училища: программа и Помощник называют обучающихся так, как выбрано здесь.</p></section></div>`;
 }
 document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('[data-org]'); if (!i) return; orgSet(i.dataset.org, i.value.trim()); render(); });
 

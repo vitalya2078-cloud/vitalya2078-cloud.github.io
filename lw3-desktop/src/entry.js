@@ -50,7 +50,7 @@ function pgEntry() {
   const a = entryAtt();
   if (!a) return pgHead('Входной контроль', 'Школьная физика 7–11 классов: что вы помните перед курсом') +
     `<div class="ec-wrap"><section class="fz-tile ec-start"><span class="fz-n">Входной контроль</span><h2>${ENTRY_N} вопросов по всем разделам школьной физики</h2>
-      <ul class="ec-rules"><li>${ic('list-checks')}<span>По 2–3 вопроса из каждого из 12 разделов, с 7 по 11 класс. У каждого курсанта свой набор вопросов.</span></li>
+      <ul class="ec-rules"><li>${ic('list-checks')}<span>По 2–3 вопроса из каждого из 12 разделов, с 7 по 11 класс. У каждого ${who('g')} свой набор вопросов.</span></li>
         <li>${ic('timer')}<span>На вопрос — 1–2 минуты. Вернуться к предыдущему вопросу нельзя.</span></li>
         <li>${ic('lock')}<span><b>Попытка одна.</b> Если закрыть программу, контроль засчитается с данными ответами.</span></li>
         <li>${ic('graduation-cap')}<span>Результат увидит преподаватель: по нему видно, с чем вы пришли на курс, и как потом вырастут оценки.</span></li></ul>
@@ -145,18 +145,18 @@ function vTeacherEntry() {
     ${groups.length > 1 ? `<div class="ttabs mb"><button data-t="egroup" data-v="" class="${TEG ? '' : 'on'}">Все классы</button>${groups.map(g => `<button data-t="egroup" data-v="${esc(g)}" class="${TEG === g ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>` : ''}
     <div class="stats${rows.length ? '' : ' none'}"><div class="stat"><small>Прошли контроль</small><b>${rows.length}</b></div><div class="stat"><small>Средний балл</small><b>${avg == null ? '—' : avg}</b></div>
       <div class="stat"><small>Динамика: выходной или экзамены</small><b>${dAvg == null ? '—' : tDelta(dAvg)}</b></div><div class="stat"><small>Слабые разделы класса</small><b class="ec-wk">${weak.length ? weak.map(c => `<span title="${esc(c.s.t)}">${esc(c.s.t.split(/[,:]/)[0])} · ${c.p} %</span>`).join('<br>') : '—'}</b></div></div>
-    ${rows.length ? `<div class="ec-tgrid mt"><section class="card ec-tbl" style="padding:0"><table class="tt"><tr><th>Курсант</th><th>Класс</th><th>Дата</th><th>Входной</th><th title="Цвет — доля верных ответов по разделам с 7 по 11 класс">По разделам</th><th title="Выходной контроль в конце курса: те же разделы, другие вопросы">Выходной</th><th title="Итоговый экзамен, а если его нет — средний лучший балл по экзаменам тем">Курс</th><th title="Выходной минус входной, а пока выходного нет - экзамены курса минус входной">Динамика</th></tr>
+    ${rows.length ? `<div class="ec-tgrid mt"><section class="card ec-tbl" style="padding:0"><table class="tt"><tr><th>${who('n', 1)}</th><th>Класс</th><th>Дата</th><th>Входной</th><th title="Цвет — доля верных ответов по разделам с 7 по 11 класс">По разделам</th><th title="Выходной контроль в конце курса: те же разделы, другие вопросы">Выходной</th><th title="Итоговый экзамен, а если его нет — средний лучший балл по экзаменам тем">Курс</th><th title="Выходной минус входной, а пока выходного нет - экзамены курса минус входной">Динамика</th></tr>
       ${rows.map(x => `<tr class="r" data-t="eopen" data-v="${esc(x.k)}"><td><div style="display:flex; gap:10px; align-items:center">${ava(x.fio)}<b>${esc(x.fio)}</b></div></td><td>${esc(x.group)}</td><td data-s="${x.a.date ? +new Date(x.a.date) : ''}">${x.a.date ? new Date(x.a.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : ''}</td>
         <td><div class="ec-in"><span class="fz-best g${x.a.grade}">${x.a.score} · «${x.a.grade}»</span>${x.src === 'net' ? ' <span class="pill" title="Сводка пришла по сети училища, без файла с подписью">сеть</span>' : x.auth ? '' : x.old ? ' <span class="pill warn" title="Файл подписан программой версии до 2.23">до 2.23</span>' : ' <span class="pill bad">изменён</span>'}${x.a.aborted ? ' <span class="pill bad">прерван</span>' : ''}</div></td>
         <td>${cells(x)}</td><td>${x.exit ? `<span class="fz-best g${x.exit.grade}">${x.exit.score}</span>` : '<span class="mute">—</span>'}</td><td class="n">${x.course == null ? '<span class="mute">—</span>' : `${x.course}<small class="mute"> ${x.fin != null ? 'итог.' : 'темы'}</small>`}</td><td>${tDelta(x.delta)}</td></tr>`).join('')}</table></section>
       <section class="card ec-cls"><h3>Класс по разделам</h3>${C.map(c => `<div class="ec-sec ${entryLvl(c.p)}"><span class="ec-g">${c.s.g}</span><span class="ec-t" title="${esc(entrySecName(c.s))}">${esc(c.s.t)}</span><b>${c.p == null ? '—' : c.p + ' %'}</b><span class="fz-bar"><i style="width:${c.p == null ? 0 : Math.max(3, c.p)}%"></i></span></div>`).join('')}
         <p class="mute small">Зелёный — 75 % и выше, жёлтый — 50–74 %, красный — меньше половины верных ответов.</p></section></div>`
-      : `<section class="card mt"><p class="mute center" style="padding:30px">Результатов входного контроля пока нет. Курсанты проходят его в разделе «Входной контроль»; файл результата сам уходит в папку класса, а в сети училища сводка приходит сюда без файлов.</p></section>`}`;
+      : `<section class="card mt"><p class="mute center" style="padding:30px">Результатов входного контроля пока нет. ${who('np', 1)} проходят его в разделе «Входной контроль»; файл результата сам уходит в папку класса, а в сети училища сводка приходит сюда без файлов.</p></section>`}`;
 }
 function tEntryOpen(k) {
   const x = tEntryList().find(y => y.k === k); if (!x) return;
   if (x.src === 'file') { TVIEW = tViewRows('entry'); return tOpenExam(TVIEW[x.i]); }
-  modal(`${esc(x.fio)} · ${esc(x.group)} · входной контроль`, `<p class="pill" style="margin-bottom:12px">Сводка по сети училища: ответы по вопросам — в файле результата курсанта</p>
+  modal(`${esc(x.fio)} · ${esc(x.group)} · входной контроль`, `<p class="pill" style="margin-bottom:12px">Сводка по сети училища: ответы по вопросам — в файле результата ${who('g')}</p>
     <div class="stats"><div class="stat"><small>Баллы</small><b>${x.a.score}</b></div><div class="stat"><small>Оценка</small><b>«${x.a.grade}» ${GRADE_T[x.a.grade] || ''}</b></div><div class="stat"><small>Верно</small><b>${x.a.right} из ${x.a.n}</b></div></div>${entrySecHtml(x.sec)}`);
 }
 function tCsvEntry() {
@@ -176,8 +176,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-t]'); if (!b || SCREEN !== 'teacher') return; const d = b.dataset;
   if (d.t === 'egroup') { TEG = d.v; render(); }
   else if (d.t === 'eopen') tEntryOpen(d.v);
-  else if (d.t === 'exitopen') { const p = plLocal(); if (!p) return toast('Выходной контроль открывается через план занятий: составьте план (раздел «План занятий»), и он уйдёт курсантам по сети или файлом. Без плана контроль откроется сам после итогового экзамена.', 'bad');
-    p.exit = !p.exit; plSave(p); toast(p.exit ? 'Выходной контроль открыт: курсанты увидят его, когда получат план (по сети - сразу, иначе - файлом плана).' : 'Выходной контроль закрыт.'); render(); }
+  else if (d.t === 'exitopen') { const p = plLocal(); if (!p) return toast('Выходной контроль открывается через план занятий: составьте план (раздел «План занятий»), и он уйдёт ' + who('dp') + ' по сети или файлом. Без плана контроль откроется сам после итогового экзамена.', 'bad');
+    p.exit = !p.exit; plSave(p); toast(p.exit ? 'Выходной контроль открыт: ' + who('np') + ' увидят его, когда получат план (по сети - сразу, иначе - файлом плана).' : 'Выходной контроль закрыт.'); render(); }
   else if (d.t === 'ecsv') saveFile(`Входной_контроль_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '-')}.csv`, tCsvEntry(), 'csv', 'Таблица для Excel');
-  else if (d.t === 'ereset') { const p = profiles().find(x => x.id === d.v); if (p) fzAsk('Прежний результат останется в истории, а курсант сможет пройти входной контроль ещё раз (с новым набором вопросов).', () => { entryReset(p.id); render(); toast('Входной контроль можно пройти заново'); }, { title: `Разрешить «${esc(p.fio)}» пройти контроль заново?`, yes: 'Разрешить', icon: 'rotate-ccw' }); }
+  else if (d.t === 'ereset') { const p = profiles().find(x => x.id === d.v); if (p) fzAsk('Прежний результат останется в истории, а ' + who('n') + ' сможет пройти входной контроль ещё раз (с новым набором вопросов).', () => { entryReset(p.id); render(); toast('Входной контроль можно пройти заново'); }, { title: `Разрешить «${esc(p.fio)}» пройти контроль заново?`, yes: 'Разрешить', icon: 'rotate-ccw' }); }
 });

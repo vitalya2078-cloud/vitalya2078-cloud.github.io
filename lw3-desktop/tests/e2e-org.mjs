@@ -29,6 +29,34 @@ for (const [vw, vh] of [[1366, 768], [1920, 1080]]) {
   await page.fill('[data-org="short"]', ''); await page.press('[data-org="short"]', 'Tab'); await W(100);
   await page.click('[data-t="org-kind"][data-v="vvmu"]'); await W(200);
   ok(await page.evaluate(() => orgShort().includes('Нахимова') && who('gp') === 'курсантов'), 'не вернулось к училищу');
+  if (vw === 1366) {
+    // школа: Помощник и готовые тексты говорят «ученик», вопрос про ученика понимается как про курсанта
+    await page.click('[data-t="org-kind"][data-v="school"]'); await W(150);
+    ok(await page.evaluate(() => orgTxt('Курсанты и курсантам; курсант забыл, у курсантов, с курсантом') === 'Ученики и ученикам; ученик забыл, у учеников, с учеником'), 'orgTxt: школа');
+    await page.click('[data-hpbtn]'); await page.waitForSelector('#hp-q', { state: 'visible' }); await W(300);
+    const k = await page.locator('.hp-m.a:not(.typing)').count(); await page.fill('#hp-q', 'как посмотреть работу ученика'); await page.keyboard.press('Enter');
+    await page.waitForFunction(k => document.querySelectorAll('.hp-m.a:not(.typing)').length > k, k); await W(100);
+    const ans = await page.locator('.hp-m.a:not(.typing)').last().innerText();
+    ok(/учеников/.test(ans) && !/курсант/i.test(ans), 'Помощник в школе говорит не «ученик»: ' + ans);
+    await page.keyboard.press('Escape'); await W(200);
+    // профиль уходит по сети училища: преподаватель пишет подписанный файл, компьютер ученика его принимает
+    await page.evaluate(async () => { localStorage.setItem('fz-net-demo', '1'); NET.demo = true; await netSync(true); });
+    const fs = await page.evaluate(() => localStorage.getItem('fz-net-demo-fs'));
+    const m = JSON.parse(fs || '{}'), fo = Object.keys(m).find(k => k.startsWith('fzn-o-'));
+    ok(fo && JSON.parse(m[fo]).org.kind === 'school', 'профиль не ушёл в сеть училища');
+    const sp = await b.newPage({ viewport: { width: vw, height: vh } }); sp.on('pageerror', e => errors.push(e.message));
+    await sp.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
+    await sp.evaluate(fs => { localStorage.clear(); localStorage.setItem('fz-net-demo', '1'); localStorage.setItem('fz-net-demo-fs', fs); }, fs);
+    await sp.reload({ waitUntil: 'networkidle' }); await sp.waitForTimeout(400);
+    await sp.evaluate(async () => { NET.demo = true; await netSync(true); }); await sp.waitForTimeout(200);
+    ok(await sp.evaluate(() => orgP().kind === 'school' && who('np') === 'ученики' && JSON.parse(localStorage.getItem('fz-org')).from !== undefined), 'компьютер ученика не принял профиль');
+    // подделка: изменённый файл без верной подписи не принимается
+    const bad = JSON.parse(m[fo]); bad.org.kind = 'vuz'; bad.at = new Date(Date.now() + 60000).toISOString(); m[fo] = JSON.stringify(bad);
+    await sp.evaluate(async fs => { localStorage.setItem('fz-net-demo-fs', fs); await netSync(true); }, JSON.stringify(m));
+    ok(await sp.evaluate(() => orgP().kind === 'school'), 'принят подменённый профиль');
+    await sp.close();
+    await page.evaluate(() => { localStorage.removeItem('fz-net-demo'); NET.demo = false; });
+  }
   await page.close();
 }
 ok(!errors.length, 'ошибки страницы: ' + errors.join('; '));

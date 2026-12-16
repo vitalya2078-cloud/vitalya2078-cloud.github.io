@@ -165,7 +165,7 @@ function hpSave() {
   if (hpFullOn()) hpSideDraw();
 }
 function hpTex(s) {   // текст ответа: **жирный**, $формула$ (KaTeX, если уже загружен; иначе как есть)
-  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\$([^$]+)\$/g, (m, t) => hpK(t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), false));
+  return esc(orgTxt(s)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\$([^$]+)\$/g, (m, t) => hpK(t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), false));
 }
 function hpK(t, disp) {
   if (window.katex) { try { return window.katex.renderToString(t, { throwOnError: false, displayMode: disp }); } catch (e) { /* ниже - как текст */ } }
@@ -181,7 +181,7 @@ function hpDraw() {
         ${(x.m.links || []).length ? `<div class="hp-ln">${x.m.links.slice(0, 3).map(l => `<button data-hp="note" data-n="${esc(l.note)}" data-s="${esc(l.s || '')}">${ic('book-open')} ${esc(l.h || 'Конспект')}</button>`).join('')}</div>` : ''}
         ${x.m.solveQ && !hpFullOn() ? `<div class="hp-ln"><button data-hp="tofull" data-q="${esc(x.m.solveQ)}">${ic('maximize-2')} Решить в полном чате</button></div>` : ''}
         ${x.m.go ? `<div class="hp-ln"><button data-hp="go" data-g="${esc(x.m.go)}">${ic('chevron-right')} Открыть</button></div>` : ''}
-        ${i === last && (x.m.chips || []).length ? `<div class="hp-ch">${x.m.chips.map(c => `<button data-hp="chip" data-q="${esc(c.q)}">${esc(c.t)}</button>`).join('')}</div>` : ''}</div>`).join('')
+        ${i === last && (x.m.chips || []).length ? `<div class="hp-ch">${x.m.chips.map(c => `<button data-hp="chip" data-q="${esc(c.q)}">${esc(orgTxt(c.t))}</button>`).join('')}</div>` : ''}</div>`).join('')
     + (HPBUSY ? `<div class="hp-m a typing"><i></i><i></i><i></i>${typeof HPBUSY === 'string' ? `<span>${esc(HPBUSY)}</span>` : ''}</div>` : '');
   // длинный ответ (решение задачи) - показать с начала, короткий - прокрутить вниз
   const bottom = L => { const m = L.lastElementChild; if (m && !m.classList.contains('wnb')) { L.scrollTop = L.scrollHeight; return; } L.scrollTop = m && m.offsetHeight > L.clientHeight - 40 ? m.offsetTop - 12 : L.scrollHeight; };

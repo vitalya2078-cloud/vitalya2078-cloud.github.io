@@ -33,8 +33,8 @@ const safeName = s => String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '').repla
 /* отметка подлинности в таблицах преподавателя: подлинный / подпись до 2.23 / изменён */
 function sigPill(auth, old) {
   if (auth) return `<span class="pill ok">${ic('circle-check')} подлинный</span>`;
-  if (old) return `<span class="pill warn" title="Файл подписан программой версии до 2.23: тогда ключ подписи был в открытом коде. Сверьте результат с курсантом.">${ic('triangle-alert')} подпись до 2.23</span>`;
+  if (old) return `<span class="pill warn" title="Файл подписан программой версии до 2.23: тогда ключ подписи был в открытом коде. Сверьте результат с ${who('i')}.">${ic('triangle-alert')} подпись до 2.23</span>`;
   return `<span class="pill bad">${ic('circle-x')} изменён</span>`;
 }
 const sigWord = (auth, old) => auth ? 'подлинный' : old ? 'подпись до 2.23' : 'ИЗМЕНЁН';
-const sigWarn = (auth, old) => auth ? '' : old ? `<p class="pill warn" style="margin-bottom:12px">${ic('triangle-alert')} Файл подписан программой версии до 2.23 — сверьте результат с курсантом</p>` : `<p class="pill bad" style="margin-bottom:12px">${ic('circle-x')} Файл изменён после сохранения в программе — результат не подтверждён</p>`;
+const sigWarn = (auth, old) => auth ? '' : old ? `<p class="pill warn" style="margin-bottom:12px">${ic('triangle-alert')} Файл подписан программой версии до 2.23 — сверьте результат с ${who('i')}</p>` : `<p class="pill bad" style="margin-bottom:12px">${ic('circle-x')} Файл изменён после сохранения в программе — результат не подтверждён</p>`;

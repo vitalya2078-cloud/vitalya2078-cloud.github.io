@@ -71,13 +71,13 @@ function fltDraw(cv) {
     const lab = fltShort(s.fio), tw = c.measureText(lab).width, lxp = Math.min(W - tw - 8, x + 38 * sc);
     c.fillStyle = 'rgba(8,24,48,.55)'; c.fillRect(lxp - 4, y - 8 * sc - 8, tw + 8, 16); c.fillStyle = '#fff'; c.fillText(lab, lxp, y - 8 * sc);
   });
-  if (FLT.data.demo) { c.font = '600 12px "Golos UI", system-ui'; const dm = 'Демо-класс: загрузите файлы работ - здесь поплывут ваши курсанты', dw = c.measureText(dm).width + 20; c.fillStyle = 'rgba(8,24,48,.6)'; c.fillRect(W / 2 - dw / 2, hz - 34, dw, 24); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(dm, W / 2, hz - 22); }
+  if (FLT.data.demo) { c.font = '600 12px "Golos UI", system-ui'; const dm = 'Демо-класс: загрузите файлы работ - здесь поплывут ваши ' + who('np'), dw = c.measureText(dm).width + 20; c.fillStyle = 'rgba(8,24,48,.6)'; c.fillRect(W / 2 - dw / 2, hz - 34, dw, 24); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(dm, W / 2, hz - 22); }
   return true;
 }
 function fltLoop() { cancelAnimationFrame(FLT.raf); const go = () => { const cv = $('#flt-full canvas') || $('#flt-cv'); if (!cv || !fltDraw(cv)) { FLT.raf = 0; return; } FLT.raf = requestAnimationFrame(go); }; FLT.raf = requestAnimationFrame(go); }
 function vTeacherFleet() {
   const all = tJournal(), groups = [...new Set(all.map(x => x.group).filter(Boolean))]; FLT.data = null;
-  ui.main.innerHTML = `<div class="head"><div><h1>Флот класса</h1><p class="mute">Каждый курсант - корабль: ход прибавляют защищённые работы, экзамены по темам и итоговый экзамен (флаг на мачте: золото - «5», серебро - «4», бронза - «3»). По загруженным файлам; обновляется сам.</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Флот класса</h1><p class="mute">Каждый ${who('n')} - корабль: ход прибавляют защищённые работы, экзамены по темам и итоговый экзамен (флаг на мачте: золото - «5», серебро - «4», бронза - «3»). По загруженным файлам; обновляется сам.</p></div><div class="sp"></div>
       <button class="btn" data-flt="full">${ic('maximize-2')} Режим проектора</button></div>
     ${groups.length > 1 ? `<div class="ttabs mb"><button data-t="jgroup" data-v="" class="${TJG ? '' : 'on'}">Все классы</button>${groups.map(g => `<button data-t="jgroup" data-v="${esc(g)}" class="${TJG === g ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>` : ''}
     <section class="card flt-card"><canvas id="flt-cv"></canvas></section>`;

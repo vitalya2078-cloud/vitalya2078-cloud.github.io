@@ -30,17 +30,39 @@ const ORG_KINDS = {
 };
 const ORG_KEY = 'fz-org', ORG_TXT = ['short', 'school', 'dept', 'min', 'city'];
 // профиль: пресет типа + то, что преподаватель вписал сам (пустое поле - значение пресета)
+let ORG_C = null;   // профиль читается на каждом слове - держим разобранным, сбрасываем при изменении
 function orgP() {
+  if (ORG_C) return ORG_C;
   const o = (typeof store !== 'undefined' && store.get(ORG_KEY, null)) || {}, kind = ORG_KINDS[o.kind] ? o.kind : 'vvmu', P = Object.assign({ kind }, ORG_KINDS[kind]);
   ORG_TXT.forEach(k => { if (typeof o[k] === 'string' && o[k].trim()) P[k] = o[k].trim(); });
+  if (typeof store !== 'undefined') ORG_C = P;
   return P;
 }
-function orgSet(k, v) { const o = store.get(ORG_KEY, null) || {}; if (v === '' || v == null) delete o[k]; else o[k] = v; store.set(ORG_KEY, o); }
+function orgSet(k, v) {
+  const o = store.get(ORG_KEY, null) || {}; if (v === '' || v == null) delete o[k]; else o[k] = v;
+  o.at = new Date().toISOString(); delete o.from; store.set(ORG_KEY, o); ORG_C = null;
+  if (typeof netLocSet === 'function') netLocSet('odirty', true);   // сеть училища: профиль уйдёт на компьютеры класса (net.js)
+}
+// профиль от преподавателя по сети училища: подпись ключом программы, новее своего - принять (TODO п. 118)
+const orgSig = d => hmac256(SIG_KEY, JSON.stringify(['fzn-org', d.org || {}, d.at || '', d.by || '']));
+function orgFromNet(d) {
+  const o = store.get(ORG_KEY, null) || {}; if (!d || !d.org || String(d.at || '') <= String(o.at || '')) return false;
+  const n = {}; ['kind'].concat(ORG_TXT).forEach(k => { if (typeof d.org[k] === 'string') n[k] = d.org[k]; });
+  n.at = d.at; n.from = d.by || ''; store.set(ORG_KEY, n); ORG_C = null; return true;
+}
 const orgCap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 // who('gp') - «курсантов» / «учеников» / «студентов»; who('np', 1) - «Курсанты»; grpW('p') - «классе» / «группе»
 const who = (f = 'n', up) => { const s = ORG_W[orgP().who][f] || ''; return up ? orgCap(s) : s; };
 const grpW = (f = 'n', up) => { const s = ORG_W[orgP().grp][f] || ''; return up ? orgCap(s) : s; };
 const orgShort = () => { const P = orgP(); return P.short || P.t; };
+// готовый текст (карта знаний Помощника, методические указания УМК): «курсант» в любом падеже - слово из профиля
+const ORG_END = { '': 'n', 'ы': 'np', 'а': 'g', 'ов': 'gp', 'у': 'd', 'ам': 'dp', 'ом': 'i', 'ами': 'ip', 'е': 'p', 'ах': 'pp' };
+// обратно: вопрос Помощнику про ученика или студента - его карта знаний написана словом «курсант»
+const orgIn = s => String(s || '').replace(/(^|[^А-Яа-яЁё])([УуСс])(ченик|тудент)(ами|ах|ам|ов|ом|и|ы|а|у|е)?(?![А-Яа-яЁё])/g, (m, pre, c, w, e = '') => pre + (c === 'У' || c === 'С' ? 'К' : 'к') + 'урсант' + (e === 'и' ? 'ы' : e));
+function orgTxt(s) {
+  if (!s || orgP().who === 'kursant') return s;
+  return String(s).replace(/(^|[^А-Яа-яЁё])([Кк])урсант(ами|ах|ам|ов|ом|ы|а|у|е)?(?![А-Яа-яЁё])/g, (m, pre, k, e) => pre + who(ORG_END[e || ''], k === 'К'));
+}
 
 /* ---------- учётные записи ---------- */
 const pwHash = (salt, pw) => { let h = sha256(salt + '|' + pw); for (let i = 0; i < 1200; i++) h = sha256(h + salt); return h; };
@@ -238,7 +260,7 @@ function packExam(att) {
     state: Object.assign({ v: 1, fio: PROFILE.fio, group: PROFILE.group || '', exam: att }, typeof qrMine === 'function' && qrMine().length ? { qrep: qrMine().slice(-30).map(({ id, why, t, at }) => ({ id, why, t, at })) } : {}), summary: { score: att.score, grade: att.grade, right: att.right, n: att.n } };
   return JSON.stringify(Object.assign({}, body, { sig: hmac256(SIG_KEY, JSON.stringify(body)) }));
 }
-const examFileName = att => `${att.topic === 'entry' ? 'Входной_контроль' : att.topic === 'exit' ? 'Выходной_контроль' : 'Экзамен_' + (att.topic === 'final' ? 'итоговый' : 'тема' + att.topic)}_${safeName(PROFILE.fio) || 'курсант'}${PROFILE.group ? '_' + safeName(PROFILE.group) : ''}.lw3`;
+const examFileName = att => `${att.topic === 'entry' ? 'Входной_контроль' : att.topic === 'exit' ? 'Выходной_контроль' : 'Экзамен_' + (att.topic === 'final' ? 'итоговый' : 'тема' + att.topic)}_${safeName(PROFILE.fio) || who('n')}${PROFILE.group ? '_' + safeName(PROFILE.group) : ''}.lw3`;
 
 /* ---------- О программе: aboutHtml() — в about-win.js ---------- */
 const devsHtml = () => `<div class="fz-devlist"><p class="mute">${esc(ORG.devsNote[0].toUpperCase() + ORG.devsNote.slice(1))}</p>${ORG.devs.map(d => `<div class="fz-dev">${ava(d.split(' ').slice(-2, -1)[0] || d)}<b>${esc(d)}</b></div>`).join('')}<p class="mute small">${esc(ORG.dept)}, ${esc(ORG.school)}</p></div>`;

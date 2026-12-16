@@ -69,19 +69,19 @@ function asgDoneBy(x) {   // кто из класса отметил (по се�
 }
 function vTeacherAsg() {
   const L = asgOwn().filter(x => !x.del).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  ui.main.innerHTML = `<div class="head"><div><h1>Задания</h1><p class="mute">Задание классу или одному курсанту со сроком: курсант увидит его первым на главной («Что делать сейчас») и отметит «Сделано». Доходит по сети училища или файлом заданий (курсант открывает его через «Открыть файл работы»).</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="head"><div><h1>Задания</h1><p class="mute">Задание классу или одному ${who('d')} со сроком: ${who('n')} увидит его первым на главной («Что делать сейчас») и отметит «Сделано». Доходит по сети училища или файлом заданий (${who('n')} открывает его через «Открыть файл работы»).</p></div><div class="sp"></div>
       ${L.length ? `<button class="btn line" data-t="asgfile">${ic('download')} Файл заданий</button>` : ''}<button class="btn" data-t="asgnew">${ic('plus')} Новое задание</button></div>
     <section class="card mt" style="padding:0; overflow:hidden">${L.length ? `<table class="tt asg-t"><tr><th>Задание</th><th>Кому</th><th>Срок</th><th>Сделали</th><th></th></tr>
       ${L.map(x => { const s = asgDoneBy(x); return `<tr><td><span class="asg-k">${ic(asgKinds[x.k][0])}</span> ${esc(asgText(x))}</td><td>${esc(asgWhoTxt(x.to))}</td>
         <td class="${x.due && asgLate(x.due) ? 'bad' : ''}" data-s="${x.due ? +new Date(x.due) || '' : ''}">${x.due ? esc(asgDueTxt(x.due)) : '<span class="mute">без срока</span>'}</td>
         <td class="num">${s.n ? `${s.d} из ${s.n}` : '<span class="mute" title="Отметки приходят по сети училища">-</span>'}</td>
         <td><button class="btn ghost" data-t="asgdel" data-v="${x.id}" title="Снять задание">${ic('trash-2')}</button></td></tr>`; }).join('')}</table>`
-      : `<div class="asg-empty">${ic('clipboard-list')}<h2>Заданий пока нет</h2><p class="mute">Например: «к четвергу задачи 3–5 темы 2 и самопроверка» - классу 103 или одному курсанту.</p><button class="btn line" data-t="asgnew">${ic('plus')} Новое задание</button></div>`}</section>`;
+      : `<div class="asg-empty">${ic('clipboard-list')}<h2>Заданий пока нет</h2><p class="mute">Например: «к четвергу задачи 3–5 темы 2 и самопроверка» - классу 103 или одному ${who('d')}.</p><button class="btn line" data-t="asgnew">${ic('plus')} Новое задание</button></div>`}</section>`;
 }
 function asgNewModal() {
   const gs = typeof netTGroups === 'function' ? netTGroups() : [], kids = typeof tClass === 'function' ? tClass('') : [];
-  const to = `<option value="">Всем курсантам</option>${gs.map(g => `<option value="g:${esc(g)}">Класс ${esc(g)}</option>`).join('')}
-    ${gs.map(g => { const K = kids.filter(k => k.group === g); return K.length ? `<optgroup label="Курсант, класс ${esc(g)}">${K.map(k => `<option value="k:${esc(k.key)}">${esc(k.fio)}</option>`).join('')}</optgroup>` : ''; }).join('')}`;
+  const to = `<option value="">Всем ${who('dp')}</option>${gs.map(g => `<option value="g:${esc(g)}">Класс ${esc(g)}</option>`).join('')}
+    ${gs.map(g => { const K = kids.filter(k => k.group === g); return K.length ? `<optgroup label="${who('n', 1)}, класс ${esc(g)}">${K.map(k => `<option value="k:${esc(k.key)}">${esc(k.fio)}</option>`).join('')}</optgroup>` : ''; }).join('')}`;
   const topics = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   const what = `<optgroup label="Задачи и самопроверка">${topics.map(t => `<option value="task:${t}">Задачи по теме ${t}: ${esc(plTopic(t))}</option>`).join('')}${topics.map(t => `<option value="test:${t}">Самопроверка по теме ${t}</option>`).join('')}</optgroup>
     <optgroup label="Конспекты">${topics.map(t => `<option value="note:${t}">Конспект темы ${t}: ${esc(plTopic(t))}</option>`).join('')}</optgroup>
@@ -107,7 +107,7 @@ document.addEventListener('click', e => {
   const t = b.dataset.t;
   if (t === 'asgnew') asgNewModal();
   else if (t === 'asgok') asgNewSave();
-  else if (t === 'asgdel') fzAsk('Курсанты больше не увидят это задание.', () => { asgSaveOwn(asgOwn().filter(x => x.id !== b.dataset.v)); render(); }, { title: 'Снять задание?', yes: 'Снять', icon: 'trash-2' });
+  else if (t === 'asgdel') fzAsk(who('np', 1) + ' больше не увидят это задание.', () => { asgSaveOwn(asgOwn().filter(x => x.id !== b.dataset.v)); render(); }, { title: 'Снять задание?', yes: 'Снять', icon: 'trash-2' });
   else if (t === 'asgfile') { const me = netMe(); saveFile('Задания.lw3', JSON.stringify({ format: ASG_FMT, v: 1, at: new Date().toISOString(), by: me ? me.fio : '', list: asgOwn().filter(x => !x.del) }), 'lw3', 'Файл заданий'); }
   else return;
   e.stopPropagation();

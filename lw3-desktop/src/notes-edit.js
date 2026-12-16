@@ -26,10 +26,10 @@ function vTeacherKNotes() {
   const own = knOwn(), A = own.filter(x => !x.over).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   const ovs = {}; own.filter(x => x.over).forEach(x => { ovs[x.over] = x; });
   const net = typeof NET !== 'undefined' && NET.on, T = knTopics();
-  const pub = x => `<button class="kn-pub ${x.pub === false ? '' : 'on'}" data-t="kn-pub" data-v="${esc(x.id)}" title="${x.pub === false ? 'Курсанты не видят. Нажмите, чтобы опубликовать' : 'Курсанты видят. Нажмите, чтобы скрыть'}">${ic(x.pub === false ? 'eye' : 'share-2')} ${x.pub === false ? 'Скрыт' : 'Опубликован'}</button>`;
+  const pub = x => `<button class="kn-pub ${x.pub === false ? '' : 'on'}" data-t="kn-pub" data-v="${esc(x.id)}" title="${x.pub === false ? who('np', 1) + ' не видят. Нажмите, чтобы опубликовать' : who('np', 1) + ' видят. Нажмите, чтобы скрыть'}">${ic(x.pub === false ? 'eye' : 'share-2')} ${x.pub === false ? 'Скрыт' : 'Опубликован'}</button>`;
   const course = k => T.filter(n => n.kind === k).map(n => { const o = ovs[n.id];
-    return `<div class="kn-crow ${o ? 'ov' : ''}"><span class="kn-cn">${n.kind === 'topic' ? n.n : 'ЛР ' + n.n}</span><b>${esc(n.title)}</b>${o ? `<em>${ic('notebook-pen')} изменён</em>${pub(o)}<button class="btn ghost" data-t="kn-orig" data-v="${n.id}" title="Убрать правку - курсанты снова увидят исходный конспект">Вернуть исходный</button>` : ''}<button class="btn ghost" data-t="kn-course" data-v="${n.id}">${ic('pencil')} Изменить</button></div>`; }).join('');
-  ui.main.innerHTML = `<div class="tpage kn-page"><div class="head"><div><h1>Конструктор конспектов</h1><p class="mute">Конспект набирается сразу в том виде, в каком его увидят курсанты: термины, законы и единицы цветом, рамки, цитаты, формулы любой сложности, картинки с подписями, видео в рамке. ${net ? 'Опубликованное курсанты получают по сети училища сами.' : 'Курсантам - по сети училища (включится сама) или файлом.'}</p></div><div class="sp"></div>
+    return `<div class="kn-crow ${o ? 'ov' : ''}"><span class="kn-cn">${n.kind === 'topic' ? n.n : 'ЛР ' + n.n}</span><b>${esc(n.title)}</b>${o ? `<em>${ic('notebook-pen')} изменён</em>${pub(o)}<button class="btn ghost" data-t="kn-orig" data-v="${n.id}" title="Убрать правку - ${who('np')} снова увидят исходный конспект">Вернуть исходный</button>` : ''}<button class="btn ghost" data-t="kn-course" data-v="${n.id}">${ic('pencil')} Изменить</button></div>`; }).join('');
+  ui.main.innerHTML = `<div class="tpage kn-page"><div class="head"><div><h1>Конструктор конспектов</h1><p class="mute">Конспект набирается сразу в том виде, в каком его увидят ${who('np')}: термины, законы и единицы цветом, рамки, цитаты, формулы любой сложности, картинки с подписями, видео в рамке. ${net ? 'Опубликованное ' + who('np') + ' получают по сети училища сами.' : who('dp', 1) + ' - по сети училища (включится сама) или файлом.'}</p></div><div class="sp"></div>
       <button class="btn line" data-t="kn-load">${ic('upload')} Открыть файл</button>
       <button class="btn line" data-t="kn-export" ${own.length ? '' : 'disabled'}>${ic('download')} Сохранить файл конспектов</button>
       <button class="btn" data-t="kn-new">${ic('plus')} Новый конспект</button></div>
@@ -42,7 +42,7 @@ function vTeacherKNotes() {
         <button class="btn ghost" data-t="kn-dup" data-v="${esc(x.id)}" title="Копия">${ic('copy')}</button>
         <button class="btn ghost" data-t="kn-del" data-v="${esc(x.id)}" title="Удалить">${ic('trash-2')}</button></div>`).join('')}</div>`
     : `<div class="card kn-empty">${ic('notebook-pen')}<b>Своих конспектов пока нет</b><span>Нажмите «Новый конспект» и печатайте прямо в готовом виде.</span></div>`}
-    <h2 class="kn-h">Конспекты курса <small class="mute">- можно дополнить или исправить; курсанты увидят изменённый вариант</small></h2>
+    <h2 class="kn-h">Конспекты курса <small class="mute">- можно дополнить или исправить; ${who('np')} увидят изменённый вариант</small></h2>
     <div class="kn-course card"><div><small>Темы курса</small>${course('topic')}</div><div><small>Лабораторные работы</small>${course('lab')}</div></div></div>`;
 }
 
@@ -58,7 +58,7 @@ function knEditor() {
   const E = KNE, T = knTopics(), opt = (v, t) => `<option value="${v}" ${E.place === v ? 'selected' : ''}>${esc(t)}</option>`;
   const base = E.over && T.find(n => n.id === E.over);
   const vlabel = !E.video ? 'Без видео' : E.video.k === 'course' ? `Видеоурок курса: ${esc((T.find(n => n.id === E.video.id) || {}).title || E.video.id)}` : `Своё видео: ${esc(E.video.name || '')}`;
-  ui.main.innerHTML = `<div class="tpage kne"><div class="head"><div><h1>${base ? 'Конспект курса' : E._new ? 'Новый конспект' : 'Конспект'}</h1><p class="mute">Пишите слева - справа сразу видно, как конспект увидит курсант. Выделите текст и нажмите кнопку оформления; формулу или картинку можно изменить щелчком.</p></div><div class="sp"></div>
+  ui.main.innerHTML = `<div class="tpage kne"><div class="head"><div><h1>${base ? 'Конспект курса' : E._new ? 'Новый конспект' : 'Конспект'}</h1><p class="mute">Пишите слева - справа сразу видно, как конспект увидит ${who('n')}. Выделите текст и нажмите кнопку оформления; формулу или картинку можно изменить щелчком.</p></div><div class="sp"></div>
       <button class="btn line" data-t="kn-cancel">${ic('chevron-left')} К списку</button><button class="btn" data-t="kn-save">${ic('circle-check')} Сохранить</button></div>
     <section class="card kne-set">
       <label class="field">Название<input id="kne-title" value="${esc(E.title)}" placeholder="Например: Импульс и закон сохранения" maxlength="120"></label>
@@ -69,7 +69,7 @@ function knEditor() {
     <div class="kne-g">
       <section class="card kne-pane kne-edp"><div class="kne-ph">${ic('pencil')} Пишете здесь</div>
         <article class="fz-note kne-wy" id="kne-wy" contenteditable="true" spellcheck="true">${nmdParse(E.md, 'e', E.imgs).html}</article></section>
-      <section class="card kne-pane kne-pvp"><div class="kne-ph">${ic('eye')} Так увидит курсант <small>меняется сразу, пока вы пишете</small></div>
+      <section class="card kne-pane kne-pvp"><div class="kne-ph">${ic('eye')} Так увидит ${who('n')} <small>меняется сразу, пока вы пишете</small></div>
         <div class="fz-nview kne-view" id="kne-pv"><div class="fz-nmain">
           <div class="fz-nhead"><span class="fz-n">${knHead()}</span><h1 id="kne-ptitle">${esc(E.title || 'Без названия')}</h1></div>
           ${knVideoHtml(E.video)}${KN_LEGEND}
@@ -275,7 +275,7 @@ function knVideoPick() {
   knKeep(); const T = knTopics().filter(n => n.video);
   modal('Видео к конспекту', `<div class="kn-vp"><p class="mute">Видео показывается вверху конспекта в рамке-доске, как у встроенных видеоуроков.</p>
       <div class="kn-vg"><b>Видеоурок курса</b>${T.map(n => `<button class="btn line ${KNE.video && KNE.video.k === 'course' && KNE.video.id === n.id ? 'on' : ''}" data-t="kn-vcourse" data-v="${n.id}">${ic('video')} ${esc((n.kind === 'topic' ? 'Тема ' : 'ЛР ') + n.n + '. ' + n.title)}</button>`).join('') || '<span class="mute">В этой сборке видеоуроков нет.</span>'}</div>
-      <div class="kn-vg"><b>Своё видео</b><button class="btn" data-t="kn-vfile">${ic('upload')} Выбрать файл (MP4, WebM)</button><span class="mute small">Своё видео хранится на этом компьютере и показывается здесь. Курсантам по сети и файлом уходит текст конспекта с картинками; видеоурок курса у них есть свой.</span></div></div>`);
+      <div class="kn-vg"><b>Своё видео</b><button class="btn" data-t="kn-vfile">${ic('upload')} Выбрать файл (MP4, WebM)</button><span class="mute small">Своё видео хранится на этом компьютере и показывается здесь. ${who('dp', 1)} по сети и файлом уходит текст конспекта с картинками; видеоурок курса у них есть свой.</span></div></div>`);
 }
 function knVideoFile() {
   const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/mp4,video/webm,video/ogg';
@@ -304,10 +304,10 @@ document.addEventListener('click', e => {
     case 'kn-new': KNE = knNew(); render(); ui.main.scrollTop = 0; break;
     case 'kn-edit': { const x = knOwn().find(q => q.id === d.v); if (!x) break; KNE = JSON.parse(JSON.stringify(x)); KNE.imgs = KNE.imgs || {}; render(); ui.main.scrollTop = 0; break; }
     case 'kn-course': knCourse(d.v); break;
-    case 'kn-orig': { const o = knOwn().find(q => q.over === d.v); if (!o) break; fzAsk('Курсанты снова увидят исходный конспект курса, правка удалится.', () => { knSaveOwn(knOwn().filter(q => q.id !== o.id)); knDelNet(o.id); render(); }, { title: 'Вернуть исходный конспект?', yes: 'Вернуть' }); break; }
+    case 'kn-orig': { const o = knOwn().find(q => q.over === d.v); if (!o) break; fzAsk(who('np', 1) + ' снова увидят исходный конспект курса, правка удалится.', () => { knSaveOwn(knOwn().filter(q => q.id !== o.id)); knDelNet(o.id); render(); }, { title: 'Вернуть исходный конспект?', yes: 'Вернуть' }); break; }
     case 'kn-dup': { const A = knOwn(), x = A.find(q => q.id === d.v); if (!x) break; const c = JSON.parse(JSON.stringify(x)); c.id = knId(); c.title = (c.title || '') + ' (копия)'; c.pub = false; c.at = new Date().toISOString(); A.push(c); knSaveOwn(A); render(); break; }
-    case 'kn-del': { const x = knOwn().find(q => q.id === d.v); if (!x) break; fzAsk(`Конспект «${esc(x.title || 'без названия')}» пропадёт и у курсантов в сети училища.`, () => { knSaveOwn(knOwn().filter(q => q.id !== x.id)); knDelNet(x.id); render(); }, { title: 'Удалить конспект?', yes: 'Удалить', danger: true }); break; }
-    case 'kn-pub': { const A = knOwn(), x = A.find(q => q.id === d.v); if (!x) break; x.pub = x.pub === false; x.at = new Date().toISOString(); knSaveOwn(A); render(); toast(x.pub ? 'Опубликован - курсанты увидят его в «Конспектах».' : 'Скрыт от курсантов.'); break; }
+    case 'kn-del': { const x = knOwn().find(q => q.id === d.v); if (!x) break; fzAsk(`Конспект «${esc(x.title || 'без названия')}» пропадёт и у ${who('gp')} в сети училища.`, () => { knSaveOwn(knOwn().filter(q => q.id !== x.id)); knDelNet(x.id); render(); }, { title: 'Удалить конспект?', yes: 'Удалить', danger: true }); break; }
+    case 'kn-pub': { const A = knOwn(), x = A.find(q => q.id === d.v); if (!x) break; x.pub = x.pub === false; x.at = new Date().toISOString(); knSaveOwn(A); render(); toast(x.pub ? 'Опубликован - ' + who('np') + ' увидят его в «Конспектах».' : 'Скрыт от ' + who('gp') + '.'); break; }
     case 'kn-cancel': KNE = null; render(); break;
     case 'kn-save': { knKeep(); const E = KNE;
       if (!E.title.trim()) { toast('Впишите название конспекта.', 'bad'); $('#kne-title').focus(); break; }

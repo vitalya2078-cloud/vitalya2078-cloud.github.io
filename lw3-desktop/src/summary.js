@@ -44,7 +44,7 @@ function l3DemoState() {
 function teacherDemo() {
   const S = l3DemoState(), html = withState(S, l3ReportHtml);
   $('#printroot').innerHTML = html; TPDF = 'демо';
-  modal(`${ic('graduation-cap')} Демо-прохождение`, `<p class="mute">Программа выполнила работу сама — на той же модели установки, что у курсантов (свои случайные значения при каждом запуске). Сначала — сводка, которую курсант видит перед отчётом, ниже — готовый отчёт.</p>
+  modal(`${ic('graduation-cap')} Демо-прохождение`, `<p class="mute">Программа выполнила работу сама — на той же модели установки, что у ${who('gp')} (свои случайные значения при каждом запуске). Сначала — сводка, которую ${who('n')} видит перед отчётом, ниже — готовый отчёт.</p>
     ${l3SummaryHtml(S)}<h2 class="mt">${ic('file-text')} Отчёт</h2><div class="paper" style="max-height:none">${html}</div>`,
     `<button class="btn" data-t="pdf">${ic('file-text')} Сохранить PDF</button><button class="btn line" data-t="print">${ic('printer')} Печать</button>`);
 }

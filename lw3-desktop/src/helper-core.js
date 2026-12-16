@@ -589,7 +589,7 @@ const HP = (() => {
 
   // главный вход: текст курсанта + где он сейчас → ответ
   // последний ответ помним, чтобы «проще» и «проверь меня» не повторяли его слово в слово
-  function answer(text, ctx = {}) { const r = answer0(text, ctx); M.lastA = (r.b || []).map(b => b.p || '').join(' '); M.said = (M.said || []).concat([M.lastA]).slice(-8); return r; }
+  function answer(text, ctx = {}) { if (typeof orgIn === 'function') text = orgIn(text); const r = answer0(text, ctx); M.lastA = (r.b || []).map(b => b.p || '').join(' '); M.said = (M.said || []).concat([M.lastA]).slice(-8); return r; }
   function answer0(text, ctx = {}) {
     // вводные слова - не часть вопроса: «у меня вопрос по физике: почему лёд скользкий»
     const t = String(text || '').trim().replace(/^(у меня (есть )?(такой )?вопрос( по физике)?|(есть )?вопрос( по физике)?|объясни(те)?,? пожалуйста|подскажи(те)?,? пожалуйста)\s*[:,.-]?\s+(?=\S)/i, ''); const r0 = R();
@@ -625,7 +625,7 @@ const HP = (() => {
     if (ctx.stepInfo && ctx.lab && !ctx.locked && STEP_RE.test(norm(t))) return stepTalk(ctx);
     if (ctx.taskInfo && (TASK_RE.test(norm(t)) || STEP_RE.test(norm(t)))) return taskTalk(ctx);
     if ((has('plan') || /^(что|чем) (мне )?(заняться|делать|повторить)/.test(norm(t))) && !PLAN_NOT.test(norm(t))) return planTalk(ctx);
-    if (/сводк|итоги класса|как (идут|дела у) (дела|класс|курсант)|кто отста/.test(norm(t)) && ctx.teacher) return classTalk(ctx);
+    if (/сводк|итоги класса|как (идут|дела у) (дела|класс|курсант|учени|студент)|кто отста/.test(norm(t)) && ctx.teacher) return classTalk(ctx);
     // переводы единиц и числа
     if (has('convert') || /\d\s*[a-zа-я°]+\s+(в|во)\s+[a-zа-я°]/i.test(norm(t))) { const c = convert(t); if (c && c.r != null) return P(R(), `${fmt(c.v)} ${up(c.a)} = ${fmt(c.r)} ${up(c.b)}.` + (Math.random() < 0.5 ? ' ' + say('convtip') : '')); if (c && c.mism) return P(R(), `«${c.mism[0]}» и «${c.mism[1]}» - единицы разных величин, их друг в друга не переводят.`); }
     // продолжение готового ответа: «подробнее» после вопроса «почему небо голубое»
@@ -809,11 +809,14 @@ const HP = (() => {
     return r;
   }
   // преподавателю: сводка класса словами
+  // слово «курсант» по профилю заведения (app-core.js); ядро без программы (телефон, тесты) - как в училище
+  const HP_W = { n: 'курсант', g: 'курсанта', gp: 'курсантов' };
+  const hpWho = (f, up) => typeof who === 'function' ? who(f, up) : HP_W[f] || 'курсант';
   function classTalk(ctx) {
     const c = ctx.cls, r = R();
     if (ctx.mobile) return P(r, 'Журнал класса - в кабинете преподавателя программы «Физпрактикум». Здесь я отвечаю на вопросы по физике и разбираю задачи.');
-    if (!c || !c.n) return P(r, 'Пока нет данных по классу: загрузите файлы работ курсантов в кабинете («Загрузить работы») - и я расскажу, как идут дела.');
-    P(r, `В классе ${c.n} ${c.n % 10 === 1 && c.n % 100 !== 11 ? 'курсант' : c.n % 10 >= 2 && c.n % 10 <= 4 && (c.n % 100 < 10 || c.n % 100 >= 20) ? 'курсанта' : 'курсантов'}, загружено работ: ${c.files}.`);
+    if (!c || !c.n) return P(r, 'Пока нет данных по классу: загрузите файлы работ ' + hpWho('gp') + ' в кабинете («Загрузить работы») - и я расскажу, как идут дела.');
+    P(r, `В классе ${c.n} ${c.n % 10 === 1 && c.n % 100 !== 11 ? hpWho('n') : c.n % 10 >= 2 && c.n % 10 <= 4 && (c.n % 100 < 10 || c.n % 100 >= 20) ? hpWho('g') : hpWho('gp')}, загружено работ: ${c.files}.`);
     if (c.labs && c.labs.length) P(r, 'По работам: ' + c.labs.map(l => `ЛР ${l.n} - защищено ${l.done} из ${c.n}${l.late ? `, просрочено ${l.late}` : ''}`).join('; ') + '.');
     if (c.behind && c.behind.length) P(r, 'Больше всего отстают: ' + c.behind.slice(0, 5).map(x => `${x.fio} (${x.left} ${x.left === 1 ? 'работа' : x.left < 5 ? 'работы' : 'работ'})`).join(', ') + '.');
     if (c.weakQ) P(r, c.weakQ);
