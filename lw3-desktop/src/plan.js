@@ -69,7 +69,7 @@ function plText(x, who) {
 /* что курсанту сделать по пункту - и сделано ли (по его же данным на этом компьютере) */
 function plSt(x) {
   const P = typeof PROFILE !== 'undefined' && PROFILE;
-  if (x.k === 'note') { const r = P && typeof nRead === 'function' ? nRead()['t' + x.v] : 0; return { done: !!r, t: r ? 'прочитан' : 'прочитать к занятию' }; }
+  if (x.k === 'note') { const r = P && typeof nRead === 'function' ? nRead()[typeof noteAlias === 'function' ? noteAlias('t' + x.v) : 't' + x.v] : 0; return { done: !!r, t: r ? 'прочитан' : 'прочитать к занятию' }; }
   if (x.k === 'lab') {
     const S = P && LABS[x.v] ? labState(x.v, P.id) : null, done = !!(S && S.done), go = !!(S && !done && (S.max || 0) > 0);
     const due = plDate(x.due), late = !done && due && Date.now() > plAdd(due, 1).getTime();

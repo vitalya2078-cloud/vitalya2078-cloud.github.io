@@ -28,7 +28,7 @@ function ukHours() {
   return { T, S, own: !!(typeof plLocal === 'function' && plLocal()) };
 }
 /* разделы конспекта темы: заголовки второго уровня */
-const ukSecs = t => ((NOTES.byId['t' + t] || {}).secs || []).filter(s => s.l === 2 && !/^Единицы измерения/i.test(s.h)).map(s => s.h);
+const ukSecs = t => ((NOTES.byId[typeof noteAlias === 'function' ? noteAlias('t' + t) : 't' + t] || {}).secs || []).filter(s => s.l === 2 && !/^Единицы измерения/i.test(s.h)).map(s => s.h);
 /* пример из морской службы по теме - из карты знаний Помощника */
 function ukNavy(t) {
   const K = UKKB || {}, tag = 't' + t;

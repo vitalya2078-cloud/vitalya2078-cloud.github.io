@@ -713,7 +713,7 @@ const HP = (() => {
   // а если разбор короткий - откуда это берётся (понятие или закон из карты знаний). Только для вопросов, на которые курсант уже ответил
   function bankTalk(q, ctx, chosen) {
     const r = R(), e = q.e, eo = e && typeof e === 'object' ? e : {}, es = typeof e === 'string' ? e.trim() : '';
-    const top = +String(q.id).split('.')[0], note = NOTES && (NOTES.notes || []).find(n => n.id === 't' + top);
+    const top = +String(q.id).split('.')[0], nid = typeof noteAlias === 'function' ? noteAlias('t' + top) : 't' + top, note = NOTES && (NOTES.notes || []).find(n => n.id === nid);
     if (ctx.qok && !ctx.qok(q.id)) { P(r, 'Вопрос № ' + q.id + ' Вы ещё не решали. Сначала ответьте на него сами в «Тестах» (самопроверка) - потом разберём, почему ответ такой.'); P(r, 'А пока могу объяснить физику по теме: спросите про величину, закон или явление.'); r.chips = [{ t: 'Проверь меня', q: 'проверь меня' }]; return r; }
     const pick = (txt, kinds) => entities(txt, ctx).map(x => x.e).filter(x => kinds.includes(x.kind));
     // главное понятие вопроса: сначала закон или величина из верного ответа и разбора, потом из условия

@@ -11,6 +11,7 @@
 let KNE = null, KNMD = null, KNSEL = null, KNFX = null, KNIM = null;
 const knId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const knTopics = () => (typeof NOTES !== 'undefined' && NOTES && NOTES.notes) ? NOTES.notes : [];
+const knMine = () => { const A = knTopics().filter(x => typeof noteShown !== 'function' || noteShown(x)), T = A.filter(x => x.kind === 'topic'); return (typeof noteOrder === 'function' ? noteOrder(T) : T).concat(A.filter(x => x.kind === 'lab')); };   // только конспекты своего курса, по порядку курса
 const KN_TPL = `## Новый раздел
 
 Начните печатать здесь. Выделите слово и нажмите «Термин», «Закон» или «Единица» - оно получит свой цвет.`;
@@ -25,10 +26,10 @@ function vTeacherKNotes() {
   if (KNE) return knEditor();
   const own = knOwn(), A = own.filter(x => !x.over).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   const ovs = {}; own.filter(x => x.over).forEach(x => { ovs[x.over] = x; });
-  const net = typeof NET !== 'undefined' && NET.on, T = knTopics();
+  const net = typeof NET !== 'undefined' && NET.on, T = knMine();
   const pub = x => `<button class="kn-pub ${x.pub === false ? '' : 'on'}" data-t="kn-pub" data-v="${esc(x.id)}" title="${x.pub === false ? who('np', 1) + ' не видят. Нажмите, чтобы опубликовать' : who('np', 1) + ' видят. Нажмите, чтобы скрыть'}">${ic(x.pub === false ? 'eye' : 'share-2')} ${x.pub === false ? 'Скрыт' : 'Опубликован'}</button>`;
   const course = k => T.filter(n => n.kind === k).map(n => { const o = ovs[n.id];
-    return `<div class="kn-crow ${o ? 'ov' : ''}"><span class="kn-cn">${n.kind === 'topic' ? n.n : 'ЛР ' + n.n}</span><b>${esc(n.title)}</b>${o ? `<em>${ic('notebook-pen')} изменён</em>${pub(o)}<button class="btn ghost" data-t="kn-orig" data-v="${n.id}" title="Убрать правку - ${who('np')} снова увидят исходный конспект">Вернуть исходный</button>` : ''}<button class="btn ghost" data-t="kn-course" data-v="${n.id}">${ic('pencil')} Изменить</button></div>`; }).join('');
+    return `<div class="kn-crow ${o ? 'ov' : ''}"><span class="kn-cn">${n.kind === 'topic' ? (typeof noteExtra === 'function' && noteExtra().includes(n.id) ? ic('book-open') : typeof crsTopics === 'function' && crsTopics().includes(n.n) ? tpNo(n.n) : n.n) : 'ЛР ' + (typeof labNo === 'function' ? labNo(n.n) : n.n)}</span><b>${esc(n.title)}</b>${o ? `<em>${ic('notebook-pen')} изменён</em>${pub(o)}<button class="btn ghost" data-t="kn-orig" data-v="${n.id}" title="Убрать правку - ${who('np')} снова увидят исходный конспект">Вернуть исходный</button>` : ''}<button class="btn ghost" data-t="kn-course" data-v="${n.id}">${ic('pencil')} Изменить</button></div>`; }).join('');
   ui.main.innerHTML = `<div class="tpage kn-page"><div class="head"><div><h1>Конструктор конспектов</h1><p class="mute">Конспект набирается сразу в том виде, в каком его увидят ${who('np')}: термины, законы и единицы цветом, рамки, цитаты, формулы любой сложности, картинки с подписями, видео в рамке. ${net ? 'Опубликованное ' + who('np') + ' получают по сети ' + orgW('g') + ' сами.' : who('dp', 1) + ' - по сети ' + orgW('g') + ' (включится сама) или файлом.'}</p></div><div class="sp"></div>
       <button class="btn line" data-t="kn-load">${ic('upload')} Открыть файл</button>
       <button class="btn line" data-t="kn-export" ${own.length ? '' : 'disabled'}>${ic('download')} Сохранить файл конспектов</button>
@@ -62,7 +63,7 @@ function knEditor() {
       <button class="btn line" data-t="kn-cancel">${ic('chevron-left')} К списку</button><button class="btn" data-t="kn-save">${ic('circle-check')} Сохранить</button></div>
     <section class="card kne-set">
       <label class="field">Название<input id="kne-title" value="${esc(E.title)}" placeholder="Например: Импульс и закон сохранения" maxlength="120"></label>
-      ${base ? `<div class="field">К чему относится<span class="kne-fix">${esc(knPlace(E.over))}</span></div>` : `<label class="field">К чему относится<select id="kne-place">${opt('', 'Дополнительный материал')}<optgroup label="Темы курса">${T.filter(n => n.kind === 'topic').map(n => opt(n.id, `Тема ${n.n}. ${n.title}`)).join('')}</optgroup><optgroup label="Лабораторные работы">${T.filter(n => n.kind === 'lab').map(n => opt(n.id, `ЛР ${n.n}. ${n.title}`)).join('')}</optgroup></select></label>`}
+      ${base ? `<div class="field">К чему относится<span class="kne-fix">${esc(knPlace(E.over))}</span></div>` : `<label class="field">К чему относится<select id="kne-place">${opt('', 'Дополнительный материал')}<optgroup label="Темы курса">${knMine().filter(n => n.kind === 'topic').map(n => opt(n.id, `${knPlace(n.id)}. ${n.title}`)).join('')}</optgroup><optgroup label="Лабораторные работы">${knMine().filter(n => n.kind === 'lab').map(n => opt(n.id, `ЛР ${typeof labNo === 'function' ? labNo(n.n) : n.n}. ${n.title}`)).join('')}</optgroup></select></label>`}
       <div class="field">Видео<div class="kne-vid"><span>${ic('video')} ${vlabel}</span><button class="btn line" data-t="kn-video">${E.video ? 'Изменить' : 'Добавить видео'}</button>${E.video ? `<button class="btn ghost" data-t="kn-novideo" title="Убрать видео">${ic('x')}</button>` : ''}</div></div>
     </section>
     <div class="kne-tb card">${KN_TOOLS.map(([g, a]) => `<div class="kne-tg"><small>${g}</small><div>${a.map(([k, i, t, h]) => `<button class="kne-b kb-${k}" data-t="kn-fmt" data-v="${k}" title="${h}">${ic(i)}<span>${t}</span></button>`).join('')}</div></div>`).join('')}</div>

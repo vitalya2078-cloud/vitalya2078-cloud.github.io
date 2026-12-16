@@ -199,14 +199,17 @@ def parse(path, nid):
 
 
 def build(src_dir):
+    # t<n>.md - тема n (1-9 - курс училища и вуза, 71-95 - школа 7-9 классов), l<n>.md - ЛР n,
+    # s<n>.md - школьный вариант темы n (10-11 класс: проще вузовского; в школе показывается вместо t<n>)
     notes = []
-    for kind, pre, cnt in (('topic', 't', 9), ('lab', 'l', 14)):
-        for k in range(1, cnt + 1):
-            p = os.path.join(src_dir, '%s%d.md' % (pre, k))
-            if os.path.exists(p):
-                d = parse(p, '%s%d' % (pre, k))
-                d.update({'kind': kind, 'n': k})
-                notes.append(d)
+    files = [(re.match(r'^([tls])(\d+)\.md$', f), f) for f in os.listdir(src_dir)]
+    files = sorted([(m.group(1), int(m.group(2))) for m, f in files if m], key=lambda x: ('tsl'.index(x[0]), x[1]))
+    for pre, k in files:
+        d = parse(os.path.join(src_dir, '%s%d.md' % (pre, k)), '%s%d' % (pre, k))
+        d.update({'kind': 'lab' if pre == 'l' else 'topic', 'n': k})
+        if pre == 's':
+            d['lvl'] = 'school'
+        notes.append(d)
     return {'notes': notes}
 
 

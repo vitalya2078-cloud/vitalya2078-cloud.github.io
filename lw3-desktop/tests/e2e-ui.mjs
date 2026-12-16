@@ -36,9 +36,9 @@ await um('[data-d="page"][data-v="profile"]'); await W(200); must(await page.loc
 await page.click('[data-d="brand"]'); await W(200); must(await page.evaluate(() => PAGE === 'main'), 'клик по названию не ведёт на главную');
 must(await page.locator('.fz-new, [data-d="news"]').count() === 0, 'остался блок «Что нового»');
 must(await page.evaluate(() => profiles()[0].eula && profiles()[0].eula.v === '1.2'), 'не записано принятие соглашения');
-// конспекты: 17 штук, формулы рисуются, оглавление
+// конспекты: 9 тем и 14 ЛР училища (школьные - не показываются), формулы рисуются, оглавление
 await page.click('[data-d="page"][data-v="notes"]'); await W(400);
-must(await page.locator('.fz-ncard').count() === await page.evaluate(() => NOTES.notes.length) && await page.evaluate(() => NOTES.notes.length) >= 18, 'показаны не все конспекты');
+must(await page.locator('.fz-ncard').count() === await page.evaluate(() => NOTES.notes.filter(noteShown).length) && await page.evaluate(() => NOTES.notes.filter(noteShown).length) === 23, 'показаны не все конспекты');
 await page.click('[data-d="note"][data-v="t2"]'); await page.waitForFunction(() => document.querySelectorAll('.fz-note .katex').length > 50, null, { timeout: 8000 });
 must(await page.locator('.fz-note .tx:not(.ok)').count() === 0, 'не все формулы нарисованы');
 must(await page.locator('.rl-pop .fz-tl').count() > 8, 'нет оглавления');

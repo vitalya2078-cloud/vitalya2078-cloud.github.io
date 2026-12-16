@@ -31,7 +31,8 @@
       "h": 2,
       "frp": "Раздел 1",
       "labs": [],
-      "test": false
+      "test": false,
+      "note": "t100"
     },
     {
       "n": 1,

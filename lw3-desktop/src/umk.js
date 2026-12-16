@@ -139,8 +139,9 @@ function ukDocLabs() {
 const ukLow = s => (s.length > 1 && s[1] === s[1].toLowerCase() ? s[0].toLowerCase() + s.slice(1) : s);
 function ukQDefault() {
   const out = [];
-  NOTES.notes.filter(x => x.kind === 'topic').forEach(x => {
-    out.push(`## Тема ${x.n}. ${x.title}`);
+  const T = NOTES.notes.filter(x => x.kind === 'topic' && (typeof noteShown !== 'function' || noteShown(x)));
+  (typeof noteOrder === 'function' ? noteOrder(T) : T).forEach(x => {
+    out.push(`## ${typeof nKind === 'function' ? nKind(x) : 'Тема ' + x.n}. ${x.title}`);
     let cur = null; const flush = () => { if (cur) out.push(cur.h + (cur.s.length ? ': ' + cur.s.map(ukLow).join('; ') : '') + '.'); cur = null; };
     (x.secs || []).forEach(s => { if (s.l === 2) { flush(); if (!/^Единицы измерения/i.test(s.h)) cur = { h: s.h, s: [] }; } else if (s.l === 3 && cur) cur.s.push(s.h); });
     flush();

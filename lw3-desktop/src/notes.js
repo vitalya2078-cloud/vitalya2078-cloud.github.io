@@ -36,17 +36,18 @@ const nReadKey = () => 'fz-nread-' + (PROFILE ? PROFILE.id : '');
 const nRead = () => store.get(nReadKey(), {});
 const nMark = id => { if (!PROFILE) return; const R = nRead(); R[id] = Date.now(); store.set(nReadKey(), R); };
 const nMin = x => Math.max(3, Math.round(x.words / 140));
-const nKind = x => (x.kind === 'topic' ? `Тема ${x.n}` : `Лабораторная работа № ${x.n}`);
+const nKind = x => (x.kind === 'topic' ? (typeof noteExtra === 'function' && noteExtra().includes(x.id) ? 'Раздел курса' : `Тема ${typeof crsTopics === 'function' && crsTopics().includes(x.n) ? tpNo(x.n) : x.n}`) : `Лабораторная работа № ${typeof labNo === 'function' ? labNo(x.n) : x.n}`);
 
 function pgNotes() {
   if (!NOTES) { notesLoad().then(() => { if (SCREEN === 'labs' && PAGE === 'notes') render(); }); return pgHead('Конспекты') + '<p class="mute">Загрузка…</p>'; }
   if (/^k:/.test(NOTE)) { const k = knAll().find(y => y.id === NOTE.slice(2)); if (k) return knView(k); NOTE = ''; }
   if (/^p:/.test(NOTE)) { const pt = progTopics().find(y => y.id === NOTE); if (pt) return progView(pt); NOTE = ''; }
+  if (noteAlias(NOTE) !== NOTE) NOTE = noteAlias(NOTE);
   const x = NOTE && NOTES.byId[NOTE];
   if (x) return noteView(x);
-  const R = nRead(), list = k => NOTES.notes.filter(x => x.kind === k && (typeof topicOn !== 'function' || (k === 'topic' ? topicOn(x.n) : k === 'lab' ? labNums().includes(x.n) : true)));   // только курс (course.js)
+  const R = nRead(), list = k => { const L = NOTES.notes.filter(x => x.kind === k && noteShown(x)); return k === 'topic' ? noteOrder(L) : L; };   // только курс (course.js)
   const card = x => `<button class="fz-ncard ${x.kind}" data-d="note" data-v="${x.id}">
-      ${x.kind === 'lab' ? `<img src="${cover(x.n)}" alt="">` : `<span class="fz-tn">${x.n}</span>`}
+      ${x.kind === 'lab' ? `<img src="${cover(x.n)}" alt="">` : `<span class="fz-tn">${noteExtra().includes(x.id) ? ic('book-open') : typeof crsTopics === 'function' && crsTopics().includes(x.n) ? tpNo(x.n) : x.n}</span>`}
       <span class="fz-nct"><small>${nKind(x)}</small><b>${esc(x.title)}</b>
       <span class="fz-ntags"><i>${ic('clock')} ${nMin(x)} мин</i>${x.video ? `<i>${ic('video')} Видеоурок</i>` : ''}${R[x.id] ? `<i class="ok">${ic('check')} Прочитано</i>` : ''}</span></span></button>`;
   if (!NOTES.notes.length) return pgHead('Конспекты') + '<p class="mute">Конспекты не найдены.</p>';
@@ -67,7 +68,7 @@ function pgNotes() {
 /* темы курса без готового конспекта (школа 7–9 классов): карточка «что изучаем» по федеральной рабочей программе */
 function progTopics() {
   if (typeof crsTopics !== 'function') return [];
-  const has = new Set(NOTES.notes.filter(x => x.kind === 'topic').map(x => x.n)), B = crsBase();
+  const has = new Set(NOTES.notes.filter(x => x.kind === 'topic' && noteShown(x)).map(x => x.n)), B = crsBase();
   return crsTopics().filter(n => !has.has(n)).map(n => { const t = (B.topics || []).find(y => y.n === n) || {}; return { id: 'p:' + n, kind: 'prog', n, title: tpTitle(n), prog: t.prog || [], h: t.h, labs: t.labs || [] }; });
 }
 const pcard = x => `<button class="fz-ncard topic" data-d="note" data-v="${x.id}"><span class="fz-tn">${tpNo(x.n)}</span>
@@ -87,10 +88,11 @@ function progView(p) {
       ${L.length ? `<h2 class="mt">${ic('flask-conical')} Лабораторные работы</h2><div class="fz-progb">${L.map(n => `<button class="btn line" data-d="lab" data-v="${n}">ЛР ${labNo(n)}. ${esc(LABS[n].short || labTitle(n))}</button>`).join('')}</div>` : ''}</aside></div>`;
 }
 function noteView(x0) {
-  const all = NOTES.notes, i = all.indexOf(x0), prev = all[i - 1], next = all[i + 1];
+  const all = noteShown(x0) ? noteOrder(NOTES.notes.filter(y => y.kind === 'topic' && noteShown(y))).concat(NOTES.notes.filter(y => y.kind === 'lab' && noteShown(y))) : NOTES.notes, i = all.indexOf(x0), prev = all[i - 1], next = all[i + 1];   // соседние - только из своего курса
   const x = noteEff(x0), ov = x.over;   // конспект, изменённый преподавателем: его текст, картинки и видео
   const vid = !ov || (ov.video && ov.video.k === 'course' && ov.video.id === x.id);
-  const acts = x.kind === 'topic'
+  const acts = x.kind === 'topic' && (noteExtra().includes(x.id) || x.n >= 100) ? ''   // раздел без теста (СТО, астрономия)
+    : x.kind === 'topic'
     ? `<button class="btn line" data-fz="self" data-v="${x.n}">${ic('book-open')} Самопроверка по теме</button><button class="btn line" data-fz="exam" data-v="${x.n}">${ic('timer')} Экзамен по теме</button>`
     : `<button class="btn line" data-d="lab" data-v="${x.n}">${ic('flask-conical')} Открыть работу</button>`
   const tp = x.kind === 'topic' ? x.n : x.kind === 'lab' && typeof LAB_TOPIC !== 'undefined' ? LAB_TOPIC[x.n] : 0, hasV = !!(x.video && vid);
@@ -113,7 +115,24 @@ function fzAfter() {
   const root = $('.fz-nview'); texRender(root); if (typeof knVideoFill === 'function') knVideoFill(root); setTimeout(() => { if (typeof noteSpy === 'function') noteSpy(); }, 60);
   if (NOTE_SEC) { const s = NOTE_SEC; NOTE_SEC = ''; setTimeout(() => { const el = document.getElementById(s); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('fz-hl'); setTimeout(() => el.classList.remove('fz-hl'), 2200); } }, 30); }
 }
-function openNote(id, sec = '') { PAGE = 'notes'; NOTE = id; lsSet('fz-last-note', id); NOTE_SEC = sec; SCREEN = 'labs'; nMark(id); notesLoad().then(() => { render(); if (!sec) ui.main.scrollTop = 0; }); }
+/* школа: вместо вузовского конспекта темы t<n> - школьный s<n>, если он есть; разделы курса без теста - свой конспект (поле note в курсе) */
+const noteSchool = () => typeof orgP === 'function' && orgP().kind === 'school';
+function noteAlias(id) { const m = /^t(\d+)$/.exec(id || ''); return m && NOTES && noteSchool() && NOTES.byId['s' + m[1]] ? 's' + m[1] : id; }
+const noteExtra = () => (typeof crsBase === 'function' ? (crsBase().topics || []).filter(t => (t.test === false || t.n == null) && t.note).map(t => t.note) : []);
+function noteShown(x) {
+  if (x.kind !== 'topic') return typeof labNums !== 'function' || labNums().includes(x.n);
+  if (noteExtra().includes(x.id)) return true;
+  if (x.lvl === 'school') return noteSchool() && (typeof topicOn !== 'function' || topicOn(x.n));
+  if (noteSchool() && NOTES.byId['s' + x.n]) return false;
+  return typeof topicOn !== 'function' || topicOn(x.n);
+}
+/* темы - в порядке курса (10 класс: механика, МКТ, электродинамика), разделы без теста - на своём месте */
+function noteOrder(L) {
+  const O = typeof crsBase === 'function' ? (crsBase().topics || []).map(t => (t.test === false || t.n == null ? t.note : noteAlias('t' + t.n))) : [];
+  const k = x => { const i = O.indexOf(x.id); return i < 0 ? 1000 + x.n : i; };
+  return L.slice().sort((a, b) => k(a) - k(b));
+}
+function openNote(id, sec = '') { id = NOTES ? noteAlias(id) : id; PAGE = 'notes'; NOTE = id; lsSet('fz-last-note', id); NOTE_SEC = sec; SCREEN = 'labs'; nMark(id); notesLoad().then(() => { render(); if (!sec) ui.main.scrollTop = 0; }); }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-d]'); if (!b || !PROFILE || SCREEN !== 'labs') return; const d = b.dataset;
   switch (d.d) {

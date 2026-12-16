@@ -21,7 +21,7 @@ function stFind(noteId, text) {
   I.secs.forEach(s => { let sc = 0; q.forEach(w => { const idf = Math.log(1 + I.n / (I.df[w] || I.n)); if (s.w.has(w)) sc += idf; if (s.hw.has(w)) sc += 2 * idf; }); if (sc > bs) { bs = sc; best = s; } });
   return best && bs > 0.5 ? { note: noteId, s: best.s, h: best.h } : { note: noteId, s: '', h: NOTES.byId[noteId].title };
 }
-const stNoteOf = q => { const m = /^D(\d+)\./.exec(q.id); return m ? 'l' + m[1] : 't' + String(q.id).split('.')[0]; };
+const stNoteOf = q => { const m = /^D(\d+)\./.exec(q.id); return m ? 'l' + m[1] : typeof noteAlias === 'function' ? noteAlias('t' + String(q.id).split('.')[0]) : 't' + String(q.id).split('.')[0]; };
 function stNoteBtn(q) {
   if (!NOTES || NOTES.err || !q) return ''; const f = stFind(stNoteOf(q), q.t + ' ' + q.a); if (!f) return '';
   return `<button class="btn ghost fz-tonote" data-fz="tonote" data-v="${f.note}" data-s="${f.s}">${ic('book-open')} Повторить в конспекте: ${esc(f.h)}</button>`;

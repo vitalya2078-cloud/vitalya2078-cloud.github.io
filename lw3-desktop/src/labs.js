@@ -115,7 +115,7 @@ function fzBar(H) {
   const crumb = (a, t) => `<button class="fz-cr" ${a}>${t}</button>${ic('chevron-right')}`;
   let t = H ? H.t : lbl, sub = H ? H.sub : '', extra = H ? H.extra : '', lead = H && H.lead ? H.lead : '';
   if (SIM_PAGES.includes(PAGE) && !x) { t = crumb('data-d="page" data-v="sims"', 'Тренажёры') + `<span>${t}</span>`; }
-  if (x) { t = crumb('data-d="notes"', 'Конспекты') + `<span>${nKind(x)}</span>`; sub = ''; }
+  if (x) { t = crumb('data-d="notes"', 'Конспекты') + `<span>${nKind(x).replace('Раздел курса', 'Раздел')}</span>`; sub = ''; }
   return `<header class="fz-tb">${lead}<div class="fz-tbt"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>${extra ? `<div class="fz-tbx">${extra}</div>` : ''}</header>`;
 }
 /* правая колонка: всегда свёрнута - значки с подписями; содержимое - по экрану, панели всплывают рядом */
@@ -141,7 +141,7 @@ function fzRail() {
     L.push(b('data-tk="howto"', 'keyboard', 'Формулы', 'Как набирать формулы')); L.push(b('data-tk="cload"', 'upload', 'Загрузить', 'Загрузить задачи преподавателя'));
     if (typeof tkCustom === 'function' && tkCustom().length) L.push(b('data-tk="cdel"', 'trash-2', 'Удалить', 'Удалить загруженные задачи преподавателя'));
   } else if (PAGE === 'notes') {
-    const last = lsGet('fz-last-note', ''); if (last && NOTES && NOTES.byId[last]) L.push(b(`data-d="note" data-v="${last}"`, 'book-open', 'Продолжить', 'Продолжить чтение: ' + NOTES.byId[last].title));
+    const last = lsGet('fz-last-note', ''); if (last && NOTES && NOTES.byId[last] && (typeof noteShown !== 'function' || noteShown(NOTES.byId[last]))) L.push(b(`data-d="note" data-v="${last}"`, 'book-open', 'Продолжить', 'Продолжить чтение: ' + NOTES.byId[last].title));
   }
   // общее для всех экранов: калькулятор, постоянные, свои заметки (поиск и справочник - в левом меню, не дублируем)
   if (typeof calcHere === 'function' && calcHere()) L.push(calc);

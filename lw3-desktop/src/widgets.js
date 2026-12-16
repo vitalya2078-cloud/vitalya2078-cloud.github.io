@@ -15,7 +15,7 @@ function srIndex() {
   NAV.forEach(([k, t, i]) => it.push({ g: 'Разделы', t, i, a: { k: 'page', v: k }, h: fzNorm(t) }));
   simsOn().forEach(([k, t, sub, i]) => it.push({ g: 'Тренажёры', t, sub, i, a: { k: 'page', v: k }, h: fzNorm(`${t} тренажёр опыт ${sub}`) }));
   labNums().forEach(n => it.push({ g: 'Лабораторные работы', t: `ЛР № ${labNo(n)}. ${labTitle(n)}`, i: 'flask-conical', a: { k: 'lab', v: n }, h: fzNorm(`лр ${n} ${labTitle(n)} лабораторная работа`) }));
-  if (NOTES) NOTES.notes.forEach(x => {
+  if (NOTES) NOTES.notes.filter(x => typeof noteShown !== 'function' || noteShown(x)).forEach(x => {   // только конспекты своего курса
     it.push({ g: 'Конспекты', t: x.title, sub: nKind(x), i: 'notebook-pen', a: { k: 'note', v: x.id }, h: fzNorm(`${x.title} ${nKind(x)} конспект`) });
     x.idx.forEach(s => it.push({ g: 'Разделы конспектов', t: s.h, sub: `${nKind(x)}. ${x.title}`, i: 'book-open', a: { k: 'note', v: x.id, s: s.s }, h: fzNorm(s.h), body: s.t, nb: fzNorm(s.t) }));
     x.terms.forEach(term => { const k = fzNorm(term), s = x.idx.find(z => fzNorm(z.t).includes(k)) || x.idx[0];
@@ -139,9 +139,9 @@ function fdList() {
   return FD;
 }
 function fdHtml() {
-  const L = fdList(); if (!L.length) return '';
+  const L = fdList().filter(f => typeof noteShown !== 'function' || noteShown(NOTES.byId[f.id])); if (!L.length) return '';   // только свой курс
   const f = L[fzHash('f' + fzToday()) % L.length];
-  return `<section class="fz-tile fz-w fz-fd"><div class="fz-wh"><h2>${ic('sigma')} Формула дня</h2><span class="fz-wtag">Тема ${f.n}</span></div>
+  return `<section class="fz-tile fz-w fz-fd"><div class="fz-wh"><h2>${ic('sigma')} Формула дня</h2><span class="fz-wtag">${typeof nKind === 'function' ? nKind(NOTES.byId[f.id]) : 'Тема ' + f.n}</span></div>
     <div class="fz-fdf"><div class="tx d" data-t="${f.t}">${f.t}</div></div><p class="fz-fdh">${esc(f.h)}</p>
     <button class="btn ghost" data-d="fd" data-v="${f.id}" data-s="${f.sec}">${ic('book-open')} Открыть в конспекте</button></section>`;
 }

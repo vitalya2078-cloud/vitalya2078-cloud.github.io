@@ -148,15 +148,22 @@ await fp.close();
   ok(await p.evaluate(() => BANK.q.filter(q => /^8[123]\./.test(q.id)).length >= 60), 'школа: нет вопросов по темам 8 класса');
   await go('labs'); ok(await p.evaluate(() => document.querySelectorAll('.fz-lt').length === 3 && /ЛР 1/.test(document.querySelector('.fz-lt').textContent) && !/ЛР 44/.test(document.querySelector('#main').textContent)), 'школа: работы не по порядку программы (ЛР 1, 2, 3)');
   ok(await noScroll2(p), 'школа: прокрутка на странице работ');
-  await go('notes'); ok(await p.evaluate(() => document.querySelectorAll('[data-d="note"][data-v^="p:"]').length === 3), 'школа: в конспектах нет программы 3 тем');
-  await go('notes:81'); ok(await p.evaluate(() => document.querySelectorAll('.fz-prog li').length >= 5 && !!document.querySelector('.fz-prog [data-fz="self"]')), 'школа: нет программы темы «Тепловые явления»');
-  ok(await noScroll2(p), 'школа: прокрутка в программе темы');
+  await p.evaluate(() => notesLoad()); await go('notes');
+  ok(await p.evaluate(() => [...document.querySelectorAll('[data-d="note"]')].map(x => x.dataset.v).join() === 't81,t82,t83,l5'), 'школа: в конспектах не 3 темы 8 класса: ' + await p.evaluate(() => [...document.querySelectorAll('[data-d="note"]')].map(x => x.dataset.v).join()));
+  ok(await noScroll2(p), 'школа: прокрутка в конспектах');
+  await p.evaluate(() => openNote('t81')); await Wp(400);
+  ok(await p.evaluate(() => NOTE === 't81' && /Виды теплопередачи/.test(document.querySelector('#main').textContent) && !!document.querySelector('[data-fz="self"][data-v="81"]')), 'школа: конспект «Тепловые явления» не открылся');
   await go('tasks'); await p.waitForFunction(() => document.querySelectorAll('.tk-ti').length > 0, null, { timeout: 15000 }); ok(await p.evaluate(() => document.querySelectorAll('.tk-ti').length === 4), 'школа: в задачах не 3 темы + «Все темы»');
   await go('entry'); ok(await p.evaluate(() => /7 класса/.test(document.querySelector('#main').textContent) && entrySecs().length === 3), 'школа: входной контроль 8 класса - не по физике 7 класса');
   // профиль: класс меняется - программа тоже
   await p.evaluate(() => { PAGE = 'profile'; PTAB = 'set'; render(); }); await Wp(200);
   await p.evaluate(() => { const s = $('#pf-grade'); s.value = '10'; s.dispatchEvent(new Event('input', { bubbles: true })); }); await p.click('[data-d="pf-save"]'); await Wp(250);
   ok(await p.evaluate(() => PROFILE.grade === 10 && crsBase().id === 'school-10' && labNums().join() === '1,3,4,5,48' && crsTopics().join() === '1,4,2'), 'школа: смена класса в профиле не сменила программу');
+  // 10 класс: школьные конспекты вместо конспектов училища, раздел без теста - без самопроверки
+  await go('notes'); ok(await p.evaluate(() => [...document.querySelectorAll('[data-d="note"][data-v^="t"],[data-d="note"][data-v^="s"]')].map(x => x.dataset.v).join() === 't100,s1,s4,s2'), 'школа: в 10 классе не школьные конспекты: ' + await p.evaluate(() => [...document.querySelectorAll('[data-d="note"]')].map(x => x.dataset.v).join()));
+  await p.evaluate(() => openNote('t1')); await Wp(400); ok(await p.evaluate(() => NOTE === 's1' && document.querySelector('.fz-nhead h1').textContent === 'Механика'), 'школа: «Тема 1» не открыла школьную «Механику»');
+  await p.evaluate(() => openNote('t100')); await Wp(400); ok(await p.evaluate(() => /Раздел курса/.test(document.querySelector('.fz-nhead').textContent) && !document.querySelector('[data-fz="self"]')), 'школа: у раздела без теста есть самопроверка');
+  ok(await p.evaluate(() => fdList().filter(f => noteShown(NOTES.byId[f.id])).every(f => !/^t[1-9]$/.test(f.id))), 'школа: формула дня из конспектов училища');
   await p.evaluate(() => { PROFILE.grade = 7; render(); }); await Wp(200);
   ok(await p.evaluate(() => crsBase().id === 'school-7' && !entryOn() && ![...document.querySelectorAll('.fz-ni')].some(x => x.dataset.v === 'entry') && labNums().join() === '41,42,43'), 'школа: в 7 классе есть входной контроль или не те работы');
   ok(await p.evaluate(() => { TQ = null; return true; }), '');

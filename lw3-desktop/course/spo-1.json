@@ -34,7 +34,8 @@
       "h": 2,
       "frp": "Раздел 1",
       "labs": [],
-      "test": false
+      "test": false,
+      "note": "t100"
     },
     {
       "n": 1,
@@ -98,7 +99,8 @@
       "h": 4,
       "frp": "Раздел 6",
       "labs": [],
-      "test": false
+      "test": false,
+      "note": "t111"
     },
     {
       "n": 7,
@@ -126,7 +128,8 @@
       "h": 8,
       "frp": "Раздел 8",
       "labs": [],
-      "test": false
+      "test": false,
+      "note": "t112"
     }
   ],
   "labs": [
