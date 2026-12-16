@@ -64,7 +64,7 @@ function fzNowList() {
   const n = fzNext();
   if (n && !out.some(x => x.lab === n)) { const S = labState(n, P.id), on = S && S.max;
     out.push({ tag: on ? 'Продолжить' : 'Следующая работа', ic: 'flask-conical', cover: n, t: `ЛР № ${n}. ${labTitle(n)}`, s: on ? labStatus(n, S) : FZWHY || 'Работа ещё не начата.', go: c => `<button class="${c}" data-d="lab" data-v="${n}">${on ? 'Продолжить' : 'Начать'}</button>` }); }
-  try { const T = tsLoad(), w = BANK ? BANK.topics.map(tp => [tp, bankTopic(tp.id).filter(q => T.self[q.id] === 0).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0] : null;
+  try { const T = tsLoad(), w = BANK ? BANK.topics.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id)).map(tp => [tp, bankTopic(tp.id).filter(q => T.self[q.id] === 0).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0] : null;
     if (w) out.push({ tag: 'Повторить', ic: 'rotate-ccw', t: `Работа над ошибками: ${w[0].title}`, s: `Ошибок в самопроверке: ${w[1]}`, go: c => `<button class="${c}" data-fz="selfw" data-v="${w[0].id}">Решать</button>` }); } catch (e) {}
   return out;
 }

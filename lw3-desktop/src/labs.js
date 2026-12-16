@@ -289,7 +289,7 @@ const LAB_TOPIC = { 1: 1, 2: 1, 3: 4, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 9, 10: 9,
 function fzWeakTopics() {   // слабость темы по тестам: ошибки самопроверки и баллы экзаменов; пусто, если тестов не было
   if (typeof BANK === 'undefined' || !BANK) return {};
   const T = tsLoad(), ex = T.att.filter(a => a.kind === 'exam'), W = {};
-  BANK.topics.forEach(tp => { const q = bankTopic(tp.id), wrong = q.filter(x => T.self[x.id] === 0).length, b = ex.filter(a => a.topic === tp.id).reduce((m, a) => Math.max(m, a.score), -1);
+  BANK.topics.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id)).forEach(tp => { const q = bankTopic(tp.id), wrong = q.filter(x => T.self[x.id] === 0).length, b = ex.filter(a => a.topic === tp.id).reduce((m, a) => Math.max(m, a.score), -1);
     const k = wrong * 3 + (b >= 0 && b < 70 ? (100 - b) / 10 : 0); if (k > 0) W[tp.id] = { k, title: tp.title }; });
   return W;
 }
@@ -344,7 +344,7 @@ document.addEventListener('mouseover', e => {
 function pgTests() {
   const P = testsHome(true); if (typeof P === 'string') return pgHead('Тесты и экзамены', '') + P;
   const T = tsLoad(), best = t => T.att.filter(a => a.topic === t).reduce((m, a) => (m && m.score >= a.score ? m : a), null);
-  const rows = BANK.topics.map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t), lock = typeof examLock === 'function' && examLock(t);
+  const rows = BANK.topics.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id)).map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t), lock = typeof examLock === 'function' && examLock(t);
     return `<tr class="fz-topic"><td class="fz-ttn"><span class="fz-tn">${t}</span></td>
       <td class="fz-ttt"><button class="fz-ttl" data-d="note" data-v="t${t}" title="Открыть конспект темы">${esc(tp.title)}</button></td>
       <td class="fz-ttp"><span class="n">${solved}<small> из ${q.length}</small></span><span class="fz-bar"><i style="width:${Math.round(solved / Math.max(1, q.length) * 100)}%"></i></span></td>
@@ -379,7 +379,7 @@ function pgProfile() {
   const st = labNums().map(n => [n, labState(n, p.id)]), done = st.filter(([, S]) => S && S.done).length, started = st.filter(([, S]) => S && (S.max || S.done)).length;
   const solved = Object.values(T.self).filter(v => v === 1).length, wrong = Object.values(T.self).filter(v => v === 0).length, total = BANK ? BANK.q.filter(q => !q.broken).length : 900;
   const avg = ex.length ? Math.round(ex.reduce((s, a) => s + a.score, 0) / ex.length) : null, best = ex.length ? ex.reduce((m, a) => (a.score > m.score ? a : m)) : null;
-  const topics = BANK ? BANK.topics.map(tp => { const q = bankTopic(tp.id), ok = q.filter(x => T.self[x.id] === 1).length, b = ex.filter(a => a.topic === tp.id).sort((x, y) => y.score - x.score)[0];
+  const topics = BANK ? BANK.topics.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id)).map(tp => { const q = bankTopic(tp.id), ok = q.filter(x => T.self[x.id] === 1).length, b = ex.filter(a => a.topic === tp.id).sort((x, y) => y.score - x.score)[0];
     return `<div class="fz-ptop"><span class="fz-tn">${tp.id}</span><div><b>${esc(tp.title)}</b><span class="fz-bar"><i style="width:${q.length ? Math.round(ok / q.length * 100) : 0}%"></i></span></div><small>${ok} / ${q.length}</small>${b ? `<span class="fz-best g${b.grade}">${b.score}</span>` : '<span class="fz-best none">—</span>'}</div>`; }).join('') : '';
   const labs = st.map(([n, S]) => `<button class="fz-plab ${S && S.done ? 'done' : S && (S.max || 0) > 0 ? 'go' : ''}" data-d="lab" data-v="${n}" title="${esc(labTitle(n))} - ${S && S.done ? 'защищена' : S && (S.max || 0) > 0 ? 'в работе' : 'не начата'}"><b>${n}</b></button>`).join('');
   const last = ex.slice(0, 5).map(a => `<div class="fz-pact">${ic('graduation-cap')}<div><b>${esc(topicName(a.topic))}</b><small>${new Date(a.date).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></div><span class="fz-best g${a.grade}">${a.score} · «${a.grade}»</span></div>`).join('');

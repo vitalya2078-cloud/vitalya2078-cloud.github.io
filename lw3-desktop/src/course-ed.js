@@ -4,21 +4,25 @@
    ===================================================================== */
 /* ---------- курс: паспорт, состав, пакет ---------- */
 function vTeacherCourse() {
-  const P = crsPass(), c = crsGet(), offL = crsOff('labs'), offS = crsOff('sims'), all = labAll();
+  const P = crsPass(), B = crsBase(), c = crsGet(), offL = crsOff('labs'), offS = crsOff('sims'), offT = crsOff('topics');
+  const all = labAll().filter(n => n >= 15 || !B.labs || B.labs.includes(n)), simL = SIMS.filter(x => !B.sims || B.sims.includes(x[0]));
   const fld = (k, t, wide) => `<label class="field ${wide ? 'org-w' : ''}">${t}${k === 'about' ? `<textarea class="inp" rows="2" data-crs="${k}" placeholder="${esc(P[k] || '')}" title="Пустое поле - значение встроенного курса">${esc(c[k] || '')}</textarea>` : `<input class="inp" data-crs="${k}" value="${esc(c[k] || '')}" placeholder="${esc(P[k] || '')}" autocomplete="off">`}</label>`;
   const nTk = (() => { try { return tkAllTasks().length; } catch (e) { return 0; } })(), nOwn = ldDefs().length;
   const chk = (kind, id, on, t, sub, tip = '') => `<label class="crs-i ${on ? 'on' : 'off'}" title="${esc(tip)}"><input type="checkbox" data-t="crs-tg" data-k="${kind}" data-v="${esc(String(id))}" ${on ? 'checked' : ''}>${CRS_X}<span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</label>`;
   const labs = all.map(n => chk('labs', n, !offL.has(String(n)), `ЛР ${n}. ${esc(LABS[n].short || labTitle(n))}`, LE[n] && LE[n].ld ? 'своя' : '', labTitle(n))).join('');
-  const sims = SIMS.map(x => chk('sims', x[0], !offS.has(x[0]), esc(x[1]))).join('');
-  ui.main.innerHTML = `<div class="head"><div><h1>Курс</h1><p class="mute">${esc(P.title || 'Курс')}: ${(P.topics || []).length} тем · ${labNums().length} из ${all.length} ЛР · ${simsOn().length} из ${SIMS.length} тренажёров · ${BANK_N} вопросов тестов · ${nTk} задач. Состав сам уходит на компьютеры ${grpW('g')} по сети ${orgW('g')}; без сети - файлом пакета.</p></div></div>
-    <div class="crs-g"><div class="crs-c"><section class="fz-tile"><h2>${ic('layers')} Паспорт курса</h2>
-      <div class="org-f">${fld('title', 'Название курса')}${fld('for', 'Для кого')}${fld('level', 'Уровень')}${fld('hours', 'Часы')}${fld('about', 'Описание', 1)}</div>
-      ${c.from ? `<p class="mute small mt">Состав курса получен по сети ${orgW('g')} от преподавателя ${esc(c.from)}.</p>` : ''}
+  const sims = simL.map(x => chk('sims', x[0], !offS.has(x[0]), esc(x[1]))).join('');
+  const tops = (B.topics || []).map(t => chk('topics', t.n, !offT.has(String(t.n)), `${t.n}. ${esc(t.t)}`, '', t.t)).join('');
+  const pick = crsList().length > 1 ? `<div class="fz-seg crs-pk">${crsList().map(x => `<button class="${x.id === B.id ? 'on' : ''}" data-t="crs-pick" data-v="${esc(x.id)}" title="${esc(x.for || '')}">${esc(x.title)}<small>${esc(x.for || '')}</small></button>`).join('')}</div>` : '';
+  ui.main.innerHTML = `<div class="head"><div><h1>Курс</h1><p class="mute">${esc(P.title || 'Курс')}: ${crsTopics().length} тем · ${labNums().length} ЛР · ${simsOn().length} тренажёров · ${BANK_N} вопросов тестов · ${nTk} задач. Состав сам уходит на компьютеры ${grpW('g')} по сети ${orgW('g')}; без сети - файлом пакета.</p></div></div>
+    <div class="crs-g"><div class="crs-c"><section class="fz-tile"><h2>${ic('layers')} Курс</h2>${pick}
+      <div class="org-f mt">${fld('title', 'Название курса')}${fld('for', 'Для кого')}</div>
+      <details class="crs-more"><summary>${ic('chevron-down')} Уровень, часы, описание</summary><div class="org-f">${fld('level', 'Уровень')}${fld('hours', 'Часы')}${fld('about', 'Описание', 1)}</div></details>
+      ${c.from ? `<p class="mute small">Состав курса получен по сети ${orgW('g')} от преподавателя ${esc(c.from)}.</p>` : ''}
       <div class="crs-b crs-b2 mt" title="В пакете - паспорт, состав, свои лабораторные работы, конспекты и задачи: перенести курс на другой компьютер или в другое учебное заведение"><button class="btn" data-t="crs-file">${ic('download')} Сохранить пакет</button><button class="btn line" data-t="crs-load">${ic('upload')} Открыть пакет</button></div></section>
-    </div>
+      <section class="fz-tile"><h2>${ic('book-open')} Темы</h2><div class="crs-l crs-2">${tops}</div></section></div>
     <section class="fz-tile"><h2>${ic('flask-conical')} Лабораторные работы</h2><div class="crs-l crs-2">${labs}</div>
       <h2 class="mt">${ic('gauge')} Тренажёры</h2><div class="crs-l crs-2">${sims}</div>
-      <div class="crs-b mt"><button class="btn line" data-t="tlab" data-v="ldef">${ic('plus')} Своя лабораторная работа</button><span class="mute small">${nOwn ? `Своих работ: ${nOwn}. ` : ''}Выключенное ${who('np')} не видят; сданное остаётся в журнале.</span></div></section></div>`;
+      <div class="crs-b mt"><button class="btn line" data-t="tlab" data-v="ldef">${ic('plus')} Своя лабораторная работа</button><span class="mute small">${nOwn ? `Своих работ: ${nOwn}. ` : ''}Выключенное ${who('np')} не видят: темы - в конспектах, тестах и задачах; сданное остаётся в журнале.</span></div></section></div>`;
 }
 document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('[data-crs]'); if (!i) return; crsSet(i.dataset.crs, i.value.trim()); render(); });
 
@@ -98,6 +102,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-t]'); if (!b || SCREEN !== 'teacher') return; const d = b.dataset;
   switch (d.t) {
     case 'crs-tg': crsToggle(d.k, d.v); render(); break;
+    case 'crs-pick': if (d.v !== crsBase().id) fzAsk(`Курс «${esc((crsList().find(x => x.id === d.v) || {}).title || '')}»: темы, работы и тренажёры - как в нём задумано. Свои лабораторные работы остаются.`, () => { crsPick(d.v); render(); }, { title: 'Сменить курс?', yes: 'Сменить' }); break;
     case 'crs-file': { let notes = '', tasks = ''; try { const kn = knOwn(); if (kn.length) notes = knPack(kn); } catch (er) {} try { const tb = tbDefs(); if (tb.length) tasks = tkPackDefs(tb); } catch (er) {}
       const ex = {}; if (notes) ex.notes = notes; if (tasks) ex.tasks = tasks; saveFile(`Курс ${safeName(crsPass().title || 'курс')}.lw3`, crsFileText(Object.keys(ex).length ? ex : null)); break; }
     case 'crs-load': pickFiles('course'); break;

@@ -1,6 +1,6 @@
 /* =====================================================================
    «Физпрактикум»: курс пакетом (TODO п. 119, Р3) и лабораторная работа описанием (п. 120, Р4).
-   Курс — паспорт (название, для кого, уровень, часы, темы) из course/*.json (COURSE0, вставляет build.py)
+   Курс — паспорт (название, для кого, уровень, часы, темы) из course/*.json (COURSES, вставляет build.py; встроенных курсов несколько - училище, школа 10–11 класс)
    и состав, который выбирает преподаватель: какие ЛР и тренажёры видят обучающиеся, свои ЛР.
    Состав хранится в 'fz-course', уходит на компьютеры класса по сети (fzn-c-*.lw3) и файлом пакета курса (fz-course).
    Своя ЛР — описание текстом (цель, оборудование, теория, опыты с таблицами, формулы обработки, допуск, защита);
@@ -11,19 +11,31 @@ const CRS_KEY = 'fz-course', CRS_FMT = 'fz-course';
 let CRS_C = null;
 function crsGet() { if (CRS_C) return CRS_C; const c = (typeof store !== 'undefined' && store.get(CRS_KEY, null)) || {}; CRS_C = c; return c; }
 const crsOff = k => new Set((((crsGet().off || {})[k]) || []).map(String));
+/* встроенный курс: выбранный преподавателем, иначе - по типу учебного заведения (школа - курс 10–11 класса) */
+const crsList = () => (typeof COURSES !== 'undefined' ? COURSES : []);
+function crsBase() {
+  const L = crsList(), c = crsGet(), k = typeof orgP === 'function' ? orgP().kind : 'vvmu';
+  return L.find(x => x.id === c.id) || L.find(x => (x.kinds || []).includes(k)) || L[0] || { topics: [], labs: [], sims: [] };
+}
+/* что входит в курс: встроенный состав минус выключенное преподавателем; свои ЛР (15+) - всегда, пока не выключены */
+const crsLabOn = n => !crsOff('labs').has(String(n)) && (n >= 15 || !crsBase().labs || crsBase().labs.includes(n));
+const crsTopics = () => { const off = crsOff('topics'); return (crsBase().topics || []).map(t => t.n).filter(n => !off.has(String(n))); };
+const topicOn = n => { const L = crsBase().topics; return !L || !L.length || crsTopics().includes(+n); };
 /* паспорт курса: встроенный пакет + правки преподавателя */
 const CRS_TXT = ['title', 'for', 'level', 'hours', 'about'];
-function crsPass() { const c = crsGet(), P = Object.assign({}, typeof COURSE0 !== 'undefined' ? COURSE0 : {}); CRS_TXT.forEach(k => { if (typeof c[k] === 'string' && c[k].trim()) P[k] = c[k].trim(); }); return P; }
+function crsPass() { const c = crsGet(), P = Object.assign({}, crsBase()); CRS_TXT.forEach(k => { if (typeof c[k] === 'string' && c[k].trim()) P[k] = c[k].trim(); }); return P; }
 /* своя отметка вместо стандартной галочки: скруглённый маркер, «птичка» дорисовывается при включении */
 const CRS_X = '<i class="crs-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></i>';
-const simsOn = () => { const off = crsOff('sims'); return SIMS.filter(x => !off.has(x[0])); };
+const simsOn = () => { const off = crsOff('sims'), B = crsBase().sims; return SIMS.filter(x => !off.has(x[0]) && (!B || B.includes(x[0]))); };
 function crsSave(c) {
   c.at = new Date().toISOString(); delete c.from; store.set(CRS_KEY, c); CRS_C = null; ldSync();
   if (typeof netLocSet === 'function') netLocSet('cdirty', true);   // сеть: состав курса уйдёт на компьютеры класса (net.js)
 }
+/* другой встроенный курс: состав - как в нём задумано (выключенное прежде сбрасывается), паспорт - его */
+function crsPick(id) { const c = Object.assign({}, crsGet()); c.id = id; c.off = { labs: [], sims: [], topics: [] }; CRS_TXT.forEach(k => delete c[k]); crsSave(c); }
 function crsSet(k, v) { const c = Object.assign({}, crsGet()); if (v === '' || v == null) delete c[k]; else c[k] = v; crsSave(c); }
 function crsToggle(kind, id) {
-  const c = Object.assign({}, crsGet()), off = Object.assign({ labs: [], sims: [] }, c.off || {}), s = String(id), L = off[kind].map(String);
+  const c = Object.assign({}, crsGet()), off = Object.assign({ labs: [], sims: [], topics: [] }, c.off || {}), s = String(id), L = (off[kind] || []).map(String);
   off[kind] = L.includes(s) ? L.filter(x => x !== s) : L.concat(s); c.off = off; crsSave(c);
 }
 const crsSig = d => hmac256(SIG_KEY, JSON.stringify(['fzn-course', d.course || {}, d.at || '', d.by || '']));
@@ -31,7 +43,7 @@ const crsSig = d => hmac256(SIG_KEY, JSON.stringify(['fzn-course', d.course || {
 function crsClean(x) {
   const n = {}; if (!x || typeof x !== 'object') return n;
   CRS_TXT.concat('id').forEach(k => { if (typeof x[k] === 'string') n[k] = x[k].slice(0, 400); });
-  const off = x.off || {}; n.off = { labs: (Array.isArray(off.labs) ? off.labs : []).map(String).slice(0, 200), sims: (Array.isArray(off.sims) ? off.sims : []).map(String).slice(0, 50) };
+  const off = x.off || {}; n.off = { labs: (Array.isArray(off.labs) ? off.labs : []).map(String).slice(0, 200), sims: (Array.isArray(off.sims) ? off.sims : []).map(String).slice(0, 50), topics: (Array.isArray(off.topics) ? off.topics : []).map(String).slice(0, 30) };
   n.labs = (Array.isArray(x.labs) ? x.labs : []).map(ldClean).filter(Boolean).slice(0, 40);
   return n;
 }

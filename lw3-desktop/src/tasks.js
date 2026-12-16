@@ -17,6 +17,7 @@ const tkKey = () => workKey(PROFILE.id) + '-tasks';
 const tkAll = () => store.get(tkKey(), {});
 const tkSaveAll = A => store.set(tkKey(), A);
 const TK_OLDTOPIC = { fluid: 1, gas: 4 };            // темы в файлах прежней версии
+const tkTopicsOn = () => TK_TOPICS.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id));   // темы курса (course.js)
 const tkTopic = id => TK_TOPICS.find(t => t.id === (TK_OLDTOPIC[id] || +id));
 /* ---------- задачи преподавателя: описание (JSON, без кода) → задача сборника ----------
    def = { id, topic, sec?, title, text (величины в {обозначение}), q: [{ s: 'h, H', n, role: given|const|find|aux, a, b, st, f, u }], hints: [], sol: [] } */
@@ -253,13 +254,13 @@ function tkTopicHtml(tp, solo) {
 function pgTasks() {
   if (TK) return tkScreen();
   const cust = tkCustom().length;
-  const nAll = TK_TOPICS.reduce((a, tp) => a + tkTopicList(tp.id).length, 0);
-  const nDone = TK_TOPICS.reduce((a, tp) => a + tkTopicList(tp.id).filter(t => { const W = tkWork(t.id); return W && W.done; }).length, 0);
+  const nAll = tkTopicsOn().reduce((a, tp) => a + tkTopicList(tp.id).length, 0);
+  const nDone = tkTopicsOn().reduce((a, tp) => a + tkTopicList(tp.id).filter(t => { const W = tkWork(t.id); return W && W.done; }).length, 0);
   const item = (v, no, t, sub, d, n) => `<button class="tk-ti${TKF === v ? ' on' : ''}${n && d === n ? ' full' : ''}" data-tk="flt" data-v="${v}" title="${esc(t)}"><span class="tk-tn">${no}</span><span class="tk-tt"><b>${esc(t)}</b><small>${sub}</small></span><span class="tk-tp"><i style="width:${n ? Math.round(d / n * 100) : 0}%"></i></span></button>`;
-  const side = `<nav class="tk-tl" aria-label="Темы">${TK_TOPICS.map(tp => { const l = tkTopicList(tp.id), d = l.filter(t => { const W = tkWork(t.id); return W && W.done; }).length;
+  const side = `<nav class="tk-tl" aria-label="Темы">${tkTopicsOn().map(tp => { const l = tkTopicList(tp.id), d = l.filter(t => { const W = tkWork(t.id); return W && W.done; }).length;
       return item(tp.id, tp.id, tp.t, `${d} из ${nPl(l.length, 'задачи', 'задач', 'задач')}${l.some(t => t.custom) ? ' · <i>от преподавателя</i>' : ''}`, d, l.length); }).join('')}
     ${item(0, ic('layers'), 'Все темы', `${nDone} из ${nPl(nAll, 'задачи', 'задач', 'задач')}, ${nPl(TK_EXAMPLES.length, 'образец', 'образца', 'образцов')}`, nDone, nAll)}</nav>`;
-  const topics = TK_TOPICS.filter(tp => !TKF || tp.id === TKF);
+  const topics = tkTopicsOn().filter(tp => !TKF || tp.id === TKF);
   return pgHead('Практические занятия', `Решено ${nDone} из ${nAll}`) +
     `<div class="tk-two">${side}<div class="tk-rp fz-swap">${topics.map(tp => tkTopicHtml(tp, !!TKF)).join('')}</div></div>`;
 }

@@ -43,7 +43,7 @@ function pgNotes() {
   if (/^k:/.test(NOTE)) { const k = knAll().find(y => y.id === NOTE.slice(2)); if (k) return knView(k); NOTE = ''; }
   const x = NOTE && NOTES.byId[NOTE];
   if (x) return noteView(x);
-  const R = nRead(), list = k => NOTES.notes.filter(x => x.kind === k);
+  const R = nRead(), list = k => NOTES.notes.filter(x => x.kind === k && (typeof topicOn !== 'function' || (k === 'topic' ? topicOn(x.n) : k === 'lab' ? labNums().includes(x.n) : true)));   // только курс (course.js)
   const card = x => `<button class="fz-ncard ${x.kind}" data-d="note" data-v="${x.id}">
       ${x.kind === 'lab' ? `<img src="${cover(x.n)}" alt="">` : `<span class="fz-tn">${x.n}</span>`}
       <span class="fz-nct"><small>${nKind(x)}</small><b>${esc(x.title)}</b>

@@ -141,6 +141,7 @@ async function bankLoad() {
   catch (e) { BANK_ERR = 'Не удалось загрузить банк вопросов.'; }
   return BANK;
 }
+const crsTopicN = () => (typeof crsTopics === 'function' && crsTopics().length) || 9;   // тем в курсе (course.js)
 const bankTopic = t => BANK ? BANK.q.filter(q => q.id.split('.')[0] === String(t) && !q.broken) : [];
 const TOPIC_SHORT = { 1: 'Механика', 2: 'Электростатика и постоянный ток', 3: 'Электромагнетизм', 4: 'Молекулярная физика и термодинамика', 5: 'Колебания и волны', 6: 'Волновая оптика', 7: 'Квантовая физика', 8: 'Физика твёрдого тела', 9: 'Атомное ядро и элементарные частицы' };
 const EXAM_N = 30;
@@ -169,7 +170,7 @@ function tStart(kind, topic, onlyWrong) {
   if (kind === 'exam' && typeof examLock === 'function') { const L = examLock(topic); if (L) return toast(L, 'bad'); }
   if (kind === 'exam' && (topic === 'entry' || topic === 'exit')) ids = entryPick(topic === 'exit' ? ((entryAtt() || {}).items || []).map(x => x.id) : []);
   else if (kind === 'exam' && topic === 'final') {
-    const per = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(t => shuffle(bankTopic(t)).map(q => q.id));
+    const per = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(t => typeof topicOn !== 'function' || topicOn(t)).map(t => shuffle(bankTopic(t)).map(q => q.id));
     ids = per.flatMap(l => l.slice(0, 3)); const extra = shuffle(per.flatMap(l => l.slice(3))).slice(0, EXAM_N - ids.length); ids = shuffle(ids.concat(extra));
   } else if (kind === 'exam') ids = shuffle(bankTopic(topic).map(q => q.id)).slice(0, EXAM_N);
   else { let pool = (typeof studyPool === 'function' && studyPool(topic)) || bankTopic(topic).map(q => q.id); if (onlyWrong) pool = pool.filter(id => T.self[id] === 0); if (!pool.length) return toast(onlyWrong ? 'Ошибок по этой теме нет — всё решено верно.' : 'В теме нет вопросов.', onlyWrong ? '' : 'bad');
@@ -223,10 +224,10 @@ function testsHome(parts) {
   if (!BANK) { bankLoad().then(() => { if (SCREEN === 'labs' && (typeof PAGE === 'undefined' || PAGE === 'tests')) render(); }); return `<p class="mute">${BANK_ERR || 'Загрузка банка вопросов…'}</p>`; }
   const T = tsLoad(), best = t => T.att.filter(a => a.topic === t).reduce((m, a) => (m && m.score >= a.score ? m : a), null);
   const fin = best('final');
-  const head = `<section class="fz-final"><div><span class="fz-n">Итоговый экзамен</span><b>Все 9 тем · ${EXAM_N} вопросов</b><p>По 3 из каждой темы и 3 случайных · до 5 мин на вопрос</p>
+  const head = `<section class="fz-final"><div><span class="fz-n">Итоговый экзамен</span><b>Все ${crsTopicN()} тем · ${EXAM_N} вопросов</b><p>По 3 из каждой темы, остальные случайно · до 5 мин на вопрос</p>
       ${fin ? `<span class="fz-best g${fin.grade}">Лучший результат: ${nPl(fin.score, 'балл', 'балла', 'баллов')} — «${fin.grade}»</span>` : ''}</div>
     <button class="btn cta big ${typeof examLock === 'function' && examLock('final') ? 'off' : ''}" data-fz="exam" data-v="final">${ic('graduation-cap')} Начать итоговый экзамен</button>${typeof examBtnNote === 'function' ? examBtnNote('final') : ''}</section>`;
-  const rows = BANK.topics.map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t);
+  const rows = BANK.topics.filter(tp => typeof topicOn !== 'function' || topicOn(tp.id)).map(tp => { const t = tp.id, q = bankTopic(t), solved = q.filter(x => T.self[x.id] === 1).length, wrong = q.filter(x => T.self[x.id] === 0).length, b = best(t);
     return `<div class="fz-topic"><span class="fz-tn">${t}</span><div class="fz-tt"><b>${esc(tp.title)}</b><small>${nPl(q.length, 'вопрос', 'вопроса', 'вопросов')} · решено верно ${solved}${wrong ? ` · ошибок ${wrong}` : ''}</small>
         <span class="fz-bar"><i style="width:${Math.round(solved / Math.max(1, q.length) * 100)}%"></i></span></div>
       ${b ? `<span class="fz-best g${b.grade}" title="Лучший экзамен">${b.score} · «${b.grade}»</span>` : '<span class="fz-best none"></span>'}

@@ -8,6 +8,7 @@ const SHOTS = process.env.SHOTS || '';
 const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {});
 const errors = [];
 let netFs = '', pack = '';
+const noScroll2 = p => p.evaluate(() => { const m = document.querySelector('#main'); return !m || m.scrollHeight <= m.clientHeight + 2; });
 for (const [vw, vh] of [[1366, 768], [1920, 1080]]) {
   const page = await b.newPage({ viewport: { width: vw, height: vh } });
   page.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); }); const W = ms => page.waitForTimeout(ms);
@@ -132,6 +133,31 @@ ok(await fp.evaluate(() => !LABS[15]), 'подделанный пакет кур
 await fp.evaluate(t => continueFrom(t), pack); await fp.waitForTimeout(200);
 ok(await fp.evaluate(() => LABS[15] && crsPass().title === 'Физика (морской профиль)' && !labNums().includes(3)), 'пакет курса не принят');
 await fp.close();
+// второй встроенный курс (Р5): школа, 10–11 класс - по типу заведения сам, у ученика только его темы, работы и тренажёры
+{
+  const p = await b.newPage({ viewport: { width: 1366, height: 768 } }); p.on('pageerror', e => { errors.push(e.message); console.log('PERR', e.stack); }); const Wp = ms => p.waitForTimeout(ms);
+  await p.goto(BASE, { waitUntil: 'networkidle' }); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('fz-org', JSON.stringify({ kind: 'school', at: '2026-01-01' })); }); await p.reload({ waitUntil: 'networkidle' }); await Wp(400);
+  ok(await p.evaluate(() => crsBase().id === 'fiz-school' && labNums().join() === '1,3,4,5,9' && !crsTopics().includes(8) && !simsOn().some(x => ['rbmk', 'ship', 'compass'].includes(x[0]))), 'школа: курс 10–11 класса не выбран сам');
+  await p.fill('#np-fio', 'Сидорова Анна'); await p.fill('#np-group', '10А'); await p.fill('#np-pw', '1234'); await p.fill('#np-pw2', '1234'); await p.check('#np-eula'); await p.click('[data-d="register"]'); await p.click('[data-d="intro-skip"]'); await Wp(300);
+  const go = async v => { await p.evaluate(v => { PAGE = v; NOTE = ''; render(); }, v); await Wp(250); };
+  await go('tests'); ok(await p.evaluate(() => document.querySelectorAll('.fz-topic').length === 8 && /Все 8 тем/.test(document.querySelector('#main').textContent)), 'школа: в тестах не 8 тем');
+  await go('notes'); ok(await p.evaluate(() => { const t = [...document.querySelectorAll('[data-d="ntab"]')].map(x => x.textContent).join('|'); return /\/8\b/.test(t) && /\/5\b/.test(t); }), 'школа: в конспектах не 8 тем и 5 работ: ' + await p.evaluate(() => [...document.querySelectorAll('[data-d="ntab"]')].map(x => x.textContent).join('|')));
+  await go('tasks'); await p.waitForFunction(() => document.querySelectorAll('.tk-ti').length > 0, null, { timeout: 15000 }); ok(await p.evaluate(() => document.querySelectorAll('.tk-ti').length === 9), 'школа: в задачах не 8 тем + «Все темы»');
+  await go('sims'); ok(await p.evaluate(() => document.querySelectorAll('.sm-card').length === 5), 'школа: тренажёров не 5');
+  await go('labs'); ok(await p.evaluate(() => document.querySelectorAll('.fz-lt').length === 5), 'школа: работ не 5');
+  ok(await p.evaluate(() => { TQ = null; return true; }), '');
+  // учитель меняет курс в кабинете - с подтверждением
+  await p.evaluate(() => document.querySelector('[data-d="home"]').click()); await Wp(300); await p.keyboard.press('Escape');
+  await p.click('[data-d="teacher"]'); await p.fill('#tp', 'test-teacher'); await p.click('[data-t="unlock"]'); await p.waitForFunction(() => SCREEN === 'teacher'); await Wp(300); await p.keyboard.press('Escape');
+  await p.evaluate(() => { TLAB = 'course'; render(); }); await Wp(250);
+  ok(await p.evaluate(() => document.querySelectorAll('[data-t="crs-pick"]').length >= 2 && document.querySelector('[data-t="crs-pick"].on').dataset.v === 'fiz-school' && document.querySelectorAll('[data-k="labs"]').length === 5 && document.querySelectorAll('[data-k="topics"]').length === 8), 'кабинет: курс школы показан не так');
+  ok(await noScroll2(p), 'кабинет: прокрутка на вкладке «Курс» (школа)');
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/course-school.png` });
+  await p.click('label:has(> [data-k="topics"][data-v="7"])'); await Wp(150); ok(await p.evaluate(() => !crsTopics().includes(7) && !topicOn(7)), 'тема не выключилась');
+  await p.click('[data-t="crs-pick"][data-v="fiz-vvmu"]'); await Wp(200); await p.click('#ask [data-ask="yes"]'); await Wp(250);
+  ok(await p.evaluate(() => crsBase().id === 'fiz-vvmu' && labNums().length === 14 && crsTopics().length === 9), 'смена курса на училище не сработала');
+  await p.close();
+}
 ok(!errors.length, 'ошибки на странице: ' + errors.join(' | '));
 console.log('e2e-course OK');
 await b.close();

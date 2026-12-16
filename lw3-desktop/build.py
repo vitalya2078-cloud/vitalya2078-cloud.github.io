@@ -97,7 +97,8 @@ def bank_n():   # число вопросов тестов - как в прог�
     ok = set(fix.get('q', {})) if fix.get('approved') else set()
     return sum(1 for x in q if (not x.get('broken') or x['id'] in ok) and str(x['id']).split('.')[0].isdigit())
 BANK_N = bank_n()
-js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const BANK_N = %d;' % BANK_N, 'const COURSE0 = %s;' % json.dumps(json.load(open(os.path.join(D, 'course', 'fiz-vvmu.json'), encoding='utf-8')), ensure_ascii=False), 'const TEACHER_PW = %s;' % json.dumps(teacher_pw()), 'const EULA_TXT = %s;' % json.dumps(open(os.path.join(D, 'src-tauri', 'license.txt'), encoding='utf-8-sig').read(), ensure_ascii=False), 'const LAB_BG = %s;' % json.dumps(bg_cfg(bg, 'lab-bg.json'), ensure_ascii=False),
+# встроенные курсы (course/*.json, первый - училище) - строка 'const COURSES' в списке ниже
+js = '\n'.join(['const APP_VER = %s;' % json.dumps(version), 'const BANK_N = %d;' % BANK_N, 'const COURSES = %s;' % json.dumps([json.load(open(os.path.join(D, 'course', f), encoding='utf-8')) for f in sorted(os.listdir(os.path.join(D, 'course')), key=lambda f: (f != 'fiz-vvmu.json', f)) if f.endswith('.json')], ensure_ascii=False), 'const TEACHER_PW = %s;' % json.dumps(teacher_pw()), 'const EULA_TXT = %s;' % json.dumps(open(os.path.join(D, 'src-tauri', 'license.txt'), encoding='utf-8-sig').read(), ensure_ascii=False), 'const LAB_BG = %s;' % json.dumps(bg_cfg(bg, 'lab-bg.json'), ensure_ascii=False),
                 'const LAB_BG_LIGHT = %s;' % json.dumps(bg_cfg(bgl, 'lab-bg-light.json'), ensure_ascii=False),
                 'const LAB_BG2 = %s;' % json.dumps(bg_cfg('lab-bg2.webp', 'lab-bg2.json'), ensure_ascii=False),
                 'const RB3D_TEX = %s;' % json.dumps(sorted(f[:-5] for f in os.listdir(os.path.join(D, 'assets', 'rbmk3d')) if f.endswith('.webp')) if os.path.isdir(os.path.join(D, 'assets', 'rbmk3d')) else []),
