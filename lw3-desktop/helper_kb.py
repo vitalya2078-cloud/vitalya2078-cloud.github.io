@@ -139,6 +139,31 @@ def build(src_dir, notes_dir=None):
                     bad.append('буквы %s: %s=%s - нет такой величины' % (note, s, q))
     if bad:
         raise SystemExit('карта знаний Помощника:\n  ' + '\n  '.join(bad))
+    # ссылки на раздел конспекта - по названию («sec: t2#Закон Кулона»): конспекты перестраиваются, номера разделов меняются
+    if notes_dir:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import notes_md
+        hs, miss = {}, []
+        hk = lambda h: re.sub(r'\s+', ' ', re.sub(r'\*\*|__|\$', '', h)).strip().lower().replace('ё', 'е')
+        for k in kb:
+            if not isinstance(kb[k], list):
+                continue
+            for e in kb[k]:
+                v = e.get('sec')
+                if not isinstance(v, str) or '#' not in v:
+                    continue
+                note, h = v.split('#', 1)
+                if note not in hs:
+                    f = os.path.join(notes_dir, note + '.md')
+                    hs[note] = {hk(x['h']): x['id'] for x in reversed(notes_md.parse(f, note)['secs'])} if os.path.exists(f) else {}
+                sid = hs[note].get(hk(h))
+                if sid:
+                    e['sec'] = sid
+                else:
+                    miss.append('%s: раздела «%s» нет в конспекте %s' % (e['id'], h, note))
+                    e['sec'] = note + '-1'
+        if miss:
+            raise SystemExit('карта знаний Помощника - ссылки на разделы:\n  ' + '\n  '.join(sorted(set(miss))))
     # понятия из конспектов: каждое выделенное **слово** - со своим предложением, там, где нет своей записи
     if notes_dir:
         known = {key(n) for k in ('q', 'law', 'term', 'how', 'lab', 'rb', 'topic') for e in kb[k] for n in e.get('n', [])}
@@ -153,7 +178,7 @@ def build(src_dir, notes_dir=None):
                 continue
             n = m.group(1); lines = open(os.path.join(notes_dir, f), encoding='utf-8').read().split('\n')
             title = lines[0].lstrip('# ').strip()
-            para = next((l for l in lines[1:] if l.strip() and not l.startswith('#') and not l.startswith('$')), '')
+            para = next((l for l in lines[1:] if l.strip() and not l.startswith('#') and not l.startswith('$') and not l.startswith('>!')), '')
             para = re.sub(r'\*\*|__', '', para).strip()
             kb['lab'].append({'id': 'lab' + n, 'n': ['лабораторная работа %s' % n, 'лабораторная %s' % n, 'лр %s' % n, 'работа %s' % n, 'лаба %s' % n, title],
                               't': ['l' + n], 'd': ['ЛР %s «%s». %s' % (n, title, para)], 'sec': 'l%s-1' % n, 'go': 'lab:' + n})
@@ -192,6 +217,8 @@ def notes_terms(kb, known, note, text):
     """Каждое **понятие** конспекта → запись term с предложением-определением и ссылкой на раздел."""
     sec, h2, auto = '', 0, sum(1 for e in kb['term'] if e['id'].startswith('auto.%s.' % note))
     for line in text.split('\n'):
+        if line.startswith('>!'):      # слой преподавателя - не для Помощника
+            continue
         if line.startswith('## ') or line.startswith('### '):
             h2 += 1; sec = '%s-%d' % (note, h2); continue
         if '**' not in line or line.startswith('#') or line.startswith('|'):

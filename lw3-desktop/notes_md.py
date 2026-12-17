@@ -99,8 +99,10 @@ def parse(path, nid):
     terms, secs, idx, cheat = [], [], [], []
     out, i, n = [], 1, len(lines)
     cur = {'id': '', 'h': title, 'text': []}
+    allw = []   # весь текст курсанта: по нему - число слов и время чтения (idx режется до 4000 знаков)
 
     def flush_sec():
+        allw.extend(cur['text'])
         if cur['text']:
             idx.append({'s': cur['id'], 'h': cur['h'], 't': plain(' '.join(cur['text']))[:4000]})
 
@@ -115,13 +117,44 @@ def parse(path, nid):
             h = st[lvl + 1:].strip()
             sid = '%s-%d' % (nid, len(secs) + 1)
             secs.append({'id': sid, 'h': h, 'l': lvl})
-            if lvl == 2:
-                flush_sec()
-                cur = {'id': sid, 'h': h, 'text': []}
-            else:
+            flush_sec()      # поиск - по разделам и подразделам: длинное занятие не режется на 4000 знаках
+            cur = {'id': sid, 'h': h, 'text': []}
+            if lvl == 3:
                 cur['text'].append(h)
-            out.append('<h%d id="%s">%s</h%d>' % (lvl, sid, inline(h, terms), lvl))
+            les = re.match(r'^(Занятие|Урок)\s+(\d+)\.\s*(.+?)\s*·\s*(\d+)\s*мин$', h) if lvl == 2 else None
+            if les:
+                # «## Занятие 2. Законы Ньютона · 90 мин» - начало пары; в школе «## Урок 3. … · 45 мин»
+                secs[-1]['h'] = h = les.group(3)
+                cur['h'] = h
+                secs[-1]['les'] = int(les.group(2))
+                secs[-1]['min'] = int(les.group(4))
+                if les.group(1) == 'Урок':
+                    secs[-1]['lw'] = 'Урок'
+                out.append('<h2 id="%s" class="les"><span class="les-n">%s %s</span><span class="les-h">%s</span><span class="les-t">%s мин</span></h2>' % (
+                    sid, les.group(1), les.group(2), inline(h, terms), les.group(4)))
+            else:
+                out.append('<h%d id="%s">%s</h%d>' % (lvl, sid, inline(h, terms), lvl))
             i += 1
+            continue
+        if st.startswith('>!'):
+            # слой преподавателя: в поиск, время чтения и Помощника не идёт, курсанту не показывается
+            buf = []
+            while i < n and lines[i].strip().startswith('>!'):
+                buf.append(lines[i].strip()[2:].strip())
+                i += 1
+            parts, items = [], []
+            for b in buf:
+                if b.startswith('- '):
+                    items.append(b[2:])
+                    continue
+                if items:
+                    parts.append('<ul>%s</ul>' % ''.join('<li>%s</li>' % inline(t, []) for t in items))
+                    items = []
+                if b:
+                    parts.append('<p>%s</p>' % inline(b, []))
+            if items:
+                parts.append('<ul>%s</ul>' % ''.join('<li>%s</li>' % inline(t, []) for t in items))
+            out.append('<div class="tn"><span class="tn-h">Преподавателю</span>%s</div>' % ''.join(parts))
             continue
         if st.startswith('$$'):
             body = st[2:]
@@ -146,7 +179,7 @@ def parse(path, nid):
             continue
         if st.startswith('>'):
             buf = []
-            while i < n and lines[i].strip().startswith('>'):
+            while i < n and lines[i].strip().startswith('>') and not lines[i].strip().startswith('>!'):
                 buf.append(lines[i].strip()[1:].strip())
                 i += 1
             text = ' '.join(buf)
@@ -188,14 +221,15 @@ def parse(path, nid):
         cur['text'].append(text)
         out.append('<p>%s</p>' % inline(text, terms))
     flush_sec()
-    words = len(plain(' '.join(x['t'] for x in idx)).split())
+    words = len(plain(' '.join(allw)).split())
+    les = sum(x.get('min', 0) for x in secs)
     seen, tl = set(), []
     for t in terms:
         k = t.lower()
         if k not in seen and len(t) < 80:
             seen.add(k)
             tl.append(t)
-    return {'id': nid, 'title': title, 'html': '\n'.join(out), 'secs': secs, 'idx': idx, 'terms': tl, 'words': words, 'cheat': cheat[:14]}
+    return {'id': nid, 'title': title, 'html': '\n'.join(out), 'secs': secs, 'idx': idx, 'terms': tl, 'words': words, 'min': les, 'cheat': cheat[:14]}
 
 
 def build(src_dir):

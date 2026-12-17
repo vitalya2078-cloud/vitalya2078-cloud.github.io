@@ -40,13 +40,13 @@ must(/Механика/.test(await page.locator('#hp-where').innerText()), 'По
 await shot('note');
 // 3а. буква в формуле конспекта - карточка; выделенный текст - «Объяснить»
 await page.keyboard.press('Escape'); await W(200);
-await page.waitForSelector('.fz-note .katex');
-const letter = page.locator('.fz-note .katex .mord.mathnormal', { hasText: /^[mvp]$/ }).first();
+await page.waitForSelector('.fz-note .katex:not(.tn .katex)');
+const letter = page.locator('.fz-note .katex:not(.tn .katex) .mord.mathnormal', { hasText: /^[mvp]$/ }).first();
 await letter.scrollIntoViewIfNeeded(); await W(500); { const lb = await letter.boundingBox(); await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height * 0.7); } await page.waitForSelector('#hp-card', { timeout: 4000 });
 must(/масс|скорост|импульс/i.test(await page.locator('#hp-card').innerText()), 'карточка буквы: ' + await page.locator('#hp-card').innerText());
 await shot('letter');
 // буква с пояснением «здесь»: j в r = xi + yj + zk - орт, а не плотность тока
-{ const lj = page.locator('.fz-note .katex .mord.mathnormal', { hasText: /^j$/ }).first(); await page.keyboard.press('Escape'); await lj.scrollIntoViewIfNeeded(); await W(300);
+{ const lj = page.locator('.fz-note .katex:not(.tn .katex) .mord.mathnormal', { hasText: /^j$/ }).first(); await page.keyboard.press('Escape'); await lj.scrollIntoViewIfNeeded(); await W(300);
   const b = await lj.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.6); await page.waitForSelector('#hp-card', { timeout: 4000 });
   const tx = await page.locator('#hp-card').innerText(); must(/орт/i.test(tx) && /Здесь/.test(tx), 'карточка буквы j: ' + tx); await shot('letter-here'); }
 await page.locator('#hp-card [data-hpq]').first().click(); await page.waitForSelector('#hp.on'); await page.waitForFunction(() => document.querySelectorAll('.hp-m.a:not(.typing)').length > 0);
@@ -71,8 +71,8 @@ await page.keyboard.press('Escape'); await W(200);
 // 3г. подсказки по месту выключаются в профиле
 await page.evaluate(() => { PAGE = 'profile'; PTAB = 'set'; SCREEN = 'labs'; render(); }); await page.waitForSelector('#pf-hp');
 await page.uncheck('#pf-hp'); await W(100); must(await page.evaluate(() => !hpHints()), 'подсказки не выключились');
-await page.evaluate(() => openNote('t1')); await page.waitForSelector('.fz-note .katex');
-{ const l2 = page.locator('.fz-note .katex .mord.mathnormal').first(); await l2.scrollIntoViewIfNeeded(); const lb = await l2.boundingBox(); await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height * 0.7); } await W(500); must(await page.locator('#hp-card').count() === 0, 'карточка буквы при выключенных подсказках');
+await page.evaluate(() => openNote('t1')); await page.waitForSelector('.fz-note .katex:not(.tn .katex)');
+{ const l2 = page.locator('.fz-note .katex:not(.tn .katex) .mord.mathnormal').first(); await l2.scrollIntoViewIfNeeded(); const lb = await l2.boundingBox(); await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height * 0.7); } await W(500); must(await page.locator('#hp-card').count() === 0, 'карточка буквы при выключенных подсказках');
 await page.evaluate(() => { PAGE = 'profile'; PTAB = 'set'; render(); }); await page.waitForSelector('#pf-hp'); await page.check('#pf-hp'); await W(100);
 await page.keyboard.press('Control+Space'); await page.waitForSelector('#hp.on'); await W(200);
 // 4. не по теме и как сдать работу

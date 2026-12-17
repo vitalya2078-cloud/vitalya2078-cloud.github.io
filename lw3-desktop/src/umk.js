@@ -143,7 +143,9 @@ function ukQDefault() {
   (typeof noteOrder === 'function' ? noteOrder(T) : T).forEach(x => {
     out.push(`## ${typeof nKind === 'function' ? nKind(x) : 'Тема ' + x.n}. ${x.title}`);
     let cur = null; const flush = () => { if (cur) out.push(cur.h + (cur.s.length ? ': ' + cur.s.map(ukLow).join('; ') : '') + '.'); cur = null; };
-    (x.secs || []).forEach(s => { if (s.l === 2) { flush(); if (!/^Единицы измерения/i.test(s.h)) cur = { h: s.h, s: [] }; } else if (s.l === 3 && cur) cur.s.push(s.h); });
+    // конспект по занятиям (3.0): занятие - не вопрос, вопросы - его разделы (###), подпункты - ####; служебные разделы пропускаются
+    const L = (x.secs || []).some(s => s.les), Q = L ? 3 : 2, skip = /^(Единицы измерения|Вопросы для самоконтроля|Типичные ошибки|Константы|Лабораторные работы раздела|Пример|Итог)/i;
+    (x.secs || []).forEach(s => { if (s.l < Q) flush(); else if (s.l === Q) { flush(); if (!skip.test(s.h)) cur = { h: s.h, s: [] }; } else if (s.l === Q + 1 && cur) cur.s.push(s.h); });
     flush();
   });
   return out.join('\n');

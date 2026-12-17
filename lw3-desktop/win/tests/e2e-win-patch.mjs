@@ -1,7 +1,7 @@
 // Патч-обновление интерфейса в настоящей программе (Windows, проверочная сборка FZ_TEST):
 // установка подписанного .fzp из файла и из папки класса, запуск с новым интерфейсом, откат к встроенному,
 // отказ от изменённого файла, самовозврат после «сломанного» обновления, установка без прав администратора. Ключ проверочный: FZ_TEST_PATCH_PUBKEY (подписывает tests/fzp_testsign.cpp).
-// Запуск (Windows): FZ_EXE=… FZ_PATCH=…\test.fzp FZ_PATCH_VER=2.99.0 FZ_TEST_PATCH_PUBKEY=… node e2e-win-patch.mjs
+// Запуск (Windows): FZ_EXE=… FZ_PATCH=…\test.fzp FZ_PATCH_VER=3.98.0 FZ_TEST_PATCH_PUBKEY=… node e2e-win-patch.mjs
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import path from 'node:path';
 
 const EXE = process.env.FZ_EXE, FZP = process.env.FZ_PATCH, VER = process.env.FZ_PATCH_VER, PORT = 9334;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fzp-')), cls = path.join(tmp, 'class'); fs.mkdirSync(cls);
-for (const d of [process.env.ProgramData, process.env.LOCALAPPDATA]) if (d) fs.rmSync(path.join(d, 'Fizpraktikum', 'ui'), { recursive: true, force: true });
+for (const d of [process.env.ProgramData, process.env.LOCALAPPDATA]) if (d) fs.rmSync(path.join(d, 'Fizpraktikum3', 'ui'), { recursive: true, force: true });
 let proc = null, browser = null;
 const stop = async () => { try { await browser?.close(); } catch (e) {} try { proc?.kill(); } catch (e) {} proc = null; browser = null; await new Promise(r => setTimeout(r, 2500)); };
 const fail = async m => { console.error('FAIL:', m); await stop(); process.exit(1); };
@@ -70,7 +70,7 @@ if (BAD) {
   await stop();
   for (let k = 1; k <= 2; k++) {   // запуск, интерфейс не сообщает «открылся» — закрываем, как закрыл бы курсант
     proc = spawn(EXE, [], { env: { ...process.env, FZ_CDP_PORT: String(PORT) }, stdio: 'ignore' }); await new Promise(res => setTimeout(res, 9000));
-    const st = ['ProgramData', 'LOCALAPPDATA'].map(e => path.join(process.env[e] || '', 'Fizpraktikum', 'ui', 'state.txt')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join();
+    const st = ['ProgramData', 'LOCALAPPDATA'].map(e => path.join(process.env[e] || '', 'Fizpraktikum3', 'ui', 'state.txt')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join();
     console.log(`  неудачный запуск ${k}: ${st.replace(/\n/g, ' ').trim()}`);
     await must(st.includes('pending=' + BADVER) && st.includes('starts=' + k), 'счётчик неудачных запусков: ' + st);
     await stop();
@@ -80,8 +80,8 @@ if (BAD) {
   await stop();
 }
 // 6. без прав администратора: в общую папку писать нельзя — обновление ставится в папку пользователя и работает
-const deny = path.join(tmp, 'pd'); fs.mkdirSync(deny); fs.writeFileSync(path.join(deny, 'Fizpraktikum'), 'файл вместо папки: записать нельзя');
-const user = path.join(process.env.LOCALAPPDATA, 'Fizpraktikum', 'ui', 'current.fzp');
+const deny = path.join(tmp, 'pd'); fs.mkdirSync(deny); fs.writeFileSync(path.join(deny, 'Fizpraktikum3'), 'файл вместо папки: записать нельзя');
+const user = path.join(process.env.LOCALAPPDATA, 'Fizpraktikum3', 'ui', 'current.fzp');
 page = await start({ FZ_TEST_PROGRAMDATA: deny, FZ_TEST_OPEN_FILE: FZP });
 r = await inv(page, 'patch_pick'); await must(r.ok && r.v === VER, 'без прав администратора не установилось: ' + JSON.stringify(r));
 await must(fs.existsSync(user), 'обновление не в папке пользователя ' + user);

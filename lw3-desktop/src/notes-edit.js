@@ -8,7 +8,7 @@
    Можно править и встроенные конспекты курса: правка показывается курсантам вместо исходного текста,
    «Вернуть исходный» - убирает её. Внутри хранится та же разметка, что у встроенных конспектов (notes-md.js).
    ===================================================================== */
-let KNE = null, KNMD = null, KNSEL = null, KNFX = null, KNIM = null;
+let KNE = null, KNV = '', KNMD = null, KNSEL = null, KNFX = null, KNIM = null;
 const knId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const knTopics = () => (typeof NOTES !== 'undefined' && NOTES && NOTES.notes) ? NOTES.notes : [];
 const knMine = () => { const A = knTopics().filter(x => typeof noteShown !== 'function' || noteShown(x)), T = A.filter(x => x.kind === 'topic'); return (typeof noteOrder === 'function' ? noteOrder(T) : T).concat(A.filter(x => x.kind === 'lab')); };   // только конспекты своего курса, по порядку курса
@@ -24,12 +24,13 @@ const knMdLoad = () => KNMD ? Promise.resolve(KNMD) : fetch('notes/md.json').the
 function vTeacherKNotes() {
   if (!NOTES && typeof notesLoad === 'function') notesLoad().then(() => { if (SCREEN === 'teacher' && TLAB === 'knotes') render(); });
   if (KNE) return knEditor();
+  if (KNV) return knTView();
   const own = knOwn(), A = own.filter(x => !x.over).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   const ovs = {}; own.filter(x => x.over).forEach(x => { ovs[x.over] = x; });
   const net = typeof NET !== 'undefined' && NET.on, T = knMine();
   const pub = x => `<button class="kn-pub ${x.pub === false ? '' : 'on'}" data-t="kn-pub" data-v="${esc(x.id)}" title="${x.pub === false ? who('np', 1) + ' не видят. Нажмите, чтобы опубликовать' : who('np', 1) + ' видят. Нажмите, чтобы скрыть'}">${ic(x.pub === false ? 'eye' : 'share-2')} ${x.pub === false ? 'Скрыт' : 'Опубликован'}</button>`;
   const course = k => T.filter(n => n.kind === k).map(n => { const o = ovs[n.id];
-    return `<div class="kn-crow ${o ? 'ov' : ''}"><span class="kn-cn">${n.kind === 'topic' ? (typeof noteExtra === 'function' && noteExtra().includes(n.id) ? ic('book-open') : typeof crsTopics === 'function' && crsTopics().includes(n.n) ? tpNo(n.n) : n.n) : 'ЛР ' + (typeof labNo === 'function' ? labNo(n.n) : n.n)}</span><b>${esc(n.title)}</b>${o ? `<em>${ic('notebook-pen')} изменён</em>${pub(o)}<button class="btn ghost" data-t="kn-orig" data-v="${n.id}" title="Убрать правку - ${who('np')} снова увидят исходный конспект">Вернуть исходный</button>` : ''}<button class="btn ghost" data-t="kn-course" data-v="${n.id}">${ic('pencil')} Изменить</button></div>`; }).join('');
+    return `<div class="kn-crow ${o ? 'ov' : ''}"><span class="kn-cn">${n.kind === 'topic' ? (typeof noteExtra === 'function' && noteExtra().includes(n.id) ? ic('book-open') : typeof crsTopics === 'function' && crsTopics().includes(n.n) ? tpNo(n.n) : n.n) : 'ЛР ' + (typeof labNo === 'function' ? labNo(n.n) : n.n)}</span><b>${esc(n.title)}</b>${o ? `<em>${ic('notebook-pen')} изменён</em>${pub(o)}<button class="btn ghost" data-t="kn-orig" data-v="${n.id}" title="Убрать правку - ${who('np')} снова увидят исходный конспект">Вернуть исходный</button>` : ''}<button class="btn ghost" data-t="kn-view" data-v="${n.id}" title="Конспект с пометками для преподавателя: ход занятий, вопросы ${who('dp')}, типичные ошибки">${ic('book-open')} Читать</button><button class="btn ghost" data-t="kn-course" data-v="${n.id}">${ic('pencil')} Изменить</button></div>`; }).join('');
   ui.main.innerHTML = `<div class="tpage kn-page"><div class="head"><div><h1>Конструктор конспектов</h1><p class="mute">Конспект набирается сразу в том виде, в каком его увидят ${who('np')}: термины, законы и единицы цветом, рамки, цитаты, формулы любой сложности, картинки с подписями, видео в рамке. ${net ? 'Опубликованное ' + who('np') + ' получают по сети ' + orgW('g') + ' сами.' : who('dp', 1) + ' - по сети ' + orgW('g') + ' (включится сама) или файлом.'}</p></div><div class="sp"></div>
       <button class="btn line" data-t="kn-load">${ic('upload')} Открыть файл</button>
       <button class="btn line" data-t="kn-export" ${own.length ? '' : 'disabled'}>${ic('download')} Сохранить файл конспектов</button>
@@ -45,6 +46,19 @@ function vTeacherKNotes() {
     : `<div class="card kn-empty">${ic('notebook-pen')}<b>Своих конспектов пока нет</b><span>Нажмите «Новый конспект» и печатайте прямо в готовом виде.</span></div>`}
     <h2 class="kn-h">Конспекты курса <small class="mute">- можно дополнить или исправить; ${who('np')} увидят изменённый вариант</small></h2>
     <div class="kn-course card"><div><small>Темы курса</small>${course('topic')}</div><div><small>Лабораторные работы</small>${course('lab')}</div></div></div>`;
+}
+
+/* ---------- конспект курса глазами преподавателя: по занятиям, со слоем «Преподавателю» ---------- */
+const knLesW = (n, u) => { const f = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2; return (u ? ['урок', 'урока', 'уроков'] : ['занятие', 'занятия', 'занятий'])[f]; };
+function knTView() {
+  const x0 = NOTES && NOTES.byId[KNV]; if (!x0) { KNV = ''; return vTeacherKNotes(); }
+  const x = typeof noteEff === 'function' ? noteEff(x0) : x0, L = (x.secs || []).filter(s => s.les), mn = L.reduce((a, s) => a + (s.min || 0), 0);
+  ui.main.innerHTML = `<div class="tpage kn-page kn-tview"><div class="head"><div><span class="mute small">${esc(nKind(x))}${x.over ? ` · ${ic('notebook-pen')} дополнен преподавателем` : ''}</span><h1>${esc(x.title)}</h1>
+      <p class="mute">${L.length ? `<b>${L.length} ${knLesW(L.length, L[0].lw)} · ${mn} мин.</b> ` : ''}Пометки «Преподавателю» - ход занятия, вопросы ${who('dp')}, типичные ошибки - видны только здесь: ${who('np')} читают тот же конспект без них.</p></div><div class="sp"></div>
+      <button class="btn line" data-t="kn-back">${ic('chevron-left')} К списку</button><button class="btn" data-t="kn-course" data-v="${x0.id}">${ic('pencil')} Изменить</button></div>
+    ${L.length ? `<div class="kn-les">${L.map(s => `<button data-t="kn-go" data-v="${s.id}"><b>${s.lw || 'Занятие'} ${s.les}</b><span>${esc(s.h)}</span><i>${s.min} мин</i></button>`).join('')}</div>` : ''}
+    <article class="fz-note tview">${x.html}</article></div>`;
+  texRender(ui.main);
 }
 
 /* ---------- редактор «как у курсанта» ---------- */
@@ -118,6 +132,10 @@ function knSer(w) {
     if (el.nodeType === 3) { line(el.nodeValue); return; }
     if (el.nodeType !== 1) return;
     const tg = el.tagName, cl = el.classList;
+    if (tg === 'H2' && cl.contains('les')) { const q = c => { const e = el.querySelector(c); return e ? knInl(e).trim() : ''; }, nn = q('.les-n').replace(/\D/g, '') || '1', lw = /^Урок/.test(q('.les-n')) ? 'Урок' : 'Занятие', mm = q('.les-t').replace(/\D/g, '') || '90', t = q('.les-h');
+      if (t) out.push(`## ${lw} ${nn}. ${t} · ${mm} мин`); return; }
+    if (cl.contains('tn')) { const r = []; [...el.children].forEach(c => { if (c.classList.contains('tn-h')) return; if (c.tagName === 'UL' || c.tagName === 'OL') [...c.children].forEach(li => { const t = knInl(li).trim(); if (t) r.push('>! - ' + t); }); else { const t = knInl(c).trim(); if (t) r.push('>! ' + t); } });
+      if (r.length) out.push(r.join('\n')); return; }
     if (tg === 'H2' || tg === 'H3') { const t = knInl(el).trim(); if (t) out.push((tg === 'H2' ? '## ' : '### ') + t); return; }
     if (tg === 'FIGURE') { const c = el.querySelector('figcaption'); out.push(`![${c ? knInl(c).trim() : ''}](img:${el.dataset.key} "${el.dataset.pos || 'center'}")`); return; }
     if (cl.contains('tx') && cl.contains('d')) { out.push('$$' + knUntex(el.dataset.t) + '$$'); return; }
@@ -305,6 +323,9 @@ document.addEventListener('click', e => {
     case 'kn-new': KNE = knNew(); render(); ui.main.scrollTop = 0; break;
     case 'kn-edit': { const x = knOwn().find(q => q.id === d.v); if (!x) break; KNE = JSON.parse(JSON.stringify(x)); KNE.imgs = KNE.imgs || {}; render(); ui.main.scrollTop = 0; break; }
     case 'kn-course': knCourse(d.v); break;
+    case 'kn-view': KNV = d.v; render(); ui.main.scrollTop = 0; break;
+    case 'kn-back': KNV = ''; render(); ui.main.scrollTop = 0; break;
+    case 'kn-go': { const el = document.getElementById(d.v); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); break; }
     case 'kn-orig': { const o = knOwn().find(q => q.over === d.v); if (!o) break; fzAsk(who('np', 1) + ' снова увидят исходный конспект курса, правка удалится.', () => { knSaveOwn(knOwn().filter(q => q.id !== o.id)); knDelNet(o.id); render(); }, { title: 'Вернуть исходный конспект?', yes: 'Вернуть' }); break; }
     case 'kn-dup': { const A = knOwn(), x = A.find(q => q.id === d.v); if (!x) break; const c = JSON.parse(JSON.stringify(x)); c.id = knId(); c.title = (c.title || '') + ' (копия)'; c.pub = false; c.at = new Date().toISOString(); A.push(c); knSaveOwn(A); render(); break; }
     case 'kn-del': { const x = knOwn().find(q => q.id === d.v); if (!x) break; fzAsk(`Конспект «${esc(x.title || 'без названия')}» пропадёт и у ${who('gp')} в сети ${orgW('g')}.`, () => { knSaveOwn(knOwn().filter(q => q.id !== x.id)); knDelNet(x.id); render(); }, { title: 'Удалить конспект?', yes: 'Удалить', danger: true }); break; }

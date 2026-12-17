@@ -81,13 +81,24 @@ static const UINT WM_FZ_CMD = WM_APP + 1;
 struct Req { double id; std::string cmd; Json args; };
 static std::deque<Req> g_queue;
 
+// ---------- папки программы ----------
+// 3.0: «Физпрактикум 3» ставится рядом с прежней версией 2.x и её не трогает: свои папки данных (Fizpraktikum3),
+// своё окно (класс Fizpraktikum3). Лицензия - общая с прежней версией (%LOCALAPPDATA%\Fizpraktikum, license.cpp).
+#define FZ_DATA "Fizpraktikum3"
+#define FZ_OLD_DATA "Fizpraktikum"
+// Обновление программы целиком: новая версия .exe лежит в папке обновлений (app\<версия>\Fizpraktikum.exe),
+// установленная программа запускает её сама (см. app_launch) и передаёт ей свою папку: --fz-base <папка> --fz-shell <версия>.
+static std::string g_base_dir, g_base_exe, g_shell_ver = FZ_VERSION, g_app_fzp, g_app_dir, g_app_ver, g_app_rolled;
+static bool g_child = false;   // эта программа запущена как обновление установленной
+static std::string base_dir() { return g_base_dir.empty() ? exe_dir() : g_base_dir; }
+
 // ---------- встроенный интерфейс: app.pak (FZPK, число файлов, [длина имени, имя, смещение, размер], данные) ----------
 struct Asset { const unsigned char* data; DWORD size; };
 static std::map<std::string, Asset> g_assets;
-static bool load_pak() {
-  HRSRC r = FindResourceW(nullptr, MAKEINTRESOURCEW(IDR_APP_PAK), RT_RCDATA); if (!r) return false;
-  HGLOBAL h = LoadResource(nullptr, r); if (!h) return false;
-  const unsigned char* p = (const unsigned char*)LockResource(h); DWORD total = SizeofResource(nullptr, r);
+static bool load_pak(HMODULE mod = nullptr) {
+  HRSRC r = FindResourceW(mod, MAKEINTRESOURCEW(IDR_APP_PAK), RT_RCDATA); if (!r) return false;
+  HGLOBAL h = LoadResource(mod, r); if (!h) return false;
+  const unsigned char* p = (const unsigned char*)LockResource(h); DWORD total = SizeofResource(mod, r);
   if (!p || total < 8 || memcmp(p, "FZPK", 4)) return false;
   auto u32 = [&](size_t o) { return (DWORD)p[o] | (DWORD)p[o + 1] << 8 | (DWORD)p[o + 2] << 16 | (DWORD)p[o + 3] << 24; };
   DWORD n = u32(4); size_t o = 8;
@@ -103,8 +114,8 @@ static bool load_pak() {
   return true;
 }
 // ---------- патч-обновления интерфейса (.fzp, подпись кафедры; описание — patch.h) ----------
-// Установленное обновление лежит в %ProgramData%\Fizpraktikum\ui (общее для всех пользователей компьютера) или,
-// если туда нельзя писать, в %LOCALAPPDATA%\Fizpraktikum\ui: current.fzp — действующее, previous.fzp — прежнее (для отката),
+// Установленное обновление лежит в %ProgramData%\Fizpraktikum3\ui (общее для всех пользователей компьютера) или,
+// если туда нельзя писать, в %LOCALAPPDATA%\Fizpraktikum3\ui: current.fzp — действующее, previous.fzp — прежнее (для отката),
 // state.txt — «на испытании»: пока интерфейс не сообщил, что открылся, после двух неудачных запусков возвращается прежний.
 #ifndef FZ_LICENSE_PUBKEY
 #define FZ_LICENSE_PUBKEY ""
@@ -126,9 +137,16 @@ static std::string program_data() {
 }
 static std::vector<std::string> patch_dirs() {
   std::vector<std::string> d; std::string p = program_data();
-  if (!p.empty()) d.push_back(p + "\\Fizpraktikum\\ui");
-  d.push_back(local_appdata() + "\\Fizpraktikum\\ui"); return d;
+  if (!p.empty()) d.push_back(p + "\\" FZ_DATA "\\ui");
+  d.push_back(local_appdata() + "\\" FZ_DATA "\\ui"); return d;
 }
+// обновления программы целиком (.fzp с _app/Fizpraktikum.exe внутри): current.fzp, previous.fzp, state.txt, <версия>\Fizpraktikum.exe
+static std::vector<std::string> app_dirs() {
+  std::vector<std::string> d; std::string p = program_data();
+  if (!p.empty()) d.push_back(p + "\\" FZ_DATA "\\app");
+  d.push_back(local_appdata() + "\\" FZ_DATA "\\app"); return d;
+}
+static const char* APP_EXE = "_app/Fizpraktikum.exe";
 static std::string b64_decode(const std::string& in) {
   std::string out; int v = 0, bits = 0;
   for (unsigned char c : in) {
@@ -147,9 +165,20 @@ static bool dir_writable(const std::string& d) {
   if (!make_dir(d)) return false;
   std::string t = d + "\\.write-test"; bool ok = write_file(t, "1"); DeleteFileW(W(t).c_str()); return ok;
 }
-static bool patch_usable(const std::vector<unsigned char>& f, fzp::Info& i, std::string& err) {
+// содержит ли обновление саму программу (.exe): тогда это обновление программы целиком (3.0)
+static bool patch_app_entry(const std::vector<unsigned char>& f, const fzp::Info& i, fzp::Entry& e) {
+  std::map<std::string, fzp::Entry> idx;
+  if (!fzp::pak_index(f.data() + i.pak_off, i.pak_size, idx)) return false;
+  auto it = idx.find(APP_EXE); if (it == idx.end() || it->second.size < 4096) return false;
+  e = it->second; return true;
+}
+// годно ли обновление: подпись кафедры, новее работающей программы; обновлению программы целиком нужна установленная
+// программа не старше min_shell (она его запускает), обновлению интерфейса - работающая программа не старше min_shell
+static bool patch_usable(const std::vector<unsigned char>& f, fzp::Info& i, std::string& err, bool* app = nullptr) {
   if (!fzp::verify(f, patch_pubkey(), i, err)) return false;
-  if (fzp::ver_cmp(i.min_shell, FZ_VERSION) > 0) { err = "обновлению " + i.version + " нужна программа не старше " + i.min_shell + ": установите новую версию программы"; return false; }
+  fzp::Entry e; bool is_app = patch_app_entry(f, i, e); if (app) *app = is_app;
+  std::string host = is_app ? g_shell_ver : std::string(FZ_VERSION);
+  if (fzp::ver_cmp(i.min_shell, host) > 0) { err = "обновлению " + i.version + " нужна программа не старше " + i.min_shell + ": установите новую версию программы"; return false; }
   if (fzp::ver_cmp(i.version, FZ_VERSION) <= 0) { err = "это обновление не новее самой программы (" + std::string(FZ_VERSION) + ")"; return false; }
   return true;
 }
@@ -162,18 +191,22 @@ static void patch_rollback_in(const std::string& dir) {
   if (exists(prev)) move_over(prev, cur); else DeleteFileW(W(cur).c_str());
   trial_write(dir, fzp::Trial());
 }
-// при запуске: откат неудачного обновления, затем самое новое годное обновление поверх встроенного интерфейса
-static void patch_boot() {
-  for (auto& d : patch_dirs()) {
+// «на испытании»: каждый запуск без ui_ready считается; после двух - возврат прежнего
+static void trial_boot(const std::vector<std::string>& dirs, std::string& rolled) {
+  for (auto& d : dirs) {
     std::string st; if (!read_file(d + "\\state.txt", st, 4096)) continue;
     fzp::Trial t = fzp::trial_parse(st); if (t.version.empty()) continue;
-    if (t.starts >= fzp::MAX_TRIAL_STARTS) { patch_rollback_in(d); g_rolled_back = t.version; continue; }
+    if (t.starts >= fzp::MAX_TRIAL_STARTS) { patch_rollback_in(d); rolled = t.version; continue; }
     t.starts++; trial_write(d, t);
   }
+}
+// при запуске: откат неудачного обновления, затем самое новое годное обновление поверх встроенного интерфейса
+static void patch_boot() {
+  trial_boot(patch_dirs(), g_rolled_back);
   std::vector<unsigned char> best; fzp::Info bi; std::string bdir;
   for (auto& d : patch_dirs()) {
-    std::vector<unsigned char> f; fzp::Info i; std::string err;
-    if (!read_bin(d + "\\current.fzp", f) || !patch_usable(f, i, err)) continue;
+    std::vector<unsigned char> f; fzp::Info i; std::string err; bool app = false;
+    if (!read_bin(d + "\\current.fzp", f) || !patch_usable(f, i, err, &app) || app || fzp::ver_cmp(i.version, g_ui_ver) <= 0) continue;
     if (best.empty() || fzp::ver_cmp(i.version, bi.version) > 0) { best.swap(f); bi = i; bdir = d; }
   }
   if (best.empty()) return;
@@ -183,19 +216,106 @@ static void patch_boot() {
   for (auto& e : idx) g_assets[e.first] = {g_patch.data() + bi.pak_off + e.second.off, (DWORD)e.second.size};   // чего нет в обновлении — из программы
   g_ui_ver = bi.version; g_patch_dir = bdir;
 }
+
+// ---------- обновление программы целиком (3.0) ----------
+// Файл обновления тот же (.fzp, подпись кафедры), внутри - ещё и сама программа _app/Fizpraktikum.exe.
+// Установленная программа (её ставит установщик, она же «запускалка») при каждом запуске ищет самое новое годное
+// обновление в папке app, кладёт его .exe в app\<версия>\ (сверяя с подписанным файлом) и запускает вместо себя.
+// Новая версия берёт движок WebView2 и видеоуроки у установленной программы, интерфейс - из файла обновления.
+// Если новая версия дважды не открылась (нет ui_ready), установленная возвращает прежнюю - как с обновлением интерфейса.
+static std::vector<unsigned char> g_app_patch;
+static std::string fzp_version(const std::string& path) {
+  std::vector<unsigned char> f; fzp::Info i; std::string e;
+  return read_bin(path, f) && fzp::verify(f, patch_pubkey(), i, e) ? i.version : "";
+}
+static void app_cleanup(const std::string& dir, const std::string& keep1, const std::string& keep2) {   // старые папки версий
+  WIN32_FIND_DATAW fd; HANDLE h = FindFirstFileW(W(dir + "\\*").c_str(), &fd); if (h == INVALID_HANDLE_VALUE) return;
+  std::vector<std::string> old;
+  do {
+    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+    std::string n = U(fd.cFileName); if (fzp::ver_ok(n) && n != keep1 && n != keep2) old.push_back(n);
+  } while (old.size() < 50 && FindNextFileW(h, &fd));
+  FindClose(h);
+  for (auto& n : old) { DeleteFileW(W(dir + "\\" + n + "\\Fizpraktikum.exe").c_str()); RemoveDirectoryW(W(dir + "\\" + n).c_str()); }
+}
+static bool app_launch() {
+  trial_boot(app_dirs(), g_app_rolled);
+  std::vector<unsigned char> best; fzp::Info bi; std::string bdir; fzp::Entry be;
+  for (auto& d : app_dirs()) {
+    std::vector<unsigned char> f; fzp::Info i; std::string err; bool app = false; fzp::Entry e;
+    if (!read_bin(d + "\\current.fzp", f) || !patch_usable(f, i, err, &app) || !app || !patch_app_entry(f, i, e)) continue;
+    if (best.empty() || fzp::ver_cmp(i.version, bi.version) > 0) { best.swap(f); bi = i; bdir = d; be = e; }
+  }
+  if (best.empty()) return false;
+  std::string vdir = bdir + "\\" + bi.version, exe = vdir + "\\Fizpraktikum.exe";
+  std::string want((const char*)best.data() + bi.pak_off + be.off, be.size), have;
+  if (!read_file(exe, have, want.size() + 1) || have != want) {   // нет или не совпадает с подписанным - записать заново
+    make_dir(vdir); std::string tmp = exe + ".tmp";
+    if (!write_file(tmp, want) || !move_over(tmp, exe)) { DeleteFileW(W(tmp).c_str()); return false; }
+  }
+  app_cleanup(bdir, bi.version, fzp_version(bdir + "\\previous.fzp"));
+  std::wstring cmd = L"\"" + W(exe) + L"\" --fz-base \"" + W(exe_dir()) + L"\" --fz-shell " + W(FZ_VERSION) + L" --fz-app \"" + W(bdir + "\\current.fzp") + L"\"";
+  if (!g_app_rolled.empty()) cmd += L" --fz-rolled " + W(g_app_rolled);
+  STARTUPINFOW si = {sizeof si}; PROCESS_INFORMATION pi = {};
+  if (!CreateProcessW(W(exe).c_str(), &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, W(vdir).c_str(), &si, &pi)) return false;
+  CloseHandle(pi.hThread); CloseHandle(pi.hProcess); return true;
+}
+static void parse_args() {
+  int n = 0; LPWSTR* a = CommandLineToArgvW(GetCommandLineW(), &n); if (!a) return;
+  for (int i = 1; i + 1 < n; i++) {
+    std::wstring k = a[i]; std::string v = U(a[i + 1]);
+    if (k == L"--fz-base") { g_base_dir = v; i++; }
+    else if (k == L"--fz-shell") { if (fzp::ver_ok(v)) g_shell_ver = v; i++; }
+    else if (k == L"--fz-app") { g_app_fzp = v; i++; }
+    else if (k == L"--fz-rolled") { if (fzp::ver_ok(v)) g_app_rolled = v; i++; }
+  }
+  LocalFree(a);
+  while (!g_base_dir.empty() && (g_base_dir.back() == '\\' || g_base_dir.back() == '"')) g_base_dir.pop_back();
+  g_child = !g_base_dir.empty() && !g_app_fzp.empty();
+  if (!g_child) { g_base_dir.clear(); g_app_fzp.clear(); g_shell_ver = FZ_VERSION; }
+  else g_base_exe = g_base_dir + "\\Fizpraktikum.exe";
+}
+// новая версия: интерфейс установленной программы (видеоуроки и всё, чего нет в обновлении), поверх - из файла обновления
+static bool app_child_assets() {
+  HMODULE m = LoadLibraryExW(W(g_base_exe).c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE | 0x20 /* LOAD_LIBRARY_AS_IMAGE_RESOURCE */);
+  if (!m || !load_pak(m)) return false;   // модуль не выгружается: его данные нужны всё время работы
+  load_pak();                             // своё (в обновлении обычно пусто)
+  fzp::Info i; std::string err; fzp::Entry e;
+  if (!read_bin(g_app_fzp, g_app_patch) || !fzp::verify(g_app_patch, patch_pubkey(), i, err) || !patch_app_entry(g_app_patch, i, e)) return false;
+  if (fzp::ver_cmp(i.min_shell, g_shell_ver) > 0) return false;
+  std::map<std::string, fzp::Entry> idx; if (!fzp::pak_index(g_app_patch.data() + i.pak_off, i.pak_size, idx) || !idx.count("index.html")) return false;
+  for (auto& x : idx) if (x.first != APP_EXE) g_assets[x.first] = {g_app_patch.data() + i.pak_off + x.second.off, (DWORD)x.second.size};
+  g_app_ver = g_ui_ver = i.version;
+  size_t k = g_app_fzp.find_last_of('\\'); g_app_dir = k == std::string::npos ? "" : g_app_fzp.substr(0, k);
+  return true;
+}
+// первый запуск 3.0: учётные записи, результаты и настройки прежней версии 2.x копируются (у прежней всё остаётся как было)
+static void migrate_old(const std::string& data) {
+  std::string old = local_appdata() + "\\" FZ_OLD_DATA "\\WebView\\EBWebView\\Default";
+  if (exists(data + "\\EBWebView") || !exists(old)) return;
+  std::string dst = data + "\\EBWebView"; make_dir(dst); dst += "\\Default"; make_dir(dst);
+  for (const char* sub : {"Local Storage", "IndexedDB"}) {
+    std::string src = old + "\\" + sub; if (!exists(src)) continue;
+    std::wstring from = W(src), to = W(dst); from.push_back(0); from.push_back(0); to.push_back(0); to.push_back(0);
+    SHFILEOPSTRUCTW op = {}; op.wFunc = FO_COPY; op.pFrom = from.c_str(); op.pTo = to.c_str();
+    op.fFlags = FOF_SILENT | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_NOCONFIRMMKDIR;
+    SHFileOperationW(&op);
+  }
+}
+
 // установка файла обновления: проверка, прежнее — в previous.fzp, новое — current.fzp «на испытании»
 static bool patch_install_file(const std::string& path, std::string& ver, std::string& err) {
-  std::vector<unsigned char> f; fzp::Info i;
+  std::vector<unsigned char> f; fzp::Info i; bool app = false;
   if (!read_bin(path, f)) { err = path + ": не удалось прочитать файл"; return false; }
-  if (!patch_usable(f, i, err)) return false;
+  if (!patch_usable(f, i, err, &app)) return false;
   if (fzp::ver_cmp(i.version, g_ui_ver) <= 0) { err = "уже работает версия " + g_ui_ver + " - обновление " + i.version + " не новее"; return false; }
   std::string dir;
-  for (auto& d : patch_dirs()) if (dir_writable(d)) { dir = d; break; }
+  for (auto& d : app ? app_dirs() : patch_dirs()) if (dir_writable(d)) { dir = d; break; }
   if (dir.empty()) { err = "нет папки для обновления: нет прав на запись"; return false; }
   std::string cur = dir + "\\current.fzp", tmp = dir + "\\current.tmp";
   {  // та же версия уже ждёт перезапуска (повторная проверка папки класса): ничего не трогаем, иначе previous.fzp станет её копией и откат вернёт её же
     std::vector<unsigned char> c; fzp::Info ci; std::string e2;
-    if (read_bin(cur, c) && patch_usable(c, ci, e2) && fzp::ver_cmp(ci.version, i.version) == 0) { ver = i.version; return true; }
+    if (read_bin(cur, c) && fzp::verify(c, patch_pubkey(), ci, e2) && fzp::ver_cmp(ci.version, i.version) == 0) { ver = i.version; return true; }
   }
   if (!write_file(tmp, std::string(f.begin(), f.end()))) { err = "не удалось записать обновление"; DeleteFileW(W(tmp).c_str()); return false; }
   if (exists(cur)) move_over(cur, dir + "\\previous.fzp");
@@ -213,9 +333,12 @@ static void find_fzp(const std::string& dir, std::vector<std::string>& out) {
   } while (out.size() < 200 && FindNextFileW(h, &fd));
   FindClose(h);
 }
+// перезапуск - всегда через установленную программу: она сама выберет версию (новую, прежнюю после отката)
 static void restart_app() {
-  wchar_t exe[MAX_PATH * 4]; DWORD n = GetModuleFileNameW(nullptr, exe, (DWORD)(sizeof exe / sizeof exe[0])); if (!n) return;
-  std::wstring cmd = L"\"" + std::wstring(exe, n) + L"\"";
+  std::wstring exe;
+  if (g_child) exe = W(g_base_exe);
+  else { wchar_t b[MAX_PATH * 4]; DWORD n = GetModuleFileNameW(nullptr, b, (DWORD)(sizeof b / sizeof b[0])); if (!n) return; exe.assign(b, n); }
+  std::wstring cmd = L"\"" + exe + L"\"";
   STARTUPINFOW si = {sizeof si}; PROCESS_INFORMATION pi = {};
   if (CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); PostMessageW(g_wnd, WM_CLOSE, 0, 0); }
 }
@@ -439,11 +562,11 @@ static void run(const Req& q) {
   } else if (c == "lan_status") {         // включить сеть (один раз) и сообщить, сколько соседей и файлов
     if (a["pk"].t == Json::Str) g_lan.set_pubkey(a["pk"].s);
     if (!g_lan_on) {
-      std::string dir = local_appdata() + "\\Fizpraktikum"; make_dir(dir); dir += "\\lan";
+      std::string dir = local_appdata() + "\\" FZ_DATA; make_dir(dir); dir += "\\lan";
       if (!g_lan.start(dir)) { fail(q.id, "Сеть училища недоступна: " + g_lan.status().err); return; }
       g_lan_on = true;
       // сети, где широковещание закрыто: адреса соседей «10.0.0.5:47322» по одному в строке в lan-peers.txt рядом с программой
-      std::string pl; if (read_file(exe_dir() + "\\lan-peers.txt", pl, 65536)) {
+      std::string pl; if (read_file(base_dir() + "\\lan-peers.txt", pl, 65536)) {
         size_t p = 0; while (p < pl.size()) { size_t e = pl.find_first_of("\r\n", p); std::string h = pl.substr(p, e == std::string::npos ? std::string::npos : e - p);
           if (!h.empty() && h[0] != '#') g_lan.add_peer(h.find(':') == std::string::npos ? h + ":47322" : h);
           p = e == std::string::npos ? pl.size() : e + 1; }
@@ -460,7 +583,7 @@ static void run(const Req& q) {
     if (g_lan_on) for (auto& f : g_lan.files()) { Json p = Json::arr(); p.a.push_back(Json::str(f.first)); p.a.push_back(Json::str(f.second)); out.a.push_back(p); }
     reply(q.id, true, out);
   } else if (c == "app_config") {
-    std::string t; bool ok = read_file(exe_dir() + "\\adiabata.json", t, 1u << 20) && valid_utf8(t);
+    std::string t; bool ok = read_file(base_dir() + "\\adiabata.json", t, 1u << 20) && valid_utf8(t);
     reply(q.id, true, opt_str(t, ok));
   } else if (c == "set_zoom") {
     double s = a["scale"].number(1); s = s < 0.6 ? 0.6 : s > 2.0 ? 2.0 : s;
@@ -473,14 +596,17 @@ static void run(const Req& q) {
     ShellExecuteW(g_wnd, L"open", W(url).c_str(), nullptr, nullptr, SW_SHOWNORMAL); reply(q.id, true, Json());
   } else if (c == "ui_ready") {          // интерфейс открылся: обновление прошло испытание
     if (!g_patch_dir.empty()) { std::string st; if (read_file(g_patch_dir + "\\state.txt", st, 4096) && fzp::trial_parse(st).version == g_ui_ver) trial_write(g_patch_dir, fzp::Trial()); }
+    if (g_child && !g_app_dir.empty()) { std::string st; if (read_file(g_app_dir + "\\state.txt", st, 4096) && fzp::trial_parse(st).version == g_app_ver) trial_write(g_app_dir, fzp::Trial()); }
     reply(q.id, true, Json());
   } else if (c == "patch_status") {
     Json j = Json::obj(); j.o["ui"] = Json::str(g_ui_ver); j.o["base"] = Json::str(FZ_VERSION); j.o["patched"] = Json::boolean(!g_patch.empty());
     j.o["rolled_back"] = opt_str(g_rolled_back, !g_rolled_back.empty());
+    j.o["shell"] = Json::str(g_shell_ver); j.o["app"] = opt_str(g_app_ver, g_child);   // 3.0: установленная программа и обновление программы целиком
+    j.o["app_rolled_back"] = opt_str(g_app_rolled, !g_app_rolled.empty());
     reply(q.id, true, j);
   } else if (c == "patch_scan") {        // папка класса и папка программы: самое новое годное обновление ставится само
     std::vector<std::string> files, dirs; for (auto& f : a["folders"].a) if (f.t == Json::Str && !f.s.empty()) dirs.push_back(f.s);
-    dirs.push_back(exe_dir()); for (auto& d : dirs) find_fzp(d, files);
+    dirs.push_back(base_dir()); for (auto& d : dirs) find_fzp(d, files);
     std::string best, bver; fzp::Info i; std::string err;
     for (auto& f : files) { std::vector<unsigned char> b; if (!read_bin(f, b) || !patch_usable(b, i, err)) continue; if (fzp::ver_cmp(i.version, g_ui_ver) > 0 && (bver.empty() || fzp::ver_cmp(i.version, bver) > 0)) { best = f; bver = i.version; } }
     if (best.empty()) { reply(q.id, true, Json()); return; }
@@ -490,13 +616,15 @@ static void run(const Req& q) {
     std::string path; if (!pick_open("fzp", "Обновление Физпрактикума", path)) { reply(q.id, true, Json()); return; }
     std::string ver, err; if (!patch_install_file(path, ver, err)) { fail(q.id, err); return; }
     reply(q.id, true, Json::str(ver));
-  } else if (c == "patch_rollback") {    // вернуть прежний интерфейс (после перезапуска)
-    if (g_patch_dir.empty()) { fail(q.id, "обновлений не установлено"); return; }
-    patch_rollback_in(g_patch_dir); reply(q.id, true, Json());
+  } else if (c == "patch_rollback") {    // вернуть прежний интерфейс или прежнюю версию программы (после перезапуска)
+    if (!g_patch_dir.empty()) patch_rollback_in(g_patch_dir);
+    else if (g_child && !g_app_dir.empty()) patch_rollback_in(g_app_dir);
+    else { fail(q.id, "обновлений не установлено"); return; }
+    reply(q.id, true, Json());
   } else if (c == "app_restart") {
     reply(q.id, true, Json()); restart_app();
   } else if (c == "app_info") {
-    Json j = Json::obj(); j.o["version"] = Json::str(g_ui_ver); j.o["base"] = Json::str(FZ_VERSION); j.o["host"] = Json::str("win32"); j.o["features"] = Json::arr(); j.o["features"].a.push_back(Json::str("b64"));
+    Json j = Json::obj(); j.o["version"] = Json::str(g_ui_ver); j.o["base"] = Json::str(FZ_VERSION); j.o["host"] = Json::str("win32"); j.o["shell"] = Json::str(g_shell_ver); j.o["features"] = Json::arr(); j.o["features"].a.push_back(Json::str("b64")); j.o["features"].a.push_back(Json::str("app-update"));
     reply(q.id, true, j);
   } else {
     fail(q.id, "неизвестная команда: " + c);
@@ -609,20 +737,32 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int show) {
 #endif
   dpi_aware();
   if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 1;
-  if (!load_pak()) { MessageBoxW(nullptr, L"Файлы программы повреждены. Переустановите программу.", L"Физпрактикум", MB_ICONERROR); return 1; }
+  parse_args();
+  if (!g_child && app_launch()) { CoUninitialize(); return 0; }   // есть обновление программы целиком: работает оно
+  if (g_child) {
+    if (!app_child_assets()) {   // обновление повреждено: возврат к прежней версии и запуск установленной программы
+      if (!g_app_dir.empty()) patch_rollback_in(g_app_dir);
+      else { size_t k = g_app_fzp.find_last_of('\\'); if (k != std::string::npos) patch_rollback_in(g_app_fzp.substr(0, k)); }
+      MessageBoxW(nullptr, L"Обновление программы повреждено - возвращаю прежнюю версию.", L"Физпрактикум", MB_ICONWARNING);
+      std::wstring cmd = L"\"" + W(g_base_exe) + L"\""; STARTUPINFOW si = {sizeof si}; PROCESS_INFORMATION pi = {};
+      if (CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
+      CoUninitialize(); return 0;
+    }
+  } else if (!load_pak()) { MessageBoxW(nullptr, L"Файлы программы повреждены. Переустановите программу.", L"Физпрактикум", MB_ICONERROR); return 1; }
   patch_boot();   // установленное обновление интерфейса (если есть и подпись верна) — поверх встроенного
 
   WNDCLASSEXW wc = {sizeof wc};
-  wc.lpfnWndProc = wnd_proc; wc.hInstance = inst; wc.lpszClassName = L"Fizpraktikum";
+  wc.lpfnWndProc = wnd_proc; wc.hInstance = inst; wc.lpszClassName = L"Fizpraktikum3";
   wc.hCursor = LoadCursorW(nullptr, IDC_ARROW); wc.hbrBackground = CreateSolidBrush(RGB(8, 13, 26));
   wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(IDI_APP)); wc.hIconSm = wc.hIcon;
   RegisterClassExW(&wc);
-  g_wnd = CreateWindowExW(0, L"Fizpraktikum", L"Физпрактикум", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1440, 900, nullptr, nullptr, inst, nullptr);
+  g_wnd = CreateWindowExW(0, L"Fizpraktikum3", L"Физпрактикум", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1440, 900, nullptr, nullptr, inst, nullptr);
   if (!g_wnd) return 1;
   ShowWindow(g_wnd, show == SW_SHOWMINIMIZED || show == SW_MINIMIZE ? show : SW_SHOWMAXIMIZED); UpdateWindow(g_wnd);
 
-  std::string runtime = exe_dir() + "\\WebView2Runtime", data = local_appdata() + "\\Fizpraktikum";
+  std::string runtime = base_dir() + "\\WebView2Runtime", data = local_appdata() + "\\" FZ_DATA;
   make_dir(data); data += "\\WebView"; make_dir(data);
+  migrate_old(data);
   if (GetFileAttributesW(W(runtime + "\\msedgewebview2.exe").c_str()) == INVALID_FILE_ATTRIBUTES) {
     MessageBoxW(g_wnd, L"Не найдена папка WebView2Runtime рядом с программой. Переустановите программу.", L"Физпрактикум", MB_ICONERROR);
     return 1;

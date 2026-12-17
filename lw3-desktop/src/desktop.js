@@ -672,7 +672,7 @@ let FZPATCH = null, FZBOOT = false;
 function fzPatchBoot() {
   if (FZBOOT || !IS_TAURI) return; FZBOOT = true;
   tauri('ui_ready').catch(() => {});
-  tauri('patch_status').then(s => { FZPATCH = s || null; if (s && s.rolled_back) toast(`${ic('triangle-alert')} Обновление ${esc(s.rolled_back)} не запустилось - возвращена прежняя версия.`, 'bad'); }).catch(() => {});
+  tauri('patch_status').then(s => { FZPATCH = s || null; if (s && (s.rolled_back || s.app_rolled_back)) toast(`${ic('triangle-alert')} Обновление ${esc(s.rolled_back || s.app_rolled_back)} не запустилось - возвращена прежняя версия.`, 'bad'); }).catch(() => {});
   // папка класса и общая папка обновлений заведения (профиль, Р7): кафедра кладёт туда подписанный .fzp - он доходит до всех компьютеров без интернета
   const dirs = [typeof FOLDER !== 'undefined' && FOLDER, typeof orgP === 'function' && orgP().upd].filter(Boolean);
   setTimeout(() => tauri('patch_scan', { folders: dirs })

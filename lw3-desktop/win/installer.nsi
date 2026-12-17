@@ -1,5 +1,7 @@
-﻿; Установщик «Физпрактикума» для Windows 7 и новее (32- и 64-битной): одна 32-битная программа подходит обеим.
-; Ставит для текущего пользователя, права администратора не нужны. Обновляет и прежние версии (та же папка и запись).
+﻿; Установщик «Физпрактикума 3» для Windows 7 и новее (32- и 64-битной): одна 32-битная программа подходит обеим.
+; Ставит для текущего пользователя, права администратора не нужны. 3.0 - отдельная программа: своя папка, ярлыки и запись
+; в «Программах»; прежний «Физпрактикум» 2.x остаётся как был (его не удаляем и не обновляем). Учётные записи и результаты
+; прежней версии новая при первом запуске копирует к себе (main.cpp, migrate_old), лицензия общая.
 ; makensis -DVERSION=2.4.0 -DSRC=<папка с Fizpraktikum.exe и WebView2Runtime> -DOUT=<setup.exe> installer.nsi
 Unicode true
 ManifestSupportedOS all
@@ -8,7 +10,7 @@ SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
-!define NAME "Физпрактикум"
+!define NAME "Физпрактикум 3"
 !define PUBLISHER "ЧВВМУ им. П.С. Нахимова, кафедра физики и общетехнических дисциплин"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME}"
 Name "${NAME}"
@@ -42,34 +44,14 @@ VIAddVersionKey /LANG=1049 "ProductVersion" "${VERSION}"
 
 Function .onInit
   ; программа запущена — закрыть перед обновлением
-  FindWindow $0 "Fizpraktikum"
+  FindWindow $0 "Fizpraktikum3"
   StrCmp $0 0 done
     MessageBox MB_OKCANCEL|MB_ICONINFORMATION "Программа «${NAME}» открыта. Закройте её и нажмите «ОК»." IDOK +2
     Abort
   done:
 FunctionEnd
 
-; версии 2.4.0–2.5.0 собирались без метки кодировки, и русское название превратилось в «Ð¤Ð¸Ð·…».
-; Такую установку убираем (файлы, ярлыки, запись в «Программах»); данные пользователей лежат отдельно и остаются.
-!define OLDNAME "Ð¤Ð¸Ð·Ð¿Ñ€Ð°ÐºÑ‚Ð¸ÐºÑƒÐ¼"
-!define OLDKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${OLDNAME}"
-Function RemoveGarbled
-  ReadRegStr $0 HKCU "${OLDKEY}" "InstallLocation"
-  StrCmp $0 "" +5
-    Delete "$0\Fizpraktikum.exe"
-    RMDir /r "$0\WebView2Runtime"
-    Delete "$0\Uninstall.exe"
-    RMDir "$0"
-  Delete "$SMPROGRAMS\${OLDNAME}\${OLDNAME}.lnk"
-  RMDir "$SMPROGRAMS\${OLDNAME}"
-  Delete "$SMPROGRAMS\${OLDNAME}.lnk"
-  Delete "$DESKTOP\${OLDNAME}.lnk"
-  DeleteRegKey HKCU "${OLDKEY}"
-  DeleteRegKey HKCU "Software\${OLDNAME}"
-FunctionEnd
-
 Section "Программа" main
-  Call RemoveGarbled
   SetOutPath "$INSTDIR"
   ; движок прежней версии другой: убираем целиком, чтобы файлы версий не смешались
   RMDir /r "$INSTDIR\WebView2Runtime"
@@ -106,5 +88,7 @@ Section "Uninstall"
   Delete "$DESKTOP\${NAME}.lnk"
   DeleteRegKey HKCU "${UNKEY}"
   DeleteRegKey HKCU "Software\${NAME}"
-  ; учётные записи, результаты и ключ лицензии (%LOCALAPPDATA%\Fizpraktikum) не удаляем: они нужны после переустановки
+  ; обновления программы (%LOCALAPPDATA%\Fizpraktikum3\app) - вместе с программой; учётные записи и результаты
+  ; (%LOCALAPPDATA%\Fizpraktikum3\WebView) и ключ лицензии (%LOCALAPPDATA%\Fizpraktikum) не удаляем: они нужны после переустановки
+  RMDir /r "$LOCALAPPDATA\Fizpraktikum3\app"
 SectionEnd

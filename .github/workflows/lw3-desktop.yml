@@ -1,4 +1,6 @@
 name: Физпрактикум для Windows 7 и новее
+# 3.0: «Физпрактикум 3» - отдельная программа (своя папка, ярлыки, данные), ставится рядом с прежней 2.x и её не трогает.
+# Кроме патча интерфейса .fzu выпуск с установщиком несёт и обновление программы целиком (…-full.fzu: внутри новая программа .exe).
 
 # Сначала проверка (модель, полное прохождение в браузере, в том числе в движке Chromium 109), затем сборка на Windows:
 # программа на C++ (Win32 + WebView2 109, 32 бита: работает в 32- и 64-битной Windows 7, 8, 10, 11),
@@ -281,13 +283,35 @@ jobs:
       # патч-обновление в настоящей программе: установка, запуск с новым интерфейсом, откат, папка класса
       - name: Patch update in the real app
         run: |
-          python lw3-desktop/win/pack_patch.py lw3-desktop/dist patch-test --version 2.99.0
-          PK=$(build-test/Release/fzp_testsign.exe patch-test/Fizpraktikum-2.99.0.fzu patch-test/test.fzp)
+          python lw3-desktop/win/pack_patch.py lw3-desktop/dist patch-test --version 3.98.0
+          PK=$(build-test/Release/fzp_testsign.exe patch-test/Fizpraktikum-3.98.0.fzu patch-test/test.fzp)
           # «сломанное» обновление: интерфейс не открывается (нет ui_ready) — программа должна сама вернуть прежний
           mkdir -p broken-ui && echo '<!doctype html><meta charset="utf-8"><title>broken</title><p>broken</p>' > broken-ui/index.html
-          python lw3-desktop/win/pack_patch.py broken-ui patch-test --version 2.99.1
-          build-test/Release/fzp_testsign.exe patch-test/Fizpraktikum-2.99.1.fzu patch-test/bad.fzp > /dev/null
-          FZ_EXE="$PWD/test-app/Fizpraktikum.exe" FZ_PATCH="$(cygpath -w "$PWD/patch-test/test.fzp")" FZ_PATCH_VER=2.99.0 FZ_PATCH_BAD="$(cygpath -w "$PWD/patch-test/bad.fzp")" FZ_PATCH_BAD_VER=2.99.1 FZ_TEST_PATCH_PUBKEY="$PK" node lw3-desktop/win/tests/e2e-win-patch.mjs
+          python lw3-desktop/win/pack_patch.py broken-ui patch-test --version 3.98.1
+          build-test/Release/fzp_testsign.exe patch-test/Fizpraktikum-3.98.1.fzu patch-test/bad.fzp > /dev/null
+          FZ_EXE="$PWD/test-app/Fizpraktikum.exe" FZ_PATCH="$(cygpath -w "$PWD/patch-test/test.fzp")" FZ_PATCH_VER=3.98.0 FZ_PATCH_BAD="$(cygpath -w "$PWD/patch-test/bad.fzp")" FZ_PATCH_BAD_VER=3.98.1 FZ_TEST_PATCH_PUBKEY="$PK" node lw3-desktop/win/tests/e2e-win-patch.mjs
+
+      # обновление программы целиком (3.0): программа без встроенного интерфейса (он - в файле обновления) версии 3.99.0
+      # ставится в установленную, запускается вместо неё; «сломанная» версия 3.99.1 сама заменяется прежней; откат
+      - name: Full program update in the real app
+        run: |
+          mkdir -p empty-ui && python lw3-desktop/win/pack.py empty-ui lw3-desktop/win/app.pak
+          SDK="$PWD/wv2sdk/build/native"
+          cmake -S lw3-desktop/win -B build-shell-test -A Win32 -DWEBVIEW2_SDK="$SDK" -DFZ_VERSION=3.99.0 -DFZ_TEST=ON
+          cmake --build build-shell-test --config Release --target Fizpraktikum
+          python lw3-desktop/win/pack_patch.py lw3-desktop/dist full-test --version 3.99.0 --app build-shell-test/Release/Fizpraktikum.exe
+          python lw3-desktop/win/pack_patch.py broken-ui full-test --version 3.99.1 --app build-shell-test/Release/Fizpraktikum.exe
+          PK=$(build-test/Release/fzp_testsign.exe full-test/Fizpraktikum-3.99.0-full.fzu full-test/full.fzp)
+          build-test/Release/fzp_testsign.exe full-test/Fizpraktikum-3.99.1-full.fzu full-test/bad.fzp > /dev/null
+          FZ_EXE="$PWD/test-app/Fizpraktikum.exe" FZ_FULL="$(cygpath -w "$PWD/full-test/full.fzp")" FZ_FULL_VER=3.99.0 FZ_FULL_BAD="$(cygpath -w "$PWD/full-test/bad.fzp")" FZ_FULL_BAD_VER=3.99.1 FZ_TEST_PATCH_PUBKEY="$PK" node lw3-desktop/win/tests/e2e-win-full.mjs
+
+      # файл обновления программы целиком для выпуска: та же программа, интерфейс - в файле (подписывает генератор кафедры)
+      - name: Full program update file
+        run: |
+          python lw3-desktop/win/pack.py empty-ui lw3-desktop/win/app.pak
+          cmake -S lw3-desktop/win -B build-shell -A Win32 -DWEBVIEW2_SDK="$PWD/wv2sdk/build/native" -DFZ_VERSION=$FZ_VERSION -DFZ_LICENSE_PUBKEY=$FZ_LICENSE_PUBKEY
+          cmake --build build-shell --config Release --target Fizpraktikum
+          python lw3-desktop/win/pack_patch.py lw3-desktop/dist out --app build-shell/Release/Fizpraktikum.exe
 
       - name: Key generator
         run: |
@@ -302,10 +326,10 @@ jobs:
           for d in "/c/Program Files (x86)/NSIS" "/c/Program Files/NSIS"; do [ -x "$d/makensis.exe" ] && export PATH="$PATH:$d"; done
           command -v makensis || { choco install nsis -y --no-progress > /dev/null; for d in "/c/Program Files (x86)/NSIS" "/c/Program Files/NSIS"; do [ -x "$d/makensis.exe" ] && export PATH="$PATH:$d"; done; }
           makensis -VERSION
-          makensis -V2 -INPUTCHARSET UTF8 -DVERSION=$FZ_VERSION -DSRC="$(cygpath -w "$PWD/out/app")" -DOUT="$(cygpath -w "$PWD/out/Fizpraktikum-setup.exe")" lw3-desktop/win/installer.nsi
-          mkdir -p portable && cp -r out/app portable/Fizpraktikum
-          cp lw3-desktop/src-tauri/license.txt "portable/Fizpraktikum/Лицензионное соглашение.txt"
-          (cd portable && 7z a -tzip -mx=7 ../out/Fizpraktikum-portable.zip Fizpraktikum > /dev/null)
+          makensis -V2 -INPUTCHARSET UTF8 -DVERSION=$FZ_VERSION -DSRC="$(cygpath -w "$PWD/out/app")" -DOUT="$(cygpath -w "$PWD/out/Fizpraktikum3-setup.exe")" lw3-desktop/win/installer.nsi
+          mkdir -p portable && cp -r out/app portable/Fizpraktikum3
+          cp lw3-desktop/src-tauri/license.txt "portable/Fizpraktikum3/Лицензионное соглашение.txt"
+          (cd portable && 7z a -tzip -mx=7 ../out/Fizpraktikum3-portable.zip Fizpraktikum3 > /dev/null)
           ls -la out
 
       - name: Screenshots
@@ -322,6 +346,7 @@ jobs:
           path: |
             out/*.exe
             out/*.zip
+            out/*.fzu
 
   release:
     needs: [patch, windows]
@@ -362,15 +387,16 @@ jobs:
           TXT
           if ls out/*.exe > /dev/null 2>&1; then
           cat <<'TXT'
-          **Fizpraktikum-setup.exe** - установщик (без прав администратора, ярлыки в «Пуске» и на рабочем столе). Встроенный движок WebView2 входит в программу, интернет не нужен.
-          **Fizpraktikum-portable.zip** - версия без установки: распакуйте папку и запустите Fizpraktikum.exe.
+          **Fizpraktikum3-setup.exe** - установщик «Физпрактикума 3» (без прав администратора, ярлыки в «Пуске» и на рабочем столе). Ставится рядом с прежним «Физпрактикумом» 2.x и его не трогает; учётные записи и результаты прежней версии при первом запуске копирует к себе. Встроенный движок WebView2 входит в программу, интернет не нужен.
+          **Fizpraktikum3-portable.zip** - версия без установки: распакуйте папку и запустите Fizpraktikum.exe.
+          **Fizpraktikum-…-full.fzu** - обновление программы целиком (вместе с самой программой, не только интерфейс) для «Физпрактикума 3» без переустановки: подписывается и ставится так же, как обычное обновление.
           TXT
           fi
           cat <<TXT
-          **Fizpraktikum-$V.fzu** - обновление интерфейса без переустановки (для программы 2.10.0 и новее): подпишите его в «Генератор ключей.exe» (кнопка «Подписать обновление программы…») и положите полученный .fzp в папку класса - программы обновятся сами; или «О программе» → «Установить обновление из файла».
+          **Fizpraktikum-$V.fzu** - обновление интерфейса без переустановки (для «Физпрактикума 3», программы 3.0.0 и новее): подпишите его в «Генератор ключей.exe» (кнопка «Подписать обновление программы…») и положите полученный .fzp в папку класса - программы обновятся сами; или «О программе» → «Установить обновление из файла».
           TXT
           if ! ls out/*.exe > /dev/null 2>&1; then
-            FULL=$(gh api "repos/${{ github.repository }}/releases?per_page=50" --jq '[.[] | select(any(.assets[]; .name == "Fizpraktikum-setup.exe"))][0].tag_name // empty')
+            FULL=$(gh api "repos/${{ github.repository }}/releases?per_page=50" --jq '[.[] | select(any(.assets[]; .name == "Fizpraktikum3-setup.exe"))][0].tag_name // empty')
             if [ -n "$FULL" ]; then
               echo
               echo "Это выпуск только с обновлением интерфейса. Для новой установки возьмите установщик или переносную версию из выпуска [${FULL#lw3-v}](https://github.com/${{ github.repository }}/releases/tag/$FULL), затем поставьте это обновление."

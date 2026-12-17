@@ -2521,3 +2521,19 @@ body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
 .crs-l{grid-template-columns:minmax(0,1fr)} .crs-l.crs-hrs .crs-i small{color:var(--mute); border:none; font-weight:500; padding:0; white-space:nowrap}
 .crs-l.crs-hrs{max-height:max(150px, calc(100vh - 585px))}
 .crs-g{width:100%} .crs-pk button{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:6px; padding-right:6px; text-align:center}   /* «10 класс» в одну строку */
+
+/* ---------- конспект по занятиям (45/90 мин) и слой преподавателя ---------- */
+.fz-note h2.les{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; font-size:24px; margin-top:44px; padding-top:26px; border-top:2px solid var(--line)}
+.fz-note h2.les .les-n{flex:0 0 100%; font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--acc)}
+.fz-note h2.les .les-h{flex:1 1 auto}
+.fz-note h2.les .les-t{font-size:13px; font-weight:600; color:var(--mute); white-space:nowrap}
+.fz-note .tn{display:none}
+.fz-note.tview .tn, .fz-note.kne-wy .tn{display:block; margin:14px 0 18px; padding:12px 16px 10px; border-radius:12px; border:1px dashed var(--cold); background:var(--cold-12); font-size:.92em}
+.fz-note .tn .tn-h{display:block; margin-bottom:4px; font-size:13px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--cold)}
+.fz-note .tn p{margin:0 0 8px} .fz-note .tn ul{margin:0 0 8px}
+.kn-tview .fz-note{max-width:900px}
+.kn-les{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px}
+.kn-les button{display:grid; grid-template-columns:auto auto; gap:2px 10px; text-align:left; padding:8px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--tx); cursor:pointer}
+.kn-les button b{font-size:13px; color:var(--acc)} .kn-les button i{font-style:normal; font-size:13px; color:var(--mute); justify-self:end}
+.kn-les button span{grid-column:1 / -1; font-weight:600}
+.kn-les button:hover{border-color:var(--acc)}

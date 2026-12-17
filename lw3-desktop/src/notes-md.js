@@ -59,12 +59,19 @@ function nmdParse(md, pre = 'k', imgs = {}) {
       let cite = ''; if (b.length > 1 && /^[-—–]\s*\S/.test(b[b.length - 1])) cite = b.pop().replace(/^[-—–]\s*/, '');
       const t = b.join(' '); words += t.split(/\s+/).length;
       out.push(`<blockquote class="kn-q"><p>${nmdInline(t, terms)}</p>${cite ? `<cite>${nmdInline(cite, terms)}</cite>` : ''}</blockquote>`); continue; }
-    if (/^#{2,3} /.test(st)) { const l = st.startsWith('### ') ? 3 : 2, h = st.slice(l + 1).trim(), id = `${pre}-${secs.length + 1}`; secs.push({ id, h, l }); out.push(`<h${l} id="${id}">${nmdInline(h, terms)}</h${l}>`); i++; continue; }
+    if (/^#{2,3} /.test(st)) { const l = st.startsWith('### ') ? 3 : 2, h = st.slice(l + 1).trim(), id = `${pre}-${secs.length + 1}`, ls = l === 2 && /^(Занятие|Урок)\s+(\d+)\.\s*(.+?)\s*·\s*(\d+)\s*мин$/.exec(h);
+      if (ls) { secs.push(Object.assign({ id, h: ls[3], l, les: +ls[2], min: +ls[4] }, ls[1] === 'Урок' ? { lw: 'Урок' } : {})); out.push(`<h2 id="${id}" class="les"><span class="les-n">${ls[1]} ${ls[2]}</span><span class="les-h">${nmdInline(ls[3], terms)}</span><span class="les-t">${ls[4]} мин</span></h2>`); i++; continue; }
+      secs.push({ id, h, l }); out.push(`<h${l} id="${id}">${nmdInline(h, terms)}</h${l}>`); i++; continue; }
+    // слой преподавателя: строки «>! …» - курсанту не показываются, в число слов не входят
+    if (st.startsWith('>!')) { const b = []; while (i < n && L[i].trim().startsWith('>!')) b.push(L[i++].trim().slice(2).trim());
+      let h = '', it = []; const fl = () => { if (it.length) h += `<ul>${it.map(t => `<li>${nmdInline(t, [])}</li>`).join('')}</ul>`; it = []; };
+      b.forEach(t => { if (t.startsWith('- ')) it.push(t.slice(2)); else { fl(); if (t) h += `<p>${nmdInline(t, [])}</p>`; } }); fl();
+      out.push(`<div class="tn"><span class="tn-h" contenteditable="false">Преподавателю</span>${h}</div>`); continue; }
     if (st.startsWith('$$')) { let body = st.slice(2), tex;
       if (body.endsWith('$$') && body.length >= 2) { tex = body.slice(0, -2); i++; }
       else { const b = [body]; i++; while (i < n && !L[i].trim().endsWith('$$')) b.push(L[i++]); if (i < n) b.push(L[i++].trim().slice(0, -2)); tex = b.join('\n'); }
       tex = nmdColorTex(tex.trim()); out.push(`<div class="tx d" data-t="${nmdAttr(tex)}">${nmdEsc(tex)}</div>`); continue; }
-    if (st.startsWith('>')) { const b = []; while (i < n && L[i].trim().startsWith('>')) b.push(L[i++].trim().slice(1).trim());
+    if (st.startsWith('>')) { const b = []; while (i < n && L[i].trim().startsWith('>') && !L[i].trim().startsWith('>!')) b.push(L[i++].trim().slice(1).trim());
       const t = b.join(' '), m = /^\*\*([А-ЯЁа-яё]+)/.exec(t); words += t.split(/\s+/).length;
       out.push(`<div class="nb ${(m && NMD_BOX[m[1]]) || 'def'}"><p>${nmdInline(t, terms)}</p></div>`); continue; }
     if (/^(- |\d+\. )/.test(st)) { const ord = /^\d+\. /.test(st), items = [];
