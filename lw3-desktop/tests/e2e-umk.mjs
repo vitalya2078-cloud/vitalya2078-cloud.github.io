@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 // «Физпрактикум» 2.17: УМК дисциплины в кабинете преподавателя - данные для титульных листов, пять документов
 // (методички к ЛР, вопросы к экзамену с правкой, билеты, рекомендации преподавателю, глоссарий), Word (.docx), печать;
 // экраны без прокрутки страницы на 1366×768
@@ -12,7 +14,7 @@ const shot = async n => { if (!O) return; await W(300); await page.screenshot({ 
 const noScroll = () => page.evaluate(() => ui.main.scrollHeight <= ui.main.clientHeight + 2);
 await page.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(400); await page.keyboard.press('Escape');
-await page.click('[data-t="tlab"][data-v="umk"]'); await page.waitForSelector('.uk-docs'); await W(300);
+await tnav(page, 'umk'); await page.waitForSelector('.uk-docs'); await W(300);
 ok(await page.locator('.uk-doc').count() === 11, 'не одиннадцать документов УМК');
 ok(await noScroll(), 'список документов УМК не помещается на 1366×768'); await shot('list');
 // данные вуза сохраняются сами и попадают на титульный лист

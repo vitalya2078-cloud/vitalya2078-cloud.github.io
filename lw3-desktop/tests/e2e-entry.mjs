@@ -1,4 +1,6 @@
 import { chromium } from 'playwright';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 // «Физпрактикум» 2.21: входной контроль - школьная физика 7–11 классов. 30 вопросов из 180 (по 2 из 12 разделов + 6 случайных),
 // попытка одна, у разных учётных записей разные наборы; результат по разделам без ключа ответов; файл в папку класса;
 // раздел преподавателя: баллы по разделам, слабые разделы класса, динамика к экзаменам курса, CSV, повторная попытка; без прокрутки
@@ -80,7 +82,7 @@ await page.evaluate(() => { PROFILE = null; SCREEN = 'home'; render(); }); await
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(300); await page.keyboard.press('Escape');
 await page.evaluate(([a, b, c]) => teacherAddTexts([{ name: 'e1.lw3', text: a }, { name: 'e2.lw3', text: b }, { name: 'f1.lw3', text: c }], true), [file.txt, f2, fin.f]); await W(300);
 ok(await page.locator('.fz-nav [data-t="tlab"][data-v="entry"]').count() === 1, 'нет раздела «Входной контроль» у преподавателя');
-await page.click('.fz-nav [data-t="tlab"][data-v="entry"]'); await page.waitForSelector('.ec-tgrid'); await shot('teacher');
+await tnav(page, 'entry'); await page.waitForSelector('.ec-tgrid'); await shot('teacher');
 if (O) { await page.hover('.fz-nav [data-t="tlab"][data-v="entry"]'); await W(900); await page.screenshot({ path: `${O}/entry-menu.png` }); } ok(await noScroll(), 'раздел преподавателя не помещается');
 const rows = await page.evaluate(() => tEntryList()); ok(rows.length === 2, 'в разделе не 2 курсанта: ' + rows.length);
 const p1 = rows.find(x => /Первов/.test(x.fio)); ok(p1 && p1.fin === 100 && p1.delta === 33, 'динамика к итоговому экзамену не та: ' + JSON.stringify(p1 && { fin: p1.fin, d: p1.delta }));
@@ -91,19 +93,19 @@ ok(await page.evaluate(() => tViewRows('exam').length === 1 && tViewRows('entry'
 await page.click('.ec-tbl tr.r >> nth=0'); await W(300); ok(await page.locator('#modal .ec-secs').count() === 1 && /верно:/.test(await page.locator('#modal').textContent()), 'в подробностях нет разделов или верных ответов'); await shot('open'); await page.keyboard.press('Escape'); await W(200);
 const csv = await page.evaluate(() => tCsvEntry()); ok(csv.split('\r\n').length === 3 && /Динамика/.test(csv) && /7 кл\./.test(csv), 'CSV входного контроля');
 // журнал: столбец «Входной»
-await page.click('.fz-nav [data-t="tlab"][data-v="grades"]'); await W(300); await page.click('.tsec [data-t="tlab"][data-v="journal"]'); await W(300); ok(/Входной/.test(await page.locator('.tj').textContent()), 'в журнале нет столбца «Входной»');
+await tnav(page, 'grades'); await W(300); await page.click('.tsec [data-t="tlab"][data-v="journal"]'); await W(300); ok(/Входной/.test(await page.locator('.tj').textContent()), 'в журнале нет столбца «Входной»');
 // сеть училища: курсант без файла - сводка из его файла участника
 await page.evaluate(() => { NET.users.x = { id: 'x', role: 's', fio: 'Сетевой Семён Семёнович', group: '104', entry: { id: 'n', date: new Date().toISOString(), n: 30, right: 15, score: 50, grade: 2, sec: { 1: [1, 2], 12: [0, 3] } }, res: { fin: 70, tavg: null, tn: 0 } }; });
-await page.click('.fz-nav [data-t="tlab"][data-v="entry"]'); await W(300);
+await tnav(page, 'entry'); await W(300);
 const rn = await page.evaluate(() => tEntryList().find(x => /Сетевой/.test(x.fio))); ok(rn && rn.src === 'net' && rn.delta === 20, 'сводка по сети не попала в раздел');
 ok(await page.locator('.ttabs [data-t="egroup"]').count() === 3, 'нет вкладок классов'); await page.evaluate(() => { delete NET.users.x; });
 // повторная попытка (учётная запись на этом компьютере)
-await page.click('.fz-nav [data-t="tlab"][data-v="acc"]'); await W(300);
+await tnav(page, 'acc'); await W(300);
 ok(await page.locator('[data-t="ereset"]').count() === 2, 'нет кнопки «Заново» у курсантов');
 const pid = await page.evaluate(() => profiles().find(p => /Вторых/.test(p.fio)).id);
 await page.evaluate(id => entryReset(id), pid); ok(await page.evaluate(id => !entryOf(id), pid), 'повторная попытка не разрешена');
 // тёмная и светлая темы
-await page.click('.fz-nav [data-t="tlab"][data-v="entry"]'); await W(200);
+await tnav(page, 'entry'); await W(200);
 await page.evaluate(() => setTheme(isLight() ? 'dark' : 'light')); await W(300); await shot('teacher-theme'); ok(await noScroll(), 'раздел преподавателя в другой теме не помещается');
 ok(!errors.length, 'ошибки на странице: ' + errors.join('; '));
 console.log('PASS: входной контроль — банк 180 вопросов по 12 разделам 7–11 классов, набор 30 по всем разделам, разные наборы, одна попытка, прерванный засчитан, итог по разделам без ключа, файл, раздел преподавателя с динамикой, сеть, CSV, журнал, повторная попытка.');

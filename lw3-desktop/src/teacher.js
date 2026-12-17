@@ -231,6 +231,7 @@ document.addEventListener('click', e => {
     case 'folder-pick': tauri('pick_folder').then(d => { if (d) { FOLDER = d; store.set('lw3d-folder', d); render(); folderLoad(); } }).catch(e => toast(esc(String(e)), 'bad')); break;
     case 'folder-load': folderLoad(); break;
     case 'folder-clear': FOLDER = ''; store.set('lw3d-folder', ''); render(); break;
+    case 'tgrp': { const L = tGrpItems(d.v), k = L.includes(TGLAST[d.v]) ? TGLAST[d.v] : L[0]; if (!k) break; TLAB = k === 'labs' ? (TLASTLAB || tCurLab()) : k; render(); ui.main.scrollTop = 0; break; }
     case 'tlab': if (d.v === 'tbank') { TBE = null; TBCHK = null; } TLAB = d.v === 'labs' ? (TLASTLAB || tCurLab()) : /^\d+$/.test(d.v) ? +d.v : d.v; render(); ui.main.scrollTop = 0; break;
     case 'org-kind': orgSet('kind', d.v); render(); break;
     case 'org-navy': orgSet('navy', !orgNavy()); render(); break;
@@ -361,12 +362,25 @@ const tLabRows = n => { const rs = TROWS.filter(r => (r.d.lab || 3) === n); retu
 const tKey = (fio, group) => `${String(fio || '').trim()}|${String(group || '').trim()}`;
 const TNKEY = 'lw3d-tnotes';
 let TJG = '';
+/* вид «Ядро»: разделы кабинета - пятью группами в строке сверху; рядом - вкладки разделов выбранной группы */
+const TGRP = [['class', 'Класс', ['home', 'acc', 'tchat', 'fleet']], ['check', 'Проверка', ['labs', 'exam', 'entry', 'task']], ['jour', 'Журнал', ['grades']],
+  ['less', 'Занятия', ['plan', 'tbank', 'knotes']], ['umk', 'Программа и УМК', ['umk', 'qbank']]];
+const tNavGrp = k => { const g = TGRP.find(x => x[2].includes(k)); return g ? g[0] : ''; };
+const tGrpItems = g => ((TGRP.find(x => x[0] === g) || [])[2] || []).filter(k => TNAV.some(x => x[0] === k) && (k !== 'fleet' || orgNavy()));
+const TGLAST = {};   // последний открытый раздел в каждой группе
 function tShell(inner) {
-  const cur = typeof TLAB === 'number' ? 'labs' : tSecOf(TLAB), tip = t => NAVMINI ? ` title="${t}"` : '';
+  const cur = typeof TLAB === 'number' ? 'labs' : tSecOf(TLAB), tip = t => NAVMINI ? ` title="${t}"` : '', curG = tNavGrp(cur) || 'class';
+  if (curG) TGLAST[curG] = cur;
+  const grp = `<div class="tgr" role="tablist">${TGRP.filter(([g]) => tGrpItems(g).length).map(([g, t, ks]) => `<button class="tg ${g === curG ? 'on' : ''}" data-t="tgrp" data-v="${g}" title="${esc(ks.filter(k => tGrpItems(g).includes(k)).map(k => tNavT(k, grpTxt((TNAV.find(x => x[0] === k) || [])[1] || ''))).join(', '))}">${t}</button>`).join('')}</div>`;
   const cnt = { labs: TROWS.filter(r => r.d.lab !== 'exam' && r.d.lab !== 'task').length, exam: tViewRows('exam').length, entry: tViewRows('entry').length, task: tLabRows('task').length, acc: profiles().length };
+  const btn = ([k, t0, i]) => { const t = tNavT(k, grpTxt(t0)); return `<button class="fz-ni ${cur === k ? 'on' : ''}" data-t="tlab" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${cnt[k] ? `<em class="fz-cnt-b">${cnt[k]}</em>` : ''}</button>`; };
   return `<div class="fz-app tch ${NAVMINI ? 'mini' : ''}"><nav class="fz-nav">
       <div class="fz-brand">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>Кабинет преподавателя</small></span></div>
-      ${TNAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${grpTxt(g)}</span></div>` : '') + items.filter(x => x[0] !== 'fleet' || orgNavy()).map(([k, t0, i]) => { const t = tNavT(k, grpTxt(t0)); return `<button class="fz-ni ${cur === k ? 'on' : ''}" data-t="tlab" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${cnt[k] ? `<em class="fz-cnt-b">${cnt[k]}</em>` : ''}</button>`; }).join('')).join('')}
+      ${grp}
+      ${typeof coreOn === 'function' && coreOn() && curG ? (() => {   // «Ядро»: вкладки выбранной группы, остальные разделы - в DOM, но скрыты
+        const all = TNAVG.flatMap(g => g[1]).filter(x => x[0] !== 'fleet' || orgNavy()), act = tGrpItems(curG), by = k => all.find(x => x[0] === k);
+        return `<div class="tsub${act.length < 2 ? ' one' : ''}">${act.map(k => btn(by(k))).join('')}</div><div class="tsubx" hidden>${all.filter(x => !act.includes(x[0])).map(btn).join('')}</div>`; })()
+        : TNAVG.map(([g, items]) => (g ? `<div class="fz-ng"><span>${grpTxt(g)}</span></div>` : '') + items.filter(x => x[0] !== 'fleet' || orgNavy()).map(btn).join('')).join('')}
       <span class="fz-sp"></span>
       <button class="fz-hpn" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.webp" alt="" draggable="false"><span><b>Помощник</b><small>Вопросы по программе</small></span></button>
       <div class="fz-me tme"><span class="fz-meb"><span class="ava tava">${ic('graduation-cap')}</span><span class="fz-mt"><b>Преподаватель</b><small>кабинет</small></span></span>

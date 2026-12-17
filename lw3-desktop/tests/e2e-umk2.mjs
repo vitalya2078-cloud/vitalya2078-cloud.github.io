@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 // «Физпрактикум» 2.21: УМК, часть 2 (п. 44, 45) - рабочая программа, фонд оценочных средств, тестовая часть билетов,
 // методические указания к практическим занятиям по вариантам и образцы решений для преподавателя; Word, без прокрутки страницы
 const O = process.env.O;
@@ -12,7 +14,7 @@ const noScroll = () => page.evaluate(() => ui.main.scrollHeight <= ui.main.clien
 const txt = () => page.locator('.uk-paper').textContent();
 await page.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(400); await page.keyboard.press('Escape');
-await page.click('[data-t="tlab"][data-v="umk"]'); await page.waitForSelector('.uk-docs'); await W(300);
+await tnav(page, 'umk'); await page.waitForSelector('.uk-docs'); await W(300);
 ok(await noScroll(), 'список документов УМК не помещается на 1366×768');
 const open = async k => { await page.click(`[data-t="uk-open"][data-v="${k}"]`); await page.waitForSelector('.uk-paper'); await W(900); };
 const back = async () => { await page.click('[data-t="uk-back"]'); await page.waitForSelector('.uk-docs'); };

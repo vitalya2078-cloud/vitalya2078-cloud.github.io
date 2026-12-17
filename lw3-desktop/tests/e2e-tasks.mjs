@@ -2,6 +2,8 @@
 // затем файл решения в кабинете преподавателя.
 // Запуск: сервер на 127.0.0.1:4180 (lw3-desktop/dist); node lw3-desktop/tests/e2e-tasks.mjs   (SHOTS=папка — снимки)
 import { chromium } from 'playwright';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 const BASE = process.env.BASE || 'http://127.0.0.1:4180/', SHOTS = process.env.SHOTS;
 const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {}); const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
@@ -162,7 +164,7 @@ must((await page.textContent('table.tt')).includes('изменён'), 'подд�
 
 // 5. конструктор задач: преподаватель составляет задачу → файл задач → курсант решает → «5»; преподаватель видит лист
 await page.evaluate(() => { TROWS = []; SCREEN = 'teacher'; render(); });
-await page.click('[data-t="tlab"][data-v="tbank"]'); await W(200);
+await tnav(page, 'tbank'); await W(200);
 await page.click('[data-t="tb-new"]'); await W(200);
 await pick('[data-tbf="topic"]', '1');
 await page.fill('[data-tbf="title"]', 'Тело на горке'); await page.fill('[data-tbf="sec"]', 'Законы сохранения');

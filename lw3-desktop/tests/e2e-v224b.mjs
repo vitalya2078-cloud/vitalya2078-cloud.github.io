@@ -1,4 +1,6 @@
 import { chromium } from 'playwright';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 // «Физпрактикум» 2.24 (вторая часть): исправление вопросов тестов преподавателем, «Здесь ошибка?» у курсанта,
 // подписанный файл исправлений (изменённый - не принимается), скрытый вопрос не попадает в тесты; соглашение 1.2;
 // шрифт не мельче 13 px; стрелки векторов; число вопросов; сохранность данных - нет места, журнал ошибок, резервная копия.
@@ -50,7 +52,7 @@ ok(/class="vec"/.test(await page.evaluate(() => window.__v)) && !(await page.eva
 /* преподаватель: «Вопросы тестов» */
 await page.evaluate(() => { PROFILE = null; SCREEN = 'home'; render(); }); await W(300);
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(300); await page.keyboard.press('Escape');
-await page.click('[data-t="tlab"][data-v="qbank"]'); await W(500);
+await tnav(page, 'qbank'); await W(500);
 ok(await page.locator('.qf-t tr').count() > 50, 'список вопросов темы 1 пуст');
 ok(await noScroll(page), '«Вопросы тестов» с прокруткой');
 await page.click('[data-t="qf-tab"][data-v="rep"]'); await W(300);

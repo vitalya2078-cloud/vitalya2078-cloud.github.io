@@ -1,6 +1,8 @@
 // Сеть училища (демо-режим вместо локальной сети): журнал курсанта, задолженности, сортировка, чат, выставление баллов преподавателем
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 const SH = process.env.SHOTS;
 const b = await chromium.launch(process.env.FZ_CHROME ? { executablePath: process.env.FZ_CHROME } : {}); const page = await b.newPage({ viewport: { width: 1366, height: 768 } });
 const errors = []; page.on('pageerror', e => errors.push(e.message)); const W = ms => page.waitForTimeout(ms);
@@ -52,7 +54,7 @@ await tp.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
 await tp.evaluate(fs => { localStorage.setItem('fz-net-demo', '1'); localStorage.setItem('fz-net-demo-fs', fs); const m = JSON.parse(fs), J = JSON.parse(m[Object.keys(m).find(k => k.startsWith('fzn-j-'))]); localStorage.setItem('fz-net-tname', J.by); }, fsx);
 await tp.reload({ waitUntil: 'networkidle' });
 await tp.click('[data-d="teacher"]'); await tp.fill('#tp', 'test-teacher'); await tp.click('[data-t="unlock"]'); await tp.waitForFunction(() => SCREEN === 'teacher'); await tp.waitForTimeout(400); await tp.keyboard.press('Escape');
-await tp.click('[data-t="tlab"][data-v="grades"]'); await tp.waitForTimeout(500);
+await tnav(tp, 'grades'); await tp.waitForTimeout(500);
 ok(await tp.evaluate(() => netTJ('103').cols.length) === 6, 'преподаватель забрал свой журнал из сети на новом компьютере');
 const row = tp.locator('.nj tbody tr', { hasText: 'Проверкин' });
 await row.locator('[data-n="cell"]').nth(2).click(); await tp.waitForTimeout(200);
@@ -60,7 +62,7 @@ await tp.fill('#nj-s', '67'); ok(/«3»/.test(await tp.textContent('#nj-g')), '�
 await tp.click('[data-n="why"] >> nth=4'); await tp.keyboard.press('Enter'); await tp.waitForTimeout(300);
 await tp.click('[data-n="col"][data-v=""]'); await tp.fill('#nj-ct', 'ЛР 4'); await tp.click('[data-n="colsave"]'); await tp.waitForTimeout(300);
 ok(await tp.evaluate(() => netTJ('103').cols.length) === 7, 'колонка добавлена');
-await tp.click('[data-t="tlab"][data-v="tchat"]'); await tp.waitForTimeout(300);
+await tnav(tp, 'tchat'); await tp.waitForTimeout(300);
 ok(/Да, приду/.test(await tp.textContent('.ch-main')) || (await tp.click('[data-n="room"] >> nth=1'), /Да, приду/.test(await tp.textContent('.ch-main'))), 'преподаватель видит сообщение курсанта');
 await tp.evaluate(() => netSync(true)); await tp.waitForTimeout(300);
 // курсант получает новый балл

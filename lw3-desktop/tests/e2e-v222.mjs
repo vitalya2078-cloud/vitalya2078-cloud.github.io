@@ -1,4 +1,6 @@
 import { chromium } from 'playwright';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 // «Физпрактикум» 2.22: задания преподавателя (файл → курсант → «Что делать сейчас» → «Сделано»), попытки экзаменов и «+1 попытка»,
 // список класса, карточка курсанта, отчёт по классу, задания в тренажёрах, лёгкий режим, цвета (синий основной, одна оранжевая кнопка),
 // без стекла и без прокрутки страницы на 1366×768
@@ -20,7 +22,7 @@ ok(parsed.length === 3 && parsed[0] === 'Первов Пётр Петрович'
 await page.evaluate(() => tRosterModal('103')); await page.fill('#tr-t', '1. Первов Пётр Петрович\n2. Вторых Василий Васильевич'); await page.click('[data-t="rosterok"]'); await W(300);
 ok(await page.evaluate(() => tClass('103').length) === 2, 'список класса 103 не сохранён');
 // задание классу 103: задачи темы 2, срок через неделю
-await page.click('.fz-nav [data-t="tlab"][data-v="grades"]'); await W(300);
+await tnav(page, 'grades'); await W(300);
 await page.evaluate(() => { const b = [...document.querySelectorAll('.tsec button, .ttabs button')].find(x => /Задания/.test(x.textContent)); if (b) b.click(); else { TLAB = 'asg'; render(); } }); await W(400);
 ok(await page.locator('[data-t="asgnew"]').count() >= 1, 'нет кнопки «Новое задание»');
 await page.locator('[data-t="asgnew"]').first().click(); await W(300);

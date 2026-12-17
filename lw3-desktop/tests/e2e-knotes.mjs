@@ -1,4 +1,6 @@
 import { chromium } from 'playwright';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 // «Физпрактикум»: конструктор конспектов - набор прямо в готовом виде, оформление кнопками, цитата, формула, картинка с обтеканием и подписью,
 // видео только по желанию; правка встроенного конспекта курса; публикация по сети; конспект у курсанта
 const O = process.env.O;
@@ -9,7 +11,7 @@ const shot = async n => { if (!O) return; await W(400); await page.screenshot({ 
 await page.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
 await page.evaluate(() => localStorage.setItem('fz-net-demo', '1')); await page.reload({ waitUntil: 'networkidle' });
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(400); await page.keyboard.press('Escape');
-await page.click('[data-t="tlab"][data-v="knotes"]'); await W(600); await shot('list-empty');
+await tnav(page, 'knotes'); await W(600); await shot('list-empty');
 ok(await page.locator('[data-t="kn-course"]').count() >= 17, 'нет списка конспектов курса для правки');
 await page.click('[data-t="kn-new"] >> nth=0'); await W(500);
 await page.fill('#kne-title', 'Импульс: разбор на занятии');

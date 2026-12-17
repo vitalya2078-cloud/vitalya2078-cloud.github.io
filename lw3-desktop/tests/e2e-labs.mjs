@@ -7,6 +7,8 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { leDriver } from './le-drivers.mjs';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 const um = async s => { const l = page.locator(s).first(); if (!(await l.isVisible().catch(() => false)) && await page.locator('[data-d="umenu"]').count()) await page.click('[data-d="umenu"]'); await page.click(s); };
 const BASE = process.env.BASE || 'http://127.0.0.1:4180/';
 const SHOTS = process.env.SHOTS || '';
@@ -198,10 +200,10 @@ await um('[data-d="home"]'); await page.click('[data-d="acc"]'); await page.fill
 must(await E(() => SCREEN === 'home'), 'вход с неверным паролем');
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher');
 await page.setInputFiles('#file-in', [f1, f2, ...Object.values(fE), fx]); await page.waitForFunction(() => TROWS.length === 8);
-await page.click('[data-t="tlab"][data-v="exam"]'); await W(150);
+await tnav(page, 'exam'); await W(150);
 must((await page.locator('table.tt tr.r').count()) === 1 && (await page.locator('table.tt').innerText()).includes('подлинный'), 'преподаватель: нет экзамена');
 await page.click('table.tt tr.r'); await W(150); must(await page.locator('#modal table.tt tr').count() === 31, 'преподаватель: нет разбора экзамена'); await shot(page, 'teacher-exam'); await page.keyboard.press('Escape');
-await page.click('[data-t="tlab"][data-v="acc"]'); await W(150); await page.click('[data-t="pwreset"]'); await W(150);
+await tnav(page, 'acc'); await W(150); await page.click('[data-t="pwreset"]'); await W(150);
 must(await E(() => !acctHasPw(profiles()[0])), 'пароль не сброшен');
 await page.click('[data-t="back"]'); await page.click('[data-d="acc"]'); await page.fill('#au-n1', '5678'); await page.fill('#au-n2', '5678'); await page.click('[data-d="setpw"]');
 must(await E(() => SCREEN === 'labs' && acctCheck(PROFILE, '5678')), 'после сброса не задаётся новый пароль');
@@ -213,7 +215,7 @@ for (const n of [1, 2, 4, 5, 6, 7, 8]) {
   await shot(page, `teacher-l${n}`); await page.keyboard.press('Escape');
 }
 // кабинет: обзор, журнал (комментарий, CSV), файлы
-await page.click('[data-t="tlab"][data-v="home"]'); await W(150); must(await page.locator('.th-lab').count() === await E(() => labNums().length), 'преподаватель: в обзоре нет карточек работ');
+await tnav(page, 'home'); await W(150); must(await page.locator('.th-lab').count() === await E(() => labNums().length), 'преподаватель: в обзоре нет карточек работ');
 await page.click('[data-t="tlab"][data-v="journal"]'); await W(150); must(await page.locator('table.tj tr').count() >= 2 && await page.locator('table.tj .tj-c.ok').count() >= 7, 'преподаватель: журнал пуст');
 await page.fill('.tj-note >> nth=0', 'Молодец'); await page.press('.tj-note >> nth=0', 'Tab'); await W(150);
 must(await E(() => Object.values(store.get('lw3d-tnotes', {})).includes('Молодец')), 'преподаватель: комментарий не сохранился');
@@ -221,13 +223,13 @@ const [jcsv] = await Promise.all([page.waitForEvent('download'), page.click('[da
 // сроки, сводка по классу, весь журнал в .xlsx
 await E(() => store.set('lw3d-tdue', { 9: '2020-01-01', 1: '2099-01-01' })); await page.click('[data-t="tlab"][data-v="journal"]'); await W(150);
 must(await page.locator('table.tj .tj-c.late').count() >= 1, 'журнал: просроченная работа не подсвечена'); await shot(page, 'teacher-journal');
-await page.click('.fz-nav [data-t="tlab"][data-v="home"]'); await W(150); await page.click('.tsec [data-t="tlab"][data-v="summary"]'); await W(150); await shot(page, 'teacher-summary');
+await tnav(page, 'home'); await W(150); await page.click('.tsec [data-t="tlab"][data-v="summary"]'); await W(150); await shot(page, 'teacher-summary');
 must(await page.locator('.tsm-row').count() >= 1 && await page.locator('.tsm-ch i.late').count() >= 1 && await page.locator('.tsm-bar').count() >= 1, 'сводка по классу: нет долгов или слабых тем');
 const [xl] = await Promise.all([page.waitForEvent('download'), page.click('[data-t="xlsx"]')]); const xb = fs.readFileSync(await xl.path());
 must(xb[0] === 0x50 && xb[1] === 0x4b && xb.includes('xl/workbook.xml') && xb.includes('ЛР 5') && xb.includes('Экзамены'), 'журнал .xlsx неверный');
 if (SHOTS) fs.writeFileSync(path.join(SHOTS, 'journal.xlsx'), xb);
-await page.click('[data-t="tlab"][data-v="home"]'); await W(150); await page.click('.th-lab[data-v="1"]'); await W(150); must(await page.locator('input[data-tdue="1"]').inputValue() === '2099-01-01', 'срок сдачи не показан'); await shot(page, 'teacher-due');
-await page.click('.fz-nav [data-t="tlab"][data-v="home"]'); await W(150); await page.click('.tsec [data-t="tlab"][data-v="files"]'); await W(150); must(await page.locator('.th-files button').count() >= 8, 'преподаватель: раздел файлов пуст');
+await tnav(page, 'home'); await W(150); await page.click('.th-lab[data-v="1"]'); await W(150); must(await page.locator('input[data-tdue="1"]').inputValue() === '2099-01-01', 'срок сдачи не показан'); await shot(page, 'teacher-due');
+await tnav(page, 'home'); await W(150); await page.click('.tsec [data-t="tlab"][data-v="files"]'); await W(150); must(await page.locator('.th-files button').count() >= 8, 'преподаватель: раздел файлов пуст');
 if (errors.length) throw new Error('ошибки в браузере: ' + errors.join(' | '));
 console.log('PASS: Физпрактикум — выбор работы, ЛР 1, 2, 4–8 целиком, тесты (самопроверка, экзамен с таймером), учётные записи с паролем: допуск, подготовка, опыты, обработка, защита, сводка, отчёт, файл работы, продолжение из файла, режим преподавателя по работам.');
 await b.close();

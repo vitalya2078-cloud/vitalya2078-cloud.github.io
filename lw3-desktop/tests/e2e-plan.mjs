@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 // «Физпрактикум» 2.21: календарно-тематический план (п. 46). Преподаватель: «План занятий» - составить по порядку курса,
 // поправить, сроки ЛР в журнал, файл для курсантов, КТП в Word и в УМК. Курсант: вкладка «На этой неделе» на главной,
 // «Весь план» с отметками; план по сети для своего класса. Экраны без прокрутки на 1366×768 и 1920×1080, светлая и тёмная тема.
@@ -17,7 +19,7 @@ let page = await mk(); const W = ms => page.waitForTimeout(ms);
 const noScroll = () => page.evaluate(() => ui.main.scrollHeight <= ui.main.clientHeight + 2 && document.scrollingElement.scrollHeight <= innerHeight + 2);
 await page.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(400); await page.keyboard.press('Escape');
-await page.click('[data-t="tlab"][data-v="plan"]'); await page.waitForSelector('.pe-empty');
+await tnav(page, 'plan'); await page.waitForSelector('.pe-empty');
 ok(await noScroll(), 'пустой «План занятий» с прокруткой');
 await page.fill('[data-pe-f="start0"]', START); await page.dispatchEvent('[data-pe-f="start0"]', 'change');
 await page.click('[data-pe="auto"]'); await page.waitForSelector('.pe-t');
@@ -59,7 +61,7 @@ ok(PF.format === 'fz-plan' && PF.weeks.length === 18 && PF.start === START, 'ф�
 const docx = fs.readFileSync(await dl.path());
 ok(docx.length > 3000 && docx[0] === 0x50 && docx[1] === 0x4b && /Календарно.*\.docx$/.test(await page.evaluate(() => window.__plName || '')), 'КТП в Word не сохранился');
 // КТП среди документов УМК
-await page.click('[data-t="tlab"][data-v="umk"]'); await page.waitForSelector('.uk-docs');
+await tnav(page, 'umk'); await page.waitForSelector('.uk-docs');
 ok(await page.locator('.uk-doc').count() === 11 && await page.locator('.uk-doc', { hasText: 'Календарно-тематический план' }).count() === 1, 'КТП нет в УМК');
 await page.click('[data-t="uk-open"][data-v="ktp"]'); await page.waitForSelector('.uk-paper table');
 const ktp = await page.locator('.uk-paper').textContent();
@@ -123,7 +125,7 @@ await page.goto('http://127.0.0.1:4180/', { waitUntil: 'networkidle' });
 await page.evaluate(() => { localStorage.clear(); localStorage.setItem('fz-net-demo', '1'); localStorage.setItem('fz-net-demo-fs', '{}'); });
 await page.reload({ waitUntil: 'networkidle' });
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await page.waitForTimeout(400); await page.keyboard.press('Escape');
-await page.click('[data-t="tlab"][data-v="plan"]'); await page.waitForSelector('.pe-empty');
+await tnav(page, 'plan'); await page.waitForSelector('.pe-empty');
 await page.fill('[data-pe-f="start0"]', START); await page.dispatchEvent('[data-pe-f="start0"]', 'change'); await page.click('[data-pe="auto"]'); await page.waitForSelector('.pe-t');
 await page.fill('[data-pe-f="group"]', '103'); await page.dispatchEvent('[data-pe-f="group"]', 'change'); await page.waitForTimeout(200);
 await page.evaluate(() => netSync(true)); await page.waitForTimeout(300);

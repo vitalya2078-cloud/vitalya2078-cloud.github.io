@@ -2538,3 +2538,4 @@ body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
 .kn-les button span{grid-column:1 / -1; font-weight:600}
 .kn-les button:hover{border-color:var(--acc)}
 .hpx-me{display:none}   /* крупная чайка с ореолом - только в виде «Ядро» */
+.tgr{display:none}   /* группы разделов кабинета - только в виде «Ядро» (меню сверху) */

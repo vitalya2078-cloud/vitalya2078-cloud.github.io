@@ -1,4 +1,6 @@
 import { chromium } from 'playwright';
+// кабинет в виде «Ядро»: разделы собраны в группы - сначала открыть группу, потом раздел
+const tnav = async (p, v) => { const s = `.fz-nav [data-t="tlab"][data-v="${v}"]`; if (!(await p.isVisible(s))) { const g = await p.evaluate(v => typeof tNavGrp === 'function' ? tNavGrp(v) : '', v); if (g) { await p.click(`.fz-nav [data-t="tgrp"][data-v="${g}"]`); await p.waitForTimeout(200); } } if (await p.isVisible(s)) await p.click(s); };
 // «Физпрактикум» 2.23: замечания комиссии. Подпись файлов ключом из секрета сборки (старые файлы - «подпись до 2.23»),
 // попытки экзамена по ФИО и классу (новая учётная запись лишних попыток не даёт), «нет в списке класса»,
 // соглашение и «Правовая информация» про сеть училища, обращение на «Вы», УМК: реквизиты, список литературы,
@@ -58,7 +60,7 @@ await page.evaluate(() => { PROFILE = null; SCREEN = 'home'; render(); }); await
 await page.click('[data-d="teacher"]'); await page.fill('#tp', 'test-teacher'); await page.click('[data-t="unlock"]'); await page.waitForFunction(() => SCREEN === 'teacher'); await W(300); await page.keyboard.press('Escape');
 await page.evaluate(() => { tRosterModal('103'); }); await page.fill('#tr-t', 'Вторых Василий Васильевич'); await page.click('[data-t="rosterok"]'); await W(200);
 ok(await page.evaluate(() => tNotInRoster('Первов Пётр Петрович', '103') && !tNotInRoster('Вторых Василий Васильевич', '103') && !tNotInRoster('Кто Угодно', '999')), 'проверка «нет в списке класса»');
-await page.click('.fz-nav [data-t="tlab"][data-v="umk"]'); await W(800);
+await tnav(page, 'umk'); await W(800);
 ok(await noScroll(), 'УМК не помещается на 1366×768');
 ok(await page.evaluate(() => ukData().vuz.includes('Нахимова') && ukData().kaf === 'Кафедра физики и общетехнических дисциплин' && ukData().city === 'Севастополь'), 'реквизиты УМК по умолчанию');
 await page.click('[data-t="uk-lit"]'); await W(200); await page.fill('#uk-lit', '1. Тестов Т. Т. Физика. — М. : Тест, 2025. — 100 с.'); await page.click('[data-t="uk-litsave"]'); await W(200);
