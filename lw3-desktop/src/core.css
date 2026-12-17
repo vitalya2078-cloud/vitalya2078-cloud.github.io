@@ -427,3 +427,21 @@ body.core .fz-page .sm-grid{gap:0 24px} body.core .fz-page .sm-card{padding-top:
 /* шапка страницы не перехватывает нажатия у кнопок под ней (вкладки профиля стоят на её уровне) */
 body.core .fz-app:not(.tch) header.fz-tb{pointer-events:none}
 body.core .fz-app:not(.tch) header.fz-tb :is(button, a, input, select, .fz-tbx, .hp-av){pointer-events:auto}
+
+/* --- углы строже: кнопки и поля - 10 px, панели и окна - 14 px (без «таблеток») --- */
+body.core .btn, body.core .cx-b, body.core .pill, body.core .fz-seg, body.core .cx-seg, body.core .fz-pt{border-radius:10px !important}
+body.core .fz-seg button, body.core .cx-seg button, body.core .fz-pt button, body.core .cx-set .cx-seg button{border-radius:7px !important}
+body.core input:not([type=checkbox]):not([type=radio]):not([type=range]), body.core textarea, body.core select, body.core .fzs{border-radius:10px !important}
+body.core #modal > div, body.core .modal, body.core .rl-pop, body.core .fz-umenu, body.core #fzs-pop{border-radius:14px}
+body.core .card, body.core .fz-tile, body.core .fz-w, body.core .fz-pc{border-radius:14px}
+body.core .fz-wq .fz-wqo button, body.core .fz-acc button, body.core .kn-les button{border-radius:10px}
+body.core .fz-note .nb, body.core .fz-note .ntbl, body.core .fz-note.tview .tn, body.core .fz-note.kne-wy .tn{border-radius:10px}
+body.core .fz-page .tk-ti, body.core .fz-page .fz-refnav button, body.core .fz-page .hpx-d, body.core .fz-page .ch-side button:not(.btn), body.core .fz-lt{border-radius:8px !important}
+body.core .fz-app:not(.tch) .fz-nav .fz-sbtn, body.core .fz-app:not(.tch) .fz-cap > .tb-ic, body.core .fz-app:not(.tch) .fz-cap .fz-meb .ava,
+body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="entry"], body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="journal"], body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="chat"]{border-radius:10px !important}
+body.core .fz-app:not(.tch) .fz-cap .fz-rail{border-radius:14px} body.core .fz-app:not(.tch) .fz-cap .fz-rail .rl-b{border-radius:10px}
+body.core .fz-labst .fz-ml{border-radius:8px}
+body.core .hpx-in textarea{border-radius:10px} body.core .hpx-log .hp-m.u{border-radius:12px}
+/* Помощник: чайка без белой подложки - только ореол из частиц */
+body.core .hpx-mav{background:none !important; box-shadow:none !important; border-radius:0; overflow:visible}
+body.core .hp-fab, body.core .hp-selbtn, body.core .hp-fullb{border-radius:10px}
