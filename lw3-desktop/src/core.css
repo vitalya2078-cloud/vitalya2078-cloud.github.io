@@ -570,3 +570,234 @@ body.core .fz-test.rs .fz-rev{max-width:min(860px, 100%); width:100%; margin:0 a
 body.core .fz-test.rs .fz-rev .fz-qimg{justify-self:start; max-width:520px; margin-top:12px} body.core .fz-test.rs .fz-rev .fz-qimg img{max-height:240px}
 body.core .fz-test.rs .fz-rev{position:relative} body.core .fz-test.rs .fz-rev .fz-q{padding-right:56px; font-size:18px; font-weight:700; letter-spacing:-.01em}
 body.core .fz-test.rs .fz-rev .fz-verdict{margin-top:10px}
+
+/* =====================================================================
+   ЛАБОРАТОРНАЯ В РАБОТЕ ПО КОНЦЕПТУ: строка «‹ ЛР 08 · название» и шаги пилюлями,
+   плоские панели вокруг установки, таблицы с тонкими линиями, допуск как экзамен
+   ===================================================================== */
+body.core.wk #main > .tb{height:64px; padding:0 18px 0 20px; gap:16px; background:transparent; border-bottom:0}
+body.core.wk #main:has(> .rail) > .tb::after{display:none}
+body.core.wk .tb-brand .logo{display:none}
+body.core.wk .tb-brand b{display:flex; align-items:baseline; gap:8px; font:700 15px var(--ui); color:var(--tx)}
+body.core.wk .tb-brand b small{font:500 14px var(--ui); color:var(--mute); max-width:260px; overflow:hidden; text-overflow:ellipsis}
+body.core.wk .tb-brand b small::before{content:'· '}
+@media (max-width:1600px){ body.core.wk .tb-brand b small{display:none} }
+body.core.wk .tb-steps{gap:6px}
+body.core.wk .tb-steps s{flex:0 1 18px; height:1px; background:var(--cx-gb)}
+body.core.wk .tb-steps button{padding:5px 13px 5px 5px; color:var(--mute); font-weight:600; font-size:14px; border-radius:999px; transition:background .14s ease, color .14s ease}
+body.core.wk .tb-steps button span{display:inline}
+body.core.wk .tb-steps.fit button:not(.on) span{display:none} body.core.wk .tb-steps.fit button:not(.on){padding-right:5px}
+body.core.wk .tb-steps button i{width:22px; height:22px; font-size:12px; background:transparent; border:1px solid var(--cx-gb); color:var(--mute)}
+body.core.wk .tb-steps button.ok{color:var(--tx2)} body.core.wk .tb-steps button.ok i{background:var(--acc); border-color:transparent; color:#fff}
+body.core.wk .tb-steps button:hover:not([disabled]){background:var(--cx-gb); color:var(--tx)}
+body.core.wk .tb-steps button.on, body.core.wk .tb-steps button.on:hover{background:var(--cx-pri); color:var(--cx-pri-tx)}
+body.core.wk .tb-steps button.on i{background:transparent; border:1.5px solid currentColor; color:inherit}
+body.core.wk .tb-meb .ava{border-radius:10px}
+/* рельс инструментов - без подложки */
+body.core.wk .rail{background:transparent} body.core.wk .rail::before, body.core.wk .rail::after{display:none}
+body.core.wk .rl-b{color:var(--mute)} body.core.wk .rl-b:hover{color:var(--tx); background:var(--cx-gb)}
+/* панели вокруг установки - плоские, с тонкой линией сверху */
+body.core.wk #main .card, body.core.wk .qs-card{background:transparent; border:0; border-top:1px solid var(--cx-ln); border-radius:0; box-shadow:none; padding:14px 2px 16px}
+body.core.wk #main .card + .card{margin-top:4px}
+body.core.wk #main .card > .h, body.core.wk #main .card > summary .h, body.core.wk .lw-ctlc .lw-ch .h, body.core.wk #main .card > h2{font:700 13px/1.3 var(--ui); letter-spacing:.12em; text-transform:uppercase; color:var(--mute)}
+body.core.wk #main .card h2 .ic{display:none}
+body.core.wk #main .lw-side > .card:first-child > summary .h, body.core.wk #main .lw-side > .card:first-child > .h, body.core.wk .tr-h b{font:800 22px/1.2 var(--ui); letter-spacing:-.02em; text-transform:none; color:var(--tx)}
+body.core.wk .lw-side > .card:first-child{border-top:0; padding-top:4px}
+body.core.wk .tr-l > .card:first-child, body.core.wk .tr-r > .card:first-child{border-top:0; padding-top:4px}
+/* установка - окно без рамки */
+body.core.wk .lw-stage{background:transparent; border:0; box-shadow:none}
+body.core.wk #le-cv, body.core.wk #l3-cv, body.core.wk .lw-stage canvas{border-radius:14px; box-shadow:none}
+/* таблицы записей */
+body.core.wk .lw-tbl th, body.core.wk .tr .t th{background:transparent; font:700 12px var(--ui); letter-spacing:.08em; text-transform:uppercase; color:var(--mute); border-bottom:1px solid var(--cx-ln)}
+body.core.wk .lw-tscroll .lw-tbl th{background:var(--bg)}
+body.core.wk .lw-tbl td, body.core.wk .tr .t td{border-bottom:1px solid var(--cx-ln); font-variant-numeric:tabular-nums}
+body.core.wk .lw-tbl tr.now td, body.core.wk .tr .t tr.now td{background:var(--cx-gl)}
+body.core.wk .lw-tbl tr.now td:first-child, body.core.wk .tr .t tr.now td:first-child{box-shadow:inset 2px 0 0 var(--acc)}
+/* управление опытом */
+body.core.wk .lw-ctlc .lw-ch .lw-msg{border-radius:10px}
+body.core.wk .tr-dock{background:var(--cx-gl); border:1px solid var(--cx-ln); box-shadow:inset 3px 0 0 var(--acc); border-radius:14px}
+body.core.wk .lw-keys kbd{border-radius:6px; background:transparent; border-color:var(--cx-gb)}
+body.core.wk .tr .plan li.cur{background:var(--cx-gl); box-shadow:inset 2px 0 0 var(--acc); border-radius:0 8px 8px 0}
+body.core.wk .tr .meters .meter{background:transparent; border:0; border-left:1px solid var(--cx-ln); border-radius:0; padding:4px 12px}
+/* допуск - как экзамен */
+body.core.wk .qs-aim{font-size:15px; color:var(--tx2)} body.core.wk .qs-aim .kicker{letter-spacing:.14em}
+body.core.wk .qs-dots{gap:4px} body.core.wk .qs-dots button{height:30px; border-radius:8px; background:transparent; border:1px solid var(--cx-ln)}
+body.core.wk .qs-dots button.ans{background:var(--cx-gl); color:var(--tx)}
+body.core.wk .qs-dots button.on{background:var(--cx-pri); color:var(--cx-pri-tx); border-color:transparent; box-shadow:none}
+body.core.wk .qs-card{padding-top:22px}
+body.core.wk .qs-n{font-size:13px; letter-spacing:.14em}
+body.core.wk .qs-q{font:800 clamp(22px, 3.5vh, 32px)/1.28 var(--ui); letter-spacing:-.025em}
+body.core.wk .qs-opts{gap:8px}
+body.core.wk .qs-opts button{min-height:50px; padding:11px 16px; border-radius:12px; border:1px solid var(--cx-ln); background:var(--cx-gl); transition:background .14s ease, color .14s ease}
+body.core.wk .qs-opts .lt{width:26px; height:26px; border-radius:7px; background:transparent; border:1px solid var(--cx-gb); color:var(--mute); font-size:13px}
+body.core.wk .qs-opts button:hover{background:var(--cx-gb)}
+body.core.wk .qs-opts button.pick{background:var(--cx-pri); color:var(--cx-pri-tx); border-color:transparent} body.core.wk .qs-opts button.pick .lt{background:var(--acc); border-color:transparent; color:#fff}
+body.core.wk .qs-opts button.ok{background:var(--ok-soft); border-color:var(--ok); color:var(--tx)} body.core.wk .qs-opts button.bad{background:var(--bad-soft); border-color:var(--bad); color:var(--tx)}
+body.core.wk .qs-side .tabs, body.core.wk #main .card .tabs{border-radius:10px}
+
+/* =====================================================================
+   ПРАКТИКА (задача) ПО КОНЦЕПТУ: условие крупно, панели без карточек, подсказки - пузырями
+   ===================================================================== */
+body.core .tk-colL .tk-card2{background:transparent; border:0; border-top:1px solid var(--cx-ln); border-radius:0; padding:12px 2px 14px}
+body.core .tk-colL .tk-card2:first-child{border-top:0; padding-top:0}
+body.core .tk-colL .tk-card2:first-child h3{color:var(--acc); letter-spacing:.14em}
+body.core .tk-cond{font:600 17px/1.55 var(--ui); color:var(--tx)}
+body.core.fz-lg .tk-cond{font-size:20px}
+body.core .tk-cond em{color:var(--tx); font-weight:800; box-shadow:inset 0 -2px 0 var(--acc)}
+body.core .tk-hint{border-radius:4px 14px 14px 14px; background:var(--cx-gl); border:1px solid var(--cx-ln)}
+body.core .tk-hint .n{border-radius:50%; background:transparent; border:1px solid var(--cx-gb)}
+body.core .tk-hint.open{background:var(--cx-gl); border-color:var(--cx-ln); box-shadow:inset 2px 0 0 var(--acc)} body.core .tk-hint.open .n{background:var(--acc); border-color:transparent; color:#fff}
+body.core button.tk-hint:hover:not(:disabled){outline:0; background:var(--cx-gb)}
+body.core .tk-chip{border-radius:10px}
+body.core .tk-result{border-radius:14px}
+body.core .tk-ex > .card:not(.tk-sheet):not(.tk-xs), body.core .tkpage .card.tk-xidea{background:transparent; border:0; border-top:1px solid var(--cx-ln); border-radius:0; box-shadow:none; padding:12px 2px}
+body.core .tk-ex > .card h3{font:700 13px var(--ui); letter-spacing:.14em; text-transform:uppercase; color:var(--mute)} body.core .tk-ex > .card:first-child h3{color:var(--acc)}
+body.core .tk-ex > .card h3 .ic{display:none}
+/* справочник: большая строка поиска, как в концепте */
+body.core .fz-refs{height:58px; max-width:min(620px, 48vw); border-radius:16px; background:var(--cx-gl); border-color:var(--cx-ln); padding:0 18px}
+body.core .fz-refs input{font:500 20px var(--ui)}
+body.core .fz-refs:focus-within{border-color:var(--cx-gb); box-shadow:0 0 0 4px var(--cx-gl)}
+body.core .fz-rfr{border-bottom-color:var(--cx-ln)}
+body.core .fz-rfr .fz-rfa{color:var(--tx)}
+/* настройки «Внешний вид» */
+body.core .cx-look{display:grid; grid-template-columns:minmax(0, 760px) 1fr; gap:40px; min-height:calc(100vh - 230px)}
+body.core .cx-lrows{display:grid; align-content:start}
+body.core .cx-lrow{display:grid; grid-template-columns:190px minmax(0,1fr); gap:24px; align-items:start; padding:16px 0; border-top:1px solid var(--cx-ln)}
+body.core .cx-lrow:first-child{border-top:0}
+body.core .cx-lrow > b{padding-top:9px; font:700 15px var(--ui)}
+body.core .cx-lrow .cx-seg{display:inline-flex; flex-wrap:wrap}
+body.core .cx-lrow p{margin:8px 0 0; font-size:13px; line-height:1.45; color:var(--mute); max-width:520px}
+body.core .cx-fps{align-self:end; justify-self:end; display:grid; justify-items:end; text-align:right; gap:2px; padding-bottom:6px}
+body.core .cx-fps b{font:800 clamp(56px, 10vh, 96px)/1 var(--ui); letter-spacing:-.05em; font-variant-numeric:tabular-nums}
+body.core .cx-fps span{font-size:14px; color:var(--tx2)} body.core .cx-fps small{font-size:13px; color:var(--mute); min-height:18px}
+/* обзор темы */
+body.core .cx-ov ~ .fz-mainx, body.core .cx-ov ~ .fz-hero{display:none}
+body.core .cx-ov{display:grid; grid-template-columns:minmax(0, 560px) 1fr; grid-template-rows:auto 1fr auto; gap:0 48px; min-height:calc(100vh - 220px)}
+body.core .cx-ovh{grid-column:1; padding-top:2px}
+body.core .cx-back{all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:4px; margin:0 0 10px -4px; padding:4px 8px 4px 4px; border-radius:8px; font:600 14px var(--ui); color:var(--mute)}
+body.core .cx-back:hover{color:var(--tx); background:var(--cx-gb)} body.core .cx-back .ic{width:16px; height:16px}
+body.core .cx-ov .cx-h{font-size:clamp(46px, 5vw, 72px); margin:10px 0 12px}
+body.core .cx-ovl{grid-column:1; align-self:start; margin-top:18px; border-top:1px solid var(--cx-ln)}
+body.core .cx-ovr{all:unset; box-sizing:border-box; cursor:pointer; display:grid; grid-template-columns:92px minmax(0,1fr) auto; gap:14px; align-items:center; width:100%; padding:10px 6px; border-bottom:1px solid var(--cx-ln); transition:background .14s ease}
+body.core .cx-ovr:hover{background:var(--cx-gl)}
+body.core .cx-ovr small{font:700 12px var(--ui); letter-spacing:.1em; text-transform:uppercase; color:var(--mute)}
+body.core .cx-ovr b{font:600 15px var(--ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+body.core .cx-ovr span{font-size:13px; color:var(--mute); white-space:nowrap} body.core .cx-ovr em{font-style:normal} body.core .cx-ovr em.ok{color:var(--ok)} body.core .cx-ovr em.on{color:var(--acc)}
+body.core .cx-tl{grid-column:1 / -1; grid-row:3; list-style:none; margin:28px 0 0; padding:0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); position:relative}
+body.core .cx-tl::before{content:''; position:absolute; left:6px; right:6px; top:6px; height:1px; background:var(--cx-gb)}
+body.core .cx-tl button{all:unset; box-sizing:border-box; cursor:pointer; display:grid; gap:3px; width:100%; padding:0 12px 4px 0; position:relative}
+body.core .cx-tl i{display:block; width:13px; height:13px; border-radius:50%; background:var(--bg); border:2px solid var(--tc); margin-bottom:12px; position:relative; transition:background .14s ease}
+body.core .cx-tl button:hover i{background:var(--tc)}
+body.core .cx-tl small{font:800 22px var(--ui); letter-spacing:-.02em; color:var(--tx)}
+body.core .cx-tl b{font:600 13px/1.3 var(--ui); color:var(--tx2); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+body.core .cx-tl span{font-size:13px; color:var(--mute)}
+body.core .cx-tl button:hover b{color:var(--tx)}
+body.core.cx-ovm .fz-app:not(.tch) header.fz-tb .fz-tbt{visibility:hidden}
+
+/* --- конспект по концепту: «Чтение / На проектор», вкладки занятий (липкие, с размытием), строка «Занятие N из M» --- */
+body.core .fz-nhead, body.core .kn-tview .head{position:relative}
+body.core .fz-nhead .cx-nseg{position:absolute; top:-4px; right:0; margin:0}
+body.core .fz-nhead .fz-n{padding-right:220px}
+body.core .kn-tview .head .cx-nseg{align-self:flex-start; margin:0 0 0 8px; flex:none}
+body.core .cx-nseg button{padding:7px 14px}
+body.core .cx-ltabs{position:sticky; top:76px; z-index:4; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; margin:10px 0 14px; padding:8px 0 10px;
+  background:var(--bg); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-bottom:1px solid var(--cx-ln)}
+body.core .cx-ltabs::-webkit-scrollbar{display:none}
+body.core .cx-ltabs button{all:unset; flex:none; cursor:pointer; display:flex; align-items:baseline; gap:7px; padding:7px 12px; border-radius:8px; color:var(--tx2); font:600 14px/1.2 var(--ui); max-width:260px}
+body.core .cx-ltabs button span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+body.core .cx-ltabs button small{font:800 11px var(--mono, var(--ui)); letter-spacing:.06em; opacity:.6}
+body.core .cx-ltabs button:hover{color:var(--tx); background:var(--hover)}
+body.core .cx-ltabs button.ok small{color:var(--acc); opacity:1}
+body.core .cx-ltabs button.on{background:var(--cx-pri); color:var(--cx-pri-tx)}
+body.core .cx-ltabs button.on small{color:inherit; opacity:.7}
+body.core .fz-note h2, body.core .fz-note h3{scroll-margin-top:150px}
+body.core.cx-proj .cx-ltabs{top:0}
+body.core.cx-proj .fz-note h2, body.core.cx-proj .fz-note h3{scroll-margin-top:76px}
+body.core .cx-nfoot{position:sticky; bottom:0; z-index:4; display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; column-gap:14px; row-gap:6px; margin:8px 0 0; padding:10px 0 12px;
+  background:var(--bg); box-shadow:0 -22px 22px -10px var(--bg); border-top:1px solid var(--cx-ln); font:13px/1.2 var(--ui)}
+body.core .cx-nfoot b{font:800 12px var(--ui); letter-spacing:.1em; text-transform:uppercase}
+body.core .cx-nfoot span{color:var(--tx2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+body.core .cx-nfoot small{color:var(--tx2); font-size:13px; white-space:nowrap}
+body.core .cx-nfoot i{grid-column:1 / -1; grid-row:2; height:2px; background:var(--cx-ln); border-radius:2px; overflow:hidden}
+body.core .cx-nfoot em{display:block; height:100%; background:var(--acc); transform-origin:0 50%; transform:scaleX(0); transition:transform .2s}
+body.core .fz-nview #fz-nprog{display:none}
+body.core .kn-tview .kn-les[hidden]{display:none}
+
+/* --- на проектор: только текст, крупно; меню, кнопки и пометки преподавателя скрыты --- */
+body.core.cx-proj .fz-nav, body.core.cx-proj header.fz-tb, body.core.cx-proj .fz-cap, body.core.cx-proj .fz-right, body.core.cx-proj .tnav, body.core.cx-proj .fz-app.tch > nav, body.core.cx-proj .rail, body.core.cx-proj #side, body.core.cx-proj #hp-fab,
+body.core.cx-proj .fz-nhead .row, body.core.cx-proj .fz-legend, body.core.cx-proj .fz-pin, body.core.cx-proj .fz-nnav, body.core.cx-proj .kn-more,
+body.core.cx-proj .fz-video, body.core.cx-proj .fz-chap, body.core.cx-proj .kn-tview .head > *:not(div:first-child):not(.cx-nseg), body.core.cx-proj .kn-tview .head p,
+body.core.cx-proj .fz-note .tn, body.core.cx-proj .fz-note.tview .tn{display:none !important}
+body.core.cx-proj .fz-app, body.core.cx-proj .fz-page, body.core.cx-proj #main{padding-top:0 !important; margin-top:0 !important}
+body.core.cx-proj #main{position:fixed !important; inset:0 !important; z-index:50; padding:0 6vw !important; overflow:auto}
+body.core.cx-proj .fz-nmain, body.core.cx-proj .kn-tview{max-width:none !important; width:auto; margin:0 auto !important}
+body.core.cx-proj .fz-nhead, body.core.cx-proj .kn-tview .head{padding-top:28px}
+body.core.cx-proj .fz-nhead h1, body.core.cx-proj .kn-tview h1{font-size:clamp(48px, 5.6vw, 96px) !important; max-width:80%}
+body.core.cx-proj .fz-nmain .fz-note, body.core.cx-proj .kn-tview .fz-note{font-size:clamp(24px, 2.3vw, 40px) !important; line-height:1.5; max-width:none !important}
+body.core.cx-proj .fz-note .katex-display{font-size:1.45em; margin:.9em 0}
+body.core.cx-proj .fz-note h2{font-size:1.5em}
+body.core.cx-proj .fz-note img, body.core.cx-proj .fz-note svg{max-height:60vh}
+body.core.cx-proj .cx-ltabs button{font-size:17px; padding:9px 14px; max-width:340px}
+body.core.cx-proj .cx-nfoot{font-size:16px; padding:14px 0 16px}
+body.core.cx-proj .cx-nfoot b{font-size:15px}
+body.core.cx-proj .cx-nfoot small{font-size:16px}
+body.core.cx-proj .fz-nhead .fz-n{font-size:15px}
+body.core.cx-proj .fz-note h3{font-size:1.1em}
+body.core.cx-proj #fz-core{opacity:.22 !important}
+body.core .cx-px{display:none}
+body.core.cx-proj .cx-px{all:unset; display:flex; position:fixed; z-index:60; top:14px; right:18px; width:40px; height:40px; align-items:center; justify-content:center; border-radius:10px; cursor:pointer; color:var(--tx2); background:var(--bg-84)}
+body.core.cx-proj .cx-px:hover{color:var(--tx); background:var(--hover)}
+body.core.cx-proj .fz-nhead .cx-nseg, body.core.cx-proj .kn-tview .head .cx-nseg{right:60px}
+body.core.cx-proj #main::before{display:none}
+.cx-px{display:none}
+body.core .fz-app.tch .tpage.kn-page.kn-tview{display:block; height:auto; min-height:0}
+body.core .fz-app.tch .cx-ltabs{top:72px}
+body.core.cx-proj .fz-app.tch .cx-ltabs{top:0}
+body.core .cx-nfoot .cx-nfp{all:unset; cursor:pointer; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:8px; color:var(--tx2); font:600 13px var(--ui)}
+body.core .cx-nfoot .cx-nfp .ic{width:16px; height:16px}
+body.core .cx-nfoot .cx-nfp:hover{color:var(--tx); background:var(--hover)}
+body.core.cx-proj .cx-nfoot .cx-nfp{display:none}
+/* «Класс сейчас» в «Ядре»: плитки плоские, цифры справа крупно, как в концепте */
+body.core .cn-t{background:var(--cx-gl); border-color:var(--cx-gb); border-radius:10px}
+body.core .cn-t.help{background:rgba(255,138,61,.08)}
+body.core .cn-st{border-top-color:var(--cx-ln)}
+body.core .cn-st b{font-size:56px; letter-spacing:-.045em}
+
+/* --- журнал по концепту: плоская таблица, цифры без плашек, шапка закреплена над размытием --- */
+body.core .nt-off{padding:10px 0; border:0; border-top:1px solid var(--cx-ln); border-bottom:1px solid var(--cx-ln); border-radius:0; background:none; align-items:center}
+body.core .nt-off p{display:none}
+body.core .nt-off .nt-offi{width:28px; height:28px}
+body.core .nj-wrap{border:0; border-radius:0; background:none; max-height:calc(100vh - 300px)}
+body.core .nj thead th{background:var(--bg); border-bottom:1px solid var(--cx-gb); padding-bottom:10px}
+body.core .nj .nj-fio{background:var(--bg)}
+body.core .nj th, body.core .nj td{border-bottom-color:var(--cx-ln)}
+body.core .nj th.nj-col{max-width:112px}
+body.core .nj th.nj-col small{display:block; max-width:104px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px}
+body.core .nj th.nj-col b{white-space:nowrap; max-width:104px; overflow:hidden; text-overflow:ellipsis; display:block}
+body.core .nj-c{background:none !important; padding:4px 6px; font:700 16px var(--ui); font-variant-numeric:tabular-nums; border-radius:6px}
+body.core .nj-c.g5, body.core .nj-c.g4{color:var(--tx)}
+body.core .nj-c.g5{color:var(--ok)}
+body.core .nj-c.debt, body.core .nj-c.late{box-shadow:inset 0 -2px 0 var(--bad)}
+body.core .nj tr.hasdebt td.nj-fio{box-shadow:inset 2px 0 0 rgba(255,93,108,.55)}
+body.core .nj tbody tr:hover td{background:var(--hover)}
+body.core .nj td.nj-fio{font-size:15px}
+body.core .nj .nj-avg b{font-size:16px}
+
+/* --- пульт РБМК по концепту: плоские панели на тёмном, мощность - огромной цифрой, табло тревог тонкой строкой --- */
+body.core .rb-top{border:0; border-bottom:1px solid var(--cx-ln); border-radius:0; background:none; padding:4px 2px 8px}
+body.core .rb-ann span{border-radius:6px; background:none; border-color:var(--cx-gb); font-size:12px}
+body.core .rb-ann span.red{background:#e11d48; border-color:#e11d48}
+body.core .rb-ann span.amber{background:#f59e0b; border-color:#f59e0b}
+body.core .rb-p{background:none; border:0; border-top:1px solid var(--cx-gb); border-radius:0; padding-left:2px; padding-right:2px}
+body.core .rb-p h3{font:800 12px var(--ui); letter-spacing:.1em; text-transform:uppercase; color:var(--tx2)}
+body.core .rb-p h3 .fz-lnk, body.core .rb-p h3 .mute{text-transform:none; letter-spacing:0; font-weight:600}
+body.core .rb-big{grid-template-columns:1.7fr 1fr 1fr 1fr; gap:0}
+body.core .rb-big > div{background:none; border:0; border-left:1px solid var(--cx-ln); border-radius:0; padding:2px 12px 4px; align-content:end}
+body.core .rb-big > div:first-child{border-left:0; padding-left:2px}
+body.core .rb-big small{font:700 11px var(--ui); letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+body.core .rb-big b{font:800 26px/1.1 var(--ui); letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+body.core .rb-big > div:first-child b{font:800 46px/1 var(--ui); letter-spacing:-.045em; color:var(--tx)}
+body.core .rb-big > div:first-child em{font-size:14px}
+body.core .rb-ozr{background:none !important; border:0 !important}
+:root[data-theme="light"] body.core .rb-big > div:first-child b{color:#0E1015}
+body.core .rb-big > div:not(:first-child) small{white-space:normal; line-height:1.15}

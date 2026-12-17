@@ -58,7 +58,7 @@ function knTView() {
       <button class="btn line" data-t="kn-back">${ic('chevron-left')} К списку</button><button class="btn" data-t="kn-course" data-v="${x0.id}">${ic('pencil')} Изменить</button></div>
     ${L.length ? `<div class="kn-les">${L.map(s => `<button data-t="kn-go" data-v="${s.id}"><b>${s.lw || 'Занятие'} ${s.les}</b><span>${esc(s.h)}</span><i>${s.min} мин</i></button>`).join('')}</div>` : ''}
     <article class="fz-note tview">${x.html}</article></div>`;
-  texRender(ui.main);
+  texRender(ui.main); if (typeof coreNoteDeco === 'function') coreNoteDeco();
 }
 
 /* ---------- редактор «как у курсанта» ---------- */

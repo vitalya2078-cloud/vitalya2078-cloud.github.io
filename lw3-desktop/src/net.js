@@ -65,7 +65,7 @@ function netMyFile() {   // свой файл участника
   msgs = msgs.slice(-300);
   // курсант: сводка входного контроля и лучшие баллы экзаменов — преподаватель видит динамику без файлов (entry.js)
   const es = me.role === 's' && typeof entryNetSum === 'function' ? entryNetSum() : null, ad = me.role === 's' && typeof asgNetDone === 'function' ? asgNetDone() : null;
-  return { name: `fzn-u-${me.id}.lw3`, body: Object.assign({ v: 1, kind: 'fzn-user', id: me.id, role: me.role, fio: me.fio, group: me.group, at: new Date().toISOString(), msgs }, ad ? { asg: ad } : {}, es && es.entry ? Object.assign({ entry: es.entry, res: es.res }, es.exit ? { exit: es.exit } : {}) : {}, me.role === 's' && typeof qrMine === 'function' && PROFILE && qrMine().length ? { qrep: qrMine().slice(-50).map(({ id, why, t, at }) => ({ id, why, t, at })) } : {}) };
+  return { name: `fzn-u-${me.id}.lw3`, body: Object.assign({ v: 1, kind: 'fzn-user', id: me.id, role: me.role, fio: me.fio, group: me.group, at: new Date().toISOString(), msgs }, me.role === 's' ? { now: netNow() } : {}, ad ? { asg: ad } : {}, es && es.entry ? Object.assign({ entry: es.entry, res: es.res }, es.exit ? { exit: es.exit } : {}) : {}, me.role === 's' && typeof qrMine === 'function' && PROFILE && qrMine().length ? { qrep: qrMine().slice(-50).map(({ id, why, t, at }) => ({ id, why, t, at })) } : {}) };
 }
 /* журнал преподавателя по классу: { group, cols:[{id,title,kind,topic,date,due}], marks:{studentKey:{colId:{s,why,at}}}, roster:[{key,fio}], open } */
 const netTJ = g => netLoc('tj:' + g, null) || { group: g, cols: [], marks: {}, roster: [], open: true, at: '' };
@@ -110,7 +110,10 @@ async function netSync(force) {
     const orgCh = (!!og && orgFromNet(og)) | (!!cg && typeof crsFromNet === 'function' && crsFromNet(cg));   // преподаватель сменил тип или название заведения - слова и шапка меню меняются сразу NET.on = NET.demo || NET.peers > 0; NET.at = Date.now();
     // отдать свои данные - после чтения сети, чтобы на новом компьютере не затереть свои прежние сообщения
     const first = !!me && NET.sent !== me.id; if (me) NET.sent = me.id;
-    if (me && (force || first || netLoc('dirty', false))) {
+    // курсант: «где я сейчас» изменилось или 2 минуты не отмечался - отдать свой файл («Класс сейчас» у преподавателя)
+    const nowS = me && me.role === 's' ? JSON.stringify(netNow()) : '', beat = !!nowS && (nowS !== NET.nowSent || Date.now() - (NET.beat || 0) > 120000);
+    if (me && (force || first || beat || netLoc('dirty', false))) {
+      if (nowS) { NET.nowSent = nowS; NET.beat = Date.now(); }
       const f = netMyFile(); if (f) await NETFS.write(f.name, JSON.stringify(f.body));
       if (me.role === 't') for (const g of netLoc('tjg', [])) {
         const j = netTJ(g); j.by = me.fio; j.tid = me.id; j.sig = netJSig(j, me.sec);
@@ -469,4 +472,32 @@ document.addEventListener('keydown', e => {
   if (e.target && e.target.id === 'ch-in') { e.preventDefault(); chSend(); return; }
   if (e.target && e.target.id === 'nj-pv') { e.preventDefault(); const b = $('[data-n="pok"]'); if (b) b.click(); return; }
   if (e.target && (e.target.id === 'nj-s' || e.target.id === 'nj-why')) { e.preventDefault(); const b = $('[data-n="csave"]'); if (b) b.click(); }
+}, true);
+
+/* ---------- «Класс сейчас»: где курсант сейчас (работа и шаг, экзамен, раздел) и «Позвать преподавателя» ----------
+   уходит в его файл участника при каждом обмене (раз в 40 с, при вызове - сразу); у преподавателя - плитки класса (cls-now.js) */
+let NET_HELP = 0, NET_HELP_WHO = '';
+function netNow() {
+  const o = {}; if (NET_HELP && (!PROFILE || PROFILE.id !== NET_HELP_WHO)) NET_HELP = 0;   // вышел или сел другой
+  if (NET_HELP && Date.now() - NET_HELP < 20 * 60000) o.help = new Date(NET_HELP).toISOString(); else NET_HELP = 0;
+  try {
+    if (SCREEN === 'work' && typeof LABS !== 'undefined' && LABS[LAB] && PROFILE) {
+      const L = LABS[LAB], S = typeof labState === 'function' ? labState(LAB, PROFILE.id) || {} : {}, st = L.steps || [];
+      return Object.assign(o, { k: 'lab', n: LAB, step: Math.min(st.length - 1, S.step || 0), steps: st.length, sn: (st[S.step || 0] || [])[1] || '', done: !!S.done });
+    }
+    if (typeof TQ !== 'undefined' && TQ && !TQ.done && PAGE === 'tests') return Object.assign(o, { k: TQ.kind === 'exam' || TQ.kind === 'final' ? 'exam' : 'test', topic: TQ.topic, i: TQ.i, n: (TQ.ids || []).length });
+    if (PAGE === 'notes' && typeof NOTE !== 'undefined' && NOTE) return Object.assign(o, { k: 'note', id: NOTE });
+    return Object.assign(o, { k: String(PAGE || '') });
+  } catch (e) { return o; }
+}
+const netOnline = () => !!(NET.lan || NET.demo);
+function netHelpBtn() {
+  if (!netOnline() || !PROFILE) return '';
+  return `<button class="rl-b${NET_HELP ? ' on rl-help' : ''}" data-d="callt" title="${NET_HELP ? 'Отменить вызов' : 'Позвать преподавателя: на его экране загорится Ваше место'}">${ic('hand')}<span>${NET_HELP ? 'Жду' : 'Позвать'}</span></button>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-d="callt"]'); if (!b) return; e.stopImmediatePropagation();
+  NET_HELP = NET_HELP ? 0 : Date.now(); NET_HELP_WHO = PROFILE ? PROFILE.id : '';
+  if (typeof toast === 'function') toast(NET_HELP ? 'Преподаватель увидит, что Вы просите помощи.' : 'Вызов отменён.', 'ok');
+  b.outerHTML = netHelpBtn(); if (!NETBUSY) netSync();
 }, true);

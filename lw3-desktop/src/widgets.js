@@ -272,8 +272,48 @@ function pgRef() {
       <section class="fz-tile fz-w">${head('radiation', 'Дозиметрия')}${rows(DOSE)}<p class="fz-rn">W - коэффициент качества излучения. Пределы - по нормам радиационной безопасности.</p></section></div>`;
   else if (REFT === 'greek') body = `<section class="fz-tile fz-w fz-greekp"><div class="fz-greek">${GREEK.map(g => { const [l, n] = g.split(' '); return `<div><i>${l}</i><span>${n}</span></div>`; }).join('')}</div></section>`;
   else body = `<div class="fz-refx c2"><div class="fz-refc">${ucHtml()}${pref}</div>${cnHtml()}</div>`;
-  return pgHead('Справочник') + `<div class="tk-two fz-refw">${nav}<div class="fz-refp fz-swap">${body}</div></div>`;
+  const qbox = `<label class="fz-refs">${ic('search')}<input id="fz-refq" type="search" autocomplete="off" spellcheck="false" placeholder="Формула, величина, постоянная, вещество…" value="${esc(REFQ)}"></label>`;
+  return pgHead('Справочник', typeof HPSOLVE !== 'undefined' ? `${nPl(refCount(), 'формула и величина', 'формулы и величины', 'формул и величин')}` : '') + qbox
+    + `<div class="tk-two fz-refw${REFQ ? ' q' : ''}">${nav}<div class="fz-refp fz-swap">${REFQ ? refFind(REFQ) : body}</div></div>`;
 }
+/* ---------- поиск по справочнику: формулы курса (из Помощника), величины, постоянные, таблицы ---------- */
+let REFQ = '';
+const refNorm = t => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/<[^>]+>/g, '');
+const refCount = () => HPSOLVE.FORM.length + Object.values(HPSOLVE.QS).filter(q => !q.base && q.name).length + CONSTS.length;
+function refFind(q) {
+  if (typeof HPSOLVE === 'undefined' && typeof fzChunk === 'function') fzChunk('helper').then(ok => { if (ok && REFQ && PAGE === 'ref') refShow(); });
+  if (!window.katex && typeof katexLoad === 'function') katexLoad().then(() => { if (REFQ && PAGE === 'ref') refShow(); });
+  const w = refNorm(q).trim().split(/\s+/).filter(Boolean), hit = t => { const n = refNorm(t); return w.every(x => n.includes(x)); };
+  const tex = t => window.katex ? katex.renderToString(t, { throwOnError: false }) : `<i>${esc(t.replace(/\\/g, ''))}</i>`;
+  const grp = (t, rows) => rows.length ? `<section class="fz-rfg"><span class="fz-rfh">${t}</span>${rows.join('')}</section>` : '';
+  const row = (a, b, c) => `<div class="fz-rfr"><span class="fz-rfa">${a}</span><b>${b}</b><small>${c || ''}</small></div>`;
+  let F = [], V = [];
+  if (typeof HPSOLVE !== 'undefined') {
+    const QS = HPSOLVE.QS;
+    F = HPSOLVE.FORM.filter(f => hit(f.name + ' ' + f.src + ' ' + f.vs.map(v => QS[v] ? QS[v].name : '').join(' '))).slice(0, 14)
+      .map(f => row(refTex(f.src, QS), esc(f.name[0].toUpperCase() + f.name.slice(1)), esc(f.vs.map(v => QS[v] && QS[v].u ? QS[v].u : '').filter(Boolean).slice(0, 1).join(''))));
+    V = Object.values(QS).filter(x => !x.base && x.name && !x.c && hit(x.name + ' ' + x.tex)).slice(0, 10).map(x => row(tex(x.tex), esc(x.name[0].toUpperCase() + x.name.slice(1)), esc(x.u || '')));
+  }
+  const C = CONSTS.filter(c => hit(c.join(' '))).map(([a, b, c]) => row(`<i>${a}</i>`, esc(b), c));
+  const T = [...REF.flatMap(([t, u, r]) => r.map(([a, b]) => [a, b, t])), ...PREF.map(([a, b, c]) => [`${a} (${b})`, c, 'Приставки СИ']), ...PART.map(([a, b, c]) => [a, `${b} а.е.м. · ${c} МэВ`, 'Массы частиц']),
+    ...HALF.map(([a, b]) => [a, b, 'Период полураспада']), ...NUCE.map(([a, b]) => [a, b, 'Энергии']), ...DOSE.map(([a, b]) => [a, b, 'Дозиметрия']),
+    ...GREEK.map(g => { const [l, n] = g.split(' '); return [l, n, 'Греческие буквы']; })].filter(x => hit(x.join(' '))).slice(0, 14).map(([a, b, t]) => row(a, b, esc(t)));
+  const all = grp('Формулы', F) + grp('Величины', V) + grp('Постоянные', C) + grp('Таблицы', T);
+  return `<div class="fz-rfl">${all || `<p class="mute">Ничего не нашлось по запросу «${esc(q)}». Попробуйте часть слова: «индукц», «плотн», «период».</p>`}</div>`;
+}
+// формула Помощника (v0*t + a*t^2/2, rho, qe) → TeX с обозначениями величин курса
+function refTex(src, QS) {
+  const FN = { sin: '\\sin', cos: '\\cos', tg: '\\operatorname{tg}', tan: '\\operatorname{tg}', ln: '\\ln', log: '\\lg', exp: '\\exp' };
+  let t = String(src);
+  for (let k = 0; k < 3; k++) t = t.replace(/sqrt\(([^()]*)\)/g, '\\sqrt{$1}');
+  t = t.replace(/[A-Za-z_][A-Za-z0-9_]*/g, w => FN[w] || (w === 'pi' ? '\\pi' : QS[w] ? `{${QS[w].tex}}` : w))
+    .replace(/\*/g, ' \\cdot ').replace(/\^(\d+|\([^()]*\))/g, (m, e) => `^{${e.replace(/^\((.*)\)$/, '$1')}}`);
+  if (!window.katex) return `<span class="fz-rfraw">${esc(src)}</span>`;
+  try { return katex.renderToString(t, { throwOnError: true }); } catch (e) { return `<span class="fz-rfraw">${esc(src)}</span>`; }
+}
+function refShow() { const p = document.querySelector('.fz-refp'), w = document.querySelector('.fz-refw'); if (!p) return; p.innerHTML = REFQ ? refFind(REFQ) : ''; if (w) w.classList.toggle('q', !!REFQ); if (!REFQ) render(); }
+document.addEventListener('input', e => { if (e.target && e.target.id === 'fz-refq') { REFQ = e.target.value.trim() ? e.target.value : ''; refShow(); } });
+document.addEventListener('keydown', e => { if (e.target && e.target.id === 'fz-refq' && e.key === 'Escape' && REFQ) { e.preventDefault(); e.stopPropagation(); REFQ = ''; render(); setTimeout(() => { const i = document.getElementById('fz-refq'); if (i) i.focus(); }, 0); } }, true);
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-d="reft"]'); if (!b) return; REFT = b.dataset.v; try { localStorage.setItem('fz-reft', REFT); } catch (er) { /* не запомнится */ } render(); });
 
 /* ---------- калькулятор: кнопка и F2 там, где считают руками (окно - js/calc.js, грузится при первом открытии) ---------- */

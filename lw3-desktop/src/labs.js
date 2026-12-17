@@ -35,7 +35,7 @@ function vApp() {
   document.body.classList.add('noside', 'fzapp'); document.body.classList.remove('full'); ui.side.innerHTML = '';
   const p = PROFILE, page = ({ main: () => { const h = pgMain(), i = h.indexOf('<div class="fz-hero">'); return h.slice(0, i) + '<div class="fz-mainx v2">' + h.slice(i) + fzWidgets() + '</div>'; }, labs: pgLabs, tests: pgTests, entry: pgEntry, results: pgResults, profile: pgProfile, about: pgAbout, notes: pgNotes, ref: pgRef, journal: pgJournal, chat: pgChat, sims: pgSims, rbmk: () => fzNeed('rbmk', () => pgRbmk()), optics: () => fzNeed('optics', () => pgOptics()), ship: () => fzNeed('ship', () => pgShip()), optics2: () => fzNeed('optics2', () => pgOptics2()), circuits: () => fzNeed('circuits', () => pgCircuits()), gas: () => fzNeed('gas', () => pgGas()), waves: () => fzNeed('waves', () => pgWaves()), compass: () => fzNeed('compass', () => pgCompass()), helper: () => fzNeed('helper', () => pgHelper()), tasks: () => fzNeed('work', () => pgTasks()) })[PAGE] || pgMain;
   const tip = t => (NAVMINI || (PAGE === 'tasks' && TK)) ? ` title="${t}"` : '';
-  const mini = NAVMINI || (PAGE === 'tasks' && TK);   // в задаче меню свёрнуто: листу решения нужна ширина
+  const mini = !(typeof coreOn === 'function' && coreOn()) && (NAVMINI || (PAGE === 'tasks' && TK));   // в задаче меню свёрнуто: листу решения нужна ширина (в «Ядре» меню - строкой сверху, сворачивать нечего)
   PGH = null; let body = page(), H = PGH; if (H && body.includes(H.h)) body = body.replace(H.h, ''); else if (!(H && H.lead)) H = null;
   if (PAGE === 'tasks' && TK) { const m = /<div class="tk-crumb">([\s\S]*?)<\/div>/.exec(body); if (m) { body = body.replace(m[0], ''); H = { t: m[1].replace(/<button class="lnk" data-tk="back">[\s\S]*?<\/button>/, `<button class="fz-cr" data-tk="back">Практические занятия</button>`).replace(/ · /g, () => ic('chevron-right')), sub: '', extra: '' }; } }
   ui.main.innerHTML = `<div class="fz-app ${mini ? 'mini' : ''} ${mini && !NAVMINI ? 'force' : ''}"><nav class="fz-nav">
@@ -457,6 +457,7 @@ function gRail(o = {}) {
     ${b(`data-d="${o.help || 'theory'}"`, 'book-open', 'Теория', o.help ? 'Подсказка (F1)' : 'Теория и установка')}
     ${b('data-d="save"', 'file-text', 'Сохранить', 'Сохранить файл работы (Ctrl+S)')}
     ${o.sound != null ? b('data-d="sound"', o.sound ? 'volume-2' : 'volume-x', 'Звук') : ''}
+    ${typeof netHelpBtn === 'function' ? netHelpBtn() : ''}
     <span class="rl-sp"></span></aside>`;
 }
 const hpRailBtn = () => `<button class="rl-b rl-hp" data-hpbtn title="Помощник (Ctrl+Пробел)"><img src="img/hp/mascot.webp" alt="" draggable="false"><span>Помощник</span></button>`;

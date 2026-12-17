@@ -175,6 +175,7 @@ function coreSceneFor() {
   if (S === 'teacher') return corner('sphere', '#8AA4FF', .5);
   if (S === 'test') return coreTestScene();
   if (S !== 'labs') return { al: 0, level: 'still' };   // работа, РБМК
+  if (P === 'main' && CORE_OV) return { shape, color, fx: .74, fy: .32, fs: shape === 'mech' || shape === 'optic' ? .11 : .13, al: 1, level: 'live', tilt: shape === 'wave' ? .6 : .35, rs: .22 };
   if (P === 'main') return { shape, color, fx: .6, fy: .25, fs: shape === 'mech' || shape === 'optic' ? .11 : .13, al: 1, level: 'live', tilt: shape === 'wave' ? .6 : .35, rs: .22 };
   if (P === 'helper') { const a = document.querySelector('.hpx-mav'), r = a && a.getBoundingClientRect(), W = innerWidth, H = innerHeight;   // ореол - вокруг чайки
     return { shape: 'halo', color: '#FF8A3D', fx: r && r.width ? (r.left + r.width / 2) / W : .2, fy: r && r.width ? (r.top + r.height / 2) / H : .4, fs: r && r.width ? r.width * .62 / Math.min(W, H * 1.6) : .07, al: .9, level: 'calm', tilt: 0, rs: .06 }; }
@@ -188,6 +189,7 @@ function coreSceneFor() {
   if (P === 'sims') return corner('reactor', '#5AB4FF');
   if (P === 'tests' || P === 'entry' || P === 'results') return corner('shell', P === 'results' ? '#4ADE80' : color);
   if (P === 'ref') return corner('crys', '#CBD5E1', .55);
+  if (P === 'profile' && typeof PTAB !== 'undefined' && PTAB === 'look') return { shape: 'sphere', color: '#8AA4FF', fx: .79, fy: .46, fs: .14, al: 1, level: 'live', tilt: .2, rs: .18 };
   if (P === 'journal' || P === 'chat' || P === 'profile' || P === 'about') return corner('sphere', '#8AA4FF', .5);
   return corner();
 }
@@ -203,11 +205,15 @@ function coreTestScene() {
 }
 function coreAfter() {
   const B = document.body.classList, on = coreOn();
-  B.toggle('core', on); B.toggle('classic', !on);
+  B.toggle('core', on); B.toggle('classic', !on); B.toggle('wk', typeof SCREEN === 'string' && SCREEN === 'work');
+  B.toggle('cx-ovm', on && CORE_OV && typeof PAGE !== 'undefined' && PAGE === 'main' && typeof SCREEN === 'string' && SCREEN === 'labs');
   if (!on) { const c = document.getElementById('fz-core'), g = document.getElementById('fz-glow'); if (c) c.style.opacity = 0; if (g) g.style.opacity = 0; return; }
   if (!CORE_FX.mount()) return;
   const q = coreFxMode(); if (q !== CORE_Q) { CORE_Q = q; CORE_FX.setAuto(CORE.fx === 'auto'); CORE_FX.setQ(q); }
   B.toggle('cx-still', q === 'off');
+  if (typeof PAGE !== 'undefined' && PAGE === 'profile' && typeof PTAB !== 'undefined' && PTAB === 'look') { const t = document.querySelector('.fz-tbt'); if (t) t.innerHTML = '<b>Внешний вид</b><small>Настройки</small>'; }
+  if (CORE_PROJ && !coreNoteRoot()) coreProj(false);
+  coreNoteDeco();
   const s = coreSceneFor(); B.toggle('cx-dark', !s.al); CORE_FX.scene(s);
   coreHeroWire(); coreFit();
 }
@@ -232,11 +238,43 @@ function coreHero() {
   return `<section class="cx-hero" style="--tc:${color}" data-shape="${shape}">
     <div class="cx-hl"><span class="cx-k">Тема ${no} · ${L.length} ${L.length % 10 === 1 && L.length !== 11 ? 'тема' : L.length % 10 >= 2 && L.length % 10 <= 4 && (L.length < 10 || L.length > 20) ? 'темы' : 'тем'} в курсе</span>
       <h2 class="cx-h">${esc(t.title)}</h2><p class="cx-p">${esc(CORE_TD[shape] || CORE_TD.sphere)}</p>
-      <div class="cx-cta"><button class="cx-b pri" data-d="note" data-v="t${t.id}">${ic(read ? 'book-open' : 'play')} ${read ? 'Повторить конспект' : 'Читать конспект'}</button><button class="cx-b" data-d="page" data-v="tests">${ic('graduation-cap')} Тесты темы</button>${labs.length ? `<button class="cx-b" data-d="page" data-v="labs">${ic('flask-conical')} Работы темы</button>` : ''}</div></div>
+      <div class="cx-cta"><button class="cx-b pri" data-d="note" data-v="t${t.id}">${ic(read ? 'book-open' : 'play')} ${read ? 'Повторить конспект' : 'Читать конспект'}</button><button class="cx-b" data-d="page" data-v="tests">${ic('graduation-cap')} Тесты темы</button>${labs.length ? `<button class="cx-b" data-d="page" data-v="labs">${ic('flask-conical')} Работы темы</button>` : ''}<button class="cx-b" data-core-ov="1">${ic('list')} Обзор темы</button></div></div>
     <div class="cx-st"><div><b>${pct}<small>%</small></b><span>вопросов темы решено</span></div><div><b>${ex ? ex.score : '—'}</b><span>${ex ? `лучший экзамен · «${ex.grade}»` : 'экзамен не сдавался'}</span></div>${labs.length ? `<div><b>${ld}<small> / ${labs.length}</small></b><span>работ темы защищено</span></div>` : ''}</div>
-    <nav class="cx-dial" aria-label="Темы курса">${L.map((x, j) => `<button class="${x === t ? 'on' : ''}" data-core-t="${x.id}" title="${esc(x.title)}"><small>${String(x.no || j + 1).padStart(2, '0')}</small><span>${esc(x.title)}</span></button>`).join('')}</nav>
+    <nav class="cx-dial" aria-label="Темы курса">${L.map((x, j) => `<button class="${x === t ? 'on' : ''}" data-core-t="${x.id}" title="${esc(x.title)}${x === t ? ' - нажмите ещё раз: обзор темы' : ''}"><small>${String(x.no || j + 1).padStart(2, '0')}</small><span>${esc(x.title)}</span></button>`).join('')}</nav>
   </section>`;
 }
+/* ---------- обзор темы (как в концепте): работы и экзамен темы, линия занятий из конспекта ---------- */
+let CORE_OV = false;
+function coreLessons(t) {
+  const x = typeof NOTES !== 'undefined' && NOTES && NOTES.byId ? NOTES.byId[typeof noteAlias === 'function' ? noteAlias('t' + t.id) : 't' + t.id] || NOTES.byId['t' + t.id] : null; if (!x || !x.html) return { id: '', L: [] };
+  const L = []; x.html.replace(/<h2 id="([^"]+)" class="les"><span class="les-n">([^<]*)<\/span><span class="les-h">([^<]*)<\/span>(?:<span class="les-t">([^<]*)<\/span>)?/g, (m, id, n, h, tm) => { L.push({ id, n, h, tm: tm || '' }); return m; });
+  return { id: x.id, L };
+}
+function coreOverview() {
+  const L = coreTopics(), t = coreTopic(); if (!t) return '';
+  const [shape, color] = coreKind(t.id, t.title), i = L.indexOf(t), no = String(t.no || i + 1).padStart(2, '0'), { id: nid, L: les } = coreLessons(t);
+  const mins = les.reduce((a, l) => a + (parseInt(l.tm, 10) || 0), 0), T = typeof tsLoad === 'function' ? tsLoad() : { att: [] };
+  const labs = ((typeof crsBase === 'function' ? (crsBase().topics || []) : []).find(x => String(x.n) === String(t.id)) || {}).labs || [];
+  const row = (k, a, b, attr) => `<button class="cx-ovr" ${attr}><small>${k}</small><b>${a}</b><span>${b}</span></button>`;
+  const lr = labs.filter(n => typeof LABS !== 'undefined' && LABS[n]).map(n => { const S = PROFILE && typeof labState === 'function' ? labState(n, PROFILE.id) : null, st = S && S.done ? `<em class="ok">✓ защищена</em>` : S && S.max ? `<em class="on">идёт · шаг «${esc((LABS[n].steps[S.step] || LABS[n].steps[0])[1])}»</em>` : 'не начата';
+    return row(`ЛР ${String(labNo(n)).padStart(2, '0')}`, esc(labTitle(n)), st, `data-core-lab="${n}"`); }).join('');
+  const ex = (T.att || []).filter(a => a.topic === t.id).sort((a, b) => b.score - a.score)[0], qn = typeof examN === 'function' && typeof bankTopic === 'function' && bankTopic(t.id).length ? examN(t.id) : 0;
+  const er = qn ? row('Экзамен', `Экзамен по теме · ${nPl(qn, 'вопрос', 'вопроса', 'вопросов')}`, ex ? `<em class="ok">лучший: ${ex.score} · «${ex.grade}»</em>` : 'не сдавался', 'data-d="page" data-v="tests"') : '';
+  const nr = nid ? row('Конспект', esc(t.title), les.length ? nPl(les.length, 'занятие', 'занятия', 'занятий') : '', `data-d="note" data-v="${nid}"`) : '';
+  const tl = les.length ? `<ol class="cx-tl">${les.map((l, j) => `<li><button data-core-les="${esc(l.id)}" data-v="${esc(nid)}"><i></i><small>${String(j + 1).padStart(2, '0')}</small><b>${esc(l.h)}</b><span>${esc(l.tm)}</span></button></li>`).join('')}</ol>` : '';
+  return `<section class="cx-ov" style="--tc:${color}" data-shape="${shape}">
+    <div class="cx-ovh"><button class="cx-back" data-core-ov="0">${ic('chevron-left')} Курс</button><span class="cx-k">Тема ${no}${les.length ? ` · ${nPl(les.length, 'занятие', 'занятия', 'занятий')}` : ''}${mins ? ` · ${nPl(Math.round(mins / 45), 'урок', 'урока', 'уроков')} по 45 мин` : ''}</span>
+      <h2 class="cx-h">${esc(t.title)}</h2><p class="cx-p">${esc(CORE_TD[shape] || CORE_TD.sphere)}</p></div>
+    <div class="cx-ovl">${nr}${lr}${er}</div>${tl}</section>`;
+}
+document.addEventListener('click', e => {
+  const o = e.target.closest && e.target.closest('[data-core-ov]'); if (o) { CORE_OV = o.dataset.coreOv === '1'; render(); return; }
+  const lb = e.target.closest && e.target.closest('[data-core-lab]'); if (lb) { CORE_OV = false; LSEL = +lb.dataset.coreLab; PAGE = 'labs'; render(); return; }
+  const ls = e.target.closest && e.target.closest('[data-core-les]'); if (ls) { CORE_OV = false; const id = ls.dataset.coreLes; NOTE = ls.dataset.v; PAGE = 'notes'; render();
+    setTimeout(() => { const h = document.getElementById(id); if (h) h.scrollIntoView({ block: 'start' }); }, 60); return; }
+  if (e.target.closest && e.target.closest('[data-d="page"], [data-d="brand"], [data-d="note"]')) CORE_OV = false;
+}, true);
+document.addEventListener('keydown', e => { if (CORE_OV && e.key === 'Escape' && typeof PAGE !== 'undefined' && PAGE === 'main' && !document.querySelector('#modal:not([hidden])')) { CORE_OV = false; render(); } });
 function coreHeroWire() {
   // вход: крупное приветствие по времени суток вместо списка возможностей (список остаётся в классическом виде)
   if (typeof SCREEN !== 'undefined' && SCREEN === 'home') {
@@ -248,6 +286,7 @@ function coreHeroWire() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-core-t]'); if (!b) return;
+  if (b.classList.contains('on') && b.closest('.cx-dial')) { CORE_OV = true; render(); return; }   // выбранная тема - ещё раз: обзор темы
   CORE.t = b.dataset.coreT; lsSet('fz-core-t', CORE.t);
   const h = document.querySelector('.cx-hero'); if (!h) { render(); return; }
   h.outerHTML = coreHero(); coreAfter();
@@ -271,15 +310,110 @@ function coreSetHtml() {
     <div class="cx-seg">${seg('fx', 'auto', 'Авто')}${seg('fx', 'full', 'Полные')}${seg('fx', 'eco', 'Экономные')}${seg('fx', 'off', 'Без движения')}</div>
     <p class="mute small">${CORE.fx === 'full' ? '2600 частиц, до 60 кадров в секунду.' : CORE.fx === 'eco' ? '1000 частиц, 30 кадров - для слабых компьютеров.' : CORE.fx === 'off' ? 'Сцена нарисована один раз и стоит на месте.' : `Сейчас: ${({ full: 'полные', eco: 'экономные', off: 'без движения' })[coreFxMode()]} - по силе компьютера.`}</p></section>`;
 }
+// «Ядро»: отдельная вкладка «Внешний вид», как в концепте - строки с переключателями, справа живая сфера и кадры в секунду
+function coreLookHtml() {
+  const seg = (k, v, t, on) => `<button class="${on ? 'on' : ''}" data-core-set="${k}" data-v="${v}">${t}</button>`;
+  const lt = isLight(), big = lsGet('fz-big', '') === '1', hc = lsGet('fz-hc', '') === '1';
+  const row = (t, ctl, note) => `<div class="cx-lrow"><b>${t}</b><div><div class="cx-seg">${ctl}</div>${note ? `<p>${note}</p>` : ''}</div></div>`;
+  const fxN = CORE.fx === 'full' ? '2600 частиц, до 60 кадров в секунду. Если компьютер не успевает, программа сама переходит на экономный режим.' : CORE.fx === 'eco' ? '1000 частиц, 30 кадров в секунду - для слабых компьютеров.' : CORE.fx === 'off' ? 'Сцена нарисована один раз и стоит на месте - процессор не занят.' : 'Программа сама выбирает режим по силе компьютера.';
+  return `<div class="cx-look"><div class="cx-lrows">
+    ${row('Тема', seg('theme', 'dark', 'Тёмная', !lt) + seg('theme', 'light', 'Утро', lt), 'Светлая тема «Утро» - для яркой аудитории и проектора днём.')}
+    ${row('Эффекты', seg('fx', 'auto', 'Авто', CORE.fx === 'auto') + seg('fx', 'full', 'Полные', CORE.fx === 'full') + seg('fx', 'eco', 'Экономные', CORE.fx === 'eco') + seg('fx', 'off', 'Без движения', CORE.fx === 'off'), fxN)}
+    ${row('Размер текста', seg('big', '0', 'Обычный', !big) + seg('big', '1', 'Крупный', big), 'Конспекты, вопросы, задачи и Помощник.')}
+    ${row('Проектор', seg('hc', '0', 'Обычно', !hc) + seg('hc', '1', 'Контраст', hc), 'Темнее текст и чётче рамки - когда изображение на экране бледное.')}
+    ${row('Вид программы', seg('look', 'core', 'Ядро (3.0)', true) + seg('look', 'classic', 'Классический (2.x)', false), 'Прежний вид 2.x со всеми разделами - на случай, если так привычнее.')}
+  </div><div class="cx-fps"><b id="cx-fps">${CORE_FX.fps() || '—'}</b><span>кадров в секунду сейчас</span><small id="cx-load"></small></div></div>`;
+}
+setInterval(() => { const b = document.getElementById('cx-fps'); if (!b) return; const v = CORE_FX.fps(), q = CORE_FX.q(), l = document.getElementById('cx-load');
+  b.textContent = q === 'off' ? '0' : v || '—'; if (l) l.textContent = q === 'off' ? 'сцена стоит - процессор не занят' : v >= 45 || (q === 'eco' && v >= 24) ? 'нагрузка на процессор низкая' : v ? 'компьютер не успевает - сцена упростится сама' : ''; }, 800);
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-core-set]'); if (!b) return;
   const k = b.dataset.coreSet, v = b.dataset.v;
-  if (k === 'look') { CORE.look = v; lsSet('fz-look', v); } else { CORE.fx = v; lsSet('fz-fx', v); if (v === 'auto') lsSet('fz-fx-auto', ''); }
+  if (k === 'theme') return setTheme(v);
+  if (k === 'big' || k === 'hc') { lsSet(k === 'big' ? 'fz-big' : 'fz-hc', v === '1' ? '1' : '0'); if (typeof fzLiteApply === 'function') fzLiteApply(); return render(); }
+  if (k === 'look') { CORE.look = v; lsSet('fz-look', v); if (v === 'classic' && typeof PTAB !== 'undefined' && PTAB === 'look') PTAB = 'set'; } else { CORE.fx = v; lsSet('fz-fx', v); if (v === 'auto') lsSet('fz-fx-auto', ''); }
   render();
 });
-if (typeof pgProfile === 'function') { const _pgProfile = pgProfile; pgProfile = function () { const h = _pgProfile(); if (PTAB !== 'set') return h; // под «Данными» в первом столбце - там есть место на 1366×768
+if (typeof pgProfile === 'function') { const _pgProfile = pgProfile; pgProfile = function () {
+  if (coreOn()) {   // в «Ядре» вид и эффекты - на своей вкладке «Внешний вид»
+    const tab = `<button class="${PTAB === 'look' ? 'on' : ''}" data-d="ptab" data-v="look">${ic('sparkles')} Внешний вид</button>`, addTab = x => x.replace('<button class="" data-d="ptab" data-v="set">', tab + '<button class="" data-d="ptab" data-v="set">').replace('<button class="on" data-d="ptab" data-v="set">', tab + '<button class="on" data-d="ptab" data-v="set">');
+    if (PTAB !== 'look') return addTab(_pgProfile());
+    PTAB = 'set'; const h = _pgProfile(); PTAB = 'look';
+    return addTab(h.slice(0, h.indexOf('<div class="fz-pcards')).replace('<button class="on" data-d="ptab" data-v="set">', '<button class="" data-d="ptab" data-v="set">')) + coreLookHtml();
+  }
+  const h = _pgProfile(); if (PTAB !== 'set') return h; // под «Данными» в первом столбце - там есть место на 1366×768
   const c = h.indexOf('<div class="fz-pccol">'), i = c < 0 ? -1 : h.indexOf('</section>', c); return i < 0 ? h + coreSetHtml() : h.slice(0, i + 10) + coreSetHtml() + h.slice(i + 10); }; }
-if (typeof pgMain === 'function') { const _pgMain = pgMain; pgMain = function () { const h = _pgMain(); if (!coreOn()) return h; const i = h.indexOf('<div class="fz-hero">'); return i < 0 ? h : h.slice(0, i) + coreHero() + h.slice(i); }; }
+if (typeof pgMain === 'function') { const _pgMain = pgMain; pgMain = function () { const h = _pgMain(); if (!coreOn()) return h; const i = h.indexOf('<div class="fz-hero">'); if (CORE_OV) { const ov = coreOverview(); if (ov) return (i < 0 ? '' : h.slice(0, i)) + ov + '<div class="fz-hero" hidden></div>'; } return i < 0 ? h : h.slice(0, i) + coreHero() + h.slice(i); }; }
 if (typeof render === 'function') { const _render = render; render = function () { const r = _render.apply(this, arguments); try { coreAfter(); } catch (e) {} return r; }; }
 // прокрутка: текст под закреплёнными кнопками сверху не мешает им - верх области плавно гаснет (только когда страница прокручена)
 if (typeof ui !== 'undefined' && ui.main) ui.main.addEventListener('scroll', () => { const s = ui.main.scrollTop > 24; if (s !== document.body.classList.contains('cx-sc')) document.body.classList.toggle('cx-sc', s); }, { passive: true });
+
+/* ---------- конспект по концепту: «Чтение / На проектор» (у преподавателя «Ученик / Преподаватель / На проектор»),
+   вкладки занятий сверху, внизу «Занятие N из M» и сколько осталось ---------- */
+let CORE_PROJ = false, CORE_NSPY = 0;
+function coreNoteRoot() { return document.querySelector('.kn-tview') || (typeof PAGE !== 'undefined' && PAGE === 'notes' && typeof NOTE !== 'undefined' && NOTE ? document.querySelector('.fz-nview') : null); }
+function coreNoteDeco() {
+  const R = coreNoteRoot(); if (!R || !coreOn()) { if (CORE_PROJ) coreProj(false); return; }
+  const A = R.querySelector('.fz-note'), tch = R.classList.contains('kn-tview'), H = R.querySelector(tch ? '.head' : '.fz-nhead'); if (!A || !H || R.querySelector('.cx-nseg')) return;
+  const v = tch ? (A.classList.contains('tview') ? 't' : 's') : 'r';
+  const seg = document.createElement('div'); seg.className = 'cx-seg cx-nseg'; seg.setAttribute('role', 'group');
+  seg.innerHTML = (tch ? [['s', 'Ученик'], ['t', 'Преподаватель'], ['p', 'На проектор']] : [['r', 'Чтение'], ['p', 'На проектор']])
+    .map(([k, t]) => `<button data-core-nv="${k}" class="${k === v ? 'on' : ''}">${t}</button>`).join('');
+  H.appendChild(seg);
+  if (!document.querySelector('.cx-px')) { const px = document.createElement('button'); px.className = 'cx-px'; px.dataset.corePx = '1'; px.title = 'Выйти из режима проектора (Esc)'; px.innerHTML = typeof ic === 'function' ? ic('x') : '×'; document.body.appendChild(px); }
+  let hs = [...A.querySelectorAll('h2.les')]; const les = hs.length > 0; if (!les) hs = [...A.querySelectorAll('h2')];
+  if (hs.length > 1) {
+    const tabs = document.createElement('nav'); tabs.className = 'cx-ltabs'; tabs.setAttribute('aria-label', les ? 'Занятия' : 'Разделы');
+    tabs.innerHTML = hs.map((h, i) => { const t = (h.querySelector('.les-h') || h).textContent.trim(); return `<button data-core-nh="${h.id}"><small>${String(i + 1).padStart(2, '0')}</small><span>${esc(t)}</span></button>`; }).join('');
+    const tk = R.querySelector('.kn-les'); if (tk) tk.hidden = true;
+    A.parentNode.insertBefore(tabs, tch ? A : (R.querySelector('.fz-legend') || A));
+  }
+  const f = document.createElement('div'); f.className = 'cx-nfoot'; f.innerHTML = `<b></b><span></span><i><em></em></i><small></small><button class="cx-nfp" data-core-nv="p" title="Показать на проекторе: крупно, без меню">${typeof ic === 'function' ? ic('presentation') : ''}<span>На проектор</span></button>`;
+  A.parentNode.insertBefore(f, A.nextSibling);
+  if (CORE_PROJ) document.body.classList.add('cx-proj');
+  coreNoteSpy();
+}
+function coreNoteSpy() {
+  CORE_NSPY = 0; const R = coreNoteRoot(); if (!R) return; const A = R.querySelector('.fz-note'), f = R.querySelector('.cx-nfoot'); if (!A || !f) return;
+  let hs = [...A.querySelectorAll('h2.les')]; const les = hs.length > 0; if (!les) hs = [...A.querySelectorAll('h2')];
+  const m = ui.main, top = m.getBoundingClientRect().top + m.clientHeight * .35; let k = 0;
+  hs.forEach((h, i) => { if (h.getBoundingClientRect().top <= top) k = i; });
+  if (m.scrollTop + m.clientHeight >= m.scrollHeight - 4) k = hs.length - 1;
+  R.querySelectorAll('.cx-ltabs button').forEach((b, i) => { b.classList.toggle('on', i === k); b.classList.toggle('ok', i < k); });
+  const on = R.querySelector('.cx-ltabs button.on'), nv = R.querySelector('.cx-ltabs'); if (on && nv && nv.scrollWidth > nv.clientWidth) { const a = on.offsetLeft, b = a + on.offsetWidth; if (a < nv.scrollLeft || b > nv.scrollLeft + nv.clientWidth) nv.scrollLeft = a - 40; }
+  const p = m.scrollHeight > m.clientHeight ? Math.min(1, m.scrollTop / (m.scrollHeight - m.clientHeight)) : 1;
+  const h = hs[k], name = h ? (h.querySelector('.les-h') || h).textContent.trim() : '', lw = h && h.querySelector('.les-n') ? h.querySelector('.les-n').textContent.split(' ')[0] : '';
+  f.querySelector('b').textContent = hs.length ? `${les ? lw || 'Занятие' : 'Раздел'} ${k + 1} из ${hs.length}` : 'Конспект';
+  f.querySelector(':scope > span').textContent = name;
+  f.querySelector('em').style.transform = `scaleX(${p.toFixed(3)})`;
+  let left;
+  if (les) { const mins = hs.map(x => parseInt(((x.querySelector('.les-t') || {}).textContent || '').replace(/\D+/g, ''), 10) || 0); left = mins.slice(k + 1).reduce((a, b) => a + b, 0); left = left ? `дальше ещё ${nPl(hs.length - k - 1, 'занятие', 'занятия', 'занятий')} · ${left} мин` : 'последнее занятие темы'; }
+  else { const w = A.textContent.split(/\s+/).length, r = Math.round(w / 140 * (1 - p)); left = r > 0 ? `читать ещё ≈ ${r} мин` : 'дочитано'; }
+  f.querySelector('small').textContent = left;
+}
+function coreProj(on) {
+  const R = coreNoteRoot(), y = ui.main.getBoundingClientRect().top + 160, cur = R ? [...R.querySelectorAll('.fz-note h2, .fz-note h3')].filter(h => h.getBoundingClientRect().top <= y).pop() : null;
+  CORE_PROJ = on; document.body.classList.toggle('cx-proj', on);
+  if (cur && ui.main.scrollTop > 40) { const go = () => cur.scrollIntoView({ block: 'start' }); go(); setTimeout(go, 90); setTimeout(go, 320); }   // разметка крупного текста досчитывается не сразу if (R) R.querySelectorAll('.cx-nseg button').forEach(b => { const k = b.dataset.coreNv; b.classList.toggle('on', on ? k === 'p' : k === (R.querySelector('.fz-note.tview') ? 't' : R.classList.contains('kn-tview') ? 's' : 'r')); });
+  if (on && typeof toast === 'function') toast('На проектор: ← → — по разделам, Esc — выйти.', 'ok');
+  setTimeout(coreNoteSpy, 50);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-core-nv],[data-core-nh],[data-core-px]'); if (!b) return; e.preventDefault();
+  if (b.dataset.coreNh) { const h = document.getElementById(b.dataset.coreNh); if (h) h.scrollIntoView({ block: 'start', behavior: CORE_PROJ ? 'auto' : 'smooth' }); return; }
+  if (b.dataset.corePx) return coreProj(false);
+  const k = b.dataset.coreNv, A = document.querySelector('.kn-tview .fz-note');
+  if (k === 'p') return coreProj(!CORE_PROJ);
+  if (A) A.classList.toggle('tview', k === 't');
+  coreProj(false);
+});
+document.addEventListener('keydown', e => {
+  if (!CORE_PROJ || document.querySelector('#modal:not([hidden])')) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return coreProj(false); }
+  const d = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key]; if (!d) return;
+  const R = coreNoteRoot(), A = R && R.querySelector('.fz-note'); if (!A) return; e.preventDefault();
+  const hs = [...A.querySelectorAll('h2, h3')], y = ui.main.getBoundingClientRect().top + 90;
+  let i = hs.findIndex(h => h.getBoundingClientRect().top > y + 4); if (i < 0) i = hs.length;
+  const t = d > 0 ? hs[i] : hs[Math.max(0, i - 2)]; if (t) t.scrollIntoView({ block: 'start' }); else if (d > 0) ui.main.scrollTop = ui.main.scrollHeight;
+}, true);
+if (typeof ui !== 'undefined' && ui.main) ui.main.addEventListener('scroll', () => { if (!CORE_NSPY && document.querySelector('.cx-nfoot')) CORE_NSPY = requestAnimationFrame(coreNoteSpy); }, { passive: true });

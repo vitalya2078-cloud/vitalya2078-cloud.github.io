@@ -2541,3 +2541,44 @@ body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
 .tgr{display:none}   /* группы разделов кабинета - только в виде «Ядро» (меню сверху) */
 /* экзамен по концепту «Ядро»: в классическом виде эти части не показываются */
 .fz-dash, .fz-tring, .fz-qk, .fz-exoff, .fz-rk, .fz-gbig, .fz-rline{display:none}
+/* справочник: поиск по всем разделам */
+.fz-refs{display:flex; align-items:center; gap:10px; max-width:560px; margin:0 0 14px; padding:0 14px; height:46px; border-radius:12px; border:1px solid var(--line2); background:var(--card)}
+.fz-refs .ic{width:20px; height:20px; color:var(--mute); flex:none}
+.fz-refs input, .fz-refs input:focus{flex:1; min-width:0; height:100%; padding:0; border:0 !important; outline:0; box-shadow:none !important; border-radius:0 !important; background:none !important; color:var(--tx); font:500 17px var(--ui)}
+.fz-refs:focus-within{border-color:var(--acc); box-shadow:0 0 0 3px var(--acc-soft)}
+.fz-refw.q{grid-template-columns:1fr} .fz-refw.q .fz-refnav{display:none}
+.fz-rfl{position:relative; display:grid; gap:18px; align-content:start; max-width:980px; overflow:auto; max-height:calc(100vh - 300px)}
+.fz-rfh{display:block; margin:0 0 4px; font:700 13px var(--ui); letter-spacing:.12em; text-transform:uppercase; color:var(--mute)}
+.fz-rfr{display:grid; grid-template-columns:minmax(150px, 280px) minmax(0,1fr) auto; gap:16px; align-items:center; padding:8px 2px; border-bottom:1px solid var(--line)}
+.fz-rfr .fz-rfa{font-size:17px; color:var(--acc)} .fz-rfr .fz-rfa i{font-family:"Times New Roman", serif; font-size:19px} .fz-rfr b{font-weight:600} .fz-rfr small{color:var(--mute); font-size:13px; white-space:nowrap}
+
+/* «Класс сейчас» (cls-now.js): плитки класса, кольцо хода, «просит помощи» горит */
+.cn-wrap{display:grid; grid-template-columns:minmax(0,1fr) 240px; gap:28px; align-items:start}
+.cn-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(208px, 1fr)); gap:10px}
+.cn-t{position:relative; display:flex; gap:12px; align-items:center; padding:12px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--line); min-width:0}
+.cn-t.off{opacity:.5}
+.cn-t.help{border-color:var(--acc); box-shadow:0 0 0 1px var(--acc), 0 0 24px -6px var(--acc); animation:cn-pulse 1.6s ease-in-out infinite}
+@keyframes cn-pulse{50%{box-shadow:0 0 0 1px var(--acc), 0 0 30px -2px var(--acc)}}
+.cn-av{position:relative; width:48px; height:48px; flex:none; display:grid; place-items:center}
+.cn-av span{font:800 14px var(--ui); letter-spacing:.02em}
+.cn-ring{position:absolute; inset:0; transform:rotate(-90deg)}
+.cn-ring circle{fill:none; stroke:var(--line); stroke-width:3.5}
+.cn-ring circle.v{stroke:var(--acc); stroke-linecap:round}
+.cn-t.ok .cn-ring circle.v{stroke:var(--ok)}
+.cn-tx{display:grid; gap:2px; min-width:0}
+.cn-tx b{font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cn-tx span{font-size:13px; color:var(--tx2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cn-tx small{font-size:13px; color:var(--tx2); opacity:.8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cn-tx em{font:700 13px var(--ui); font-style:normal; color:var(--acc); display:flex; gap:4px; align-items:center}
+.cn-tx em .ic{width:14px; height:14px}
+.cn-side{display:grid; gap:18px; position:sticky; top:0}
+.cn-st{display:grid; gap:2px; padding-top:12px; border-top:1px solid var(--line)}
+.cn-st b{font:800 44px/1 var(--ui); letter-spacing:-.03em}
+.cn-st b small{font-size:18px; color:var(--tx2); font-weight:700}
+.cn-st span{font-size:13px; color:var(--tx2)}
+.cn-st.hot b{color:var(--acc)}
+.rl-b.rl-help{color:var(--acc)}
+@media (max-width:1100px){.cn-wrap{grid-template-columns:1fr} .cn-side{grid-template-columns:repeat(4, 1fr); position:static}}
+.cn-m{position:absolute; top:8px; right:10px; font:700 12px var(--ui); font-style:normal; color:var(--acc)}
+.cn-demo{display:flex; gap:8px; align-items:center; margin:0 0 14px; font-size:13px; color:var(--warn, var(--acc))}
+.cn-demo .ic{width:15px; height:15px}

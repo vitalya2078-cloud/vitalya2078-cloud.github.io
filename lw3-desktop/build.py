@@ -74,7 +74,7 @@ def teacher_pw():
 
 # редко нужные части - отдельными файлами dist/js/<имя>.js, подгружаются при первом входе в раздел (fzChunk в desktop.js)
 LAZY = {'rbmk': ('rbmk.js', 'rbmk-task.js', 'rbmk3d.js', 'rbmk3d-ctl.js', 'wow-rbmk.js'),
-        'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'tasks-autofill.js', 'teacher.js', 'notes-edit.js', 'wow-fleet.js', 'umk-docx.js', 'umk.js', 'plan-edit.js', 'umk2.js', 'teacher2.js', 'course-ed.js'),
+        'work': ('tasks-bank.js', 'tasks.js', 'tasks-editor.js', 'tasks-autofill.js', 'teacher.js', 'notes-edit.js', 'wow-fleet.js', 'cls-now.js', 'umk-docx.js', 'umk.js', 'plan-edit.js', 'umk2.js', 'teacher2.js', 'course-ed.js'),
         'calc': ('calc.js',),
         'optics': ('optics.js',),
         'simguide': ('sims-guide.js',),
