@@ -252,7 +252,8 @@ function vHome() {
 const auMsg = t => { const m = $('#au-msg'); if (m) m.textContent = t; };
 function vTest() {
   document.body.classList.add('noside', 'full'); ui.side.innerHTML = '';
-  ui.main.innerHTML = `<div class="fz-test">${testScreen()}</div>`; ui.main.scrollTop = 0;
+  const st = !TQ ? '' : TQ.done ? (TQ.result && TQ.result.kind === 'exam' ? ' rs rx' : ' rs') : TQ.kind === 'exam' ? ' ex' : ' sf';
+  ui.main.innerHTML = `<div class="fz-test${st}">${testScreen()}</div>`; ui.main.scrollTop = 0;
 }
 const fzModal = (t, html) => modal(t, html);
 const fzSaveExam = a => saveFile(examFileName(a), packExam(a), 'lw3', 'Файл результата');

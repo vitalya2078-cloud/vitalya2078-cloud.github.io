@@ -488,3 +488,85 @@ body.core .fz-app.tch .pe-scroll{height:calc(100vh - 305px); min-height:220px}
 body.core .fz-app.tch .op{height:calc(100vh - 245px); min-height:400px}
 body.core .fz-app.tch .sg{height:min(600px, calc(100vh - 265px))}
 body.core .fz-app.tch .crs-l.crs-hrs{max-height:max(110px, calc(100vh - 660px))}
+
+/* =====================================================================
+   ЭКЗАМЕН ПО КОНЦЕПТУ: штрихи прогресса, кольцо времени, крупный вопрос, сцена справа;
+   итог - огромная оценка в оболочке из частиц
+   ===================================================================== */
+body.core .fz-test{position:relative; min-height:100vh; background:none; display:flex; flex-direction:column}
+body.core .fz-thead{position:sticky; top:0; z-index:6; padding:22px 56px 12px; gap:22px; background:var(--bg-84); border:0; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px)}
+body.core .fz-test.ex .fz-thead{padding-right:150px}
+body.core .fz-thead .fz-quit{border-color:transparent; padding-left:10px; padding-right:14px}
+body.core .fz-ttl{flex:0 1 auto; display:flex; align-items:baseline; gap:8px; min-width:0; white-space:nowrap}
+body.core .fz-ttl b{display:inline; font:700 15px var(--ui)}
+body.core .fz-ttl small{font-size:14px; overflow:hidden; text-overflow:ellipsis} body.core .fz-ttl small::before{content:'· '}
+body.core .fz-dash{display:flex; flex:1; gap:4px; align-items:center; min-width:120px}
+body.core .fz-dash i{flex:1; height:3px; border-radius:2px; background:var(--cx-gb)}
+body.core .fz-dash i.d{background:var(--tx); opacity:.75} body.core .fz-dash i.c{background:var(--acc); opacity:1}
+body.core .fz-test.ex .fz-cnt{display:none} body.core .fz-test.sf .fz-cnt{margin-left:auto; font-size:13px; color:var(--mute)}
+body.core .fz-test .fz-prog{height:2px; background:var(--cx-ln)} body.core .fz-test.ex .fz-prog{display:none}
+/* кольцо времени на вопрос */
+body.core .fz-test.ex .fz-timerbox{position:absolute; z-index:7; top:12px; right:56px; width:62px; height:62px; padding:0; display:grid; place-items:center; background:none; border:0; border-radius:50%}
+body.core .fz-tring{display:block; position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg)}
+body.core .fz-tring circle{fill:none; stroke:var(--cx-gb); stroke-width:3}
+body.core .fz-tring #fz-tring{stroke:var(--acc); stroke-dasharray:100; stroke-linecap:round; transition:stroke-dashoffset .25s linear}
+body.core .fz-tring.low #fz-tring{stroke:var(--bad)}
+body.core .fz-test .fz-timerbox b{position:relative; font:800 15px var(--ui); letter-spacing:-.02em}
+body.core .fz-test .fz-tt1, body.core .fz-test .fz-tb2{display:none}
+body.core .fz-test .fz-tt2{position:absolute; left:50%; top:66px; transform:translateX(-50%); white-space:nowrap; font-size:13px; color:var(--mute)}
+/* вопрос */
+body.core .fz-test .fz-qwrap{max-width:none; margin:0; padding:4vh 56px 22px; display:flex; flex-direction:column; flex:1; gap:0}
+body.core .fz-test .fz-qcard:not(.fz-res){position:static; max-width:min(900px, 58vw); padding:0; background:none; border:0; border-radius:0; box-shadow:none}
+body.core .fz-test .fz-qk{display:block; margin:0 0 14px; font:700 13px var(--ui); letter-spacing:.14em; text-transform:uppercase; color:var(--acc)}
+body.core .fz-test .fz-qk small{margin-left:14px; font:600 13px var(--ui); letter-spacing:0; text-transform:none; color:var(--mute)}
+body.core .fz-test .fz-qcard:not(.fz-rev) > .fz-qid{display:none}
+body.core .fz-test .fz-q{padding-right:0; font:800 clamp(22px, 3.5vh, 32px)/1.28 var(--ui); letter-spacing:-.025em; color:var(--tx)}
+body.core.fz-lg .fz-test .fz-q{font-size:clamp(26px, 4.2vh, 38px)}
+body.core .fz-test .fz-opts{margin-top:3.2vh; gap:8px}
+body.core .fz-test .fz-opt{min-height:50px; padding:11px 16px; gap:14px; border-radius:12px; border:1px solid var(--cx-ln); background:var(--cx-gl); font:500 16px/1.4 var(--ui); transition:background .14s ease, color .14s ease, border-color .14s ease}
+body.core .fz-test .fz-opt .lt{width:26px; height:26px; border-radius:7px; background:transparent; border:1px solid var(--cx-gb); color:var(--mute); font:700 13px var(--ui); transition:inherit}
+body.core .fz-test .fz-opt:hover:not([disabled]), body.core .fz-test .fz-opt:focus-visible{background:var(--cx-pri); color:var(--cx-pri-tx); border-color:transparent}
+body.core .fz-test .fz-opt:hover:not([disabled]) .lt, body.core .fz-test .fz-opt:focus-visible .lt{background:var(--acc); border-color:transparent; color:#fff}
+body.core .fz-test .fz-opt.ok{background:var(--ok-soft); border-color:var(--ok)} body.core .fz-test .fz-opt.ok .lt{background:var(--ok); border-color:transparent; color:#06130B}
+body.core .fz-test .fz-opt.bad{background:var(--bad-soft); border-color:var(--bad)} body.core .fz-test .fz-opt.bad .lt{background:var(--bad); border-color:transparent; color:#fff}
+body.core .fz-test .fz-opt.dim{opacity:.45}
+/* вопрос с рисунком: рисунок справа */
+body.core .fz-test .fz-qcard.img:not(.fz-rev){display:grid; grid-template-columns:minmax(0,1fr) minmax(300px, 42%); grid-template-rows:repeat(9, auto) 1fr; column-gap:48px; align-content:start; max-width:min(1240px, 100%)}
+body.core .fz-test .fz-qcard.img:not(.fz-rev) > *{grid-column:1}
+body.core .fz-test .fz-qcard.img:not(.fz-rev) > .fz-qims{grid-column:2; grid-row:1 / -1; align-self:start}
+body.core .fz-test .fz-qims{display:grid; gap:10px; margin-top:14px}
+body.core .fz-test .fz-qimg{margin:0; padding:14px; border-radius:14px; background:#fff; border:0}
+body.core .fz-test .fz-qcard.img:not(.fz-rev) .fz-qimg img{max-height:calc(100vh - 260px)}
+/* после ответа (самопроверка) */
+body.core .fz-test .fz-verdict{margin:18px 0 0; padding:2px 0 2px 14px; border-radius:0; background:none; border-left:3px solid currentColor}
+body.core .fz-test .fz-expl{background:var(--cx-gl); border:1px solid var(--cx-ln); border-radius:12px}
+body.core .fz-test .fz-aft{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px} body.core .fz-test .fz-aft:empty{display:none} body.core .fz-test .fz-aft .btn{width:auto}
+body.core .fz-test .fz-next{width:auto; justify-self:start; align-self:flex-start; margin-top:18px; padding-left:22px; padding-right:22px}
+/* сноска внизу справа */
+body.core .fz-test .fz-exnote{margin:auto 0 0; padding-top:16px; align-self:flex-end; text-align:right; font-size:13px; line-height:1.5; color:var(--mute)}
+body.core .fz-test .fz-exoff{display:block; color:var(--tx2)}
+body.core:has(.fz-test.ex) #hp-fab{display:none !important}
+/* итог */
+body.core .fz-test.rs .fz-qwrap{padding:0 56px 40px}
+body.core .fz-test.rs .fz-res{min-height:calc(100vh - 24px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; padding:3vh 0; max-width:none; background:none; border:0; border-radius:0; box-shadow:none; text-align:center}
+body.core .fz-test.rs .fz-rk{display:block; order:1; font:700 13px var(--ui); letter-spacing:.16em; text-transform:uppercase; color:var(--acc)}
+body.core .fz-test.rs .fz-rk.g5, body.core .fz-test.rs .fz-rk.g4{color:var(--ok)} body.core .fz-test.rs .fz-rk.g3{color:var(--warn)} body.core .fz-test.rs .fz-rk.g2{color:var(--bad)}
+body.core .fz-test.rx .fz-res > p.mute{display:none}
+body.core .fz-test.rs .fz-gbig{display:block; order:2; margin:1vh 0 0; font:800 clamp(130px, 27vh, 250px)/1 var(--ui); letter-spacing:-.06em; color:var(--tx); text-shadow:0 0 60px rgba(0,0,0,.35)}
+:root[data-theme="light"] body.core .fz-test.rs .fz-gbig{text-shadow:0 0 50px rgba(255,255,255,.8)}
+body.core .fz-test.rs .fz-rline{display:block; order:3; margin:1.4vh 0 0; font:600 19px var(--ui); color:var(--tx); font-variant-numeric:tabular-nums}
+body.core .fz-test.rx .fz-res > .fz-big{display:none}
+body.core .fz-test.rs .fz-res > .fz-big{order:2; margin:2vh 0 1vh; font:800 clamp(90px, 18vh, 170px)/1 var(--ui); letter-spacing:-.05em; color:var(--tx)}
+body.core .fz-test.rs .fz-res h2{order:4; margin:6px 0 0; font:600 15px var(--ui); color:var(--tx2)}
+body.core .fz-test.rs .fz-res > p.mute{order:5; margin:4px 0 0; font-size:14px}
+body.core .fz-test.rs .fz-res > .row{order:6; margin-top:3.4vh; gap:10px}
+body.core .fz-test.rx .fz-res .btn[data-fz="examfile"]{background:transparent; color:var(--tx); border:1px solid var(--line2)}
+body.core .fz-test.rx .fz-res .btn[data-fz="back"]{background:var(--cx-pri); color:var(--cx-pri-tx); border-color:transparent}
+body.core .fz-test.rs .fz-res .wow-ex{order:7; margin:3vh 0 0; padding:0; background:none; border:0; box-shadow:none}
+body.core .fz-test.rs .fz-res .wow-exm{display:none}
+body.core .fz-test.rs .fz-res .wow-ext{text-align:center}
+body.core .fz-test.rs .fz-h{max-width:min(860px, 100%); margin:10px auto 12px; width:100%}
+body.core .fz-test.rs .fz-rev{max-width:min(860px, 100%); width:100%; margin:0 auto 12px; padding:22px 24px; background:var(--card-90); border:1px solid var(--cx-ln); border-radius:14px}
+body.core .fz-test.rs .fz-rev .fz-qimg{justify-self:start; max-width:520px; margin-top:12px} body.core .fz-test.rs .fz-rev .fz-qimg img{max-height:240px}
+body.core .fz-test.rs .fz-rev{position:relative} body.core .fz-test.rs .fz-rev .fz-q{padding-right:56px; font-size:18px; font-weight:700; letter-spacing:-.01em}
+body.core .fz-test.rs .fz-rev .fz-verdict{margin-top:10px}

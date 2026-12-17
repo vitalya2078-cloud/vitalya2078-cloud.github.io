@@ -173,7 +173,8 @@ function coreSceneFor() {
   const corner = (sh, c, al) => ({ shape: sh || shape, color: c || color, fx: .86, fy: .17, fs: .1, al: al == null ? .7 : al, level: 'calm', tilt: .35, rs: .2 });
   if (S === 'home') return { shape: 'sphere', color: '#8AA4FF', fx: .46, fy: .5, fs: .2, al: 1, level: 'live', tilt: .2, rs: .18 };
   if (S === 'teacher') return corner('sphere', '#8AA4FF', .5);
-  if (S !== 'labs') return { al: 0, level: 'still' };   // работа, экзамен, РБМК
+  if (S === 'test') return coreTestScene();
+  if (S !== 'labs') return { al: 0, level: 'still' };   // работа, РБМК
   if (P === 'main') return { shape, color, fx: .6, fy: .25, fs: shape === 'mech' || shape === 'optic' ? .11 : .13, al: 1, level: 'live', tilt: shape === 'wave' ? .6 : .35, rs: .22 };
   if (P === 'helper') { const a = document.querySelector('.hpx-mav'), r = a && a.getBoundingClientRect(), W = innerWidth, H = innerHeight;   // ореол - вокруг чайки
     return { shape: 'halo', color: '#FF8A3D', fx: r && r.width ? (r.left + r.width / 2) / W : .2, fy: r && r.width ? (r.top + r.height / 2) / H : .4, fs: r && r.width ? r.width * .62 / Math.min(W, H * 1.6) : .07, al: .9, level: 'calm', tilt: 0, rs: .06 }; }
@@ -189,6 +190,16 @@ function coreSceneFor() {
   if (P === 'ref') return corner('crys', '#CBD5E1', .55);
   if (P === 'journal' || P === 'chat' || P === 'profile' || P === 'about') return corner('sphere', '#8AA4FF', .5);
   return corner();
+}
+// экзамен: спокойная сфера справа (цвет темы); итог - оболочка цвета оценки вокруг огромной цифры
+function coreTestScene() {
+  const T = typeof TQ !== 'undefined' && TQ; if (!T) return { al: 0, level: 'still' };
+  const W = innerWidth, H = innerHeight, at = (sel, fx, fy) => { const e = document.querySelector(sel), r = e && e.getBoundingClientRect(); return r && r.width ? [(r.left + r.width / 2) / W, (r.top + r.height / 2) / H] : [fx, fy]; };
+  const tc = () => { const t = T.topic; if (typeof t !== 'number') return '#FF8A3D'; try { return coreKind(t, typeof topicName === 'function' ? topicName(t) : '')[1]; } catch (e) { return '#FF8A3D'; } };
+  if (T.done) { const r = T.result || {}, ex = r.kind === 'exam', g = r.grade, [x, y] = at(ex ? '.fz-gbig' : '.fz-res > .fz-big', .5, .45);
+    if (r.kind === 'entry' || r.kind === 'exit') return { al: 0, level: 'still' };
+    return { shape: 'shell', color: !ex ? tc() : g >= 4 ? '#4ADE80' : g === 3 ? '#F5B83D' : '#FF5D6C', fx: x, fy: y, fs: .16, al: ex && g >= 4 ? 1 : .85, level: ex && g >= 4 ? 'live' : 'calm', tilt: .35, rs: .2 }; }
+  return { shape: 'sphere', color: tc(), fx: .84, fy: .6, fs: .09, al: .9, level: 'calm', tilt: .25, rs: .16 };
 }
 function coreAfter() {
   const B = document.body.classList, on = coreOn();

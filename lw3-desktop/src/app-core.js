@@ -242,6 +242,7 @@ function tTimer() {
     const left = Math.max(0, TQ.deadline - Date.now()), q = tCur(), all = q.time * 60000, el = document.getElementById('fz-timer'), bar = document.getElementById('fz-tbar');
     if (el) el.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
     if (bar) { bar.style.width = (left / all * 100) + '%'; bar.parentNode.classList.toggle('low', left < 20000); }
+    const rg = document.getElementById('fz-tring'); if (rg) { rg.style.strokeDashoffset = 100 - left / all * 100; rg.parentNode.classList.toggle('low', left < 20000); }
     if (left <= 0) { TQ.ans[q.id] = { v: null, ok: false, t: q.time * 60, late: true }; toast('Время на вопрос вышло — ответ не засчитан.', 'bad'); tNext(); } };
   tick(); tTimer.h = setInterval(tick, 250);
 }
@@ -267,7 +268,7 @@ function testsHome(parts) {
 // буква со стрелкой вектора (U+20D7): шрифт её не рисует - стрелка над буквой стилем (.vec)
 const qTx = s => esc(s).replace(/([A-Za-zА-Яа-яЁёΑ-Ωα-ω])\u20D7/g, '<span class="vec">$1</span>').replace(/\u20D7/g, '');
 function qHtml(q) {
-  return `<div class="fz-q">${qTx(q.t).replace(/\n/g, '<br>')}</div>${q.p.map(p => `<div class="fz-qimg"><img src="bank/img/${encodeURIComponent(p)}" alt="Рисунок к вопросу"></div>`).join('')}`;
+  return `<div class="fz-q">${qTx(q.t).replace(/\n/g, '<br>')}</div>${q.p.length ? `<div class="fz-qims">${q.p.map(p => `<div class="fz-qimg"><img src="bank/img/${encodeURIComponent(p)}" alt="Рисунок к вопросу"></div>`).join('')}</div>` : ''}`;
 }
 function explainHtml(q) {
   const e = q.e; let body = '';
@@ -287,23 +288,26 @@ function testScreen() {
       <div class="fz-ttl"><b>${self ? 'Самопроверка' : TQ.topic === 'entry' ? 'Входной контроль' : TQ.topic === 'exit' ? 'Выходной контроль' : 'Экзамен'}</b><small>${esc(topicName(TQ.topic))}${TQ.onlyWrong ? ' · работа над ошибками' : ''}</small></div>
       <span class="fz-cnt">Вопрос ${TQ.i + 1} из ${n}${self ? ` · верно ${solved}` : ''}</span></div>
     <div class="fz-prog"><i style="width:${Math.round(TQ.i / n * 100)}%"></i></div>`;
-  const timer = self ? '' : `<div class="fz-timerbox"><span>${ic('timer')} На этот вопрос: <b id="fz-timer">${q.time}:00</b> из ${q.time} мин</span><span class="fz-tb2"><i id="fz-tbar"></i></span></div>`;
-  const after = self && a ? `<div class="fz-verdict ${a.ok ? 'ok' : 'bad'}">${a.ok ? `${ic('circle-check')} Верно` : `${ic('circle-x')} Неверно. Правильный ответ: <b>${qTx(q.a)}</b>`}</div>${explainHtml(q)}${!a.ok && typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof qrBtn === 'function' ? qrBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (a.ok ? '' : ' #a ' + a.v), 'Почему верный ответ такой?', 'Почему так?') : ''}
+  const dash = !self && n <= 60 ? `<div class="fz-dash" aria-hidden="true">${TQ.ids.map((id, j) => `<i class="${j === TQ.i ? 'c' : TQ.ans[id] ? 'd' : ''}"></i>`).join('')}</div>` : '';
+  const timer = self ? '' : `<div class="fz-timerbox"><svg class="fz-tring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle id="fz-tring" cx="32" cy="32" r="29" pathLength="100"/></svg><span><span class="fz-tt1">${ic('timer')} На этот вопрос: </span><b id="fz-timer">${q.time}:00</b><span class="fz-tt2"> из ${q.time} мин</span></span><span class="fz-tb2"><i id="fz-tbar"></i></span></div>`;
+  const after = self && a ? `<div class="fz-verdict ${a.ok ? 'ok' : 'bad'}">${a.ok ? `${ic('circle-check')} Верно` : `${ic('circle-x')} Неверно. Правильный ответ: <b>${qTx(q.a)}</b>`}</div>${explainHtml(q)}<div class="fz-aft">${!a.ok && typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof qrBtn === 'function' ? qrBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (a.ok ? '' : ' #a ' + a.v), 'Почему верный ответ такой?', 'Почему так?') : ''}</div>
       <button class="btn big fz-next" data-fz="next" data-primary>${TQ.i >= n - 1 ? 'Завершить' : 'Следующий вопрос'} ${ic('chevron-right')}</button>` : '';
-  return top + `<div class="fz-qwrap">${timer}<div class="fz-qcard"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}<div class="fz-opts">${opts}</div>${after}</div>
-    ${self ? '' : '<p class="mute small center">Ответ засчитывается сразу после выбора варианта. Вернуться к предыдущему вопросу нельзя.</p>'}</div>`;
+  return top.replace('<span class="fz-cnt">', dash + '<span class="fz-cnt">') + `<div class="fz-qwrap">${timer}<div class="fz-qcard${q.p.length ? ' img' : ''}"><span class="fz-qk">Вопрос ${TQ.i + 1} из ${n}<small>№ ${q.id}</small></span><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}<div class="fz-opts">${opts}</div>${after}</div>
+    ${self ? '' : '<p class="mute small center fz-exnote">Ответ засчитывается сразу после выбора варианта. Вернуться к предыдущему вопросу нельзя.<span class="fz-exoff">Помощник и справочник на экзамене выключены</span></p>'}</div>`;
 }
 function testResult() {
   const r = TQ.result;
   if ((r.kind === 'entry' || r.kind === 'exit') && typeof entryResultHtml === 'function') return entryResultHtml(r);
   if (r.kind === 'self') { const n = Object.keys(TQ.ans).length, ok = Object.values(TQ.ans).filter(x => x.ok).length;
-    return `<div class="fz-qwrap"><div class="fz-qcard fz-res"><span class="fz-big">${ok} / ${n}</span><h2>Самопроверка завершена</h2><p class="mute">${esc(topicName(TQ.topic))}. Верно ${ok} из ${n} отвеченных. Неверно решённые вопросы можно повторить в режиме «Ошибки».</p>
+    return `<div class="fz-qwrap"><div class="fz-qcard fz-res"><span class="fz-rk">Самопроверка · ${esc(topicName(TQ.topic))}</span><span class="fz-big">${ok} / ${n}</span><h2>Самопроверка завершена</h2><p class="mute">${esc(topicName(TQ.topic))}. Верно ${ok} из ${n} отвеченных. Неверно решённые вопросы можно повторить в режиме «Ошибки».</p>
       <div class="row center"><button class="btn" data-fz="back">${ic('chevron-left')} К тестам</button></div></div></div>`; }
-  const wrong = r.items.filter(x => !x.ok);
-  return `<div class="fz-qwrap"><div class="fz-qcard fz-res"><span class="fz-big g${r.grade}">${r.score}</span><h2>Оценка «${r.grade}» — ${GRADE_T[r.grade]}</h2>
+  const wrong = r.items.filter(x => !x.ok), mn = Math.max(1, Math.round(r.spent / 60));
+  const cx = `<span class="fz-rk g${r.grade}">${r.aborted ? 'Экзамен прерван' : r.grade > 2 ? 'Экзамен сдан' : 'Экзамен не сдан'} · ${esc(topicName(r.topic))} · попытка ${r.no || 1}</span><span class="fz-gbig g${r.grade}">${r.grade}</span>
+      <p class="fz-rline">${r.right} из ${r.n} · ${r.score} ${nPl(r.score, 'балл', 'балла', 'баллов').replace(/^\d+\s*/, '')} · ${nPl(mn, 'минута', 'минуты', 'минут')}</p>`;
+  return `<div class="fz-qwrap"><div class="fz-qcard fz-res">${cx}<span class="fz-big g${r.grade}">${r.score}</span><h2>Оценка «${r.grade}» — ${GRADE_T[r.grade]}</h2>
       <p class="mute">${esc(topicName(r.topic))}, попытка ${r.no || 1}${r.aborted ? ' (прервана)' : ''}. Верно ${r.right} из ${r.n}. Время — ${Math.floor(r.spent / 60)} мин ${r.spent % 60} с.</p>
-      <div class="row center"><button class="btn" data-fz="examfile" data-v="${r.id}">${ic('graduation-cap')} Файл результата для преподавателя</button><button class="btn line" data-fz="back">${ic('chevron-left')} К тестам</button></div></div>
-    ${wrong.length ? `<p class="fz-h">Разбор ошибок (${wrong.length})</p>${wrong.map(x => { const q = BANK.byId[x.id]; return `<div class="fz-qcard fz-rev"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}
+      <div class="row center">${wrong.length ? `<button class="btn line fz-revgo" data-fz="revgo">${ic('circle-x')} Разбор ошибок</button>` : ''}<button class="btn" data-fz="examfile" data-v="${r.id}">${ic('graduation-cap')} Файл результата для преподавателя</button><button class="btn line" data-fz="back">${ic('chevron-left')} К тестам</button></div></div>
+    ${wrong.length ? `<p class="fz-h" id="fz-revh">Разбор ошибок (${wrong.length})</p>${wrong.map(x => { const q = BANK.byId[x.id]; return `<div class="fz-qcard fz-rev"><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}
       <p class="fz-verdict bad">${x.v == null ? 'Нет ответа (время вышло)' : `Ваш ответ: ${qTx(x.v)}`}</p><p class="fz-verdict ok">Правильный ответ: <b>${qTx(q.a)}</b></p>${explainHtml(q)}${typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof qrBtn === 'function' ? qrBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (x.v != null ? ' #a ' + x.v : ''), 'Почему в вопросе № ' + q.id + ' верный ответ такой?', 'Почему так?') : ''}</div>`; }).join('')}` : ''}</div>`;
 }
 function resultsHtml(attr) {
@@ -336,6 +340,7 @@ document.addEventListener('click', e => {
       fzAsk(`${topicName(t)}: ${examN(t)} вопросов, на каждый — своё время. Вернуться к вопросу нельзя, прервать экзамен — значит не сдать его.`, () => tStart('exam', t), { title: 'Начать экзамен?', yes: 'Начать', icon: 'graduation-cap' }); break; }
     case 'ans': tAnswer(d.v); break;
     case 'next': tNext(); break;
+    case 'revgo': { const h = document.getElementById('fz-revh'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'quit': if (!TQ) break;
       if (TQ.kind === 'exam' && !TQ.done) { const en = TQ.topic === 'entry' || TQ.topic === 'exit'; fzAsk(en ? 'Попытка одна: контроль закончится, неотвеченные вопросы будут засчитаны как неверные.' : 'Неотвеченные вопросы будут засчитаны как неверные.', () => tFinish(true), { title: en ? `Прервать ${TQ.topic === 'exit' ? 'выходной' : 'входной'} контроль?` : 'Прервать экзамен?', yes: 'Прервать', danger: true }); break; }
       if (TQ.kind === 'self' && !TQ.done && Object.keys(TQ.ans).length) return tFinish();
