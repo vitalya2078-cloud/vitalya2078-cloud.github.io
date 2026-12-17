@@ -281,7 +281,7 @@ function pgHelper() {
   setTimeout(hpFullInit, 0);
   if (typeof PGH !== 'undefined') PGH = { t: 'Помощник', sub: 'Физика, космос и природа, задачи по условию, работа с программой', extra: '', h: '', lead: `<span class="hp-av" id="hp-av2">${hpMascot('idle', 34)}</span>` };
   return `<div class="hpx">
-    <aside class="hpx-side"><button class="btn hpx-new" data-hp="new">${ic('square-pen')} Новый диалог</button>
+    <aside class="hpx-side"><div class="hpx-me" aria-hidden="true"><span class="hpx-mav">${hpMascot('idle', 132)}</span><b>Помощник</b><small>Знает курс, конспекты и задачи. Работает без интернета.</small></div><button class="btn hpx-new" data-hp="new">${ic('square-pen')} Новый диалог</button>
       <div class="hpx-list" id="hpx-list"></div></aside>
     <section class="hpx-main">
       <div class="hp-log hpx-log" aria-live="polite"></div>

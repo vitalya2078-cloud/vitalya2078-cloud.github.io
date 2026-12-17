@@ -339,6 +339,7 @@ document.addEventListener('mouseover', e => {
   const t = e.target.closest && e.target.closest('[data-lsel]'); if (!t) return; const n = +t.dataset.lsel; if (n === LSEL) return;
   LSEL = n; const a = document.getElementById('fz-lsel'); if (a) { a.innerHTML = labSelHtml(n); a.classList.remove('fz-swap'); void a.offsetWidth; a.classList.add('fz-swap'); }
   document.querySelectorAll('.fz-lt.sel').forEach(x => x.classList.remove('sel')); t.classList.add('sel');
+  if (typeof coreOn === 'function' && coreOn() && typeof CORE_FX !== 'undefined') CORE_FX.scene(coreSceneFor());   // «Ядро»: сцена - по теме выбранной работы
 });
 /* «Тесты» - таблица (2.23, TODO п. 95): строка на тему - решено, лучший экзамен, попытки, действия */
 function pgTests() {

@@ -21,7 +21,8 @@ for (const [w, h, theme] of [[1366, 768, 'light'], [1920, 1080, 'dark']]) {
   ok(/0 из 14 защищено/.test(await page.locator('.fz-labst .fz-lsp').textContent()), 'нет строки «N из 14 защищено»');
   ok(await page.locator('.fz-labst img').count() === 0, 'в ленте работ картинки');
   const rows1 = await page.evaluate(() => new Set([...document.querySelectorAll('.fz-mlabs .fz-ml')].map(e => Math.round(e.getBoundingClientRect().top))).size);
-  ok(w < 1500 ? rows1 === 1 : rows1 === 2, `лента работ: строк ${rows1} на ${w}×${h}`);
+  const core = await page.evaluate(() => document.body.classList.contains('core'));   // «Ядро»: лента - одной строкой кружков на любом экране
+  ok(w < 1500 || core ? rows1 === 1 : rows1 === 2, `лента работ: строк ${rows1} на ${w}×${h}`);
   ok(await noScroll(page), `главная с прокруткой ${w}×${h}`);
   // «Тесты» - таблица: строка на тему, конспект по названию, две кнопки
   await page.evaluate(() => { PAGE = 'tests'; SCREEN = 'labs'; render(); }); await W(400);

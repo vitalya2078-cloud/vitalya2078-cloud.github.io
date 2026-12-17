@@ -174,8 +174,13 @@ function coreSceneFor() {
   if (S === 'home') return { shape: 'sphere', color: '#8AA4FF', fx: .46, fy: .5, fs: .2, al: 1, level: 'live', tilt: .2, rs: .18 };
   if (S === 'teacher') return corner('sphere', '#8AA4FF', .5);
   if (S !== 'labs') return { al: 0, level: 'still' };   // работа, экзамен, РБМК
-  if (P === 'main') return { shape, color, fx: .67, fy: .36, fs: shape === 'mech' || shape === 'optic' ? .15 : .17, al: 1, level: 'live', tilt: shape === 'wave' ? .6 : .35, rs: .22 };
-  if (P === 'helper') return { shape: 'halo', color: '#FF8A3D', fx: .2, fy: .44, fs: .16, al: .9, level: 'calm', tilt: 0, rs: .06 };
+  if (P === 'main') return { shape, color, fx: .6, fy: .25, fs: shape === 'mech' || shape === 'optic' ? .11 : .13, al: 1, level: 'live', tilt: shape === 'wave' ? .6 : .35, rs: .22 };
+  if (P === 'helper') { const a = document.querySelector('.hpx-mav'), r = a && a.getBoundingClientRect(), W = innerWidth, H = innerHeight;   // ореол - вокруг чайки
+    return { shape: 'halo', color: '#FF8A3D', fx: r && r.width ? (r.left + r.width / 2) / W : .2, fy: r && r.width ? (r.top + r.height / 2) / H : .4, fs: r && r.width ? r.width * .62 / Math.min(W, H * 1.6) : .07, al: .9, level: 'calm', tilt: 0, rs: .06 }; }
+  if (P === 'labs') { const n = typeof LSEL !== 'undefined' ? LSEL : 0, k = typeof coreLabKind === 'function' ? coreLabKind(n) : [shape, color];
+    return { shape: k[0], color: k[1], fx: .73, fy: .36, fs: k[0] === 'mech' || k[0] === 'optic' ? .14 : .17, al: 1, level: 'live', tilt: k[0] === 'wave' ? .6 : .35, rs: .2 }; }
+  if (P === 'notes' && !NOTE) return { shape, color, fx: .8, fy: .5, fs: .13, al: .9, level: 'calm', tilt: shape === 'wave' ? .6 : .35, rs: .18 };
+  if (P === 'notes' && NOTE && /^[tl]\d/.test(NOTE)) return { shape, color, fx: .79, fy: .45, fs: shape === 'mech' || shape === 'optic' ? .11 : .13, al: .85, level: 'calm', tilt: shape === 'wave' ? .6 : .35, rs: .16 };
   if (P === 'notes' && NOTE) return { al: 0, level: 'still' };
   if (P === 'tasks' && typeof TK !== 'undefined' && TK) return { al: 0, level: 'still' };
   if (typeof SIM_PAGES !== 'undefined' && SIM_PAGES.includes(P)) return { al: 0, level: 'still' };

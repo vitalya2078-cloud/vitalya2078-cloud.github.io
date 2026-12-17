@@ -174,3 +174,256 @@ body.core.cx-sc #main::before{opacity:1}
 /* «Вид программы» в профиле - в узком первом столбце: переключатели сеткой 2 × 2 */
 .cx-set .cx-seg{display:grid; grid-template-columns:1fr 1fr; border-radius:14px; width:100%; box-sizing:border-box}
 .cx-set .cx-seg button{border-radius:11px; text-align:center; white-space:nowrap}
+
+/* =====================================================================
+   КАРКАС ПО КОНЦЕПТУ: меню строкой сверху, экраны без карточек, сцена на экране
+   ===================================================================== */
+:root[data-theme="dark"] body.core, :root:not([data-theme="light"]) body.core{--bg:#030306; --cx-gl:rgba(255,255,255,.035); --cx-gb:rgba(255,255,255,.09); --cx-ln:rgba(255,255,255,.08); background:#030306 !important}
+:root[data-theme="light"] body.core{--bg:#F2F2EE; --panel:#F7F7F3; --panel2:#ECECE6; --hover:rgba(0,0,0,.05); --line:rgba(0,0,0,.1); --line2:rgba(0,0,0,.18); --cx-gl:rgba(255,255,255,.5); --cx-gb:rgba(0,0,0,.08); --cx-ln:rgba(0,0,0,.09); background:#F2F2EE !important}
+/* края экрана в тёмной теме чуть темнее - сцена «светится» из глубины */
+body.core:not(.cx-eco)::after{content:''; position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at 55% 45%, transparent 50%, rgba(0,0,0,.55) 100%)}
+:root[data-theme="light"] body.core::after{display:none}
+
+/* --- ученик: меню строкой сверху --- */
+body.core .fz-app:not(.tch){display:block; min-height:100vh}
+body.core .fz-app:not(.tch) > .fz-nav{position:fixed; z-index:50; top:0; left:0; right:0; width:auto; height:76px; margin:0; padding:0 196px 0 40px; box-sizing:border-box; display:flex; flex-direction:row; align-items:center; gap:22px;
+  overflow:visible; border:0; border-radius:0; box-shadow:none; background:linear-gradient(to bottom, var(--bg) 35%, transparent)}
+body.core .fz-app:not(.tch) > .fz-nav > *{flex:none}
+body.core .fz-app:not(.tch) .fz-brow{margin:0 14px 0 0; padding:0}
+body.core .fz-app:not(.tch) .fz-brand{padding:4px 8px 4px 0; margin:0; gap:11px; background:none}
+body.core .fz-app:not(.tch) .fz-brand .logo{display:none}
+body.core .fz-app:not(.tch) .fz-brand::before{content:''; width:22px; height:22px; border-radius:50%; flex:none; background:radial-gradient(circle at 35% 30%, #fff, var(--acc) 45%, rgba(0,0,0,0) 72%); box-shadow:0 0 18px var(--acc)}
+body.core .fz-app:not(.tch) .fz-brand small, body.core .fz-app:not(.tch) .fz-nmb, body.core .fz-app:not(.tch) .fz-ng, body.core .fz-app:not(.tch) .fz-sp{display:none}
+body.core .fz-app:not(.tch) .fz-brand b{font:700 16px var(--ui); letter-spacing:-.01em}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni{position:relative; width:auto; height:40px; min-height:0; padding:0; gap:0; background:none !important; border-radius:0; font:600 14px var(--ui); color:var(--mute); white-space:nowrap}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni:hover{color:var(--tx)}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni .ic{display:none}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni.on{color:var(--tx); font-weight:600}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni.on::before{left:50%; top:auto; bottom:-2px; margin:0 0 0 -2px; width:4px; height:4px}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni .fz-cnt, body.core .fz-app:not(.tch) .fz-nav .fz-ni em{position:absolute; top:2px; right:-12px; transform:scale(.85)}
+/* короткие названия разделов, как в концепте (подписи в программе остаются прежними - для чтения с экрана и подсказок) */
+body.core .fz-app:not(.tch) .fz-ni[data-v="main"] > span, body.core .fz-app:not(.tch) .fz-ni[data-v="tasks"] > span, body.core .fz-app:not(.tch) .fz-ni[data-v="labs"] > span,
+body.core .fz-app:not(.tch) .fz-ni[data-v="tests"] > span, body.core .fz-app:not(.tch) .fz-ni[data-v="chat"] > span{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+body.core .fz-app:not(.tch) .fz-ni[data-v="main"]::after{content:'Курс'} body.core .fz-app:not(.tch) .fz-ni[data-v="tasks"]::after{content:'Практика'}
+body.core .fz-app:not(.tch) .fz-ni[data-v="labs"]::after{content:'Лаборатория'} body.core .fz-app:not(.tch) .fz-ni[data-v="tests"]::after{content:'Экзамены'}
+body.core .fz-app:not(.tch) .fz-ni[data-v="chat"]::after{content:'Чат'}
+/* поиск - значком справа */
+body.core .fz-app:not(.tch) .fz-nav .fz-sbtn{order:9; margin-left:auto; width:38px; height:38px; padding:0; justify-content:center; border-radius:50% !important; border:0 !important; background:var(--cx-gl) !important}
+body.core .fz-app:not(.tch) .fz-nav .fz-sbtn .ic{display:block; width:17px; height:17px} body.core .fz-app:not(.tch) .fz-nav .fz-sbtn span, body.core .fz-app:not(.tch) .fz-nav .fz-sbtn kbd{display:none}
+/* справа: тема и значок пользователя (без подложки) */
+body.core .fz-app:not(.tch) .fz-cap{top:19px; right:40px; padding:0; gap:10px; border:0 !important; background:none !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; z-index:51}
+body.core .fz-app:not(.tch) .fz-cap > .tb-ic{width:38px; height:38px; background:var(--cx-gl)}
+body.core .fz-app:not(.tch) .fz-cap .fz-mt{display:none !important}
+body.core .fz-app:not(.tch) .fz-cap .fz-me .fz-meb{padding:0; height:38px; background:none !important}
+body.core .fz-app:not(.tch) .fz-cap .fz-meb .ava{width:38px; height:38px; font-size:13px; background:var(--cx-gl); color:var(--tx); border:1px solid var(--cx-gb)}
+/* инструменты экрана (содержание, шпаргалка, таймер...) - столбик значков у правого края */
+body.core .fz-app:not(.tch) .fz-cap .fz-rail{position:fixed; top:50%; right:22px; left:auto; transform:translateY(-50%); width:44px; height:auto; padding:6px 0; display:flex; flex-direction:column; gap:4px; border-radius:22px; background:var(--cx-gl); border:1px solid var(--cx-gb)}
+body.core .fz-app:not(.tch) .fz-cap .fz-rail .rl-b{width:44px; height:40px; min-height:0; padding:0; justify-content:center; border-radius:50%}
+body.core .fz-app:not(.tch) .fz-cap .fz-rail .rl-b > span{display:none}
+body.core .fz-app:not(.tch) .fz-cap .fz-rail .rl-sp{display:none}
+/* страница под меню */
+body.core .fz-app:not(.tch) > .fz-col{padding-top:76px}
+body.core .fz-app:not(.tch) header.fz-tb{height:auto; min-height:0; padding:14px 110px 0 64px; margin:0}
+body.core .fz-app:not(.tch) header.fz-tb .fz-tbt b{font:600 13px/1.4 var(--ui); letter-spacing:.2em; text-transform:uppercase; color:var(--acc)}
+body.core .fz-app:not(.tch) header.fz-tb .fz-tbt b .ic{width:13px; height:13px}
+body.core .fz-app:not(.tch) header.fz-tb .fz-cr{font:inherit; letter-spacing:inherit; color:var(--mute)}
+body.core .fz-app:not(.tch) .fz-page{padding:8px 96px 40px 64px; max-width:none}
+body.core .fz-app:not(.tch) .fz-page.wide{padding-right:96px}
+
+/* --- поверхности: без карточек, тонкое «стекло» --- */
+body.core .card, body.core .fz-tile, body.core .fz-w, body.core .fz-ncard, body.core .fz-lt, body.core .fz-lsel, body.core .fz-now, body.core .fz-pc, body.core .sm-card, body.core .tk-card{
+  background:var(--cx-gl) !important; border:1px solid var(--cx-gb) !important; box-shadow:none !important; border-radius:20px}
+body.core:not(.cx-eco):not(.cx-still) .fz-tile, body.core:not(.cx-eco):not(.cx-still) .card{-webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px)}
+body.core .fz-ph h1, body.core .fz-nhead h1, body.core .card > h1, body.core h1.fz-ah, body.core .tpage h1{font:800 48px/1 var(--ui); letter-spacing:-.045em}
+body.core input:not([type=checkbox]):not([type=radio]):not([type=range]), body.core textarea, body.core select{background:var(--cx-gl); border-color:var(--cx-gb)}
+
+/* --- главная по концепту: тема крупно на сцене, ниже - «что делать сейчас», работы и вопрос дня без карточек --- */
+body.core .fz-page:has(> .cx-hero){padding-top:0}
+body.core .cx-hero{grid-template-columns:minmax(0, 1fr) 340px; gap:0 48px; min-height:0; margin:0 0 18px}
+body.core .cx-hl{padding:8px 0 18px; max-width:640px}
+body.core .cx-h{font-size:clamp(52px, 5.6vw, 80px); line-height:.95; letter-spacing:-.05em; margin:12px 0 12px}
+body.core .cx-p{font-size:17px; line-height:1.5; color:var(--tx2)}
+body.core .cx-st{gap:18px; align-self:end; padding-bottom:22px}
+body.core .cx-st b{font:700 34px/1 var(--ui); letter-spacing:-.03em}
+body.core .cx-st > div::after{width:120px; height:2px; background:var(--cx-ln); opacity:1}
+body.core .cx-dial{border-top:1px solid var(--cx-ln)}
+body.core .fz-mainx.v2{display:grid; grid-template-columns:minmax(0, 1fr) 340px; gap:0 48px; align-items:start}
+body.core .fz-mainx.v2 > .fz-hero, body.core .fz-mainx.v2 > .fz-widgets{display:contents}
+body.core .fz-mainx.v2 .fz-now{grid-column:1; grid-row:1} body.core .fz-mainx.v2 .fz-labst{grid-column:1; grid-row:2}
+body.core .fz-mainx.v2 .fz-wq{grid-column:2; grid-row:1 / span 2}
+body.core .fz-mainx.v2 .fz-tile{background:none !important; border:0 !important; border-radius:0; padding:0; margin:0 0 16px; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; min-height:0; height:auto}
+body.core .fz-mainx.v2 .fz-wh{margin-bottom:8px} body.core .fz-mainx.v2 .fz-wh h2, body.core .fz-mainx.v2 .fz-lsh h2{font:600 13px var(--ui); letter-spacing:.2em; text-transform:uppercase; color:var(--mute)}
+body.core .fz-mainx.v2 .fz-wh h2 .ic{display:none}
+body.core .fz-now .fz-nbig, body.core .fz-now .fz-nwm > img{display:none}
+body.core .fz-now .fz-nwm{display:block; padding:0; background:none; border:0}
+body.core .fz-now .fz-nwm h2{font:800 26px/1.12 var(--ui); letter-spacing:-.025em; margin:6px 0 6px}
+body.core .fz-now .fz-nwm p{color:var(--tx2); max-width:620px}
+body.core .fz-now .fz-nact{margin-top:14px}
+body.core .fz-now .fz-nrows{margin-top:14px; border-top:1px solid var(--cx-ln)}
+body.core .fz-now .fz-nrow{padding:10px 0; border-bottom:1px solid var(--cx-ln); background:none}
+body.core .fz-now .fz-nic{background:none; width:22px}
+body.core .fz-labst .fz-lsh{margin-bottom:10px} body.core .fz-labst .fz-lsbar{display:none}
+body.core .fz-labst .fz-mlabs{gap:6px}
+body.core .fz-labst .fz-ml{background:var(--cx-gl); border:1px solid var(--cx-gb)}
+body.core .fz-labst .fz-ml.done{background:var(--ok-soft); border-color:transparent} body.core .fz-labst .fz-ml.go{border-color:var(--acc)}
+body.core .fz-wq .fz-wqt{font:600 16px/1.45 var(--ui)}
+body.core .fz-wq .fz-wqo button{background:var(--cx-gl); border:1px solid var(--cx-gb); border-radius:14px}
+body.core .fz-wq .fz-wqo button:hover:not(:disabled){border-color:var(--acc)}
+body.core .fz-wq .fz-wtag{background:none; padding:0; color:var(--acc); font:600 13px var(--ui); letter-spacing:.12em; text-transform:uppercase}
+body.core .fz-app:not(.tch) .fz-page:has(> .cx-hero){padding-top:0}
+body.core .fz-app:not(.tch) .fz-col:has(.cx-hero) header.fz-tb .fz-tbt small{display:none}
+body.core .cx-hero{margin-bottom:12px} body.core .cx-hl{padding:4px 0 12px} body.core .cx-st{padding-bottom:12px; gap:12px}
+body.core .fz-labst{display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px}
+body.core .fz-labst .fz-lsh{margin:0; flex:none; display:flex; align-items:center; gap:14px} body.core .fz-labst .fz-lss{display:none}
+body.core .fz-labst .fz-mlabs{flex:1; display:flex; flex-wrap:nowrap; justify-content:flex-start; gap:5px}
+body.core .fz-labst .fz-ml{width:32px; height:32px; min-width:0; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center; flex:none}
+body.core .fz-labst .fz-ml b{font:700 13px var(--ui)} body.core .fz-labst .fz-ml .fz-mln, body.core .fz-labst .fz-ml small{display:none}
+body.core .fz-now .fz-nrow{padding:7px 0}
+body.core .fz-mainx.v2 .fz-labst{justify-content:flex-start; text-align:left} body.core .fz-labst .fz-mlabs{justify-content:flex-start}
+
+/* --- меню: разделы курса строкой; входной контроль, журнал и чат - значками справа, у поиска --- */
+body.core .fz-app:not(.tch) .fz-ni[data-v="main"]{order:1} body.core .fz-app:not(.tch) .fz-ni[data-v="notes"]{order:2} body.core .fz-app:not(.tch) .fz-ni[data-v="labs"]{order:3}
+body.core .fz-app:not(.tch) .fz-ni[data-v="tasks"]{order:4} body.core .fz-app:not(.tch) .fz-ni[data-v="tests"]{order:5} body.core .fz-app:not(.tch) .fz-ni[data-v="sims"]{order:6} body.core .fz-app:not(.tch) .fz-ni[data-v="ref"]{order:7}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="entry"], body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="journal"], body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="chat"]{order:10; width:38px; height:38px; justify-content:center; border-radius:50%; background:var(--cx-gl) !important}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="entry"]{margin-left:-14px} body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="journal"], body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="chat"]{margin-left:-14px}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="entry"] .ic, body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="journal"] .ic, body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="chat"] .ic{display:block; width:17px; height:17px}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="entry"] > span, body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="journal"] > span, body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="chat"] > span{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+body.core .fz-app:not(.tch) .fz-ni[data-v="chat"]::after{content:none}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="entry"].on, body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="journal"].on, body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="chat"].on{background:var(--tx) !important; color:var(--bg)}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="entry"].on::before, body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="journal"].on::before, body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="chat"].on::before{display:none}
+body.core .fz-app:not(.tch) .fz-nav .fz-sbtn{order:12; margin-left:-14px}
+body.core .fz-app:not(.tch) .fz-nav .fz-ni[data-v="entry"]{margin-left:auto}
+
+/* --- шапка страницы: оранжевая надпись над крупным заголовком (как в концепте) --- */
+body.core .fz-app:not(.tch) header.fz-tb .fz-tbt:not(:has(.fz-cr)){flex-direction:column-reverse; justify-content:flex-end}
+body.core .fz-app:not(.tch) header.fz-tb .fz-tbt:not(:has(.fz-cr)) b{font:800 clamp(34px, 5.2vh, 54px)/1.05 var(--ui); letter-spacing:-.045em; text-transform:none; color:var(--tx); margin-top:4px; overflow:visible}
+body.core .fz-app:not(.tch) header.fz-tb .fz-tbt:not(:has(.fz-cr)) b .ic{display:none}
+body.core .fz-app:not(.tch) header.fz-tb .fz-tbt:not(:has(.fz-cr)) small{margin:0; font:600 13px/1.4 var(--ui); letter-spacing:.2em; text-transform:uppercase; color:var(--acc)}
+body.core .fz-app:not(.tch) .fz-col:has(.cx-hero) header.fz-tb .fz-tbt b{font:600 13px/1.4 var(--ui); letter-spacing:.2em; text-transform:uppercase; color:var(--acc); margin:0}
+body.core .fz-app:not(.tch) .fz-page{padding-top:14px}
+
+/* --- экраны без коробок: тонкие линии вместо карточек --- */
+body.core .fz-page .fz-tile, body.core .fz-page .fz-ttw, body.core .fz-page .fz-final, body.core .fz-page .fz-stc, body.core .fz-page .fz-tbl, body.core .fz-page .nj-wrap,
+body.core .fz-page .ch-main, body.core .fz-page .ch-side, body.core .fz-page .hpx-main, body.core .fz-page .hpx-side, body.core .fz-page .tk-tl, body.core .fz-page .tk-th, body.core .fz-page .fz-pst, body.core .fz-page .nt-off{
+  background:none !important; border:0 !important; border-top:1px solid var(--cx-ln) !important; border-radius:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
+body.core .fz-page .fz-tile, body.core .fz-page .fz-final, body.core .fz-page .fz-stc{padding-left:0; padding-right:0}
+body.core .fz-page .fz-pst{border-top:0 !important; padding-left:0}
+body.core .fz-page .tk-tl, body.core .fz-page .hpx-side, body.core .fz-page .ch-side{border-top:0 !important; border-right:1px solid var(--cx-ln) !important; padding-left:0}
+body.core .fz-page .fz-tile h2, body.core .fz-page .fz-final h2, body.core .fz-page .fz-stc h2, body.core .fz-page .fz-wh h2{font:600 13px var(--ui); letter-spacing:.2em; text-transform:uppercase; color:var(--mute)}
+body.core .fz-page .fz-tile h2 .ic, body.core .fz-page .fz-stc h2 .ic, body.core .fz-page .fz-wh h2 .ic{display:none}
+body.core .fz-page .fz-final h2, body.core .fz-page .fz-final h3{letter-spacing:-.02em; text-transform:none; color:var(--tx); font:800 24px/1.15 var(--ui)}
+body.core .fz-page .tk-ti, body.core .fz-page .fz-refnav button, body.core .fz-page .hpx-d, body.core .fz-page .ch-side button:not(.btn){border-radius:12px}
+body.core .fz-page .tk-ti.on, body.core .fz-page .hpx-d.on{background:var(--cx-gl) !important; border:0 !important; box-shadow:inset 2px 0 0 var(--acc) !important}
+body.core .fz-page .tk-card, body.core .fz-page .sm-card{background:none !important; border:0 !important; border-top:1px solid var(--cx-ln) !important; border-radius:0 !important}
+body.core .fz-page .tk-card:hover, body.core .fz-page .sm-card:hover{background:var(--cx-gl) !important}
+/* таблицы - строки на линиях */
+body.core .fz-page table th{background:none !important; font:600 13px var(--ui); letter-spacing:.14em; text-transform:uppercase; color:var(--mute)}
+body.core .fz-page table td{border-color:var(--cx-ln) !important; background:none}
+body.core .fz-page table tr:hover td{background:var(--cx-gl)}
+body.core .fz-ttab .fz-tn{background:none; color:var(--mute); font:700 13px var(--ui)}
+body.core .fz-ttab .fz-ttl{font:600 15px var(--ui)}
+
+/* --- лабораторные: список работ слева, справа - сцена и выбранная работа крупно --- */
+body.core .fz-labsx{display:grid !important; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); gap:0 48px; align-items:stretch}
+body.core .fz-ltg{display:flex !important; flex-direction:column; gap:0; grid-template-columns:none !important}
+body.core .fz-lt{display:grid !important; grid-template-columns:34px minmax(0, 1fr) 56px; align-items:center; gap:0 10px; height:auto; min-height:0; padding:6px 10px 6px 6px !important; margin:0;
+  background:none !important; border:0 !important; border-radius:10px !important; text-align:left; transform:none !important}
+body.core .fz-lt .fz-ltc{display:none}
+body.core .fz-lt .fz-ltb{display:contents}
+body.core .fz-lt .fz-n{grid-column:1; font:600 13px var(--ui); color:var(--mute); letter-spacing:.02em}
+body.core .fz-lt b{grid-column:2; font:500 15px/1.25 var(--ui); color:var(--tx2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:unset; display:block}
+body.core .fz-lt .fz-bar{grid-column:3; height:2px; background:var(--cx-ln); margin:0}
+body.core .fz-lt.done .fz-bar{display:none}
+body.core .fz-lt.done::after{content:'✓'; grid-column:3; grid-row:1; justify-self:end; color:var(--ok); font:700 14px var(--ui)}
+body.core .fz-lt.go b{color:var(--tx)}
+body.core .fz-lt.sel{background:var(--cx-gl) !important} body.core .fz-lt.sel b{color:var(--tx); font-weight:700}
+body.core .fz-lt:hover{background:var(--cx-gl) !important}
+body.core .fz-lsel{display:flex !important; flex-direction:column; justify-content:flex-end; align-items:flex-end; text-align:right; padding:0 !important; background:none !important; border:0 !important; min-height:0; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
+body.core .fz-lsel .fz-lsc{display:none}
+body.core .fz-lsel .fz-lsb{padding:0; display:flex; flex-direction:column; align-items:flex-end; max-width:520px}
+body.core .fz-lsel .fz-n{color:var(--acc); font:600 13px var(--ui); letter-spacing:.2em; text-transform:uppercase}
+body.core .fz-lsel h2{font:800 34px/1.06 var(--ui); letter-spacing:-.035em; margin:8px 0 10px}
+body.core .fz-lsel .fz-lsa{color:var(--tx2); font-size:14.5px; line-height:1.5}
+body.core .fz-lsel .fz-lss{justify-content:flex-end; background:none; padding:0; width:auto}
+body.core .fz-lsel .fz-lss .fz-bar{width:120px}
+body.core .fz-lsel .fz-lsx{justify-content:flex-end; margin-top:16px}
+
+/* --- конспекты: строки с крупным номером --- */
+body.core .fz-ngrid{display:flex !important; flex-direction:column; gap:0; max-width:760px}
+body.core .fz-ncard{display:grid !important; grid-template-columns:52px minmax(0, 1fr) auto; align-items:center; gap:0 14px; min-height:0; padding:9px 12px 9px 0 !important; margin:0;
+  background:none !important; border:0 !important; border-bottom:1px solid var(--cx-ln) !important; border-radius:0 !important; text-align:left}
+body.core .fz-ncard:hover{background:var(--cx-gl) !important}
+body.core .fz-ncard .fz-tn{width:auto; height:auto; background:none !important; border:0; font:800 24px/1 var(--ui); letter-spacing:-.03em; color:var(--tx); justify-content:flex-start}
+body.core .fz-ncard > img{width:40px; height:30px; border-radius:6px; object-fit:cover; opacity:.85}
+body.core .fz-ncard .fz-nct{display:contents}
+body.core .fz-ncard .fz-nct small{display:none}
+body.core .fz-ncard .fz-nct b{grid-column:2; font:600 16px/1.25 var(--ui)}
+body.core .fz-ncard .fz-ntags{grid-column:3; grid-row:1; margin:0; color:var(--mute)}
+body.core .fz-ncard .fz-ntags i{background:none; padding:0}
+body.core .fz-nlit{max-width:760px}
+body.core .fz-lt > *, body.core .fz-lt .fz-ltb > *{grid-row:1} body.core .fz-lt::before{display:none}
+body.core .fz-lt{grid-template-rows:auto; height:auto !important; min-height:0 !important; flex:none}
+body.core .fz-ngrid[hidden], body.core .fz-nlit[hidden]{display:none !important}
+body.core .fz-app:not(.tch) .fz-nav .fz-sbtn{align-self:center; margin-top:0; margin-bottom:0}
+body.core .fz-lt .fz-ltb b{min-height:0 !important; display:block !important; -webkit-line-clamp:unset; font-size:15px; padding:0}
+body.core .fz-ncard .fz-tn{box-shadow:none !important; border:0 !important; border-radius:0; width:auto !important; height:auto !important; place-items:center start}
+body.core .fz-ncard .fz-tn::before, body.core .fz-ncard .fz-tn::after{display:none}
+body.core .fz-lt{grid-template-columns:46px minmax(0, 1fr) 56px} body.core .fz-lt .fz-n{white-space:nowrap}
+body.core .fz-lsel{position:relative; top:auto; align-self:stretch; height:auto; overflow:visible; padding-bottom:6px !important}
+body.core .fz-lsel h2{font-size:clamp(30px, 4.4vh, 44px)}
+body.core .fz-lsel .fz-lsb{flex:none; margin-top:auto}
+body.core .fz-labsx{min-height:calc(100vh - 250px)}
+
+/* --- Помощник: чайка с ореолом слева, разговор справа --- */
+body.core .fz-col:has(.hpx) header.fz-tb{display:none}
+body.core .fz-app:not(.tch) .fz-page.hpxpage{padding:0 96px 0 64px; height:calc(100vh - 76px)}
+body.core .hpx{height:calc(100vh - 76px); grid-template-columns:300px minmax(0, 1fr); gap:0 40px}
+body.core .hpx-side{border:0 !important; padding:18px 0 18px}
+body.core .hpx-me{display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; padding:28px 0 22px}
+body.core .hpx-mav{display:grid; place-items:center; width:150px; height:150px; border-radius:50%; background:#fff; box-shadow:0 0 0 6px rgba(255,138,61,.08), 0 0 60px rgba(255,138,61,.25); overflow:hidden; margin-bottom:16px}
+body.core .hpx-mav svg, body.core .hpx-mav img{width:132px; height:132px}
+body.core .hpx-me b{font:800 26px/1.1 var(--ui); letter-spacing:-.03em}
+body.core .hpx-me small{color:var(--mute); font-size:13px; line-height:1.45; max-width:230px}
+body.core .hpx-main{border:0 !important; justify-content:flex-end}
+body.core .hpx-log{flex:1; padding-left:0; padding-right:0}
+body.core .hpx-in{padding-left:0; padding-right:0}
+body.core .hpx-in textarea{background:var(--cx-gl); border:1px solid var(--cx-gb); border-radius:999px; padding:12px 20px}
+body.core .hpx-log .hp-m.a{background:none !important; border:0 !important; padding-left:0; font-size:16.5px; line-height:1.6}
+body.core .hpx-log .hp-m.u{background:#fff !important; color:#111 !important; border-radius:18px; align-self:flex-end}
+:root[data-theme="light"] body.core .hpx-log .hp-m.u{background:#111 !important; color:#fff !important}
+:root[data-theme="light"] body.core .hpx-mav{box-shadow:0 0 0 6px rgba(0,0,0,.04), 0 0 40px rgba(255,138,61,.2)}
+/* профиль: заголовок уже в шапке */
+body.core .fz-app:not(.tch) .fz-phx > div:first-child{display:none}
+body.core .fz-page .hpx-main, body.core .fz-page .hpx-side{border:0 !important}
+body.core .fz-page .hpx-in{background:none !important; border:0 !important}
+body.core .hpx-log{justify-content:flex-end}
+body.core .fz-app:not(.tch) .fz-page:has(> .fz-profx), body.core .fz-app:not(.tch) .fz-page:has(.fz-phx){position:relative}
+body.core .fz-app:not(.tch) .fz-phx{position:absolute; top:-58px; right:96px; margin:0}
+body.core .fz-app:not(.tch) .ch{height:calc(100vh - 234px); min-height:380px}
+body.core .fz-app:not(.tch) .nj-wrap{max-height:calc(100vh - 420px)}
+body.core .fz-page .nj-t{background:none !important; border:0 !important; border-left:1px solid var(--cx-ln) !important; border-radius:0 !important; box-shadow:none !important}
+body.core .fz-page .nj-t b, body.core .fz-page .nj-t strong{font:800 30px/1 var(--ui); letter-spacing:-.03em}
+body.core .fz-page .tk-card{background:none !important}
+
+/* --- чтение конспекта: текст слева, сцена темы справа (как «Занятие» в концепте) --- */
+body.core .fz-app:not(.tch) .fz-nmain{margin:0; max-width:min(720px, 56vw)}
+body.core .fz-app:not(.tch) .fz-nmain .fz-note{max-width:none}
+body.core .fz-app:not(.tch) .fz-nhead h1{font-size:clamp(40px, 6vh, 60px)}
+
+/* --- кабинет преподавателя: меню слева - строками без подложки, знак-сфера вместо логотипа --- */
+body.core .fz-app.tch > .fz-nav{background:none !important; border:0 !important; border-right:1px solid var(--cx-ln) !important; border-radius:0 !important; box-shadow:none !important; margin:0; top:0; height:100vh}
+body.core .fz-app.tch .fz-brand .logo{display:none}
+body.core .fz-app.tch .fz-brand::before{content:''; width:22px; height:22px; border-radius:50%; flex:none; background:radial-gradient(circle at 35% 30%, #fff, #8AA4FF 45%, rgba(0,0,0,0) 72%); box-shadow:0 0 18px #8AA4FF}
+body.core .fz-app.tch .fz-brand{gap:11px; background:none}
+body.core .fz-app.tch .fz-nav .fz-ni{background:none !important; color:var(--mute)}
+body.core .fz-app.tch .fz-nav .fz-ni:hover, body.core .fz-app.tch .fz-nav .fz-ni.on{color:var(--tx)}
+body.core .fz-app.tch .fz-nav .fz-ni.on{background:var(--cx-gl) !important}
+body.core .fz-app.tch .fz-nav .fz-ng span{color:var(--mute); letter-spacing:.2em}
+body.core .tpage .card{background:none !important; border:0 !important; border-top:1px solid var(--cx-ln) !important; border-radius:0 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
+body.core .fz-app:not(.tch) header.fz-tb .fz-tbt b{align-self:flex-start; max-width:100%}
+body.core .fz-app:not(.tch) .fz-phx{z-index:5}
+body.core .fz-app:not(.tch) .tk-two > .tk-rp, body.core .fz-app:not(.tch) .tk-two > .tk-tl{max-height:calc(100vh - 216px); overflow:auto; overscroll-behavior:contain}
+body.core .fz-page .sm-grid{gap:0 24px} body.core .fz-page .sm-card{padding-top:8px; padding-bottom:8px; padding-left:0}
+/* шапка страницы не перехватывает нажатия у кнопок под ней (вкладки профиля стоят на её уровне) */
+body.core .fz-app:not(.tch) header.fz-tb{pointer-events:none}
+body.core .fz-app:not(.tch) header.fz-tb :is(button, a, input, select, .fz-tbx, .hp-av){pointer-events:auto}

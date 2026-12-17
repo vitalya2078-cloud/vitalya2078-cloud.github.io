@@ -2537,3 +2537,4 @@ body.fz-topbar:has(.hp-fab) .rl-pops{bottom:90px}
 .kn-les button b{font-size:13px; color:var(--acc)} .kn-les button i{font-style:normal; font-size:13px; color:var(--mute); justify-self:end}
 .kn-les button span{grid-column:1 / -1; font-weight:600}
 .kn-les button:hover{border-color:var(--acc)}
+.hpx-me{display:none}   /* крупная чайка с ореолом - только в виде «Ядро» */

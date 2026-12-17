@@ -24,6 +24,9 @@ await page.click('[data-d="uc-cat"][data-v="Скорость"]'); await pick('#u
 must((await page.textContent('#uc-r')).trim() === '10', 'перевод 36 км/ч → м/с неверен: ' + await page.textContent('#uc-r')); await page.click('[data-d="page"][data-v="main"]'); await W(300);
 // меню: свернуть и развернуть
 // от 1280 px меню по умолчанию с подписями (2.22); Ctrl+B сворачивает в значки, свёрнутое раскрывается при наведении, булавка закрепляет
+// в виде «Ядро» меню - строкой сверху, сворачивать нечего: боковое меню проверяется в классическом виде
+must(await page.evaluate(() => { const n = document.querySelector('.fz-nav'), r = n.getBoundingClientRect(); return !document.body.classList.contains('core') || (r.top === 0 && r.height < 100 && r.width > 1000); }), '«Ядро»: меню не строкой сверху');
+await page.evaluate(() => { CORE.look = 'classic'; render(); }); await W(300);
 await page.mouse.move(800, 450); await W(600);
 must(await page.locator('.fz-app.mini').count() === 0 && await page.isVisible('.fz-nav [data-v="notes"] span, .fz-nav [data-v="notes"]'), 'на 1366 меню по умолчанию без подписей');
 await page.keyboard.press('Control+b'); await W(200); must(await page.locator('.fz-app.mini').count() === 1, 'Ctrl+B не свернул меню');
@@ -31,6 +34,7 @@ await page.mouse.move(800, 450); await W(300); await page.hover('.fz-nav [data-v
 await page.click('[data-d="navmini"]'); await W(200); must(await page.locator('.fz-app.mini, .fz-app.peek').count() === 0, 'булавка не закрепила меню');
 await page.keyboard.press('Control+b'); await W(200); must(await page.locator('.fz-app.mini').count() === 1, 'Ctrl+B не свернул меню');
 await page.keyboard.press('Control+b'); await W(200); must(await page.locator('.fz-app.mini').count() === 0, 'Ctrl+B не развернул меню');
+await page.evaluate(() => { CORE.look = 'core'; render(); }); await W(300);
 // «Что нового» и клик по названию
 await um('[data-d="page"][data-v="profile"]'); await W(200); must(await page.locator('.fz-pstats .fz-pst').count() === 4, 'профиль без статистики');
 await page.click('[data-d="brand"]'); await W(200); must(await page.evaluate(() => PAGE === 'main'), 'клик по названию не ведёт на главную');
