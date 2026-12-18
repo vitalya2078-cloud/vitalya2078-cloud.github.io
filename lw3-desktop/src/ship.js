@@ -183,7 +183,7 @@ function shResShip() {
 }
 
 /* ---------- рисование ---------- */
-function shCss() { const st = getComputedStyle(document.documentElement), g = k => st.getPropertyValue(k).trim(); return { tx: g('--tx'), mute: g('--mute'), line: g('--line'), acc: g('--hot'), cold: g('--cold'), ok: g('--ok'), panel: g('--panel'), panel2: g('--panel2'), vio: '#9B7BFF', dark: document.documentElement.dataset.theme !== 'light' }; }
+function shCss() { const st = getComputedStyle(document.documentElement), g = k => st.getPropertyValue(k).trim(); return { tx: g('--tx'), mute: g('--mute'), line: g('--line'), acc: g('--hot'), cold: g('--cold'), ok: g('--ok'), panel: g('--sim-panel') || g('--panel'), panel2: g('--sim-panel2') || g('--panel2'), vio: '#9B7BFF', dark: document.documentElement.dataset.theme !== 'light' }; }
 function shDraw(now) {
   cancelAnimationFrame(SH.raf); SH.raf = 0;
   const cv = document.getElementById('sh-cv'); if (!cv || PAGE !== 'ship') return;

@@ -801,3 +801,184 @@ body.core .rb-big > div:first-child em{font-size:14px}
 body.core .rb-ozr{background:none !important; border:0 !important}
 :root[data-theme="light"] body.core .rb-big > div:first-child b{color:#0E1015}
 body.core .rb-big > div:not(:first-child) small{white-space:normal; line-height:1.15}
+
+/* ---- 3.0.2: задача по концепту - кнопки «Проверить» / «Сдать» с подписями под листом, Помощник, «Решено в теме» ---- */
+body.core .fz-dock.cx-dockin{display:flex !important; position:static; width:auto; margin:12px 0 0 !important; padding:0 !important; gap:10px !important; border:0; border-radius:0; background:none !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
+body.core .fz-dock.cx-dockin .sp{display:block; flex:1}
+body.core .fz-dock.cx-dockin .btn{border-radius:12px; height:42px; padding:0 18px; font-size:15px}
+body.core .fz-dock.cx-dockin .btn:not(.line){background:var(--tx); color:var(--bg); border-color:transparent}
+body.core .cx-tkhp h3{display:flex; align-items:center; gap:8px}
+body.core .cx-tkhp h3 img{width:26px; height:26px; border-radius:50%; object-fit:cover; background:var(--cx-gl); border:1px solid var(--cx-gb)}
+body.core .cx-tkdash h3{display:flex; align-items:baseline; gap:8px} body.core .cx-tkdash h3 b{margin-left:auto; color:var(--tx); letter-spacing:0; font-size:13px}
+body.core .cx-dash{display:flex; gap:4px; flex-wrap:wrap; margin:4px 0 8px}
+body.core .cx-dash i{flex:1 1 14px; max-width:34px; min-width:10px; height:4px; border-radius:2px; background:var(--cx-ln)}
+body.core .cx-dash i.ok{background:var(--ok, #34d399)} body.core .cx-dash i.bad{background:#f87171} body.core .cx-dash i.go{background:var(--cx-gb)}
+body.core .cx-dash i.cur{background:var(--acc); box-shadow:0 0 8px var(--acc)}
+body.core .cx-tkdash .tk-mute{margin:0; font-size:13px}
+body.core .fz-app:not(.tch) .tkpage .tk-cols{min-height:max(260px, calc(100vh - 440px))}
+body.core .fz-app:not(.tch) .tkpage .tk-kbd{margin-top:10px}
+
+/* ---- 3.0.2: список ЛР как в концепте - ✓ у защищённых, «идёт» у начатых, без полосок ---- */
+body.core .fz-lt .fz-bar{display:none}
+body.core .fz-lt.go::after{content:'идёт'; grid-column:3; grid-row:1; justify-self:end; color:var(--mute); font:500 13px var(--ui)}
+body.core .fz-lt.done::after{content:'✓ защищена'; font:600 13px var(--ui); white-space:nowrap}
+body.core .fz-lt{grid-template-columns:34px minmax(0, 1fr) 86px}
+
+/* ---- 3.0.2: размер текста «Для проектора» ---- */
+body.fz-xl .fz-note{font-size:24px} body.core.fz-xl .fz-nmain .fz-note{font-size:25px}
+body.fz-xl .fz-q, body.core.fz-xl .fz-test .fz-q{font-size:clamp(30px, 4.8vh, 44px)} body.fz-xl .fz-opt{font-size:21px}
+body.fz-xl .tk-cond, body.core.fz-xl .tk-cond{font-size:23px} body.fz-xl .hp-m{font-size:21px}
+
+/* ---- 3.0.2: вход как в концепте - кружки учётных записей и «Новый», форма справа только при выборе или регистрации ---- */
+body.core .cx-login .cx-greet{margin:9vh 0 6vh; max-width:720px}
+.cx-gk{display:block; margin-bottom:16px; font:700 12px var(--ui); letter-spacing:.16em; text-transform:uppercase; color:var(--cx-pri, #8AA4FF)}
+.cx-avas{display:flex; flex-wrap:wrap; gap:18px 22px; margin-top:34px; max-height:calc(3 * 104px); overflow:auto; padding:6px 4px 4px; scrollbar-width:thin}
+.cx-avas button{display:flex; flex-direction:column; align-items:center; gap:10px; width:76px; padding:0; border:0; background:none; color:var(--tx2); cursor:pointer; font:500 14px var(--ui)}
+.cx-avas button span{max-width:86px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cx-avas i{display:grid; place-items:center; width:72px; height:72px; border-radius:50%; font:800 19px var(--ui); font-style:normal; color:#fff; letter-spacing:.02em; box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 8px 24px rgba(0,0,0,.35); transition:transform .18s, box-shadow .18s}
+.cx-avas button:hover i, .cx-avas button:focus-visible i{transform:translateY(-3px); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 3px var(--bg), 0 0 0 5px var(--cx-pri, #8AA4FF)}
+.cx-avas button.on i{box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 3px var(--bg), 0 0 0 5px var(--acc)} .cx-avas button.on span{color:var(--tx)}
+.cx-avas .cx-anew i{background:var(--cx-gl); border:1px solid var(--cx-gb); color:var(--tx); font-size:26px; font-weight:400; box-shadow:none}
+[data-theme="light"] .cx-avas i{box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px rgba(30,40,70,.18)}
+body.core .fz-login.cx-pick .fz-auth .card{display:none}
+body.core .fz-login.cx-in .fz-auth .fz-seg, body.core .fz-login.cx-in .fz-auth .fz-acc, body.core .fz-login.cx-in .fz-auth .card > p.small:first-of-type{display:none}
+body.core .fz-login.cx-in .fz-lhero .fz-lbrand{display:none}
+body.core .fz-login.cx-in .fz-lbar{position:fixed; top:24px; right:40px; z-index:5}
+body.core .cx-greet .card.cx-pw{margin-top:26px; max-width:400px; padding:0; background:none !important; border:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
+body.core .cx-greet .card.cx-pw .fz-ah{display:none}
+body.core .cx-greet .card.cx-pw .field{font-size:13px; color:var(--mute)}
+body.core .cx-greet .card.cx-pw .btn.cta{border-radius:999px; background:var(--tx); color:var(--bg); border-color:transparent; box-shadow:0 10px 30px rgba(0,0,0,.3)}
+body.core .cx-greet .card.cx-pw .btn.cta kbd{background:transparent; color:inherit; opacity:.55}
+body.core .card.cx-pw .fz-seg, body.core .card.cx-pw .fz-acc, body.core .card.cx-pw > p.small:first-of-type{display:none}
+body.core .card.cx-pw .fz-dell{margin-top:6px}
+body.core .card.cx-pw > p.small{font-size:13px; color:var(--mute)}
+
+/* ---- 3.0.2: главная как в концепте - только тема на весь экран: заголовок, две кнопки, цифры справа, круг тем внизу ---- */
+body.core .fz-app:not(.tch) .fz-page:has(> .cx-hero) > .fz-mainx, body.core .fz-app:not(.tch) .fz-page:has(> .cx-hero) > .fz-hero{display:none}
+body.core .fz-app:not(.tch) .fz-col:has(.cx-hero:not(.t3)) header.fz-tb{display:none}
+body.core .fz-app:not(.tch) .fz-page > .cx-hero{min-height:calc(100vh - 150px); grid-template-rows:1fr auto; margin:0; padding-top:12px; box-sizing:border-box}
+body.core .fz-app:not(.tch) .cx-hero .cx-hl{align-self:center}
+body.core .fz-app:not(.tch) .cx-hero .cx-st{align-self:center; padding-bottom:0; gap:26px}
+body.core .fz-app:not(.tch) .cx-hero .cx-st b{font-size:40px}
+body.core .fz-app:not(.tch) .cx-hero .cx-dial{border-top:0; padding-top:22px; margin-bottom:6px}
+body.core .cx-hero .cx-b{height:52px; padding:0 26px; font-size:15px; border-radius:999px !important}
+body.core .cx-hero .cx-b.pri{box-shadow:0 10px 34px rgba(0,0,0,.35)}
+.cx-now{display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; margin-top:22px; max-width:620px; padding:12px 0 0; border-top:1px solid var(--cx-ln); font-size:14px; color:var(--tx2)}
+.cx-now b{font-weight:600; color:var(--tx); min-width:0}
+.cx-nk{font:700 13px var(--ui); letter-spacing:.12em; text-transform:uppercase; color:var(--acc)}
+.cx-now.late .cx-nk{color:var(--bad)}
+.cx-nl{all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 12px; border-radius:999px; border:1px solid var(--cx-gb); color:var(--tx); font:600 13px var(--ui); cursor:pointer}
+.cx-nl:hover{background:var(--cx-gl)} .cx-nl .ic{width:14px; height:14px}
+.cx-nall{margin-left:auto; color:var(--mute); border-color:transparent}
+#modal .cx-mnow{display:block; min-width:min(820px, 86vw)}
+body.core .fz-app:not(.tch) .cx-hero .cx-p{display:block; max-width:480px; font-size:17px}
+body.core .fz-app:not(.tch) .cx-hero .cx-dial button{font-size:15px; padding:10px 6px 8px}
+body.core .fz-app:not(.tch) .cx-hero .cx-dial button small{display:block; font-size:13px; margin-bottom:4px}
+body.core .fz-app:not(.tch) .cx-hero .cx-dial button.on{font-size:16px; font-weight:700}
+body.core .fz-app:not(.tch) .cx-hero .cx-dial button.on::before{top:auto; bottom:-8px}
+
+/* ---- 3.0.2: экзамен в два шага - выбранный вариант и «Ответить и дальше» ---- */
+body.core .fz-opt.pick{border-color:var(--tx) !important; background:var(--cx-gb) !important; color:var(--tx)}
+body.core .fz-opt.pick .lt{background:var(--tx); color:var(--bg); border-color:transparent}
+.fz-ansrow{display:flex; justify-content:flex-end; margin-top:16px}
+body.core .fz-ansgo{border-radius:999px !important; background:var(--tx); color:var(--bg); border-color:transparent; height:50px; padding:0 26px}
+body.core .fz-ansgo:disabled{opacity:.35}
+body.core .fz-ansgo kbd{background:transparent; color:inherit; opacity:.55; border:0}
+body.core .cx-nowb{position:relative; z-index:2; margin:4px 0 0 -4px}
+.cx-nall .ic{width:14px; height:14px}
+
+/* ---- 3.0.2: проектор - слайды «одна мысль на экран» ---- */
+#cx-sl{display:none}
+body.core.cx-proj.cx-slides #cx-sl{display:grid; grid-template-rows:auto 1fr auto; position:fixed; inset:0; z-index:58; padding:26px 46px 22px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 55%, transparent 0, var(--bg) 70%); color:var(--tx)}
+body.core.cx-proj.cx-slides #fz-core{opacity:.55 !important}
+body.core.cx-proj.cx-slides .cx-px, body.core.cx-proj.cx-slides .cx-pxs{display:none !important}
+.cx-slt{display:flex; align-items:center; gap:14px; font:700 14px var(--ui); letter-spacing:.14em; text-transform:uppercase; color:var(--acc)}
+.cx-slt .sp{flex:1} .cx-sln{color:var(--mute); letter-spacing:.04em}
+.cx-slt button{all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:999px; border:1px solid var(--cx-gb); color:var(--tx2); font:600 14px var(--ui); letter-spacing:0; text-transform:none}
+.cx-slt button:hover{background:var(--cx-gl); color:var(--tx)} .cx-slt .ic{width:16px; height:16px}
+.cx-slm{display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:0; text-align:center; gap:28px}
+.cx-slf{font-size:clamp(46px, 6.2vw, 120px); line-height:1.2; white-space:nowrap}
+.cx-slf .katex-display{overflow:visible !important}
+.cx-slf .katex-display{margin:0} .cx-slf .katex{font-size:1em}
+.cx-slb{max-width:min(1300px, 90vw); font-size:clamp(28px, 3vw, 54px); line-height:1.35; text-align:left}
+.cx-slb .nb{margin:0; border:0 !important; background:none !important; box-shadow:none !important; padding:0}
+.cx-slc{margin:0; font:600 clamp(18px, 1.7vw, 30px) var(--ui); color:var(--tx2)}
+.cx-slk{font:700 clamp(16px, 1.3vw, 22px) var(--ui); letter-spacing:.16em; text-transform:uppercase; color:var(--acc)}
+.cx-slh{margin:0; max-width:90vw; font:800 clamp(52px, 6.4vw, 120px)/1 var(--ui); letter-spacing:-.045em}
+.cx-slb2{position:relative; display:flex; justify-content:center; padding-top:14px; color:var(--mute); font-size:14px}
+.cx-slb2 i{position:absolute; left:0; top:0; height:2px; background:var(--acc); border-radius:2px; transition:width .25s}
+.cx-slb2::before{content:''; position:absolute; left:0; right:0; top:0; height:2px; background:var(--cx-ln)}
+.cx-pxs{display:none}
+body.core.cx-proj:not(.cx-slides) .cx-pxs{all:unset; display:inline-flex; align-items:center; gap:6px; position:fixed; z-index:60; top:14px; right:68px; height:40px; padding:0 14px; border-radius:10px; cursor:pointer; color:var(--tx2); background:var(--bg-84); font:600 14px var(--ui)}
+body.core.cx-proj:not(.cx-slides) .cx-pxs:hover{color:var(--tx)} .cx-pxs .ic{width:16px; height:16px}
+body.core.cx-proj.cx-slides #main{visibility:hidden; opacity:0 !important; pointer-events:none}
+body.core.cx-proj.cx-slides #cx-sl{background:radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 0, var(--bg) 75%)}
+body.core.cx-proj.cx-slides .cx-slb .nb{background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important}
+
+/* ---- 3.0.2: план занятия по минутам (слой преподавателя) ---- */
+body.core .fz-note .tn.cx-plan{border:0 !important; background:none !important; padding:6px 0 10px !important; border-top:1px solid var(--cx-ln) !important; border-bottom:1px solid var(--cx-ln) !important; border-radius:0 !important}
+body.core .fz-note .tn.cx-plan .tn-h{color:var(--acc)}
+.cx-plbar{display:flex; align-items:center; gap:12px; margin:2px 0 6px; font-size:15px}
+.cx-plbar b{font:800 20px var(--ui); letter-spacing:-.02em} .cx-plst{color:var(--mute); font-size:14px} .cx-plbar .sp{flex:1}
+body.core .fz-note .tn.cx-plan ul{list-style:none; margin:0; padding:0}
+body.core .fz-note .tn.cx-plan li.cx-pl{display:grid; grid-template-columns:64px 1fr; gap:14px; align-items:baseline; margin:0; padding:10px 12px; border-top:1px solid var(--cx-ln); border-radius:0}
+body.core .fz-note .tn.cx-plan li.cx-pl::before{display:none}
+.cx-plt{font:700 14px var(--ui); color:var(--mute); font-variant-numeric:tabular-nums}
+body.core .fz-note .tn.cx-plan li.past{opacity:.5}
+body.core .fz-note .tn.cx-plan li.now{background:linear-gradient(90deg, rgba(255,138,61,.16), transparent 80%); box-shadow:inset 2px 0 0 var(--acc)}
+body.core .fz-note .tn.cx-plan li.now .cx-plt{color:var(--acc)}
+
+/* ===== тренажёры по концепту: переключатель внизу, главное число крупно, без тёмных коробок ===== */
+.cx-simsw{position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex; gap:4px 26px; align-items:center; padding:12px max(64px, calc((100vw - 1240px) / 2)) 14px; border-top:1px solid var(--line); background:linear-gradient(to top, var(--bg) 70%, transparent); overflow-x:auto; scrollbar-width:none}
+.cx-simsw::-webkit-scrollbar{display:none}
+.cx-simsw button{border:0; background:none; padding:4px 0; font:600 14px var(--ui); color:var(--mute); white-space:nowrap; cursor:pointer; transition:color .15s}
+.cx-simsw button:hover{color:var(--tx)}
+.cx-simsw button.on{color:var(--tx); font-weight:800}
+.cx-simsw button.on::before{content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--hot); margin:0 8px 2px 0; vertical-align:middle}
+body.core.cx-simp .op{height:calc(100vh - 234px); min-height:400px}
+body.core.cx-simp .hp-fab{bottom:62px}
+
+body.core .op-res .op-nums > div:first-child{grid-column:1 / -1; flex-direction:column-reverse; align-items:flex-start; justify-content:flex-start; gap:0; margin:2px 0 4px}
+body.core .op-res .op-nums > div:first-child b{font:800 34px/1.05 var(--ui); letter-spacing:-.02em; color:var(--tx)}
+body.core .op-res .op-nums > div:first-child span{font-size:12.5px}
+body.core .op-side, body.core .op-res{background:transparent}
+/* РБМК: вид «Обзор» */
+body.core.rb-sumv .rb{background:transparent}
+body.core.rb-sumv .rb-top, body.core.rb-sumv .rb-ann{background:color-mix(in srgb, var(--bg) 70%, transparent)}
+.rb-sum{flex:1; min-height:0; position:relative; display:flex; flex-direction:column; justify-content:space-between; padding:18px 44px 22px}
+.rb-sum[hidden]{display:none}
+.rb-sl{width:min(460px, 42vw)}
+.rb-sk{font:800 12px var(--ui); letter-spacing:.16em; text-transform:uppercase; color:#5CB8FF; margin-bottom:10px}
+.rb-sbig{display:flex; align-items:baseline; gap:10px}
+.rb-sbig b{font:900 clamp(64px, 11vh, 112px)/.95 var(--ui); letter-spacing:-.04em; color:var(--tx)}
+.rb-sbig em{font:800 26px var(--ui); font-style:normal; color:var(--mute)}
+.rb-sl1{font:500 14px var(--ui); color:var(--mute); margin-top:6px}
+#rb-spark{display:block; width:100%; height:56px; margin:18px 0 14px; padding-bottom:12px; border-bottom:1px solid var(--line)}
+.rb-snums{display:grid; grid-template-columns:1fr 1fr; gap:16px 28px; margin-top:6px}
+.rb-snums div{display:flex; flex-direction:column}
+.rb-snums b{font:800 26px var(--ui); color:var(--tx)}
+.rb-snums span{font:500 13px var(--ui); color:var(--mute)}
+.rb-sst{display:flex; align-items:center; gap:8px; margin-top:18px; font:700 14px var(--ui); color:#4ADE80}
+.rb-sst i{width:8px; height:8px; border-radius:50%; background:currentColor; box-shadow:0 0 10px currentColor}
+.rb-sst.warn{color:#F5B83D} .rb-sst.bad{color:#FF5D6C}
+.rb-sbtn{align-self:flex-end; display:flex; gap:12px; margin-right:84px}
+.rb-sbtn .btn{border-radius:999px; padding:14px 22px; font-size:15px}
+.rb-saz{border:0; border-radius:999px; padding:14px 26px; font:800 15px var(--ui); color:#fff; background:#E5484D; cursor:pointer; box-shadow:0 6px 22px rgba(229,72,77,.3)}
+.rb-saz.open{animation:rbSazPulse 1s ease-in-out infinite}
+@keyframes rbSazPulse{50%{box-shadow:0 0 0 8px rgba(229,72,77,.25)}}
+[data-theme="light"] .rb-sk{color:#2F7FD0} [data-theme="light"] .rb-sst{color:#16A34A}
+/* «Класс сейчас»: кнопки и показ на проекторе */
+.cn-acts{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 4px}
+.cn-acts .btn{border-radius:999px}
+.cn-px{display:none !important}
+body.cn-proj .cn-px{display:inline-flex !important}
+body.cn-proj .fz-top, body.cn-proj .fz-cap, body.cn-proj .tch-menu, body.cn-proj .fz-nav, body.cn-proj .hp-fab, body.cn-proj .fz-side{display:none !important}
+body.cn-proj #main{position:fixed; inset:0; z-index:20; overflow:auto; padding:28px 48px; background:var(--bg); max-width:none}
+body.cn-proj .cn-acts .btn:not(.cn-px){display:none}
+/* меню РБМК с переключателем тренажёров внизу - компактнее, без прокрутки */
+body.core.cx-simp .rb-hero{padding:8px 12px; margin-bottom:10px}
+body.core.cx-simp .rb-hero .rb-art{width:118px}
+body.core.cx-simp .rb-hero .rb-autobtn{margin-top:6px}
+body.core.cx-simp .rb-shifts{gap:4px; margin-top:6px}
+body.core.cx-simp .rb-shc{padding:2px 12px}
+body.core.cx-simp .rb-shc .rb-shn{width:26px; height:26px}

@@ -47,10 +47,35 @@ await page.keyboard.press('Escape'); await W(300);
 ok(!(await page.evaluate(() => !!document.querySelector('.cx-ov'))), 'Esc не закрыл обзор темы');
 await page.evaluate(() => { PAGE = 'profile'; PTAB = 'look'; render(); }); await W(400);
 ok(await page.evaluate(() => document.querySelectorAll('.cx-look .cx-lrow').length >= 4), 'нет вкладки «Внешний вид»');
+ok(await page.evaluate(() => !!document.querySelector('.cx-look [data-v="sys"]') && !!document.querySelector('.cx-look [data-v="2"]')), 'нет «Как в Windows» или «Для проектора»');
+
+/* главная: тема крупно, строка «сейчас», «Все дела» открывает прежнюю главную */
+await page.evaluate(() => { PAGE = 'main'; CORE_NOW = false; render(); }); await W(400);
+ok(await page.isVisible('.cx-now'), 'нет строки «сейчас» на главной');
+ok(await noScroll(page), 'главная прокручивается');
+if (await page.isVisible('.cx-now [data-core-now="1"]')) { await page.click('.cx-now [data-core-now="1"]'); await W(300);
+  ok(await page.evaluate(() => CORE_NOW && !!document.querySelector('.cx-nowb')), '«Все дела» не открыли список дел');
+  await page.click('.cx-nowb'); await W(300); ok(await page.evaluate(() => !CORE_NOW), '«Курс» не вернул главную'); }
+
+/* тренажёры: переключатель внизу, главное число крупно */
+await page.evaluate(() => { PAGE = 'gas'; render(); }); await W(1500);
+ok(await page.evaluate(() => (document.querySelector('#cx-simsw button.on') || {}).textContent) === 'Газ в цилиндре', 'нет переключателя тренажёров внизу');
+ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.op-res .op-nums > div:first-child b')).fontSize) >= 28), 'главное число тренажёра не крупное');
+ok(await noScroll(page), 'тренажёр с переключателем прокручивается');
+await page.click('#cx-simsw [data-v="waves"]'); await W(1200);
+ok(await page.evaluate(() => PAGE === 'waves' && document.querySelector('#cx-simsw button.on').dataset.v === 'waves'), 'переключатель не открыл другой тренажёр');
+await page.evaluate(() => { PAGE = 'main'; render(); }); await W(200);
+ok(await page.evaluate(() => !document.getElementById('cx-simsw')), 'переключатель тренажёров остался вне тренажёров');
 
 /* пульт РБМК: мощность крупно */
 await page.evaluate(() => fzChunk('rbmk').then(() => rbStart('free'))); await W(1500);
 ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.rb-big > div:first-child b')).fontSize) >= 40), 'мощность РБМК не крупная');
+await page.keyboard.press('Enter'); await W(600);   // памятка смены
+ok(await page.isVisible('#rb-sumw') && /\d/.test(await page.textContent('#rb-sP')), 'РБМК: нет вида «Обзор»');
+await page.click('#rb-saz'); await W(200);
+ok(await page.evaluate(() => window.__rb.G.cover && !window.__rb.G.S.az), 'АЗ-5 в обзоре: первый щелчок должен открыть крышку');
+await page.click('#rb-saz'); await W(200); ok(await page.evaluate(() => window.__rb.G.S.az), 'АЗ-5 в обзоре не сработала');
+await page.click('[data-rb="view"][data-v="2d"]'); await W(200); ok(await page.isVisible('.rb-grid') && !(await page.isVisible('#rb-sumw')), 'вкладка 2D не открыла пульт');
 await page.evaluate(() => rbExit()); await W(300);
 
 /* сеть (демо): курсант зовёт преподавателя - у преподавателя загорается плитка в «Классе сейчас» */
@@ -67,6 +92,9 @@ await p2.evaluate(() => { TLAB = 'now'; render(); }); await p2.waitForTimeout(60
 ok(await p2.evaluate(() => [...document.querySelectorAll('.cn-t.help')].some(t => /Зовущий/.test(t.textContent) && /ЛР 8 · шаг 1/.test(t.textContent))), 'плитка курсанта не горит в «Классе сейчас»');
 ok(await p2.evaluate(() => !document.querySelector('.cn-demo')), 'при данных из сети показан демо-класс');
 ok(await noScroll(p2), '«Класс сейчас» прокручивается');
+await p2.click('.cn-acts [data-cn="proj"]'); await p2.waitForTimeout(300);
+ok(await p2.evaluate(() => document.body.classList.contains('cn-proj')) && await p2.isVisible('.cn-px'), '«Показать на проекторе» не включил показ');
+await p2.keyboard.press('Escape'); await p2.waitForTimeout(300); ok(await p2.evaluate(() => !document.body.classList.contains('cn-proj')), 'Esc не закрыл показ класса');
 // конспект у преподавателя: «Ученик / Преподаватель / На проектор»
 await p2.evaluate(() => { TLAB = 'knotes'; KNV = 't4'; render(); }); await p2.waitForTimeout(1200);
 const tn = () => p2.evaluate(() => [...document.querySelectorAll('.kn-tview .fz-note .tn')].filter(x => x.offsetHeight).length);

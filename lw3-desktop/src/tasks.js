@@ -351,7 +351,7 @@ function tkScreen() {
     chip(M.lBad ? 'bad' : M.LV.some(x => x.st === 'ok') ? 'ok' : 'w', M.lBad ? 'Решение: есть ошибки' : M.LV.some(x => x.st === 'ok') ? 'Решение ✓' : 'Решение: нет проверенных строк'), M.AV ? chip(M.aOk ? 'ok' : 'bad', M.aOk ? 'Ответ ✓' : 'Ответ неверный') : chip('w', 'Ответ проверяется при сдаче')].join('') : '';
   const hints = T.hints.map((h, i) => i < W.hints ? `<div class="tk-hint open"><span class="n">${i + 1}</span><div>${esc(h)}</div></div>`
     : `<button class="tk-hint tk-hl" data-tk="hint" ${ro || i > W.hints ? 'disabled' : ''}><span class="n">${i + 1}</span><div>${['Какой закон применить', 'Какие формулы', 'Как довести до ответа'][i]}<small>${ro ? 'не использована' : i === W.hints ? 'открыть — оценка снизится на 1 балл' : 'сначала откройте предыдущую'}</small></div></button>`).join('');
-  const res = ro ? tkGrade(M, W) : null;
+  const res = ro ? tkGrade(M, W) : null, cx = typeof coreOn === 'function' && coreOn();
   return `<div class="tk-top"><div><div class="tk-crumb"><button class="lnk" data-tk="back">${ic('chevron-left')} Практические занятия</button> · ${esc(tp.t)} · Задача ${no} из ${list.length}</div><h1>${esc(T.title)}</h1></div><span class="sp"></span>
       ${calcBtn('ghost')}${typeof simTryBtns === 'function' ? simTryBtns(T.topic === 1 && T.sec && !/жидкост/i.test(T.sec) ? 0 : T.topic, 'btn ghost') : ''}<span class="tk-chip">Вариант <b>${V.no}</b></span>${W.att > 1 ? `<span class="tk-chip">Попытка <b>${W.att}</b></span>` : ''}${ro ? '' : `<span class="tk-chip">Проверок осталось <b>${TK_CHECKS - W.checks}</b></span>`}${!ro && W.hints ? `<span class="tk-chip acc">Оценка не выше <b>${tkCap(W)}</b></span>` : ''}</div>
     ${ro ? `<section class="tk-result g${W.grade}"><div class="tk-grade">«${W.grade}»</div><div><b>Решение сдано ${new Date(W.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</b><p>${res.why.length ? esc(res.why.join('; ')) : 'Всё решено верно, без подсказок.'}</p></div><span class="sp"></span>
@@ -359,8 +359,10 @@ function tkScreen() {
     <div class="tk-grid2">
       <div class="tk-colL">
         <section class="tk-card2"><h3>Условие</h3><div class="tk-cond">${tkText(V)}</div>${T.fig ? `<div class="tk-fig">${TK_FIG[T.fig]}</div>` : ''}${T.img ? `<div class="tk-fig tk-img"><img src="${T.img}" alt="Рисунок к задаче" draggable="false"></div>` : ''}</section>
-        <section class="tk-card2"><h3>Справочник</h3>${tkRef(V)}</section>
-        <section class="tk-card2"><h3>Подсказки</h3>${hints}</section>
+        ${cx ? `<section class="tk-card2 cx-tkhp"><h3><img src="img/hp/mascot.webp" alt="" draggable="false">Помощник</h3>${hints}</section>
+        <section class="tk-card2 cx-tkdash"><h3>Решено в теме <b>${list.filter(t => { const w = tkWork(t.id); return w && w.done && w.grade >= 3; }).length} из ${list.length}</b></h3><div class="cx-dash">${list.map((t, i) => { const w = tkWork(t.id); return `<i class="${t === T ? 'cur' : w && w.done ? (w.grade >= 3 ? 'ok' : 'bad') : w ? 'go' : ''}" title="Задача ${i + 1}${w && w.done ? ': «' + w.grade + '»' : ''}"></i>`; }).join('')}</div><p class="tk-mute">Решение проверяет программа. Считаете вы.</p></section>
+        <section class="tk-card2"><h3>Справочник</h3>${tkRef(V)}</section>` : `<section class="tk-card2"><h3>Справочник</h3>${tkRef(V)}</section>
+        <section class="tk-card2"><h3>Подсказки</h3>${hints}</section>`}
         ${ro ? `<section class="tk-card2"><h3>Эталонное решение</h3>${T.sol.map(s => `<div class="tk-solr">${tkTex(s)}</div>`).join('')}
           <div class="tk-solr">${Object.values(V.Q).filter(d => d.role === 'find').map(d => tkTex(`${d.s[0]} = ${fmShow(d.si / (unTry(d.u) || { f: 1 }).f, 3).replace(/·10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (m, e) => '·10^' + e.split('').map(c => FM_SUP[c]).join(''))} ${d.u}`)).join('<br>')}</div></section>` : ''}
       </div>

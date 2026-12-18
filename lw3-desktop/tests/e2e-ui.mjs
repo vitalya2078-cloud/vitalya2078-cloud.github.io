@@ -14,6 +14,7 @@ await page.fill('#np-fio', 'Проверкин Пётр Петрович'); awai
 await page.click('[data-d="register"]'); await W(200); must(await page.evaluate(() => SCREEN === 'home' && !profiles().length), 'регистрация прошла без согласия с лицензионным соглашением');
 await page.click('.fz-eula-ok [data-fz="eula"]'); await W(200); must((await page.locator('.fz-eula h4').count()) >= 8, 'нет текста лицензионного соглашения'); await page.keyboard.press('Escape'); await W(150);
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(400); await page.keyboard.press('Escape'); await W(800);
+await page.evaluate(() => { if (typeof CORE_NOW !== 'undefined') { CORE_NOW = true; render(); } }); await W(200);   // «Ядро» 3.0.2: прежняя главная - вид «Все дела»
 // главная: блоки, вопрос дня, перевод единиц
 must(await page.locator('.fz-widgets .fz-w').count() >= 1 && await page.locator('.fz-now').count() === 1, 'на главной нет «Что делать сейчас» и «Вопроса дня»');
 await page.click('.fz-wqo button >> nth=0'); await W(200); must(await page.locator('.fz-wq .fz-verdict').count() === 1, 'вопрос дня не проверяется');

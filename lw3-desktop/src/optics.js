@@ -72,7 +72,7 @@ function opScreen(c) {
 }
 
 /* ---------- рисование ---------- */
-function opCss() { const st = getComputedStyle(document.documentElement), g = k => st.getPropertyValue(k).trim(); return { tx: g('--tx'), mute: g('--mute'), line: g('--line'), acc: g('--hot'), cold: g('--cold'), ok: g('--ok'), panel: g('--panel'), panel2: g('--panel2'), vio: '#9B7BFF', dark: document.documentElement.dataset.theme !== 'light' }; }
+function opCss() { const st = getComputedStyle(document.documentElement), g = k => st.getPropertyValue(k).trim(); return { tx: g('--tx'), mute: g('--mute'), line: g('--line'), acc: g('--hot'), cold: g('--cold'), ok: g('--ok'), panel: g('--sim-panel') || g('--panel'), panel2: g('--sim-panel2') || g('--panel2'), vio: '#9B7BFF', dark: document.documentElement.dataset.theme !== 'light' }; }
 function opCanvas() {
   const cv = document.getElementById('op-cv'); if (!cv) return null;
   const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));

@@ -174,7 +174,7 @@ must(await E(() => TQ.ids.length === 30 && new Set(TQ.ids).size === 30 && TQ.ids
 // время на вопрос вышло — вопрос не засчитан, сам переходит к следующему
 await E(() => { TQ.deadline = Date.now() - 1; }); await page.waitForFunction(() => TQ.i === 1, null, { timeout: 5000 });
 must(await E(() => TQ.ans[TQ.ids[0]].late && !TQ.ans[TQ.ids[0]].ok), 'экзамен: просроченный вопрос засчитан');
-for (let i = 1; i < 30; i++) { const a = await E(() => (TQ.i % 4 ? tCur().a : tCur().x[0])); await clickOpt(a); }
+for (let i = 1; i < 30; i++) { const a = await E(() => (TQ.i % 4 ? tCur().a : tCur().x[0])); await clickOpt(a); if (await page.locator('.fz-ansgo').count()) await page.click('.fz-ansgo'); }   // «Ядро» 3.0.2: выбрать, затем «Ответить и дальше»
 await page.waitForSelector('.fz-res'); await shot(page, 'exam-result');
 const ex = await E(() => tsLoad().att[0]); must(ex.n === 30 && ex.right === 22 && ex.score === 73 && ex.grade === 3, `экзамен: неверный подсчёт (${ex.right} верно, ${ex.score} баллов, «${ex.grade}»)`);
 const [dlx] = await Promise.all([page.waitForEvent('download'), page.click('[data-fz="examfile"]')]); const fx = path.join(SHOTS || '/tmp', 'exam.lw3'); await dlx.saveAs(fx);

@@ -74,6 +74,7 @@ function l2Draw() {
   // фон — стена лаборатории
   let g; const bgi = L2_BG && L2_BG.complete && L2_BG.naturalWidth ? L2_BG : null;
   if (bgi) { const hh = bgi.naturalHeight * 580 / bgi.naturalWidth, y0 = 432 - (bgi.edge ?? 1) * hh; c.fillStyle = bgi.top || '#0F2237'; c.fillRect(0, 0, 580, 452); c.drawImage(bgi, 0, y0, 580, hh); }
+  else if ((window.FZ_CORE === true)) c.clearRect(0, 0, 580, 452);   // вид «Ядро» программы: приборы на чистом фоне
   else { g = c.createLinearGradient(0, 0, 0, 452); g.addColorStop(0, '#16263C'); g.addColorStop(1, '#0E1A2B'); c.fillStyle = g; c.fillRect(0, 0, 580, 452);
   c.fillStyle = 'rgba(255,255,255,.025)'; for (let x = 0; x < 580; x += 24) c.fillRect(x, 0, 1, 452); }
   // основание с винтами

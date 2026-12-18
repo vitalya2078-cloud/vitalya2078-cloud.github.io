@@ -157,6 +157,7 @@ async function netSync(force) {
     }
     netLocSet('cache', { users, jrn, kn, pl, asg, qf, at: NET.at });
     if (orgCh) { const a = document.activeElement; if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); }
+    netCmds();
     if (changed || first) netRefresh(); else netBadges();
   } catch (e) {
     const was = NET.on; NET.on = false; NET.err = ''; if (was) netRefresh();
@@ -231,11 +232,16 @@ function netOffCard(what) {
     <p>${t ? 'Пока сети нет, всё, что вы выставляете, сохраняется на этом компьютере и уйдёт ' + who('dp') + ' автоматически, как только сеть появится.' : 'Пока сети нет, показана последняя полученная копия.'}
     ${NET.lanErr ? `${esc(NET.lanErr.replace(/^Error:\s*/, ''))}. Обычно помогает перезапуск программы; если не помогло - сообщите в ИТ-отдел, что программе нужны порты UDP 47321 и TCP 47322.` : NET.lan ? 'Сейчас программа не видит других компьютеров с Физпрактикумом. Проверьте сетевой кабель или Wi-Fi ' + orgW('g') + '; при первом запуске Windows может спросить разрешение для сети - нужно разрешить для частной сети.' : (t ? 'На этом компьютере обмен по сети ' + orgW('g') + ' не настроен: работы ' + who('gp') + ' принимайте файлами, журнал можно выгрузить в Excel.' : 'На этом компьютере обмен по сети ' + orgW('g') + ' не настроен: результаты сдаются преподавателю файлом.')}</p></div></section>`;
 }
+// 3.0.2 (концепт): журнал можно смотреть оценками «2»-«5» - баллы видны в подсказке; хранится всё так же в баллах
+const netFive = () => { try { return localStorage.getItem('fz-nj-five') === '1'; } catch (e) { return false; } };
 const netChip = (m, col) => {
   const d = netDebt(col, m), s = m && m.s != null && m.s !== '' ? +m.s : null;
   if (s == null) return d ? `<span class="nj-c late">долг</span>` : `<span class="nj-c none">·</span>`;
-  return `<span class="nj-c g${netGrade(s)}${d ? ' debt' : ''}">${s}</span>`;
+  return netFive() ? `<span class="nj-c g${netGrade(s)}${d ? ' debt' : ''}" title="${s} баллов">${netGrade(s)}</span>` : `<span class="nj-c g${netGrade(s)}${d ? ' debt' : ''}">${s}</span>`;
 };
+const netAvgTx = (J, key, st) => { if (st.avg == null) return null; if (!netFive()) return st.avg; const row = J.marks[key] || {}, g = J.cols.map(c => row[c.uid]).filter(m => m && m.s != null && m.s !== '').map(m => netGrade(+m.s));
+  return g.length ? (g.reduce((a, b) => a + b, 0) / g.length).toFixed(1).replace('.', ',') : null; };
+const netFiveSeg = () => `<div class="nt-seg nj-five" title="Как показывать оценки в журнале"><button class="${netFive() ? '' : 'on'}" data-n="five" data-v="0">Баллы</button><button class="${netFive() ? 'on' : ''}" data-n="five" data-v="1">Оценки</button></div>`;
 
 /* ---------- журнал: курсант ---------- */
 let NJ = { sort: 'fio', dir: 1, mine: false, cell: null };
@@ -254,7 +260,7 @@ function netTable(J, o = {}) {
     <tbody>${rows.map((r, i) => { const st = netRowStat(J, r.key), mine = me && me.key === r.key, row = J.marks[r.key] || {};
       return `<tr class="${mine ? 'me' : ''} ${st.debts.length ? 'hasdebt' : ''}"><td class="nj-n">${i + 1}</td><td class="nj-fio">${esc(r.fio)}${mine ? ' <em>вы</em>' : ''}</td>
         ${J.cols.map(c => `<td><button class="nj-cell" data-n="cell" data-k="${esc(r.key)}" data-c="${c.uid}">${netChip(row[c.uid], c)}</button></td>`).join('')}
-        <td class="nj-avg">${st.avg == null ? '<span class="mute">-</span>' : `<b class="g${netGrade(st.avg)}">${st.avg}</b>`}</td><td class="nj-dc">${st.debts.length ? `<span class="nj-dn">${st.debts.length}</span>` : '<span class="mute">-</span>'}</td></tr>`; }).join('')}</tbody></table></section>`;
+        <td class="nj-avg">${st.avg == null ? '<span class="mute">-</span>' : `<b class="g${netGrade(st.avg)}" title="${st.avg} баллов">${netAvgTx(J, r.key, st)}</b>`}</td><td class="nj-dc">${st.debts.length ? `<span class="nj-dn">${st.debts.length}</span>` : '<span class="mute">-</span>'}</td></tr>`; }).join('')}</tbody></table></section>`;
 }
 function pgJournal() {
   netKick();
@@ -269,6 +275,7 @@ function pgJournal() {
       <div class="nj-t ${debts.length ? 'bad' : 'ok'}"><span>Задолженности</span><b>${debts.length}</b><small>${debts.length ? 'нужно закрыть' : 'нет - так держать'}</small></div>
       <div class="nj-t"><span>Последняя оценка</span><b class="${last ? 'g' + netGrade(+last.m.s) : ''}">${last ? last.m.s : '-'}</b><small>${last ? esc(last.c.title) + (last.m.why ? ' · ' + esc(last.m.why) : '') : 'пока нет'}</small></div></div>
     ${debts.length ? `<section class="nj-debts"><h3>${ic('flag')} Что нужно закрыть</h3>${debts.map(({ c, m }) => `<button class="nj-db" data-n="cell" data-k="${esc(me.key)}" data-c="${c.uid}"><b>${esc(c.title)}</b><span>${m && m.s != null && m.s !== '' ? `${m.s} баллов - нужно не меньше 60` : `не сдано, срок был ${c.due.split('-').reverse().join('.')}`}</span>${m && m.why ? `<small>${esc(m.why)}</small>` : ''}</button>`).join('')}</section>` : ''}
+    <div class="nj-bar">${netFiveSeg()}</div>
     ${netTable(J, { rows, empty: 'В журнале пока нет оценок', emptySub: 'Когда преподаватель выставит баллы, они появятся здесь сами.' })}
     ${!J.open ? '<p class="mute small">Преподаватель включил режим, в котором видны только ваши оценки.</p>' : ''}`;
 }
@@ -303,7 +310,7 @@ function vTeacherGrades() {
   const mine = J.cols.filter(c => c.uid.startsWith(me.id + ':')).length, debtors = J.rows.filter(r => netRowStat(J, r.key).debts.length).length;
   ui.main.innerHTML = `<div class="head"><div><h1>Журнал успеваемости</h1><p class="mute">Баллы 0-100 по шкале ${orgW('g')}: до 60 - «2», 60-74 - «3», 75-89 - «4», 90-100 - «5». ${who('np', 1)} видят журнал ${grpG('своего класса', 'своей группы')} в программе, как только компьютер в сети ${orgW('g')}.</p></div><div class="sp"></div>${netStatus()}</div>
     ${netOffCard('Журнал')}${NET.err ? `<section class="nt-warn">${ic('circle-help')} ${esc(NET.err)}</section>` : ''}
-    <div class="nj-bar"><div class="nj-gs">${gs.map(g => `<button class="${g === NJG ? 'on' : ''}" data-n="grp" data-v="${esc(g)}">${esc(g)}</button>`).join('')}<button class="nj-addg" data-n="addgrp" title="Добавить ${grpW('a')}">${ic('plus')} ${grpW('n', 1)}</button></div><span class="sp"></span>
+    <div class="nj-bar">${netFiveSeg()}<div class="nj-gs">${gs.map(g => `<button class="${g === NJG ? 'on' : ''}" data-n="grp" data-v="${esc(g)}">${esc(g)}</button>`).join('')}<button class="nj-addg" data-n="addgrp" title="Добавить ${grpW('a')}">${ic('plus')} ${grpW('n', 1)}</button></div><span class="sp"></span>
       ${NJG ? `<label class="nj-open"><input type="checkbox" data-n="open" ${tj.open ? 'checked' : ''}> ${who('np', 1)} видят оценки ${grpG('всего класса', 'всей группы')}</label>
       <button class="btn line" data-n="addst">${ic('user')} ${who('n', 1)}</button><button class="btn" data-n="col" data-v="">${ic('plus')} Колонка</button>` : ''}</div>
     ${NJG ? `<div class="nj-mini"><span>${nPl(J.rows.length, who('n'), who('g'), who('gp'))}</span><span>${nPl(J.cols.length, 'колонка', 'колонки', 'колонок')}${J.cols.length !== mine ? ` (ваших ${mine})` : ''}</span><span class="${debtors ? 'bad' : ''}">${debtors ? `${ic('flag')} с задолженностями: ${debtors}` : 'задолженностей нет'}</span></div>
@@ -438,6 +445,7 @@ document.addEventListener('click', e => {
   switch (b.dataset.n) {
     case 'sort': NJ.dir = NJ.sort === v ? -NJ.dir : (v === 'fio' ? 1 : -1); NJ.sort = v; render(); break;
     case 'mine': NJ.mine = v === '1'; render(); break;
+    case 'five': try { localStorage.setItem('fz-nj-five', v === '1' ? '1' : '0'); } catch (e) {} render(); break;
     case 'cell': if (SCREEN === 'teacher') netEditCell(k, c); else netCellInfo(netClass(netMe().group), k, c); break;
     case 'grp': NJG = v; render(); break;
     case 'addgrp': netPrompt('Номер ' + grpW('g'), '', g => { g = netGroup(g); if (!g) return; NJG = g; const j = netTJ(g); netTJSave(j); render(); }); break;
@@ -501,3 +509,14 @@ document.addEventListener('click', e => {
   if (typeof toast === 'function') toast(NET_HELP ? 'Преподаватель увидит, что Вы просите помощи.' : 'Вызов отменён.', 'ok');
   b.outerHTML = netHelpBtn(); if (!NETBUSY) netSync();
 }, true);
+
+/* 3.0.2: курсант - сообщение преподавателя группе всплывает на экране; команда «Остановить экзамен» завершает идущий экзамен */
+function netCmds() {
+  const me = netMe(); if (!me || me.role !== 's' || !me.group) return;
+  const room = 'g:' + me.group.toLowerCase(), seen = netLoc('seen:' + me.id, {}), now = Date.now(); let ch = false;
+  for (const u of Object.values(NET.users)) { if (u.role !== 't') continue;
+    for (const m of u.msgs || []) { if (m.to !== room || seen[m.id]) continue; seen[m.id] = 1; ch = true; const ts = Date.parse(m.ts) || 0; if (now - ts > 15 * 60000) continue;
+      if (m.cmd === 'stopexam') { if (typeof SCREEN !== 'undefined' && SCREEN === 'test' && typeof TQ !== 'undefined' && TQ && TQ.kind === 'exam' && !TQ.done && ts > (TQ.start || 0)) { toast(`${ic('circle-x')} ${esc(m.t)}`, 'bad'); tFinish(); } }
+      else toast(`${ic('message-square-text')} <b>${esc(u.fio)}:</b> ${esc(m.t)}`); } }
+  if (ch) { const k = Object.keys(seen); if (k.length > 400) k.slice(0, k.length - 400).forEach(x => delete seen[x]); netLocSet('seen:' + me.id, seen); }
+}

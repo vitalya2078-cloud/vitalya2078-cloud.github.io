@@ -41,6 +41,7 @@ const rep = await page.evaluate(() => tReportHtml('103')); ok(/Итоговый 
 await page.evaluate(() => { SCREEN = 'home'; render(); }); await W(300);
 await page.fill('#np-fio', 'Первов Пётр Петрович'); await page.fill('#np-group', '103'); await page.fill('#np-pw', '1234'); await page.fill('#np-pw2', '1234');
 await page.check('#np-eula'); await page.click('[data-d="register"]'); await W(600); await page.keyboard.press('Escape'); await W(300);
+await page.evaluate(() => { if (typeof CORE_NOW !== 'undefined') { CORE_NOW = true; render(); } }); await W(200);   // «Ядро» 3.0.2: прежняя главная - вид «Все дела»
 // цвета: основной - тёмная морская волна (с 2.24), терракотовый - только главная кнопка; фон-картинка только на главной; без стекла
 const col = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return { acc: s.getPropertyValue('--acc').trim(), hot: s.getPropertyValue('--hot').trim() }; });
 ok(/^#C2410C$/i.test(col.acc) && col.hot, 'основной цвет не оранжевый (2.24.1, светлая тема): ' + JSON.stringify(col));

@@ -44,6 +44,8 @@ function cnowHtml() {
       <div class="cn-tx"><b>${esc(fltShortN(r.fio))}</b><span>${esc(a)}</span>${h ? `<em>${ic('hand')} просит помощи</em>` : b ? `<small>${esc(b)}</small>` : ''}</div>${h ? `<i class="cn-m">${mins ? mins + ' мин' : 'сейчас'}</i>` : ''}</div>`; };
   return `<div class="head"><div><h1>${R.length && !all.demo ? `${grpW('n', 1)} сейчас` : 'Класс сейчас'}</h1><p class="mute">Плитка - один ${who('n')}: где он сейчас и сколько прошёл. Кнопка «Позвать» в работе зажигает плитку.</p></div></div>
     ${groups.length > 1 && !all.demo ? `<div class="ttabs mb"><button data-t="jgroup" data-v="" class="${TJG ? '' : 'on'}">Все ${grpW('np')}</button>${groups.map(g => `<button data-t="jgroup" data-v="${esc(g)}" class="${TJG === g ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>` : ''}
+    <div class="cn-acts"><button class="btn line" data-cn="msg">${ic('message-square-text')} Сообщение ${grpW('d')}</button><button class="btn line" data-cn="proj">${ic('presentation')} Показать на проекторе</button>
+      <button class="btn line cn-stop" data-cn="stop" ${ex || all.demo ? '' : 'disabled title="Сейчас никто не на экзамене"'}>${ic('circle-x')} Остановить экзамен${ex ? ` · ${ex}` : ''}</button><button class="btn line cn-px" data-cn="unproj">${ic('x')} Выйти из показа ${kbd('Esc')}</button></div>
     ${all.demo ? `<p class="cn-demo">${ic('sparkles')} Демо: так будет выглядеть ${grpW('n')}, когда ${who('np')} работают в сети училища.</p>` : ''}
     <div class="cn-wrap"><div class="cn-grid">${R.map(tile).join('') || `<p class="mute">Пока никого нет.</p>`}</div>
       <aside class="cn-side">
@@ -61,3 +63,36 @@ function vTeacherNow() {
 }
 const _cnowVTL = vTeacherLab;
 vTeacherLab = function () { if (TLAB === 'now') return vTeacherNow(); return _cnowVTL.apply(this, arguments); };
+
+/* ---- 3.0.2 (концепт): «Сообщение группе», «Показать на проекторе», «Остановить экзамен» ----
+   Сообщение и остановка уходят в чат группы (комната g:<группа>) в своём файле преподавателя: курсанты видят его как сообщение,
+   а команда stopexam завершает идущий экзамен (засчитывается то, на что успели ответить) - net.js, netCmds(). */
+function cnowGroups() {   // кому: выбранная вкладка или группы тех, кто сейчас в сети
+  if (TJG) return [TJG];
+  const R = cnowRows(); if (R.demo) return [];
+  const on = [...new Set(R.rows.filter(r => r.on && r.group).map(r => r.group))]; return on.length ? on : [...new Set(R.rows.map(r => r.group).filter(Boolean))];
+}
+function cnowSend(t, cmd) {
+  const me = typeof netMe === 'function' ? netMe() : null, G = cnowGroups(); if (!me || !G.length) return 0;
+  const ms = netLoc('msgs:' + me.id, []), ts = new Date().toISOString();
+  G.forEach(g => ms.push(Object.assign({ id: netId(Date.now() + g + t), to: 'g:' + g.toLowerCase(), t: t.slice(0, 2000), ts }, cmd ? { cmd } : {})));
+  netLocSet('msgs:' + me.id, ms.slice(-300)); netLocSet('dirty', true); netSync(); return G.length;
+}
+function cnowProj(on) { document.body.classList.toggle('cn-proj', !!on); }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-cn]'); if (!b) return;
+  const demo = cnowRows().demo, G = cnowGroups(), to = G.length ? G.join(', ') : '';
+  switch (b.dataset.cn) {
+    case 'proj': cnowProj(true); break;
+    case 'unproj': cnowProj(false); break;
+    case 'msg': modal(`Сообщение ${grpW('d')}${to ? ' ' + esc(to) : ''}`, `<div class="nj-ed"><label>${demo ? 'Демо: сообщение никуда не уйдёт - сети нет.' : `Придёт в чат ${grpW('g')} и всплывёт у каждого на экране.`}<textarea id="cn-mt" rows="4" maxlength="600" placeholder="Например: через 5 минут сдаём отчёты"></textarea></label></div>`,
+      `<button class="btn" data-cn="msgok">${ic('check')} Отправить</button>`); setTimeout(() => { const i = $('#cn-mt'); if (i) i.focus(); }, 0); break;
+    case 'msgok': { const t = ($('#cn-mt') || {}).value || ''; if (!t.trim()) return; closeModal();
+      if (demo) { toast('Демо: в сети никого нет, сообщение не отправлено.'); break; }
+      const n = cnowSend(t.trim()); toast(n ? `${ic('check')} Отправлено: ${esc(to)}` : 'Некому отправить: нет групп в сети.', n ? '' : 'bad'); break; }
+    case 'stop': fzAsk(`Экзамен закончится у всех ${who('gp')}${to ? ' ' + grpW('g') + ' ' + esc(to) : ''}, кто сейчас его сдаёт. Засчитается то, на что они успели ответить.`, () => {
+        if (demo) { toast('Демо: в сети никого нет.'); return; }
+        const n = cnowSend('Преподаватель остановил экзамен. Засчитаны ответы, которые вы успели дать.', 'stopexam'); toast(n ? `${ic('check')} Команда отправлена - экзамен остановится в течение минуты` : 'Некому отправить.', n ? '' : 'bad'); }, { title: 'Остановить экзамен?', yes: 'Остановить' }); break;
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('cn-proj')) { e.preventDefault(); e.stopImmediatePropagation(); cnowProj(false); } }, true);

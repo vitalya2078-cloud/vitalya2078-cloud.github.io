@@ -29,7 +29,7 @@ const firstId = await page.evaluate(() => profiles().find(p => p.fio.startsWith(
 must(await page.evaluate(id => Object.keys(localStorage).filter(k => k.includes(id)).length, firstId) >= 2, 'у первого нет сохранённых данных');
 
 // 1. окно входа: без выбранной записи ссылки нет, после выбора — есть
-await page.click('[data-d="atab"][data-v="in"]'); await W(150);
+await page.evaluate(() => { AUTH = 'in'; render(); }); await W(150);   // «Ядро» 3.0.2: вкладок нет, учётные записи - кружками
 must(await page.locator('[data-d="acc-del"]').count() === 0, 'ссылка удаления видна без выбранной учётной записи');
 await page.click(`[data-d="acc"][data-v="${firstId}"]`); await W(150);
 must(await page.locator('[data-d="acc-del"]').count() === 1, 'на окне входа нет «Удалить эту учётную запись»');

@@ -219,14 +219,17 @@ function fzCapW() { const c = document.querySelector('.fz-cap'); if (c) document
 function fzActs() {
   const box = document.querySelector('.fz-acts'), dock = document.querySelector('.fz-page .fz-dock'); if (!box) return;
   box.innerHTML = ''; box.hidden = !dock; if (!dock) return;
+  const keep = typeof coreOn === 'function' && coreOn() && !document.querySelector('.fz-app.tch'); if (keep) box.hidden = true;
   const hdr = document.querySelector('header.fz-tb');
   dock.querySelectorAll('button').forEach(b => {
     const t = b.textContent.replace(/\s+/g, ' ').trim();
     if (b.dataset.tk === 'back' && hdr) { b.className = 'fz-back'; b.title = t; b.innerHTML = ic('chevron-left') + `<span>${esc(t)}</span>`; hdr.prepend(b); return; }
+    if (keep) return;   // «Ядро»: кнопки задачи - с подписями под листом (как в концепте), не значками в верхней строке
     const i = b.querySelector('.ic'); b.dataset.tip = t; b.setAttribute('aria-label', t);
     b.className = 'fz-ab' + (/\bbtn\b/.test(b.className) && !/\b(line|ghost)\b/.test(b.className) ? ' pri' : '');
     b.innerHTML = i ? i.outerHTML : ic('check'); box.appendChild(b);
   });
+  if (keep) { dock.classList.add('cx-dockin'); return; }
   dock.remove();
 }
 function fzRailAfter() {
@@ -392,7 +395,7 @@ function pgProfile() {
       <button class="btn" data-d="pf-pw">${ic('lock')} Сменить пароль</button><p class="fz-msg" id="pf-msg"></p></div></section></div><div class="fz-pccol"><section class="fz-tile"><h2>${ic('message-circle')} Помощник и экран</h2>
       <label class="fz-eula-ok"><input type="checkbox" id="pf-hp" ${hpHints() ? 'checked' : ''}><span>Подсказки по месту: буква в формуле, «Объяснить», «Почему?»</span></label>
       <label class="fz-eula-ok"><input type="checkbox" id="pf-lite" ${fzLite() ? 'checked' : ''}><span>Лёгкий режим: без анимаций${fzWeak() ? ' (включён сам: компьютер слабый)' : ''}</span></label>
-      <label class="fz-eula-ok"><input type="checkbox" id="pf-big" ${lsGet('fz-big', '') === '1' ? 'checked' : ''}><span>Крупный текст: конспекты, вопросы, задачи, Помощник</span></label>
+      <label class="fz-eula-ok"><input type="checkbox" id="pf-big" ${/^[12]$/.test(lsGet('fz-big', '')) ? 'checked' : ''}><span>Крупный текст: конспекты, вопросы, задачи, Помощник</span></label>
       <label class="fz-eula-ok"><input type="checkbox" id="pf-hc" ${lsGet('fz-hc', '') === '1' ? 'checked' : ''}><span>Контраст для проектора: темнее текст, чётче рамки</span></label></section>
     <section class="fz-tile fz-dangert"><h2>${ic('trash-2')} Удаление учётной записи</h2><p>Вместе со всеми работами и результатами. Понадобится пароль.</p>
       <div class="fz-form"><button class="btn fz-danger" data-d="acc-del" data-v="${p.id}">${ic('trash-2')} Удалить учётную запись</button></div></section></div></div>`;

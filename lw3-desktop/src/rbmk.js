@@ -145,7 +145,7 @@ function vRbmk() {
     <header class="rb-top">
       <button class="btn line" data-rb="exit">${ic('chevron-left')} Выйти</button>
       <div class="rb-tt"><b>Пульт РБМК-1000 · 4-й энергоблок</b><small>${esc(title)}</small></div>
-      <div class="rb-tabs" role="tablist"><button data-rb="view" data-v="2d" class="on" title="Пульт (V)">${ic('sliders-horizontal')} 2D</button><button data-rb="view" data-v="3d" title="3D-вид (V)">${ic('box')} 3D</button><button data-rb="view" data-v="elec" title="Электрическая часть (E)">${ic('zap')} Электрика</button><button data-rb="view" data-v="task" title="Задача, способы, риски (T)">${ic('list-checks')} Задача</button></div>
+      <div class="rb-tabs" role="tablist">${rbSumOn() ? `<button data-rb="view" data-v="sum" title="Обзор: главное крупно">${ic('gauge')} Обзор</button>` : ''}<button data-rb="view" data-v="2d" class="on" title="Пульт (V)">${ic('sliders-horizontal')} 2D</button><button data-rb="view" data-v="3d" title="3D-вид (V)">${ic('box')} 3D</button><button data-rb="view" data-v="elec" title="Электрическая часть (E)">${ic('zap')} Электрика</button><button data-rb="view" data-v="task" title="Задача, способы, риски (T)">${ic('list-checks')} Задача</button></div>
       <div class="rb-clock"><small>Время</small><b id="rb-clock">--:--</b></div>
       <div class="rb-goal"><small>Задание</small><b id="rb-goal"></b><i id="rb-prog"><s></s></i></div>
       <div class="rb-score"><small>Оценка</small><b id="rb-score">—</b></div>
@@ -214,13 +214,14 @@ function vRbmk() {
         <div class="rb-3dinfo" id="rb-3dinfo"></div>
         <div class="r3-opts"><button class="btn line ${r3LblOn() ? 'on' : ''}" data-rb="r3lbl" id="r3-lblb">${ic('tag')} Подписи</button><button class="btn line" data-rb="r3q" id="r3-qb">${ic('gauge')} ${R3Q() === 'low' ? 'Качество: простое' : 'Качество: высокое'}</button></div>
         <p class="mute small">Мышь — вращать, колесо — приблизить. Стержни: W/S, A/D. Подсказки: L.</p></div></div>
+    ${rbSumOn() ? rbSumHtml() : ''}
     <div class="rb-taskw" id="rb-taskw" hidden></div>
     <div class="rb-elecw" id="rb-elecw" hidden></div>
     <div class="rb-hint" id="rb-hint" hidden></div>
     <div class="rb-crashbar" id="rb-crashbar" hidden></div>
     <div class="rb-ov" id="rb-ov" hidden></div>
   </div>`;
-  G.view = G.view || '2d'; rbView();
+  G.view = G.view || (rbLastView === 'sum' && !rbSumOn() ? '2d' : rbLastView) || (rbSumOn() ? 'sum' : '2d'); rbView();
   rbDirty.log = true; rbUpdate(true);
   if (!G.started) rbBrief();
   rbLoop();
@@ -228,12 +229,35 @@ function vRbmk() {
   if (!window.THREE && r3Supported()) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { if (RBG) r3Load(); }, { timeout: 4000 });
 }
 function rbView() {
-  const G = RBG; if (!G || !$('.rb')) return; const v = G.view || '2d';
-  $('.rb-grid').hidden = v !== '2d'; $('#rb-3dw').hidden = v !== '3d'; $('#rb-taskw').hidden = v !== 'task'; $('#rb-elecw').hidden = v !== 'elec'; if (v === 'elec') { $('#rb-elecw').innerHTML = rbElecHtml(); rbElecTick(); }
+  const G = RBG; if (!G || !$('.rb')) return; const v = G.view || '2d'; if (v === 'sum' || v === '2d') rbLastView = v;   // новая смена откроется в том же виде
+  $('.rb-grid').hidden = v !== '2d'; const sw = $('#rb-sumw'); if (sw) sw.hidden = v !== 'sum'; document.body.classList.toggle('rb-sumv', v === 'sum'); $('#rb-3dw').hidden = v !== '3d'; $('#rb-taskw').hidden = v !== 'task'; $('#rb-elecw').hidden = v !== 'elec'; if (v === 'elec') { $('#rb-elecw').innerHTML = rbElecHtml(); rbElecTick(); }
   document.querySelectorAll('.rb-tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === '3d') r3Show(); else r3Hide();
   if (v === 'task') { if (G.started && !G.done && !G.paused) { G.paused = true; G.taskPaused = true; } $('#rb-taskw').innerHTML = rbTaskHtml() + (G.taskPaused ? `<p class="rb-tpause">${ic('pause')} Смена на паузе, пока открыта вкладка «Задача».</p>` : ''); }
   else if (G.taskPaused) { G.taskPaused = false; G.paused = false; }
+  if (typeof coreAfter === 'function') coreAfter();   // шар частиц за обзором
+}
+// «Обзор» (вид «Ядро»): мощность крупно, самописец, четыре числа, АР и АЗ-5 - остальное на вкладке «2D»
+let rbLastView = '';
+const rbSumOn = () => typeof coreOn === 'function' && coreOn();
+const rbSumHtml = () => `<div class="rb-sum" id="rb-sumw" hidden><div class="rb-sl">
+    <div class="rb-sk">Тренажёр · РБМК-1000 · пульт СИУР</div>
+    <div class="rb-sbig"><b id="rb-sP">—</b><em>МВт</em></div><div class="rb-sl1">тепловая мощность реактора · задание <span id="rb-sG">—</span></div>
+    <canvas id="rb-spark" width="440" height="56"></canvas>
+    <div class="rb-snums"><div><b id="rb-sR">—</b><span>реактивность, β</span></div><div><b id="rb-sO">—</b><span>оперативный запас, ст.</span></div>
+      <div><b id="rb-sp">—</b><span>давление, МПа</span></div><div><b id="rb-sL">—</b><span>уровень в сепараторах, мм</span></div></div>
+    <div class="rb-sst" id="rb-sst"><i></i><span>—</span></div></div>
+  <div class="rb-sbtn"><button class="btn line" data-rb="arset" data-v="0.025" title="Уставка АР +80 МВт">▲ Поднять АР</button><button class="btn line" data-rb="arset" data-v="-0.025" title="Уставка АР −80 МВт">▼ Опустить АР</button><button class="rb-saz" data-rb="azs" id="rb-saz">АЗ-5</button></div></div>`;
+function rbSumTick() {
+  const G = RBG, S = G && G.S; if (!S || !$('#rb-sumw') || $('#rb-sumw').hidden) return; const set = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
+  set('rb-sP', RBN(S.P)); set('rb-sG', RBN(G.target) + ' МВт'); set('rb-sR', (S.rho >= 0 ? '+' : '−') + Math.abs(S.rho).toFixed(2).replace('.', ',')); set('rb-sO', RB.ozr(S).toFixed(1).replace('.', ','));
+  set('rb-sp', S.p.toFixed(2).replace('.', ',')); set('rb-sL', (S.lvl > 0 ? '+' : S.lvl < 0 ? '−' : '') + Math.abs(S.lvl).toFixed(0));
+  const per = S.period, st = S.az ? ['bad', 'Сработала АЗ-5: стержни идут вниз'] : RB.ozr(S) < 15 ? ['bad', 'ОЗР ниже 15 стержней - запрещённый режим'] : isFinite(per) && per > 0 && per < 60 ? ['bad', 'Быстрый разгон мощности'] : isFinite(per) && per > 0 && per < 300 ? ['warn', 'Мощность растёт'] : isFinite(per) && per < 0 && per > -300 ? ['warn', 'Мощность снижается'] : ['ok', 'Режим устойчивый'];
+  const e = $('#rb-sst'); if (e && e.dataset.k !== st.join()) { e.dataset.k = st.join(); e.className = 'rb-sst ' + st[0]; e.lastChild.textContent = st[1]; }
+  const az = $('#rb-saz'); if (az) { const t = S.az ? 'АЗ-5 нажата' : G.cover ? 'Нажать АЗ-5' : 'АЗ-5'; if (az.textContent !== t) az.textContent = t; az.classList.toggle('open', !!G.cover && !S.az); az.title = G.cover ? 'Крышка открыта - нажмите ещё раз' : 'Первый щелчок открывает крышку, второй - нажимает'; }
+  const c = $('#rb-spark'); if (c) { const x = c.getContext('2d'), W = c.width, H = c.height, h = S.hist.slice(-360), Y = p => H - 4 - Math.min(1, p / 1.2) * (H - 8); x.clearRect(0, 0, W, H);
+    if (h.length > 1) { const t1 = h[h.length - 1].t, t0 = t1 - 90, X = t => Math.max(0, (t - t0) / 90 * W); x.strokeStyle = 'rgba(92,184,255,.25)'; x.setLineDash([3, 4]); x.beginPath(); x.moveTo(0, Y(G.target)); x.lineTo(W, Y(G.target)); x.stroke(); x.setLineDash([]);
+      x.strokeStyle = '#5CB8FF'; x.lineWidth = 2; x.beginPath(); h.forEach((q, i) => i ? x.lineTo(X(q.t), Y(q.P)) : x.moveTo(X(q.t), Y(q.P))); x.stroke(); } }
 }
 // кнопка АЗ-5 картинками: закрытая крышка — щелчок открывает; открытая — верх (крышка) закрывает, кнопка — АЗ-5
 const rbAzHtml = () => `<button class="rb-cover" data-rb="cover" title="Открыть крышку АЗ-5"><img src="img/rbmk/az-closed.webp" alt="Крышка АЗ-5"></button>
@@ -249,7 +273,7 @@ function rbLoop() {
     const dt = Math.min(0.1, (now - rbLast) / 1000); rbLast = now;
     if (!RBG.paused && RBG.started && !RBG.done) rbTick(dt * RBG.speed);
     if (RBG.crash) rbCrashLoop(dt);
-    if (RBG.auto) rbAutoFrame(dt); rbUpdate(); rbHintLoop(now); if (RBG.view === 'elec' && now - (RBG._elAt || 0) > 120) { RBG._elAt = now; rbElecTick(); } if (RBG.view === '3d' && !rbEpiS) r3Frame(); /* под эпилогом 3D не рисуем */ rbRaf = requestAnimationFrame(f);
+    if (RBG.auto) rbAutoFrame(dt); rbUpdate(); rbSumTick(); rbHintLoop(now); if (RBG.view === 'elec' && now - (RBG._elAt || 0) > 120) { RBG._elAt = now; rbElecTick(); } if (RBG.view === '3d' && !rbEpiS) r3Frame(); /* под эпилогом 3D не рисуем */ rbRaf = requestAnimationFrame(f);
   };
   rbRaf = requestAnimationFrame(f);
 }
@@ -625,6 +649,7 @@ document.addEventListener('click', e => {
     case 'chart': rbChartMode = rbChartMode === 'p' ? 'r' : 'p'; $('#rb-chm').textContent = rbChartMode === 'p' ? 'составляющие реактивности' : 'мощность'; break;
     case 'rod': if (G.stuck > 0 && d.g === 'RR') { toast('Привод РР заело — подождите', 'bad'); break; } if (d.g === 'AR' && S.ar.on) { toast('Группой АР управляет регулятор. Отключите АР, чтобы двигать её вручную.'); break; } S.rods[d.g] = Math.max(0, Math.min(1, S.rods[d.g] + (+d.v) * 0.001)); break;
     case 'ar': if (S.az) break; S.ar.on = !S.ar.on; if (S.ar.on) { S.ar.set = Math.max(0.06, S.P); S.ar.cur = S.P; rbLog('ok', `АР включён, уставка ${RBN(S.ar.set)} МВт.`); } else rbLog('warn', 'АР отключён оператором.'); break;
+    case 'azs': if (S.az) break; if (!G.cover) { G.cover = true; const cv = $('.rb-azc'); if (cv) cv.classList.add('open'); toast('Крышка АЗ-5 открыта. Нажмите ещё раз, чтобы заглушить реактор.'); break; } RB.scram(S, 'нажата кнопка на пульте'); if (G.hist) G.hist.choices.push('АЗ-5 нажата при ОЗР ' + RB.ozr(S).toFixed(1)); break;
     case 'arset': S.ar.set = Math.max(0.06, Math.min(1.05, S.ar.set + (+d.v))); break;
     case 'cover': G.cover = !G.cover; break;
     case 'ack': { G.ackA = G.ackA || {}; let n = 0; ['ozr', 'per', 'pw', 'press', 'lvl'].forEach(k => { if (G.alarms[k] && !G.ackA[k]) { G.ackA[k] = true; n++; } }); if (G._sir) { G._sir = false; rbSnd.sirenOff(); } if (n) rbLog('ok', 'Сигнализация сквитирована.'); else toast('Нет новых сигналов для квитирования'); break; }
@@ -728,7 +753,7 @@ function rbCrashFxDone() {
 
 /* ---------- живые подсказки (включаются кнопкой или клавишей L; с ними высшая оценка — A) ---------- */
 function rbHintsToggle() {
-  const G = RBG; if (!G || G.done) return; G.hints = !G.hints;
+  const G = RBG; if (!G || G.done) return; G.hints = !G.hints; if (G.hints && G.view === 'sum') { G.view = '2d'; rbView(); }   // подсказки подсвечивают кнопки пульта - показываем пульт
   const b = $('#rb-hbtn'); if (b) { b.classList.toggle('on', G.hints); const s = b.querySelector('span'); if (s) s.textContent = G.hints ? 'Подсказки: вкл' : 'Подсказки: выкл'; }
   const n = $('#rb-hnudge'); if (n) n.remove();
   G._hintAt = 0; if (!G.hints) rbHintShow(null); else toast('Живые подсказки включены. С ними высшая оценка за смену — A.');

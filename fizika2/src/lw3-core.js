@@ -111,8 +111,9 @@ function l3Draw() {
     if (y0 > 0) { c.fillStyle = g; c.fillRect(0, y0 - 1, 580, 25); }
     if (P.veil) { c.fillStyle = P.veil; c.fillRect(0, 0, 580, 418); }   // светлый фон чуть бледнее, чтобы не спорил с подписями
   } else {
-    g = c.createLinearGradient(0, 0, 0, 452); g.addColorStop(0, P.bg0); g.addColorStop(1, P.bg1); c.fillStyle = g; c.fillRect(0, 0, 580, 452);
-    c.fillStyle = P.grid; for (let x = 0; x < 580; x += 24) c.fillRect(x, 0, 1, 452);
+    if ((window.FZ_CORE === true)) c.clearRect(0, 0, 580, 452);   // вид «Ядро» программы: приборы на чистом фоне
+    else { g = c.createLinearGradient(0, 0, 0, 452); g.addColorStop(0, P.bg0); g.addColorStop(1, P.bg1); c.fillStyle = g; c.fillRect(0, 0, 580, 452);
+    c.fillStyle = P.grid; for (let x = 0; x < 580; x += 24) c.fillRect(x, 0, 1, 452); }
     g = c.createLinearGradient(0, 418, 0, 452); g.addColorStop(0, P.tb[0]); g.addColorStop(.12, P.tb[1]); g.addColorStop(1, P.tb[2]); c.fillStyle = g; c.fillRect(0, 418, 580, 34);
     c.fillStyle = P.tbEdge; c.fillRect(0, 418, 580, 1.5);
   }

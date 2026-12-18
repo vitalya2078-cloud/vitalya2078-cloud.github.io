@@ -129,7 +129,7 @@ function fzWeak() {
   return FZWEAK;
 }
 function fzLite() { const v = typeof lsGet === 'function' ? lsGet('fz-lite', '') : ''; return v === '1' || (v !== '0' && fzWeak()); }
-function fzLiteApply() { const B = document.body.classList, g = k => typeof lsGet === 'function' && lsGet(k, '') === '1'; B.toggle('fz-lite', fzLite()); B.toggle('fz-lg', g('fz-big')); B.toggle('fz-hc', g('fz-hc')); }   // п. 98: крупный текст, контраст для проектора
+function fzLiteApply() { const B = document.body.classList, g = k => typeof lsGet === 'function' && lsGet(k, '') === '1'; B.toggle('fz-lite', fzLite()); const bg = typeof lsGet === 'function' ? lsGet('fz-big', '') : ''; B.toggle('fz-lg', bg === '1' || bg === '2'); B.toggle('fz-xl', bg === '2'); B.toggle('fz-hc', g('fz-hc')); }   // п. 98: крупный текст, контраст для проектора
 function fzAfterRender() { if (FZWEAK == null) fzLiteApply(); document.body.classList.toggle('fz-art', SCREEN === 'home' || (SCREEN === 'labs' && PAGE === 'main')); fzPageAnim(); lwSideWrap(); repPager(); procPager(); fzFitSteps(); fzSelects(); if (typeof tkMfUp === "function") tkMfUp(); fzPatchBoot(); if (typeof hpFab === "function") hpFab(); if (typeof opMount === "function") opMount(); if (typeof shMount === "function") shMount(); if (typeof simMountAll === "function") simMountAll(); if (window.hpWhere && document.body.classList.contains("hp-open")) hpWhere(); }
 /* Свои выпадающие списки в стиле программы. Системный <select> остаётся источником значения (скрыт):
    выбор пункта ставит его value и посылает input/change - прежние обработчики работают без изменений. */

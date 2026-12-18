@@ -218,7 +218,7 @@ function tAnswer(v) {
 function tNext() {
   if (!TQ) return;
   if (TQ.i >= TQ.ids.length - 1) return tFinish();
-  TQ.i++; TQ.qStart = Date.now(); if (TQ.kind === 'exam') TQ.deadline = Date.now() + tCur().time * 60000;
+  TQ.i++; TQ.pick = ''; TQ.qStart = Date.now(); if (TQ.kind === 'exam') TQ.deadline = Date.now() + tCur().time * 60000;
   tRunSave(); render(); tTimer();
 }
 function tFinish(aborted) {
@@ -243,7 +243,8 @@ function tTimer() {
     if (el) el.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
     if (bar) { bar.style.width = (left / all * 100) + '%'; bar.parentNode.classList.toggle('low', left < 20000); }
     const rg = document.getElementById('fz-tring'); if (rg) { rg.style.strokeDashoffset = 100 - left / all * 100; rg.parentNode.classList.toggle('low', left < 20000); }
-    if (left <= 0) { TQ.ans[q.id] = { v: null, ok: false, t: q.time * 60, late: true }; toast('Время на вопрос вышло — ответ не засчитан.', 'bad'); tNext(); } };
+    if (left <= 0) { if (TQ.pick) { const v = TQ.pick; TQ.pick = ''; toast('Время на вопрос вышло - засчитан выбранный вариант.'); return tAnswer(v); }   // выбран, но не подтверждён - засчитывается выбранный
+      TQ.ans[q.id] = { v: null, ok: false, t: q.time * 60, late: true }; toast('Время на вопрос вышло — ответ не засчитан.', 'bad'); tNext(); } };
   tick(); tTimer.h = setInterval(tick, 250);
 }
 const topicName = t => t === 'entry' ? `Входной контроль: физика ${typeof entryRange === 'function' ? entryRange() : '7–11 классов'}` : t === 'exit' ? `Выходной контроль: физика ${typeof entryRange === 'function' ? entryRange() : '7–11 классов'}` : (typeof studyTopicName === 'function' && studyTopicName(t)) || (t === 'final' ? 'Итоговый экзамен (все темы)' : `Тема ${tpNo(t)}. ${tpTitle(t)}`);
@@ -281,8 +282,9 @@ function testScreen() {
   if (!TQ) return '';
   if (TQ.done) return testResult();
   const q = tCur(), a = TQ.ans[q.id], n = TQ.ids.length, self = TQ.kind === 'self';
-  const opts = TQ.opts[q.id].map((o, j) => { const cls = a ? (o === q.a ? 'ok' : o === a.v ? 'bad' : 'dim') : '';
-    return `<button class="fz-opt ${cls}" data-fz="ans" data-v="${esc(o)}" ${a ? 'disabled' : ''}><span class="lt">${j + 1}</span><span>${qTx(o)}</span></button>`; }).join('');
+  const two = !self && typeof coreOn === 'function' && coreOn();   // 3.0.2 (концепт): на экзамене - выбрать вариант, затем «Ответить и дальше»
+  const opts = TQ.opts[q.id].map((o, j) => { const cls = a ? (o === q.a ? 'ok' : o === a.v ? 'bad' : 'dim') : two && TQ.pick === o ? 'pick' : '';
+    return `<button class="fz-opt ${cls}" data-fz="${two ? 'pick' : 'ans'}" data-v="${esc(o)}" ${a ? 'disabled' : ''}><span class="lt">${j + 1}</span><span>${qTx(o)}</span></button>`; }).join('');
   const solved = self ? Object.values(TQ.ans).filter(x => x.ok).length : 0;
   const top = `<div class="fz-thead"><button class="btn ghost fz-quit" data-fz="quit">${ic('chevron-left')} ${self ? 'Завершить' : 'Прервать'}</button>
       <div class="fz-ttl"><b>${self ? 'Самопроверка' : TQ.topic === 'entry' ? 'Входной контроль' : TQ.topic === 'exit' ? 'Выходной контроль' : 'Экзамен'}</b><small>${esc(topicName(TQ.topic))}${TQ.onlyWrong ? ' · работа над ошибками' : ''}</small></div>
@@ -290,10 +292,11 @@ function testScreen() {
     <div class="fz-prog"><i style="width:${Math.round(TQ.i / n * 100)}%"></i></div>`;
   const dash = !self && n <= 60 ? `<div class="fz-dash" aria-hidden="true">${TQ.ids.map((id, j) => `<i class="${j === TQ.i ? 'c' : TQ.ans[id] ? 'd' : ''}"></i>`).join('')}</div>` : '';
   const timer = self ? '' : `<div class="fz-timerbox"><svg class="fz-tring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle id="fz-tring" cx="32" cy="32" r="29" pathLength="100"/></svg><span><span class="fz-tt1">${ic('timer')} На этот вопрос: </span><b id="fz-timer">${q.time}:00</b><span class="fz-tt2"> из ${q.time} мин</span></span><span class="fz-tb2"><i id="fz-tbar"></i></span></div>`;
+  const go = two && !a ? `<div class="fz-ansrow"><button class="btn big fz-next fz-ansgo" data-fz="ansgo" data-primary ${TQ.pick ? '' : 'disabled'}>${TQ.i >= n - 1 ? 'Ответить и завершить' : 'Ответить и дальше'} ${ic('chevron-right')} ${kbd('Enter')}</button></div>` : '';
   const after = self && a ? `<div class="fz-verdict ${a.ok ? 'ok' : 'bad'}">${a.ok ? `${ic('circle-check')} Верно` : `${ic('circle-x')} Неверно. Правильный ответ: <b>${qTx(q.a)}</b>`}</div>${explainHtml(q)}<div class="fz-aft">${!a.ok && typeof stNoteBtn === 'function' ? stNoteBtn(q) : ''}${typeof qrBtn === 'function' ? qrBtn(q) : ''}${typeof hpBtn === 'function' ? hpBtn('#q ' + q.id + (a.ok ? '' : ' #a ' + a.v), 'Почему верный ответ такой?', 'Почему так?') : ''}</div>
       <button class="btn big fz-next" data-fz="next" data-primary>${TQ.i >= n - 1 ? 'Завершить' : 'Следующий вопрос'} ${ic('chevron-right')}</button>` : '';
-  return top.replace('<span class="fz-cnt">', dash + '<span class="fz-cnt">') + `<div class="fz-qwrap">${timer}<div class="fz-qcard${q.p.length ? ' img' : ''}"><span class="fz-qk">Вопрос ${TQ.i + 1} из ${n}<small>№ ${q.id}</small></span><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}<div class="fz-opts">${opts}</div>${after}</div>
-    ${self ? '' : '<p class="mute small center fz-exnote">Ответ засчитывается сразу после выбора варианта. Вернуться к предыдущему вопросу нельзя.<span class="fz-exoff">Помощник и справочник на экзамене выключены</span></p>'}</div>`;
+  return top.replace('<span class="fz-cnt">', dash + '<span class="fz-cnt">') + `<div class="fz-qwrap">${timer}<div class="fz-qcard${q.p.length ? ' img' : ''}"><span class="fz-qk">Вопрос ${TQ.i + 1} из ${n}<small>№ ${q.id}</small></span><span class="fz-qid">№ ${q.id}</span>${qHtml(q)}<div class="fz-opts">${opts}</div>${go}${after}</div>
+    ${self ? '' : `<p class="mute small center fz-exnote">${two ? 'Выберите вариант (клавиши 1–4) и нажмите «Ответить и дальше». Пока не нажали - ответ можно поменять.' : 'Ответ засчитывается сразу после выбора варианта.'} Вернуться к предыдущему вопросу нельзя.<span class="fz-exoff">Помощник и справочник на экзамене выключены</span></p>`}</div>`;
 }
 function testResult() {
   const r = TQ.result;
@@ -339,6 +342,9 @@ document.addEventListener('click', e => {
     case 'exam': { const t = d.v === 'final' ? 'final' : +d.v;
       fzAsk(`${topicName(t)}: ${examN(t)} вопросов, на каждый — своё время. Вернуться к вопросу нельзя, прервать экзамен — значит не сдать его.`, () => tStart('exam', t), { title: 'Начать экзамен?', yes: 'Начать', icon: 'graduation-cap' }); break; }
     case 'ans': tAnswer(d.v); break;
+    case 'pick': if (!TQ || TQ.done || TQ.ans[tCur().id]) break; TQ.pick = d.v;
+      document.querySelectorAll('.fz-opt[data-fz="pick"]').forEach(o => o.classList.toggle('pick', o === b)); { const g = document.querySelector('.fz-ansgo'); if (g) { g.disabled = false; } } break;
+    case 'ansgo': if (TQ && TQ.pick) { const v = TQ.pick; TQ.pick = ''; tAnswer(v); } break;
     case 'next': tNext(); break;
     case 'revgo': { const h = document.getElementById('fz-revh'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'quit': if (!TQ) break;

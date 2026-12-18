@@ -78,6 +78,7 @@ for (const [w, h, theme] of [[1366, 768, 'light'], [1920, 1080, 'dark']]) {
   await page.fill('#np-fio', 'Планов Пётр Петрович'); await page.fill('#np-group', '103'); await page.fill('#np-pw', '1234'); await page.fill('#np-pw2', '1234');
   await page.check('#np-eula'); await page.click('[data-d="register"]'); await page.waitForTimeout(500); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
   await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+  await page.evaluate(() => { if (typeof CORE_NOW !== 'undefined') { CORE_NOW = true; render(); } }); await page.waitForTimeout(200);   // «Ядро» 3.0.2: прежняя главная - вид «Все дела»
   ok(await page.locator('.fz-now [data-pl="all"]').count() === 0, 'кнопка «Весь план» без плана');
   await page.evaluate(t => continueFrom(t), planText); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !!plLocal()), 'план из файла не загрузился');
