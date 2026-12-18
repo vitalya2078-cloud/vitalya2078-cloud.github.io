@@ -374,7 +374,8 @@ function tShell(inner) {
   const grp = `<div class="tgr" role="tablist">${TGRP.filter(([g]) => tGrpItems(g).length).map(([g, t, ks]) => `<button class="tg ${g === curG ? 'on' : ''}" data-t="tgrp" data-v="${g}" title="${esc(ks.filter(k => tGrpItems(g).includes(k)).map(k => tNavT(k, grpTxt((TNAV.find(x => x[0] === k) || [])[1] || ''))).join(', '))}">${t}</button>`).join('')}</div>`;
   const cnt = { labs: TROWS.filter(r => r.d.lab !== 'exam' && r.d.lab !== 'task').length, exam: tViewRows('exam').length, entry: tViewRows('entry').length, task: tLabRows('task').length, acc: profiles().length };
   const btn = ([k, t0, i]) => { const t = tNavT(k, grpTxt(t0)); return `<button class="fz-ni ${cur === k ? 'on' : ''}" data-t="tlab" data-v="${k}"${tip(t)}>${ic(i)}<span>${t}</span>${cnt[k] ? `<em class="fz-cnt-b">${cnt[k]}</em>` : ''}</button>`; };
-  return `<div class="fz-app tch ${NAVMINI ? 'mini' : ''}"><nav class="fz-nav">
+  const tmini = NAVMINI && !(typeof coreOn === 'function' && coreOn());   // в «Ядре» меню сверху: свёрнутого бокового меню нет
+  return `<div class="fz-app tch ${tmini ? 'mini' : ''}"><nav class="fz-nav">
       <div class="fz-brand">${LOGO}<span class="fz-bt"><b>Физпрактикум</b><small>Кабинет преподавателя</small></span></div>
       ${grp}
       ${typeof coreOn === 'function' && coreOn() && curG ? (() => {   // «Ядро»: вкладки выбранной группы, остальные разделы - в DOM, но скрыты

@@ -265,7 +265,8 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 /* свёрнутое меню раскрывается при наведении: с задержкой (чтобы не выскакивало, когда курсор просто проходит мимо),
    поверх страницы - страница не сдвигается; уводим курсор - через мгновение снова сворачивается */
 let PEEKT = 0;
-const fzPeek = (a, on) => { if (!a || !a.isConnected) return; a.classList.toggle('peek', on); a.classList.toggle('mini', !on); };
+// «Ядро»: меню сверху не раскрывается при наведении
+const fzPeek = (a, on) => { if (!a || !a.isConnected || (typeof coreOn === 'function' && coreOn())) return; a.classList.toggle('peek', on); a.classList.toggle('mini', !on); };
 document.addEventListener('mouseover', e => {
   const n = e.target.closest && e.target.closest('.fz-app > .fz-nav'), p = document.querySelector('.fz-app.peek');
   if (n && n.parentElement.classList.contains('mini')) { clearTimeout(PEEKT); const a = n.parentElement; PEEKT = setTimeout(() => { if (n.matches(':hover')) fzPeek(a, true); }, 280); }

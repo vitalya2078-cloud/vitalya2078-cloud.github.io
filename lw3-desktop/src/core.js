@@ -215,6 +215,21 @@ function coreSimSw() {
   const h = simsOn().map(x => `<button class="${x[0] === P ? 'on' : ''}" data-d="page" data-v="${x[0]}"${x[0] === P ? ' aria-current="page"' : ''}>${esc(CORE_SIMN[x[0]] || x[1])}</button>`).join('');
   if (w.dataset.h !== P + h.length) { w.dataset.h = P + h.length; w.innerHTML = h; }
 }
+// верхнее меню в узком окне (ноутбук, масштаб Windows 125-150 %): меряем, влезает ли строка, и ужимаем по шагам,
+// чтобы пункты не налезали на кнопки справа; в кабинете на последнем шаге разделы группы уходят второй строкой
+const CORE_NFIT = ['cx-n1', 'cx-n2', 'cx-n3'];
+function coreNavFit() {
+  const B = document.body.classList, n = [...document.querySelectorAll('.fz-app > .fz-nav')].find(x => x.offsetWidth);
+  B.add('cx-nfm'); CORE_NFIT.forEach(c => B.remove(c)); if (!n || !coreOn() || !n.offsetWidth) { B.remove('cx-nfm'); return; }   // cx-nfm: без анимаций на время замера
+  const tch = !!n.closest('.tch'), cap = !tch && document.querySelector('.fz-app:not(.tch) .fz-cap');
+  const over = () => { const lim = cap && cap.offsetWidth ? cap.getBoundingClientRect().left - 10 : n.getBoundingClientRect().right - 8;
+    let r = 0; for (const c of n.querySelectorAll(tch ? ':scope > *, .tgr > *, .tsub > *' : ':scope > *')) if (c.offsetWidth && getComputedStyle(c).position !== 'fixed') r = Math.max(r, c.getBoundingClientRect().right);
+    return r > lim || n.scrollWidth > n.clientWidth + 1; };
+  for (let i = 0; i < CORE_NFIT.length && over(); i++) B.add(CORE_NFIT[i]);
+  void n.offsetWidth; B.remove('cx-nfm');
+}
+let CORE_NFR = 0, CORE_NFT = 0;
+window.addEventListener('resize', () => { cancelAnimationFrame(CORE_NFR); CORE_NFR = requestAnimationFrame(() => { try { coreNavFit(); } catch (e) {} }); });
 let CORE_LOOKON = null;
 function coreAfter() {
   const B = document.body.classList, on = coreOn();
@@ -225,6 +240,8 @@ function coreAfter() {
   if (!on) { const c = document.getElementById('fz-core'), g = document.getElementById('fz-glow'); if (c) c.style.opacity = 0; if (g) g.style.opacity = 0; return; }
   { const R = document.documentElement.style, lt = isLight();   // тренажёры: без тёмных «коробок» - подложки приборов и графиков почти прозрачные
     R.setProperty('--sim-panel', lt ? 'rgba(20,32,60,.035)' : 'rgba(255,255,255,.028)'); R.setProperty('--sim-panel2', lt ? 'rgba(20,32,60,.06)' : 'rgba(255,255,255,.05)'); }
+  try { coreNavFit(); } catch (e) {}
+  clearTimeout(CORE_NFT); CORE_NFT = setTimeout(() => { try { coreNavFit(); } catch (e) {} }, 400);   // после подгрузки шрифта и счётчиков
   if (!CORE_FX.mount()) return;
   const q = coreFxMode(); if (q !== CORE_Q) { CORE_Q = q; CORE_FX.setAuto(CORE.fx === 'auto'); CORE_FX.setQ(q); }
   B.toggle('cx-still', q === 'off');
@@ -238,9 +255,12 @@ function coreAfter() {
 // главная без прокрутки: если не помещается, тема ужимается по шагам (t1 - без цифр, t2 - только круг тем, t3 - без темы)
 function coreFit() {
   const h = document.querySelector('.cx-hero'); if (!h || !ui.main) return;
-  h.classList.remove('t1', 't2', 't3');
-  for (const c of ['t1', 't2', 't3']) { if (ui.main.scrollHeight <= ui.main.clientHeight + 2) break; h.classList.add(c); }
+  h.classList.remove('t1', 't2', 't3');   // тема только ужимается (без цифр, без строки) - целиком не прячется никогда
+  for (const c of ['t1', 't2']) { if (ui.main.scrollHeight <= ui.main.clientHeight + 2) break; h.classList.add(c); }
+  clearTimeout(CORE_FITT); CORE_FITT = setTimeout(() => { const x = document.querySelector('.cx-hero'); if (x !== h || !h.isConnected) return; h.classList.remove('t1', 't2');
+    for (const c of ['t1', 't2']) { if (ui.main.scrollHeight <= ui.main.clientHeight + 2) break; h.classList.add(c); } }, 450);   // повтор после шрифта и окна приветствия
 }
+let CORE_FITT = 0;
 addEventListener('resize', () => { if (coreOn()) coreFit(); });
 
 /* ---------- главная: тема крупно, сцена темы, круг тем ---------- */

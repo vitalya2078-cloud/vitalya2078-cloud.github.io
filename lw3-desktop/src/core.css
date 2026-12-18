@@ -982,3 +982,40 @@ body.core.cx-simp .rb-hero .rb-autobtn{margin-top:6px}
 body.core.cx-simp .rb-shifts{gap:4px; margin-top:6px}
 body.core.cx-simp .rb-shc{padding:2px 12px}
 body.core.cx-simp .rb-shc .rb-shn{width:26px; height:26px}
+
+/* ===== верхнее меню в узком окне: шаги ужатия (класс ставит coreNavFit, когда строка не влезает) ===== */
+/* курсант */
+body.core.cx-n1 .fz-app:not(.tch) > .fz-nav{gap:14px; padding-left:24px; padding-right:150px}
+body.core.cx-n1 .fz-app:not(.tch) .fz-cap{right:24px}
+body.core.cx-n1 .fz-app:not(.tch) .fz-brow{margin-right:6px}
+body.core.cx-n1 .fz-app:not(.tch) .fz-nav .fz-ni{font-size:13.5px}
+body.core.cx-n1 .fz-app:not(.tch) .fz-nav .fz-ni[data-v="journal"], body.core.cx-n1 .fz-app:not(.tch) .fz-nav .fz-ni[data-v="chat"], body.core.cx-n1 .fz-app:not(.tch) .fz-nav .fz-sbtn{margin-left:-6px}
+body.core.cx-n2 .fz-app:not(.tch) .fz-brand b{display:none}
+body.core.cx-n2 .fz-app:not(.tch) > .fz-nav{gap:12px}
+body.core.cx-n3 .fz-app:not(.tch) > .fz-nav{gap:10px; padding-left:16px; padding-right:124px}
+body.core.cx-n3 .fz-app:not(.tch) .fz-cap{right:14px; gap:6px}
+body.core.cx-n3 .fz-app:not(.tch) .fz-nav .fz-ni{font-size:13px}
+body.core.cx-n3 .fz-app:not(.tch) .fz-nav .fz-ni[data-v="entry"], body.core.cx-n3 .fz-app:not(.tch) .fz-nav .fz-ni[data-v="journal"], body.core.cx-n3 .fz-app:not(.tch) .fz-nav .fz-ni[data-v="chat"], body.core.cx-n3 .fz-app:not(.tch) .fz-nav .fz-sbtn, body.core.cx-n3 .fz-app:not(.tch) .fz-cap > .tb-ic, body.core.cx-n3 .fz-app:not(.tch) .fz-cap .fz-meb .ava{width:34px; height:34px}
+/* кабинет */
+body.core.cx-n1 .fz-app.tch > .fz-nav{gap:10px; padding:0 16px}
+body.core.cx-n1 .fz-app.tch .tgr{gap:14px; margin-right:0}
+body.core.cx-n1 .fz-app.tch .tsub .fz-ni{padding:0 9px}
+body.core.cx-n1 .fz-app.tch .fz-nav .fz-hpn b{display:none} body.core.cx-n1 .fz-app.tch .fz-nav .fz-hpn{padding-right:4px}
+body.core.cx-n2 .fz-app.tch .tg{font-size:13px} body.core.cx-n2 .fz-app.tch .tgr{gap:12px}
+body.core.cx-n2 .fz-app.tch .tsub .fz-ni{font-size:13px; padding:0 7px}
+body.core.cx-n3 .fz-app.tch .tsub{position:fixed; top:62px; left:16px; z-index:50}
+body.core.cx-n3 .fz-app.tch > .fz-nav{height:104px; align-items:flex-start; padding-top:16px; background:linear-gradient(to bottom, var(--bg) 75%, transparent) !important}
+body.core.cx-n3 .fz-app.tch > .fz-page.tpage{padding-top:112px}
+body.core.cx-n3 .fz-app.tch .tg{font-size:14px} body.core.cx-n3 .fz-app.tch .tgr{gap:18px}
+body.core.cx-n3 .fz-app.tch .tsub .fz-ni{padding:0 11px}
+body.cx-nfm .fz-nav, body.cx-nfm .fz-nav *, body.cx-nfm .fz-cap, body.cx-nfm .fz-cap *{transition:none !important}
+/* окна инструментов (график, обработка, таймер, заметки) - левее своей панели кнопок, а не поверх неё */
+body.core.fz-topbar .fz-app:not(.tch) .rl-pops{right:80px; top:84px}
+/* низкое окно (ноутбук 1366×768 с панелью задач, масштаб Windows): меню РБМК плотнее; если страница всё же
+   прокручивается, низ не прячется под переключателем тренажёров */
+@media (max-height:740px){ body.core.cx-simp .rb-hero .rb-art{display:none} body.core.cx-simp .rb-hero{padding:6px 14px; margin-bottom:8px} body.core.cx-simp .rb-shc .rb-sht small{display:none} }
+@media (max-height:700px){ body.core.cx-simp .op, body.core.cx-simp .rb-land{margin-bottom:62px} }
+/* вкладки кабинета не вылезают за край окна: длинная строка тем в «Вопросах тестов» переносится, остальные - прокрутка вбок */
+body.core .tpage .ttabs{max-width:100%; box-sizing:border-box; overflow-x:auto}
+body.core .tpage .ttabs::-webkit-scrollbar{height:4px} body.core .tpage .ttabs::-webkit-scrollbar-thumb{background:var(--line); border-radius:2px}
+body.core .qf-bar .ttabs{flex-wrap:wrap; overflow:visible}
