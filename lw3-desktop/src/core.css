@@ -1018,4 +1018,5 @@ body.core.fz-topbar .fz-app:not(.tch) .rl-pops{right:80px; top:84px}
 /* вкладки кабинета не вылезают за край окна: длинная строка тем в «Вопросах тестов» переносится, остальные - прокрутка вбок */
 body.core .tpage .ttabs{max-width:100%; box-sizing:border-box; overflow-x:auto}
 body.core .tpage .ttabs::-webkit-scrollbar{height:4px} body.core .tpage .ttabs::-webkit-scrollbar-thumb{background:var(--line); border-radius:2px}
-body.core .qf-bar .ttabs{flex-wrap:wrap; overflow:visible}
+body.core .qf-bar .ttabs{flex-wrap:nowrap; overflow-x:auto; min-width:0; flex:0 1 auto}
+body.core .qf-bar .ttabs button{padding:7px 10px}
