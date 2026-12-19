@@ -234,15 +234,16 @@ def parse(path, nid):
 
 def build(src_dir):
     # t<n>.md - тема n (1-9 - курс училища и вуза, 71-95 - школа 7-9 классов), l<n>.md - ЛР n,
-    # s<n>.md - школьный вариант темы n (10-11 класс: проще вузовского; в школе показывается вместо t<n>)
+    # s<n>.md - школьный вариант темы n (10-11 класс: проще вузовского; в школе показывается вместо t<n>),
+    # p<n>.md - вариант для техникума (курс spo-*), u<n>.md - для гражданского вуза (курсы vuz-*)
     notes = []
-    files = [(re.match(r'^([tls])(\d+)\.md$', f), f) for f in os.listdir(src_dir)]
-    files = sorted([(m.group(1), int(m.group(2))) for m, f in files if m], key=lambda x: ('tsl'.index(x[0]), x[1]))
+    files = [(re.match(r'^([tlspu])(\d+)\.md$', f), f) for f in os.listdir(src_dir)]
+    files = sorted([(m.group(1), int(m.group(2))) for m, f in files if m], key=lambda x: ('tspul'.index(x[0]), x[1]))
     for pre, k in files:
         d = parse(os.path.join(src_dir, '%s%d.md' % (pre, k)), '%s%d' % (pre, k))
         d.update({'kind': 'lab' if pre == 'l' else 'topic', 'n': k})
-        if pre == 's':
-            d['lvl'] = 'school'
+        if pre in 'spu':
+            d['lvl'] = {'s': 'school', 'p': 'spo', 'u': 'vuz'}[pre]
         notes.append(d)
     return {'notes': notes}
 

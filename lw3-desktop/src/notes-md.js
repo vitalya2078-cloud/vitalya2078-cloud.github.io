@@ -100,7 +100,7 @@ function knAll(withOver) {
   knOwn().filter(x => x.pub !== false).forEach(put);
   return Object.values(m).filter(x => !x.del && (x.md || '').trim() && (withOver || !x.over)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
 }
-const knPlace = p => { const m = /^([tsl])(\d+)$/.exec(p || ''); if (m && typeof nKind === 'function' && typeof NOTES !== 'undefined' && NOTES && NOTES.byId && NOTES.byId[p]) return nKind(NOTES.byId[p]); return !m ? 'Дополнительный материал' : m[1] === 't' ? `Тема ${m[2]}` : `Лабораторная работа № ${m[2]}`; };
+const knPlace = p => { const m = /^([tslpu])(\d+)$/.exec(p || ''); if (m && typeof nKind === 'function' && typeof NOTES !== 'undefined' && NOTES && NOTES.byId && NOTES.byId[p]) return nKind(NOTES.byId[p]); return !m ? 'Дополнительный материал' : m[1] !== 'l' ? `Тема ${m[2]}` : `Лабораторная работа № ${m[2]}`; };
 /* своё видео преподавателя - в базе браузера (IndexedDB), чтобы не упираться в размер localStorage */
 let KNDB = null;
 function knDb() { return KNDB || (KNDB = new Promise(res => { try { const r = indexedDB.open('fz-media', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } })); }

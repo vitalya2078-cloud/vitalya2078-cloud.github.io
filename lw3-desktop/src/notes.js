@@ -115,15 +115,18 @@ function fzAfter() {
   const root = $('.fz-nview'); texRender(root); if (typeof knVideoFill === 'function') knVideoFill(root); setTimeout(() => { if (typeof noteSpy === 'function') noteSpy(); }, 60);
   if (NOTE_SEC) { const s = NOTE_SEC; NOTE_SEC = ''; setTimeout(() => { const el = document.getElementById(s); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('fz-hl'); setTimeout(() => el.classList.remove('fz-hl'), 2200); } }, 30); }
 }
-/* школа: вместо вузовского конспекта темы t<n> - школьный s<n>, если он есть; разделы курса без теста - свой конспект (поле note в курсе) */
+/* свой конспект темы по уровню курса: школа - s<n>, техникум (курс spo-*) - p<n>, вуз (курс vuz-*) - u<n>; нет своего - конспект училища t<n>;
+   разделы курса без теста - свой конспект (поле note в курсе) */
 const noteSchool = () => typeof orgP === 'function' && orgP().kind === 'school';
-function noteAlias(id) { const m = /^t(\d+)$/.exec(id || ''); return m && NOTES && noteSchool() && NOTES.byId['s' + m[1]] ? 's' + m[1] : id; }
+const NOTE_LVL = { school: 's', spo: 'p', vuz: 'u' };
+function notePre() { if (noteSchool()) return 's'; const id = typeof crsBase === 'function' ? String((crsBase() || {}).id || '') : ''; return /^spo-/.test(id) ? 'p' : /^vuz-/.test(id) ? 'u' : ''; }
+function noteAlias(id) { const m = /^t(\d+)$/.exec(id || ''), p = m && NOTES ? notePre() : ''; return p && NOTES.byId[p + m[1]] ? p + m[1] : id; }
 const noteExtra = () => (typeof crsBase === 'function' ? (crsBase().topics || []).filter(t => (t.test === false || t.n == null) && t.note).map(t => t.note) : []);
 function noteShown(x) {
   if (x.kind !== 'topic') return typeof labNums !== 'function' || labNums().includes(x.n);
   if (noteExtra().includes(x.id)) return true;
-  if (x.lvl === 'school') return noteSchool() && (typeof topicOn !== 'function' || topicOn(x.n));
-  if (noteSchool() && NOTES.byId['s' + x.n]) return false;
+  if (x.lvl) return notePre() === NOTE_LVL[x.lvl] && (typeof topicOn !== 'function' || topicOn(x.n));
+  { const p = notePre(); if (p && NOTES.byId[p + x.n]) return false; }
   return typeof topicOn !== 'function' || topicOn(x.n);
 }
 /* темы - в порядке курса (10 класс: механика, МКТ, электродинамика), разделы без теста - на своём месте */
