@@ -24,7 +24,7 @@ def inline(s, terms):
 
     def bold(m):
         t = re.sub(r'<[^>]+>|\x00\d+\x00', '', m.group(1)).strip()
-        if t.rstrip('.') in BOX:            # метка врезки «Определение.», «Закон.» — без цвета
+        if t.rstrip('.') in BOX or LABEL.match(t):   # метка врезки «Определение.», «Закон.», «Задача 2.» — без цвета и не в указатель
             return '<b class="lb">%s</b>' % m.group(1)
         terms.append(t)
         return '<b class="%s">%s</b>' % (bkind(t), m.group(1))
@@ -89,6 +89,7 @@ def color_tex(tex):
     return ''.join(parts)
 
 
+LABEL = re.compile(r'^(Задача \d+|Попробуйте дома|Опыт|Решение|Ответ)\.?$')
 BOX = {'Определение': 'def', 'Закон': 'law', 'Важно': 'warn', 'Пример': 'ex', 'Запомни': 'warn', 'Запомните': 'warn'}
 
 
