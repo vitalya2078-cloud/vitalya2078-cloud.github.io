@@ -167,7 +167,7 @@ def build(src_dir, notes_dir=None):
     # понятия из конспектов: каждое выделенное **слово** - со своим предложением, там, где нет своей записи
     if notes_dir:
         known = {key(n) for k in ('q', 'law', 'term', 'how', 'lab', 'rb', 'topic') for e in kb[k] for n in e.get('n', [])}
-        for f in sorted(os.listdir(notes_dir), key=lambda f: (f.startswith('s'), f)):   # школьные s*.md - после конспектов училища: номера понятий t* не сдвигаются
+        for f in sorted(os.listdir(notes_dir), key=lambda f: ({'s': 1, 'p': 2, 'u': 3}.get(f[0], 0), f)):   # школа s*, техникум p*, вуз u* - после конспектов училища: номера понятий t* не сдвигаются
             if f.endswith('.md'):
                 notes_terms(kb, known, f[:-3], open(os.path.join(notes_dir, f), encoding='utf-8').read())
         # лабораторные работы: заголовок и первый абзац конспекта работы (если своей записи нет)
