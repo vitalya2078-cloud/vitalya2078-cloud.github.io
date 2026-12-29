@@ -93,3 +93,17 @@ jobs:
           for file in /tmp/vk-account-preview-*.js /tmp/vk-photo-saver-*.js /tmp/vk-photo-publisher-*.js vk-account-preview/vk-session.js vk-account-preview/vk-auth-config.js; do
             [ -f "$file" ] && node --check "$file"
           done
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Run cabinet browser smoke tests
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/vk-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:4173/vk-account-preview/ >/dev/null && break
+            sleep 1
+          done
+          node vk-account-preview/tests/cabinet.browser.test.cjs
