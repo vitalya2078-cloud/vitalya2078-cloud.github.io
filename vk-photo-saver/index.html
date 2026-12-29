@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>📺 VK Photo Saver</title>
+<title>🧭 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -20,13 +20,13 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </style>
 </head>
 <body><main>
-<h1>📺 VK Photo Saver</h1>
+<h1>🧭 VK Photo Saver</h1>
 <p>Копирование фотографий из альбома сообщества в личные «Сохранённые фотографии» через серверный HTTPS-посредник. JSONP больше не используется.</p>
 <section class="card">
 <h2>1. Подключение</h2>
 <label for="backend">Адрес серверной функции</label>
 <input id="backend" type="url" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver" placeholder="https://PROJECT.supabase.co/functions/v1/vk-photo-saver">
-<p class="small">Серверная функция размещена в Supabase. Фоновое копирование выполняется сервером; адрес сохраняется в браузере автоматически.</p>
+<p class="small">Серверная функция размещена в Supabase. Сканирование и копирование выполняются сервером в фоне. Можно свернуть или закрыть браузер; прогресс восстановится после повторной авторизации.</p>
 <label for="token">Токен или полная адресная строка OAuth</label>
 <input id="token" type="password" autocomplete="off" placeholder="Вставь токен или весь URL авторизации">
 <div class="actions"><button id="getToken" class="secondary" type="button">Получить токен VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
@@ -74,7 +74,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false;
+  let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function show(id, msg, kind="") { $(id).textContent=msg; $(id).className="status "+kind; }
   function extractToken(input) {
@@ -166,7 +166,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     $("parseWall").disabled=!user;
     const configured=!!user&&!!owner&&(sourceMode==="wall"||!!albumId);
     $("scan").disabled=!configured||busy;
-    $("start").disabled=!configured||busy||!!(activeJob&&isJobActive(activeJob.status))||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
+    $("start").disabled=!configured||busy||!!(activeJob&&isJobActive(activeJob.status))||!!(activeScan&&["queued","running"].includes(activeScan.status))||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
+    $("stop").disabled=!(activeScan&&["queued","running"].includes(activeScan.status))&&!(activeJob&&isJobActive(activeJob.status));
   }
   function selectMode(mode){
     sourceMode=mode; owner=0; albumId=0; scannedPhotos=null;
@@ -212,7 +213,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     token=extractToken($("token").value);user=null;setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
     $("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
-    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Авторизация успешна.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").\nJSONP не используется.","good");setReady()}
+    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Авторизация успешна.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").\nJSONP не используется.","good");setReady();restoreActiveScan();restoreActiveJob()}
     catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
     finally{$("check").disabled=false}
   };
@@ -244,50 +245,69 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     try{const parsed=parseWallLink($("wallLink").value);owner=parsed.owner;albumId=0;scannedPhotos=null;$("wallPostId").value=String(parsed.postId||"");show("albumStatus","Стена распознана.\nID сообщества: "+owner+(parsed.postId?"\nID записи: "+parsed.postId:"\nБудут проверены публикации стены.") ,"good");setReady();}
     catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
   };
+  const scanStorageKey=()=>user?"vkPhotoSaverActiveScan_"+user.id:"";
+  function saveActiveScan(){if(!user||!activeScan)return;try{localStorage.setItem(scanStorageKey(),JSON.stringify(activeScan))}catch(_){}}
+  async function pollActiveScan(){
+    if(pollingScan||!activeScan)return;
+    pollingScan=true;
+    try{
+      while(activeScan&&["queued","running"].includes(activeScan.status)){
+        const result=await jobRequest({action:"scan_status",scan_id:activeScan.scan_id,scan_key:activeScan.scan_key});
+        activeScan={...activeScan,...result.scan};saveActiveScan();
+        const total=Number(activeScan.total_items)||0,processed=Number(activeScan.processed_items)||0;
+        $("bar").style.width=(total?Math.min(100,Math.round(processed/total*100)):0)+"%";
+        show("copyStatus",(activeScan.status==="queued"?"Сканирование в очереди сервера…":"Сканирование выполняется на сервере…")+"\nПроверено: "+processed+(total?" из "+total:"") +"\nНайдено фотографий: "+(activeScan.photo_count||0)+"\nМожно свернуть браузер — задача продолжится.", "warn");
+        if(!["queued","running"].includes(activeScan.status))break;
+        await sleep(5000);
+      }
+      if(activeScan?.status==="completed"){
+        const result=await jobRequest({action:"scan_results",scan_id:activeScan.scan_id,scan_key:activeScan.scan_key});
+        scannedPhotos=Array.isArray(result.photos)?result.photos:[];
+        if(!scannedPhotos.length)show("copyStatus","Сканирование завершено. Доступных фотографий не найдено.","warn");
+        else{
+          $("bar").style.width="100%";
+          show("copyStatus","Сканирование завершено!\nНайдено фотографий: "+scannedPhotos.length+"\nТеперь можно нажать «Скопировать найденные фото».","good");
+          show("albumStatus","Источник просканирован. Найдено фотографий: "+scannedPhotos.length+".","good");
+        }
+        try{localStorage.removeItem(scanStorageKey())}catch(_){}
+        activeScan=null;
+      }else if(activeScan?.status==="failed"){
+        show("copyStatus","Сканирование не завершено: "+(activeScan.error||"ошибка сервера"),"bad");
+        try{localStorage.removeItem(scanStorageKey())}catch(_){}
+        activeScan=null;
+      }else if(activeScan?.status==="cancelled"){
+        show("copyStatus","Сканирование остановлено.","warn");
+        try{localStorage.removeItem(scanStorageKey())}catch(_){}
+        activeScan=null;
+      }
+    }catch(e){show("copyStatus","Сканирование продолжает выполняться на сервере. Не удалось обновить статус: "+e.message+"\nПосле повторного открытия сайта статус можно восстановить.","warn")}
+    finally{pollingScan=false;busy=false;setReady()}
+  }
+  async function restoreActiveScan(){
+    if(!user)return;
+    try{
+      const raw=localStorage.getItem(scanStorageKey());if(!raw)return;
+      const saved=JSON.parse(raw);if(!saved?.scan_id||!saved?.scan_key)return;
+      activeScan=saved;
+      const result=await jobRequest({action:"scan_status",scan_id:activeScan.scan_id,scan_key:activeScan.scan_key});
+      activeScan={...activeScan,...result.scan};saveActiveScan();
+      if(["queued","running"].includes(activeScan.status))pollActiveScan();
+      else pollActiveScan();
+    }catch(e){show("copyStatus","Не удалось восстановить сканирование: "+e.message,"warn")}
+  }
   $("scan").onclick=async()=>{
     if(busy||!user||!owner||(sourceMode!=="wall"&&!albumId))return;
-    busy=true;stopped=false;scannedPhotos=null;$("bar").style.width="0%";$("scan").disabled=true;$("start").disabled=true;$("stop").disabled=false;
-    const photos=[];let offset=0,total=0;
+    busy=true;scannedPhotos=null;activeScan=null;$("bar").style.width="0%";$("scan").disabled=true;$("start").disabled=true;$("stop").disabled=false;
     try{
-      show("copyStatus","Сканирование запущено…");
-      if(sourceMode==="wall"||albumId==="wall"){
-        const postId=sourceMode==="wall"?(Number($("wallPostId").value)||0):0;
-        if(postId){
-          show("copyStatus","Проверяем выбранную запись стены…");
-          const d=await call("wall.getById",{posts:owner+"_"+postId});
-          const post=(d.response||[])[0];
-          for(const a of (post?.attachments||[]))if(a.type==="photo"&&a.photo)photos.push(a.photo);
-        }else{
-          do{
-            if(stopped)break;
-            const d=await call("wall.get",{owner_id:owner,count:100,offset,filter:"all"});
-            const r=d.response||{};total=Number(r.count||0);const page=r.items||[];
-            for(const post of page)for(const a of (post.attachments||[]))if(a.type==="photo"&&a.photo)photos.push(a.photo);
-            offset+=page.length;
-            show("copyStatus","Сканирование стены…\nПроверено публикаций: "+Math.min(offset,total)+" из "+total+"\nНайдено фотографий: "+photos.length);
-            $("bar").style.width=(total?Math.min(100,Math.round(offset/Math.min(total,1000)*100)):0)+"%";
-            if(!page.length)break;
-          }while(offset<Math.min(total,1000));
-        }
-      }else{
-        do{
-          if(stopped)break;
-          const d=await call("photos.get",{owner_id:owner,album_id:albumId==="wall"?0:albumId,count:1000,offset});
-          const r=d.response||{};total=Number(r.count||0);const page=r.items||[];
-          photos.push(...page);offset+=page.length;
-          show("copyStatus","Сканирование альбома…\nНайдено фотографий: "+photos.length+" из "+total);
-          $("bar").style.width=(total?Math.min(100,Math.round(offset/total*100)):0)+"%";
-          if(!page.length)break;
-        }while(offset<total);
-      }
-      if(stopped)throw new Error("Сканирование остановлено.");
-      scannedPhotos=photos;
-      if(!photos.length)throw new Error("Доступных фотографий не найдено.");
-      show("copyStatus","Сканирование завершено!\nНайдено фотографий: "+photos.length+"\nТеперь можно нажать «Скопировать найденные фото».","good");
-      show("albumStatus","Источник просканирован. Найдено фотографий: "+photos.length+".","good");
-    }catch(e){
-      scannedPhotos=null;show("copyStatus","Сканирование не завершено: "+e.message,"bad");
-    }finally{busy=false;$("stop").disabled=true;setReady()}
+      const postId=sourceMode==="wall"?(Number($("wallPostId").value)||0):0;
+      const isWall=sourceMode==="wall"||albumId==="wall";
+      const sourceType=postId?"post":(isWall?"wall":"album");
+      show("copyStatus","Создаём фоновое сканирование на сервере…");
+      const result=await jobRequest({action:"scan_create",access_token:token,vk_user_id:Number(user.id),owner_id:Number(owner),source_type:sourceType,album_id:sourceType==="album"?Number(albumId):null,post_id:postId||null});
+      if(!result.scan?.scan_id||!result.scan?.scan_key)throw new Error("Сервер не вернул идентификатор сканирования.");
+      activeScan={...result.scan,status:"queued",total_items:0,processed_items:0,photo_count:0};
+      saveActiveScan();busy=false;setReady();pollActiveScan();
+    }catch(e){busy=false;show("copyStatus","Не удалось запустить фоновое сканирование: "+e.message,"bad");setReady()}
   };
   $("start").onclick=async()=>{
     if(busy||!user||!Array.isArray(scannedPhotos)||!scannedPhotos.length||activeJob&&isJobActive(activeJob.status))return;
@@ -303,14 +323,19 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     finally{busy=false;setReady()}
   };
   $("stop").onclick=async()=>{
-    if(!activeJob||!isJobActive(activeJob.status))return;
     $("stop").disabled=true;show("copyStatus","Отправляем серверу команду остановки…");
     try{
-      await jobRequest({action:"job_cancel",job_id:activeJob.job_id,job_key:activeJob.job_key});
-      activeJob.status="cancel_requested";saveActiveJob();showJob(activeJob);
+      if(activeScan&&["queued","running"].includes(activeScan.status)){
+        await jobRequest({action:"scan_cancel",scan_id:activeScan.scan_id,scan_key:activeScan.scan_key});
+        activeScan.status="cancelled";saveActiveScan();show("copyStatus","Сканирование остановлено.","warn");
+      }else if(activeJob&&isJobActive(activeJob.status)){
+        await jobRequest({action:"job_cancel",job_id:activeJob.job_id,job_key:activeJob.job_key});
+        activeJob.status="cancel_requested";saveActiveJob();showJob(activeJob);
+      }
     }catch(e){$("stop").disabled=false;show("copyStatus","Не удалось остановить задачу: "+e.message,"bad")}
+    setReady();
   };
-  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";activeJob=null;$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
+  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";activeJob=null;activeScan=null;try{if(user)localStorage.removeItem(scanStorageKey())}catch(_){}$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
 })();
 </script>
 </body></html>
