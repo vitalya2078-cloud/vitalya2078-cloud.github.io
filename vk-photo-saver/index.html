@@ -56,7 +56,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <label for="wallLink">Ссылка на стену пользователя, сообщества или запись</label>
 <input id="wallLink" type="url" inputmode="url" placeholder="https://vk.ru/id550304008 или https://vk.ru/wall-550304008_123">
 <input id="wallPostId" type="hidden" value="">
-<p class="small">Будут собраны фотографии из доступных публикаций стены сообщества. Обработка ограничена первыми 1000 публикациями.</p>
+<p class="small">Будут собраны фотографии из доступных публикаций стены сообщества. Сервер последовательно проверяет всю доступную историю стены.</p>
 <div class="actions"><button id="parseWall" disabled>Проверить ссылку</button></div>
 </div>
 <div id="albumStatus" class="status">Выбери способ получения фотографий.</div>
@@ -189,6 +189,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     $("scan").disabled=!configured||busy;
     $("start").disabled=!configured||busy||!!(activeJob&&isJobActive(activeJob.status))||!!(activeScan&&["queued","running"].includes(activeScan.status))||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
     $("stop").disabled=!(activeScan&&["queued","running"].includes(activeScan.status))&&!(activeJob&&isJobActive(activeJob.status));
+    if(typeof updatePublishPreview==="function") updatePublishPreview();
   }
   function selectMode(mode){
     sourceMode=mode; owner=0; albumId=0; scannedPhotos=null;
