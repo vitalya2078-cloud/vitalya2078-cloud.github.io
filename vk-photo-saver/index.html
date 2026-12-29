@@ -471,7 +471,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   $("stopPublish").onclick=async()=>{
     $("stopPublish").disabled=true;
     try{
-      if(activePublish&&isPublishActive(activePublish.status)){
+      if(activePublish&&["queued","running","paused"].includes(activePublish.status)){
         await jobRequest({action:"publish_cancel",job_id:activePublish.job_id,job_key:activePublish.job_key});
         activePublish.status="cancelled";saveActivePublish();showPublish(activePublish);
       }
