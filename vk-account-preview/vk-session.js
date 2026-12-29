@@ -110,7 +110,7 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
     mutationObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,characterData:true});
     if(typeof ResizeObserver!=="undefined"){
      const sizeObserver=new ResizeObserver(resize);
-     sizeObserver.observe(doc.documentElement);sizeObserver.observe(doc.body);
+     sizeObserver.observe(doc.documentElement);sizeObserver.observe(doc.body);if(frame.parentElement)sizeObserver.observe(frame.parentElement);
     }
     frame.contentWindow?.addEventListener("load",resize);
     frame.contentWindow?.addEventListener("resize",resize);
