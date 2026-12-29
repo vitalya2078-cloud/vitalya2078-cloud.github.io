@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧩 VK Photo Saver</title>
+<title>🔧 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -27,7 +27,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </style>
 </head>
 <body><main>
-<h1>🧩 VK Photo Saver</h1>
+<h1>🔧 VK Photo Saver</h1>
 <nav class="page-tabs" role="tablist" aria-label="Разделы VK Photo Saver">
 <button class="page-tab active" id="tabCopy" type="button" role="tab" aria-selected="true" aria-controls="pageCopy" data-page="copy"><span class="tab-icon">📥</span><span>Копирование</span></button>
 <button class="page-tab" id="tabPublish" type="button" role="tab" aria-selected="false" aria-controls="pagePublish" data-page="publish"><span class="tab-icon">🚀</span><span>Публикация</span></button>
@@ -71,6 +71,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <div id="albumStatus" class="status">Выбери способ получения фотографий.</div>
 </section>
 <div class="page-panel" id="pageCopy" role="tabpanel" aria-labelledby="tabCopy">
+<div id="copySetup"></div>
 <section class="card">
 <h2>Копирование фотографий</h2>
 <p class="small">Сначала найди фотографии, затем запусти копирование.</p>
@@ -83,6 +84,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </div>
 
 <div class="page-panel" id="pagePublish" role="tabpanel" aria-labelledby="tabPublish" hidden>
+<div id="publishSetup"></div>
 <section class="card" id="publishing">
 <h2>Публикация</h2>
 <p class="small">Публикуй найденные фотографии в сообществе по расписанию.</p>
@@ -112,7 +114,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 (() => {
   const $ = id => document.getElementById(id);
   let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
-  let activeWorkspace="copy";
+  let activeWorkspace="";
   const workspaceStates={copy:null,publish:null};
   const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","parallel","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
   const workspaceStatuses=["auth","albumStatus","copyStatus","publishSourceStatus","publishGroupStatus","publishPreview","publishStatus"];
@@ -139,8 +141,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     activeWorkspace=page;
     if(!workspaceStates[page])workspaceStates[page]=page==="copy"?null:{token:"",user:null,owner:0,albumId:0,sourceMode:"albums",scannedPhotos:null,scanStats:null,activeJob:null,activeScan:null,activePublish:null,publishGroupVerified:false,fields:{token:{value:""},community:{value:"-222126353"},albumLink:{value:""},wallLink:{value:""},wallPostId:{value:""},albumSelect:{value:"",disabled:true,html:'<option value="">Сначала загрузи альбомы</option>'},parallel:{value:"3"},publishGroup:{value:"244644436"},photosPerPost:{value:"3"},publishInterval:{value:"1800"},publishMessage:{value:""},publishRepeat:{value:"none"}},statuses:{auth:{text:"Подключи аккаунт VK.",className:"status"},albumStatus:{text:"Выбери способ получения фотографий.",className:"status"},copyStatus:{text:"Ожидает запуска.",className:"status"},publishGroupStatus:{text:"Сначала проверь доступ к сообществу.",className:"status"},publishPreview:{text:"Найди фотографии для публикации.",className:"status"},publishStatus:{text:"Настрой публикацию.",className:"status"}}};
     if(workspaceStates[page])restoreWorkspace(workspaceStates[page]);
-    $("connectionCard").hidden=false;$("sourceCard").hidden=false;
     $("pageCopy").hidden=page!=="copy";$("pagePublish").hidden=page!=="publish";
+    const setup=$(page==="copy"?"copySetup":"publishSetup");
+    setup.appendChild($("connectionCard"));
+    setup.appendChild($("sourceCard"));
     $("tabCopy").classList.toggle("active",page==="copy");$("tabPublish").classList.toggle("active",page==="publish");
     $("tabCopy").setAttribute("aria-selected",String(page==="copy"));$("tabPublish").setAttribute("aria-selected",String(page==="publish"));
     setReady();updatePublishPreview();
@@ -148,6 +152,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   document.querySelectorAll(".page-tab").forEach(button=>button.addEventListener("click",()=>switchPage(button.dataset.page)));
+  switchPage("copy");
   function show(id, msg, kind="") {
     const target=id==="copyStatus"&&activeWorkspace==="publish"?"publishSourceStatus":id;
     const el=$(target);if(el){el.textContent=msg;el.className="status "+kind;}
