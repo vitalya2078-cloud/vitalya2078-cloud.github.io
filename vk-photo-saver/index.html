@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🪶 VK Photo Saver</title>
+<title>🧭 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -25,10 +25,16 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 @media(max-width:420px){.page-tab{font-size:13px;padding:10px 6px;gap:6px}.page-tab .tab-icon{font-size:15px}}
 .progress{height:9px;background:#0e1520;border-radius:20px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:#4b91f0;transition:width .2s}
 body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decoration:none}
+.safe-mode{padding:10px 12px;border:1px solid #365b55;background:#142b2b;border-radius:10px}
+.modal-backdrop{position:fixed;inset:0;z-index:1000;background:#050a12dd;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop[hidden]{display:none!important}.captcha-card{width:min(100%,440px);max-height:90vh;overflow:auto;box-shadow:0 20px 70px #0009}
+.captcha-image{display:block;width:auto;max-width:100%;max-height:220px;min-height:70px;object-fit:contain;margin:14px auto;padding:8px;background:#fff;border-radius:10px}
+.captcha-actions{display:flex;gap:8px}.captcha-actions button{flex:1}
+.captcha-title{display:flex;align-items:center;gap:9px}.captcha-note{font-size:13px;color:#aab7ca}
 </style>
 </head>
 <body data-site="copy"><main>
-<h1>🪶 VK Photo Saver</h1>
+<h1>🧭 VK Photo Saver</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <span class="page-tab active" id="tabCopy"><span class="tab-icon">📥</span><span>Копирование</span></span>
 <a class="page-tab site-link" id="tabPublish" href="../vk-photo-publisher/"><span class="tab-icon">🚀</span><span>Публикация</span></a>
@@ -76,8 +82,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 <section class="card">
 <h2>Копирование фотографий</h2>
 <p class="small">Сначала найди фотографии, затем запусти копирование.</p>
-<label for="parallel">Скорость копирования</label>
-<select id="parallel"><option value="1">Медленно</option><option value="2">Ниже средней</option><option value="3" selected>Обычная</option><option value="4">Быстро</option><option value="5">Максимальная</option></select>
+<p class="small safe-mode">🛡️ Безопасный режим: одна фотография за раз, с серверной очередью и автоматическими паузами.</p>
 <div class="actions"><button id="scan" disabled>Найти фотографии</button><button id="start" disabled>Скопировать фотографии</button><button id="stop" class="danger" disabled>Остановить</button></div>
 <div class="progress"><i id="bar"></i></div>
 <div id="copyStatus" class="status">Ожидает запуска.</div>
@@ -111,13 +116,28 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 </section>
 </div>
 </main>
+<div id="captchaOverlay" class="modal-backdrop" hidden>
+  <section class="card captcha-card" role="dialog" aria-modal="true" aria-labelledby="captchaTitle">
+    <h2 class="captcha-title" id="captchaTitle">🔐 Проверка VK</h2>
+    <p>VK попросил подтвердить действие. Копирование приостановлено, очередь и прогресс сохранены.</p>
+    <img id="captchaImage" class="captcha-image" alt="Изображение проверки VK" hidden>
+    <div id="captchaImageNote" class="status warn">Загружаем изображение проверки…</div>
+    <label for="captchaAnswer">Введите символы с изображения</label>
+    <input id="captchaAnswer" type="text" inputmode="text" autocomplete="off" maxlength="128" placeholder="Ответ на капчу">
+    <div class="captcha-actions" style="margin-top:12px">
+      <button id="submitCaptcha" type="button">Проверить и продолжить</button>
+      <button id="closeCaptcha" type="button" class="secondary">Позже</button>
+    </div>
+    <p id="captchaStatus" class="captcha-note">После успешной проверки сервер продолжит с этой фотографии.</p>
+  </section>
+</div>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
   let activeWorkspace="copy";
   const workspaceStates={copy:null,publish:null};
-  const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","parallel","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
+  const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
   const workspaceStatuses=["auth","albumStatus","copyStatus","publishSourceStatus","publishGroupStatus","publishPreview","publishStatus"];
   function captureWorkspace(){
     const fields={};for(const id of workspaceFields){const el=$(id);if(!el)continue;fields[id]={value:el.value,disabled:el.disabled,html:id==="albumSelect"?el.innerHTML:undefined};}
@@ -140,7 +160,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     if(page===activeWorkspace)return;
     workspaceStates[activeWorkspace]=captureWorkspace();
     activeWorkspace=page;
-    if(!workspaceStates[page])workspaceStates[page]=page==="copy"?null:{token:"",user:null,owner:0,albumId:0,sourceMode:"albums",scannedPhotos:null,scanStats:null,activeJob:null,activeScan:null,activePublish:null,publishGroupVerified:false,fields:{token:{value:""},community:{value:""},albumLink:{value:""},wallLink:{value:""},wallPostId:{value:""},albumSelect:{value:"",disabled:true,html:'<option value="">Сначала загрузи альбомы</option>'},parallel:{value:"3"},publishGroup:{value:"244644436"},photosPerPost:{value:"3"},publishInterval:{value:"1800"},publishMessage:{value:""},publishRepeat:{value:"none"}},statuses:{auth:{text:"Подключи аккаунт VK.",className:"status"},albumStatus:{text:"Выбери источник для публикации.",className:"status"},publishSourceStatus:{text:"Найди фотографии для публикации.",className:"status"},copyStatus:{text:"Ожидает запуска.",className:"status"},publishGroupStatus:{text:"Сначала проверь доступ к сообществу.",className:"status"},publishPreview:{text:"Найди фотографии для публикации.",className:"status"},publishStatus:{text:"Настрой публикацию.",className:"status"}}};
+    if(!workspaceStates[page])workspaceStates[page]=page==="copy"?null:{token:"",user:null,owner:0,albumId:0,sourceMode:"albums",scannedPhotos:null,scanStats:null,activeJob:null,activeScan:null,activePublish:null,publishGroupVerified:false,fields:{token:{value:""},community:{value:""},albumLink:{value:""},wallLink:{value:""},wallPostId:{value:""},albumSelect:{value:"",disabled:true,html:'<option value="">Сначала загрузи альбомы</option>'},publishGroup:{value:"244644436"},photosPerPost:{value:"3"},publishInterval:{value:"1800"},publishMessage:{value:""},publishRepeat:{value:"none"}},statuses:{auth:{text:"Подключи аккаунт VK.",className:"status"},albumStatus:{text:"Выбери источник для публикации.",className:"status"},publishSourceStatus:{text:"Найди фотографии для публикации.",className:"status"},copyStatus:{text:"Ожидает запуска.",className:"status"},publishGroupStatus:{text:"Сначала проверь доступ к сообществу.",className:"status"},publishPreview:{text:"Найди фотографии для публикации.",className:"status"},publishStatus:{text:"Настрой публикацию.",className:"status"}}};
     if(workspaceStates[page])restoreWorkspace(workspaceStates[page]);
     $("pageCopy").hidden=page!=="copy";$("pagePublish").hidden=page!=="publish";
     document.body.dataset.workspace=page;
@@ -192,12 +212,42 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   }
   const jobStorageKey=()=>user?"vkPhotoSaverActiveJob_"+user.id:"";
   function saveActiveJob(){if(!user||!activeJob)return;try{localStorage.setItem(jobStorageKey(),JSON.stringify(activeJob))}catch(_){}}
-  function isJobActive(s){return ["queued","running","cancel_requested"].includes(s)}
+  function isJobActive(s){return ["queued","running","cancel_requested","captcha_required"].includes(s)}
+  function shouldPollJob(s){return ["queued","running","cancel_requested"].includes(s)}
+  function setCaptchaDialog(job){
+    const overlay=$("captchaOverlay");
+    if(!job||job.status!=="captcha_required"){overlay.hidden=true;return}
+    const raw=String(job.captcha_img||"");
+    let safeUrl="";
+    try{const u=new URL(raw);const h=u.hostname.toLowerCase();if(u.protocol==="https:"&&(h==="vk.com"||h.endsWith(".vk.com")||h==="vk.ru"||h.endsWith(".vk.ru")))safeUrl=u.href}catch(_){}
+    $("captchaImage").hidden=!safeUrl;
+    $("captchaImageNote").hidden=!!safeUrl;
+    if(safeUrl){$("captchaImage").src=safeUrl;$("captchaImageNote").textContent=""}
+    else $("captchaImageNote").textContent="VK не передал изображение капчи или вернул неподдерживаемый адрес. Открой проверку в официальном VK и обнови авторизацию.";
+    $("captchaStatus").textContent="Задача приостановлена. После верного ответа копирование продолжится автоматически.";
+    overlay.hidden=false;
+  }
+  $("closeCaptcha").onclick=()=>{$("captchaOverlay").hidden=true};
+  $("submitCaptcha").onclick=async()=>{
+    if(!activeJob||activeJob.status!=="captcha_required")return;
+    const answer=$("captchaAnswer").value.trim();
+    if(!answer){$("captchaStatus").textContent="Сначала введи ответ с изображения.";return}
+    $("submitCaptcha").disabled=true;$("captchaStatus").textContent="Проверяем ответ через VK…";
+    try{
+      await jobRequest({action:"captcha_submit",job_id:activeJob.job_id,job_key:activeJob.job_key,captcha_key:answer});
+      $("captchaAnswer").value="";$("captchaOverlay").hidden=true;
+      activeJob={...activeJob,status:"queued",captcha_sid:null,captcha_img:null,error:null};saveActiveJob();
+      show("copyStatus","Проверка принята. Продолжаем копирование с остановленной фотографии…","good");
+      pollActiveJob();
+    }catch(e){$("captchaStatus").textContent="VK не принял ответ: "+e.message+". Проверь символы и попробуй снова."}
+    finally{$("submitCaptcha").disabled=false}
+  };
   function showJob(job){
     const pct=job.total?Math.round(job.processed/job.total*100):0;
     setCopyProgress(pct+"%");
-    const labels={queued:"В очереди на сервере",running:"Выполняется на сервере",cancel_requested:"Остановка запрошена",cancelled:"Остановлено",completed:"Готово",completed_with_errors:"Завершено с ошибками",failed:"Ошибка"};
-    show("copyStatus",(labels[job.status]||job.status)+"\nОбработано: "+job.processed+"/"+job.total+"\nСкопировано: "+job.copied+"\nОшибок: "+job.failed+"\nПараллельность: "+job.parallel+(job.already_copied?"\nРанее перенесены по серверному журналу: "+job.already_copied:"")+(job.error?"\n"+job.error:""),job.status==="completed"?"good":job.failed?"warn":"");
+    const labels={queued:"В очереди на сервере",running:"Выполняется в безопасном режиме",captcha_required:"Ожидает прохождения капчи VK",cancel_requested:"Остановка запрошена",cancelled:"Остановлено",completed:"Готово",completed_with_errors:"Завершено с ошибками",failed:"Ошибка"};
+    setCaptchaDialog(job);
+    show("copyStatus",(labels[job.status]||job.status)+"\nОбработано: "+job.processed+"/"+job.total+"\nСкопировано: "+job.copied+"\nОшибок: "+job.failed+(job.status==="captcha_required"?"\nНужно пройти проверку в окне приложения.":"")+(job.error?"\n"+job.error:""),job.status==="completed"?"good":job.status==="captcha_required"?"warn":job.failed?"warn":"");
     $("stop").disabled=!isJobActive(job.status);
     $("start").disabled=isJobActive(job.status)||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
   }
@@ -205,7 +255,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     if(activeWorkspace!=="copy"||pollingJob||!activeJob)return;
     const workspace="copy";pollingJob=true;
     try{
-      while(activeWorkspace==="copy"&&activeJob&&isJobActive(activeJob.status)){
+      while(activeWorkspace==="copy"&&activeJob&&shouldPollJob(activeJob.status)){
         const result=await jobRequest({action:"job_status",job_id:activeJob.job_id,job_key:activeJob.job_key});
         if(activeWorkspace!=="copy")break;
         activeJob={...activeJob,...result.job};saveActiveJob();showJob(activeJob);
@@ -213,7 +263,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
         await sleep(5000);
       }
     }catch(e){if(activeWorkspace===workspace)show("copyStatus","Задача продолжает выполняться на сервере. Не удалось обновить статус: "+e.message+"\nМожно повторно открыть сайт и проверить задачу.","warn")}
-    finally{pollingJob=false;if(activeWorkspace===workspace)setReady();else if(activeWorkspace==="copy"&&activeJob&&isJobActive(activeJob.status))setTimeout(pollActiveJob,0)}
+    finally{pollingJob=false;if(activeWorkspace===workspace)setReady();else if(activeWorkspace==="copy"&&activeJob&&shouldPollJob(activeJob.status))setTimeout(pollActiveJob,0)}
   }
   async function restoreActiveJob(){
     if(!user||activeWorkspace!=="copy")return;
@@ -225,7 +275,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
       const result=await jobRequest({action:"job_status",job_id:activeJob.job_id,job_key:activeJob.job_key});
       if(activeWorkspace!==workspace)return;
       activeJob={...activeJob,...result.job};saveActiveJob();showJob(activeJob);
-      if(isJobActive(activeJob.status))pollActiveJob();
+      if(shouldPollJob(activeJob.status))pollActiveJob();
     }catch(e){show("copyStatus","Не удалось восстановить статус предыдущей задачи: "+e.message,"warn")}
   }
   const defaultBackend="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver";
@@ -416,9 +466,9 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     try{
       show("copyStatus","Передаём задачу серверу…\nПосле подтверждения сервер продолжит копирование, даже если закрыть браузер.");
       const unique=new Map();for(const p of scannedPhotos){const item={owner_id:Number(p.owner_id??owner),id:Number(p.id),access_key:p.access_key||null};unique.set(item.owner_id+"_"+item.id,item)}const photos=[...unique.values()];
-      const result=await jobRequest({action:"create_job",access_token:token,vk_user_id:Number(user.id),parallel:Number($("parallel").value)||3,photos});
+      const result=await jobRequest({action:"create_job",access_token:token,vk_user_id:Number(user.id),parallel:1,photos});
       if(!result.job?.job_id||!result.job?.job_key)throw new Error("Сервер не вернул идентификатор фоновой задачи.");
-      activeJob={...result.job,status:result.job.already_copied>=result.job.total?"completed":"queued",processed:Number(result.job.already_copied)||0,copied:0,failed:0,parallel:Number($("parallel").value)||3};
+      activeJob={...result.job,status:result.job.already_copied>=result.job.total?"completed":"queued",processed:Number(result.job.already_copied)||0,copied:0,failed:0,parallel:1};
       saveActiveJob();showJob(activeJob);pollActiveJob();
     }catch(e){show("copyStatus","Не удалось передать задачу серверу: "+e.message,"bad")}
     finally{busy=false;setReady()}
