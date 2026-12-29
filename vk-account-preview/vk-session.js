@@ -95,6 +95,7 @@ body[data-cabinet-theme="light"] .status.bad{background:#fff0f1!important;border
 body[data-cabinet-theme="light"] .status.warn{background:#fff7e6!important;border-color:#e7ae45!important;color:#765312!important}
 body[data-cabinet-theme="light"] button.secondary,body[data-cabinet-theme="light"] .mode.secondary{background:#eef0f3!important;border-color:#dfe2e6!important;color:#303740!important}
 body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
+.modal-backdrop[hidden]{display:none!important}
 `;;
     doc.head.appendChild(style);
    }
