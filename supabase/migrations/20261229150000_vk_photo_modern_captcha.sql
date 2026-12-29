@@ -178,7 +178,6 @@ begin
     'captcha_sid',v_job.captcha_sid,
     'captcha_img',v_job.captcha_img,
     'captcha_redirect_uri',v_job.captcha_redirect_uri,
-    'captcha_remixstlid',v_job.captcha_remixstlid,
     'updated_at',v_job.updated_at
   );
 end;
