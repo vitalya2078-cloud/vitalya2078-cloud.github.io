@@ -17,6 +17,8 @@
   const login=$("vkLoginBtn"),logout=$("vkLogoutBtn");
   if(login)login.hidden=!!connected;
   if(logout)logout.hidden=!connected;
+  if($("vkAccountLogout"))$("vkAccountLogout").disabled=!connected;
+  if($("settingsLogout"))$("settingsLogout").disabled=!connected;
   const name=currentUser?[currentUser.first_name,currentUser.last_name].filter(Boolean).join(" "):"Аккаунт не подключён";
   const id=currentUser?"ID "+currentUser.id:"Авторизуйся через VK";
   if($("vkAccountName"))$("vkAccountName").textContent=name;
@@ -186,6 +188,7 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
  document.querySelectorAll("[data-vk-login]").forEach(button=>button.addEventListener("click",startLogin));
  $("vkLogoutBtn")?.addEventListener("click",finishLogout);
  $("vkAccountLogout")?.addEventListener("click",finishLogout);
+ $("settingsLogout")?.addEventListener("click",finishLogout);
  const existing=sessionStorage.getItem(TOKEN_KEY);
  if(existing)acceptToken(existing);else setStatus("VK не подключён",false);
 })();
