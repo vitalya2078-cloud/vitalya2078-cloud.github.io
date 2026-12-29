@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧭 VK Photo Publisher</title>
+<title>🪄 VK Photo Publisher</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -29,7 +29,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
 </style>
 </head>
 <body data-site="publish"><main>
-<h1>🧭 VK Photo Publisher</h1>
+<h1>🪄 VK Photo Publisher</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <a class="page-tab site-link" id="tabCopy" href="../vk-photo-saver/"><span class="tab-icon">📥</span><span>Копирование</span></a>
 <span class="page-tab active" id="tabPublish"><span class="tab-icon">🚀</span><span>Публикация</span></span>
@@ -322,7 +322,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     el.append(document.createTextNode(prefix+" "),line,document.createTextNode(suffix));
   }
   $("getToken").onclick=()=>{
-    const url="https://oauth.vk.com/authorize?client_id=5791134&scope=1073737727&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&display=page&response_type=token&revoke=1";
+    const url="https://oauth.vk.com/authorize?client_id=5791134&scope=photos&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&display=page&response_type=token&revoke=1";
     window.open(url,"_blank","noopener,noreferrer");
     show("auth","Открыта авторизация VK. После подтверждения скопируй только значение access_token из адресной строки и вставь его в поле токена.");
   };
