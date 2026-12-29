@@ -1,0 +1,29 @@
+name: VK Photo Saver validation
+on:
+  pull_request:
+    paths:
+      - "vk-photo-saver/**"
+      - ".github/workflows/vk-photo-saver-check.yml"
+  push:
+    branches:
+      - "feature/vk-photo-saver"
+    paths:
+      - "vk-photo-saver/**"
+      - ".github/workflows/vk-photo-saver-check.yml"
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check embedded JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          page = Path("vk-photo-saver/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", page, flags=re.S)
+          if not scripts:
+              raise SystemExit("No inline script found")
+          Path("/tmp/vk-photo-saver.js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/vk-photo-saver.js

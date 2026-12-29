@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>VK Photo Saver</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
+main{max-width:760px;margin:auto}h1{font-size:25px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 10px}
+p{color:#b6c1d2;line-height:1.5}.card{background:#1b2432;border:1px solid #35445a;border-radius:16px;padding:16px;margin:14px 0}
+label{display:block;font-weight:650;margin:12px 0 6px}input,select{width:100%;padding:13px;border:1px solid #53627a;border-radius:10px;background:#0e1520;color:#fff;font-size:16px}
+button{border:0;border-radius:11px;padding:13px 15px;background:#3478dc;color:white;font-size:15px;font-weight:700;cursor:pointer}
+button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:145px}
+.status{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e1520;border-radius:10px;padding:12px;margin-top:12px;border-left:4px solid #63748b;line-height:1.5}
+.good{border-color:#32bd78}.bad{border-color:#e45b66}.warn{border-color:#e7ae45}
+.small{font-size:13px;color:#aab7ca}.muted{color:#aab7ca}.hidden{display:none}
+.progress{height:9px;background:#0e1520;border-radius:20px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:#4b91f0;transition:width .2s}
+</style>
+</head>
+<body>
+<main>
+<h1>VK Photo Saver</h1>
+<p>Копирование фотографий из альбома сообщества в личный альбом «Сохранённые фотографии» через VK API. Работает в браузере; токен вводится только на этой странице и не сохраняется.</p>
+
+<section class="card">
+<h2>1. Авторизация</h2>
+<label for="token">Токен или полная адресная строка после авторизации</label>
+<input id="token" type="password" autocomplete="off" placeholder="Вставь access_token или весь URL">
+<p class="small">Поддерживаются токен отдельно, URL с access_token в query-части и OAuth URL с access_token после #. Не отправляй токен другим людям и не делай скриншоты адресов запросов.</p>
+<div class="actions">
+<button id="check">Проверить токен</button>
+<button id="clear" class="secondary">Очистить</button>
+</div>
+<div id="authStatus" class="status" aria-live="polite">Ожидает проверки.</div>
+</section>
+
+<section class="card">
+<h2>2. Альбом сообщества</h2>
+<label for="community">ID сообщества</label>
+<input id="community" inputmode="numeric" value="222126353" placeholder="Например: 222126353">
+<p class="small">Можно указать ID со знаком минус или без него. Скрипт сам приведёт ID сообщества к отрицательному значению.</p>
+<div class="actions">
+<button id="loadAlbums" disabled>Загрузить альбомы</button>
+</div>
+<label for="album">Альбом</label>
+<select id="album" disabled><option value="">Сначала загрузи альбомы</option></select>
+<div id="albumStatus" class="status" aria-live="polite">Альбом ещё не выбран.</div>
+</section>
+
+<section class="card">
+<h2>3. Копирование фотографий</h2>
+<p class="small">Сначала будет получен список фотографий выбранного альбома. Затем каждая фотография будет отдельно скопирована методом photos.copy. Исходные фотографии не удаляются. Повторный запуск может создать копии повторно.</p>
+<div class="actions">
+<button id="start" disabled>Начать копирование</button>
+<button id="stop" class="danger" disabled>Остановить</button>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div id="copyStatus" class="status" aria-live="polite">Ожидает запуска.</div>
+</section>
+
+<section class="card">
+<h2>Диагностика</h2>
+<p class="small">Если проверка не проходит, здесь будет указано, получил ли браузер ответ JSONP от VK API, произошла ли ошибка загрузки скрипта или истёк тайм-аут. Прямая доступность api.vk.ru в адресной строке браузера сама по себе не подтверждает, что браузер разрешает JSONP-запросы со страницы.</p>
+<div class="small">API: api.vk.ru (резервный адрес api.vk.com), версия 5.199. Токен не записывается в localStorage, cookies или URL страницы.</div>
+</section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const API_HOSTS = ['https://api.vk.ru/method/', 'https://api.vk.com/method/'];
+  const VERSION = '5.199';
+  let token = '';
+  let user = null;
+  let communityOwner = 0;
+  let albumItems = [];
+  let stopped = false;
+  let busy = false;
+
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  function status(id, message, kind='') {
+    const el = $(id);
+    el.textContent = message;
+    el.className = 'status ' + kind;
+  }
+  function decode(value) {
+    let s = String(value || '').trim();
+    for (let i=0;i<3;i++) {
+      try { const d=decodeURIComponent(s.replace(/\+/g,'%20')); if(d===s) break; s=d; }
+      catch (_) { break; }
+    }
+    return s;
+  }
+  function extractToken(input) {
+    const raw = decode(input);
+    if (!raw) return '';
+    const candidates = [raw];
+    const add = x => { x=decode(x); if(x && !candidates.includes(x)) candidates.push(x); };
+    try {
+      const u = new URL(raw);
+      const q = u.searchParams.get('access_token');
+      if (q) return decode(q).trim();
+      const h = new URLSearchParams(u.hash.replace(/^#/, ''));
+      const hv = h.get('access_token');
+      if (hv) return decode(hv).trim();
+      add(u.search); add(u.hash);
+    } catch (_) {}
+    const hash = raw.indexOf('#'), query = raw.indexOf('?');
+    if (hash >= 0) add(raw.slice(hash+1));
+    if (query >= 0) add(raw.slice(query+1));
+    add(raw.replace(/^[?#]/,''));
+    for (const candidate of candidates) {
+      const params = new URLSearchParams(candidate.replace(/^[?#]/,''));
+      const found = params.get('access_token');
+      if (found) return decode(found).trim();
+      const m = candidate.match(/(?:^|[?&#])access_token=([^&#\s]+)/i);
+      if (m) return decode(m[1]).trim();
+    }
+    if (/^https?:\/\//i.test(raw) || /(?:^|[?&#])access_token=/i.test(raw)) return '';
+    return raw.replace(/^Bearer\s+/i,'').trim();
+  }
+  function apiError(data) {
+    if (!data || !data.error) return null;
+    return 'VK API ' + data.error.error_code + ': ' + (data.error.error_msg || 'Неизвестная ошибка');
+  }
+  function jsonp(method, params={}, timeoutMs=16000) {
+    if (!token) return Promise.reject(new Error('Токен не задан.'));
+    let hostIndex = 0;
+    const attempt = () => new Promise((resolve,reject) => {
+      const callback = '__vkPhotoSaver_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+      const query = new URLSearchParams();
+      Object.entries(params).forEach(([k,v]) => {
+        if (v !== undefined && v !== null && v !== '') query.set(k,String(v));
+      });
+      query.set('access_token',token);
+      query.set('v',VERSION);
+      query.set('callback',callback);
+      const script = document.createElement('script');
+      script.async = true;
+      script.referrerPolicy = 'no-referrer';
+      let finished = false;
+      const timer = setTimeout(() => finish(new Error('Тайм-аут: скрипт загрузился или ожидался, но callback VK API не был получен.')),timeoutMs);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[callback]; } catch (_) { window[callback]=undefined; }
+        script.remove();
+      }
+      function finish(error,data) {
+        if (finished) return;
+        finished=true; cleanup();
+        if (error) reject(error); else resolve(data);
+      }
+      window[callback] = data => finish(null,data);
+      script.onerror = () => finish(new Error('Браузер сообщил об ошибке загрузки JavaScript-ответа от ' + API_HOSTS[hostIndex]));
+      script.src = API_HOSTS[hostIndex] + encodeURIComponent(method) + '?' + query.toString();
+      document.head.appendChild(script);
+    }).catch(async error => {
+      if (hostIndex + 1 < API_HOSTS.length) {
+        hostIndex++;
+        return attempt();
+      }
+      throw new Error(error.message + ' Проверены оба домена VK. Если обычная ссылка API открывается, а здесь нет — вероятна блокировка JSONP/внешнего скрипта браузером или сетью. Это не доказывает ошибку токена.');
+    });
+    return attempt();
+  }
+  function setAuthReady(ready) {
+    $('loadAlbums').disabled = !ready;
+    $('start').disabled = !ready || !albumItems.length;
+  }
+  function ownerId() {
+    const n = Number($('community').value.trim());
+    if (!Number.isSafeInteger(n) || n === 0) throw new Error('Введи корректный числовой ID сообщества.');
+    return -Math.abs(n);
+  }
+
+  $('check').addEventListener('click', async () => {
+    token = extractToken($('token').value);
+    user = null;
+    albumItems = [];
+    $('album').innerHTML = '<option value="">Сначала загрузи альбомы</option>';
+    $('album').disabled = true;
+    setAuthReady(false);
+    if (!token) { status('authStatus','Не удалось найти access_token. Вставь сам токен или полный OAuth URL.','warn'); return; }
+    $('check').disabled = true;
+    status('authStatus','Проверяем users.get через JSONP…');
+    try {
+      const data = await jsonp('users.get');
+      const err = apiError(data);
+      if (err) throw new Error(err);
+      user = data && data.response && data.response[0];
+      if (!user) throw new Error('VK API ответил, но профиль пользователя не найден.');
+      status('authStatus','Авторизация подтверждена.\nАккаунт: ' + [user.first_name,user.last_name].filter(Boolean).join(' ') + '\nID: ' + user.id + '\nТранспорт JSONP работает.','good');
+      setAuthReady(true);
+    } catch (e) {
+      token = ''; user = null; setAuthReady(false);
+      status('authStatus','Проверка не пройдена:\n' + e.message + '\n\nТокен не показывается и не сохраняется.','bad');
+    } finally { $('check').disabled = false; }
+  });
+
+  $('loadAlbums').addEventListener('click', async () => {
+    if (!token || !user) return;
+    $('loadAlbums').disabled = true;
+    status('albumStatus','Запрашиваем photos.getAlbums…');
+    try {
+      communityOwner = ownerId();
+      const data = await jsonp('photos.getAlbums',{owner_id:communityOwner,need_covers:0,count:100});
+      const err = apiError(data);
+      if (err) throw new Error(err);
+      albumItems = (data.response && data.response.items) || [];
+      $('album').innerHTML = '';
+      if (!albumItems.length) {
+        $('album').innerHTML = '<option value="">Альбомы не найдены</option>';
+        $('album').disabled = true;
+        throw new Error('VK не вернул доступных альбомов сообщества.');
+      }
+      for (const a of albumItems) {
+        const option = document.createElement('option');
+        option.value = String(a.id);
+        option.textContent = (a.title || 'Без названия') + ' (ID ' + a.id + ', фото: ' + (a.size ?? '?') + ')';
+        $('album').appendChild(option);
+      }
+      $('album').disabled = false;
+      status('albumStatus','Найдено альбомов: ' + albumItems.length + '. Выбери нужный альбом.','good');
+      $('start').disabled = false;
+    } catch (e) {
+      albumItems = [];
+      $('start').disabled = true;
+      status('albumStatus','Не удалось загрузить альбомы:\n' + e.message,'bad');
+    } finally { $('loadAlbums').disabled = false; }
+  });
+
+  $('album').addEventListener('change', () => {
+    $('start').disabled = !token || !user || !$('album').value;
+  });
+
+  $('start').addEventListener('click', async () => {
+    if (busy || !token || !user || !$('album').value) return;
+    busy = true; stopped = false;
+    $('start').disabled = true; $('stop').disabled = false;
+    $('bar').style.width = '0%';
+    let copied = 0, failed = 0, offset = 0, total = null;
+    const albumId = Number($('album').value);
+    const photos = [];
+    status('copyStatus','Получаем фотографии альбома…');
+    try {
+      while (true) {
+        const page = await jsonp('photos.get',{owner_id:communityOwner,album_id:albumId,count:1000,offset});
+        const err = apiError(page);
+        if (err) throw new Error(err);
+        const response = page.response || {};
+        total = Number(response.count || 0);
+        const items = response.items || [];
+        photos.push(...items);
+        offset += items.length;
+        status('copyStatus','Получено фотографий: ' + photos.length + ' из ' + total + '…');
+        if (!items.length || offset >= total) break;
+      }
+      if (!photos.length) throw new Error('В выбранном альбоме нет фотографий.');
+      status('copyStatus','Найдено фотографий: ' + photos.length + '. Начинаем копирование…');
+      for (let i=0;i<photos.length;i++) {
+        if (stopped) break;
+        const photo = photos[i];
+        const args = {owner_id:photo.owner_id ?? communityOwner,photo_id:photo.id};
+        if (photo.access_key) args.access_key = photo.access_key;
+        let result, attempt = 0;
+        while (attempt < 2) {
+          try {
+            result = await jsonp('photos.copy',args);
+            const err = apiError(result);
+            if (err && result.error.error_code === 6 && attempt === 0) {
+              attempt++; await sleep(1200); continue;
+            }
+            if (err) throw new Error(err);
+            if (result.response === undefined) throw new Error('Ответ VK без поля response.');
+            copied++;
+            break;
+          } catch (e) {
+            if (attempt === 0 && /тайм-аут|ошибк|не удалось загрузить/i.test(e.message)) {
+              attempt++; await sleep(900); continue;
+            }
+            failed++;
+            break;
+          }
+        }
+        const percent = Math.round(((i+1)/photos.length)*100);
+        $('bar').style.width = percent + '%';
+        status('copyStatus','Обработано: ' + (i+1) + '/' + photos.length + '\nСкопировано: ' + copied + '\nОшибок: ' + failed + (stopped ? '\nОстановлено пользователем.' : ''));
+        await sleep(350);
+      }
+      status('copyStatus',(stopped ? 'Остановлено.' : 'Готово!') + '\nВсего в альбоме: ' + photos.length + '\nУспешно скопировано: ' + copied + '\nНе удалось скопировать: ' + failed + '\nПроверь «Сохранённые фотографии» в профиле ВКонтакте.',copied ? 'good' : 'warn');
+    } catch (e) {
+      status('copyStatus','Операция прервана:\n' + e.message + '\nСкопировано до ошибки: ' + copied + '\nОшибок: ' + failed,'bad');
+    } finally {
+      busy = false; $('stop').disabled = true;
+      $('start').disabled = !token || !user || !$('album').value;
+    }
+  });
+
+  $('stop').addEventListener('click', () => {
+    stopped = true;
+    $('stop').disabled = true;
+    status('copyStatus','Останавливаемся после текущего запроса…');
+  });
+
+  $('clear').addEventListener('click', () => {
+    token=''; user=null; albumItems=[]; communityOwner=0; stopped=true;
+    $('token').value='';
+    $('album').innerHTML='<option value="">Сначала загрузи альбомы</option>';
+    $('album').disabled=true;
+    setAuthReady(false);
+    status('authStatus','Токен очищен.','');
+    status('albumStatus','Альбом ещё не выбран.','');
+    if (!busy) status('copyStatus','Ожидает запуска.','');
+  });
+})();
+</script>
+</body>
+</html>
