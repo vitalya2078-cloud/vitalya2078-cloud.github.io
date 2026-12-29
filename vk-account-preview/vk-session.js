@@ -102,7 +102,7 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
 `;;
     doc.head.appendChild(style);
    }
-   const resize=()=>{try{frame.style.height=Math.ceil(Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight,doc.body.offsetHeight,1))+"px"}catch(_){}};
+   const resize=()=>{try{const height=Math.ceil(Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight,doc.body.offsetHeight,0));if(height>100)frame.style.height=height+"px"}catch(_){}};
    resize();
    if(!frame.dataset.resizeObserverInstalled&&doc.body){
     frame.dataset.resizeObserverInstalled="1";
