@@ -196,17 +196,17 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
  }
  function startLogin(){
   if(!config.clientId||!config.redirectUri){window.notify?.("Не настроены параметры VK ID.");return}
-  if(!window.VKID?.Config||!window.VKID?.Auth){window.notify?.("Не загрузилась библиотека VK ID. Обнови страницу и попробуй ещё раз.");return}
+  if(!window.VKIDSDK?.Config||!window.VKIDSDK?.Auth){window.notify?.("Не загрузилась библиотека VK ID. Обнови страницу и попробуй ещё раз.");return}
   const randomBytes=length=>{const bytes=new Uint8Array(length);crypto.getRandomValues(bytes);return bytes};
-  const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+  const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const verifier=base64url(randomBytes(64));
   const state=base64url(randomBytes(32));
   sessionStorage.setItem(STATE_KEY,state);
   sessionStorage.setItem("vkPhotoSaver.pkceVerifier",verifier);
   try{
-   window.VKID.Config.init({app:Number(config.clientId),redirectUrl:config.redirectUri,state,codeVerifier:verifier,scope:config.scope,mode:window.VKID.ConfigAuthMode?.Redirect});
+   window.VKIDSDK.Config.init({app:Number(config.clientId),redirectUrl:config.redirectUri,state,codeVerifier:verifier,scope:config.scope,mode:window.VKIDSDK.ConfigAuthMode?.Redirect});
    setStatus("Переходим к безопасной авторизации VK ID…",false);
-   Promise.resolve(window.VKID.Auth.login()).catch(error=>{
+   Promise.resolve(window.VKIDSDK.Auth.login()).catch(error=>{
     sessionStorage.removeItem(STATE_KEY);sessionStorage.removeItem("vkPhotoSaver.pkceVerifier");
     setStatus("Не удалось открыть VK ID",false);
     window.notify?.(error?.message||"Ошибка запуска авторизации VK ID.");
