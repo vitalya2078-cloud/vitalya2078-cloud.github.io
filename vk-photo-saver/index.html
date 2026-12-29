@@ -98,7 +98,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <textarea id="publishMessage" maxlength="5000" placeholder="Добавь подпись к каждой записи"></textarea>
 <label for="publishRepeat">Повторы фотографий</label>
 <select id="publishRepeat"><option value="none" selected>Без повторов</option><option value="rare">Иногда повторять фото</option></select>
-<div class="actions"><button id="scanPublish" type="button" disabled>Найти фотографии для публикации</button></div>
+<div class="actions"><button id="scanPublish" type="button" disabled>Найти фотографии для публикации</button><button id="stopPublishScan" class="danger" type="button" disabled>Остановить поиск</button></div>
 <div class="progress"><i id="publishSourceBar"></i></div>
 <div id="publishSourceStatus" class="status">Выбери источник и найди фотографии.</div>
 <div id="publishPreview" class="status">Найди фотографии для публикации.</div>
@@ -246,6 +246,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     const configured=!!user&&!!owner&&(sourceMode==="wall"||!!albumId);
     $("scan").disabled=!configured||busy;
     $("scanPublish").disabled=!configured||busy||!!(activeScan&&["queued","running"].includes(activeScan.status));
+    $("stopPublishScan").disabled=!(activeScan&&["queued","running"].includes(activeScan.status));
     $("start").disabled=!configured||busy||!!(activeJob&&isJobActive(activeJob.status))||!!(activeScan&&["queued","running"].includes(activeScan.status))||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
     $("stop").disabled=!(activeScan&&["queued","running"].includes(activeScan.status))&&!(activeJob&&isJobActive(activeJob.status));
     if(typeof updatePublishPreview==="function") updatePublishPreview();
@@ -383,6 +384,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     }catch(e){show("copyStatus","Не удалось восстановить сканирование: "+e.message,"warn")}
   }
   $("scanPublish").onclick=()=>{$("scan").click()};
+  $("stopPublishScan").onclick=()=>{$("stop").click()};
   $("scan").onclick=async()=>{
     if(busy||!user||!owner||(sourceMode!=="wall"&&!albumId))return;
     busy=true;scannedPhotos=null;activeScan=null;setCopyProgress("0%");$("scan").disabled=true;$("start").disabled=true;$("stop").disabled=false;
