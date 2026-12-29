@@ -204,7 +204,7 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
   sessionStorage.setItem(STATE_KEY,state);
   sessionStorage.setItem("vkPhotoSaver.pkceVerifier",verifier);
   try{
-   window.VKIDSDK.Config.init({app:Number(config.clientId),redirectUrl:config.redirectUri,state,codeVerifier:verifier,scope:config.scope,mode:window.VKIDSDK.ConfigAuthMode?.Redirect});
+   window.VKIDSDK.Config.init({app:Number(config.clientId),redirectUrl:config.redirectUri,state,codeVerifier:verifier});
    setStatus("Переходим к безопасной авторизации VK ID…",false);
    Promise.resolve(window.VKIDSDK.Auth.login()).catch(error=>{
     sessionStorage.removeItem(STATE_KEY);sessionStorage.removeItem("vkPhotoSaver.pkceVerifier");
