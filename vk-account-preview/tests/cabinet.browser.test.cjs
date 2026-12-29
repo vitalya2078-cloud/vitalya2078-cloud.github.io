@@ -12,6 +12,7 @@ const assert = require("node:assert/strict");
     assert.match(await page.title(), /VK Photo Saver/);
     assert.equal(await page.locator("#vkSessionStatus").textContent(), "VK не подключён");
     assert.equal(await page.locator("#vkAccountLogout").isDisabled(), true);
+    await page.screenshot({ path: "/tmp/vk-cabinet-home.png", fullPage: true });
 
     await page.locator('[data-page="copy"]').first().click();
     await page.waitForFunction(() => {
@@ -24,6 +25,7 @@ const assert = require("node:assert/strict");
     assert.equal(await copy.locator("#scan").isDisabled(), true);
     assert.equal(await copy.locator("#captchaOverlay").isVisible(), false);
     assert.equal(await copy.locator("main").evaluate(el => getComputedStyle(el).display), "grid");
+    await page.screenshot({ path: "/tmp/vk-cabinet-copy.png", fullPage: true });
 
     await page.locator("#themeBtn").click();
     await page.waitForFunction(() => {
@@ -48,6 +50,7 @@ const assert = require("node:assert/strict");
     assert.equal(columns, 1, "mobile workspace must use a single column");
     const noOverflow = await publisher.locator("html").evaluate(el => el.scrollWidth <= el.clientWidth + 1);
     assert.equal(noOverflow, true, "mobile workspace must not overflow horizontally");
+    await page.screenshot({ path: "/tmp/vk-cabinet-mobile.png", fullPage: true });
 
     assert.deepEqual(pageErrors, [], "browser page errors");
     console.log("Cabinet browser checks passed: navigation, Copy, Publisher, theme sync, mobile layout.");
