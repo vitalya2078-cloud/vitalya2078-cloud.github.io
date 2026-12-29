@@ -57,17 +57,17 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   function show(id, msg, kind="") { $(id).textContent=msg; $(id).className="status "+kind; }
   function extractToken(input) {
     const raw=String(input||"").trim(); if(!raw) return "";
-    const decode=s=>{let v=s;for(let i=0;i<3;i++){try{const d=decodeURIComponent(v.replace(/\\+/g,"%20"));if(d===v)break;v=d}catch(_){break}}return v};
+    const decode=s=>{let v=s;for(let i=0;i<3;i++){try{const d=decodeURIComponent(v.replace(/\+/g,"%20"));if(d===v)break;v=d}catch(_){break}}return v};
     const value=decode(raw), candidates=[value];
     try {const u=new URL(value);const q=u.searchParams.get("access_token");if(q)return decode(q).trim();const h=new URLSearchParams(u.hash.replace(/^#/,"")).get("access_token");if(h)return decode(h).trim();candidates.push(u.search,u.hash)}catch(_){}
     const hi=value.indexOf("#"),qi=value.indexOf("?");if(hi>=0)candidates.push(value.slice(hi+1));if(qi>=0)candidates.push(value.slice(qi+1));
-    for(const c of candidates){if(!c)continue;const p=new URLSearchParams(String(c).replace(/^[?#]/,""));const t=p.get("access_token");if(t)return decode(t).trim();const m=String(c).match(/(?:^|[?&#])access_token=([^&#\\s]+)/i);if(m)return decode(m[1]).trim()}
-    if(/^https?:\\/\\//i.test(value)||/(?:^|[?&#])access_token=/i.test(value))return "";
-    return value.replace(/^Bearer\\s+/i,"").trim();
+    for(const c of candidates){if(!c)continue;const p=new URLSearchParams(String(c).replace(/^[?#]/,""));const t=p.get("access_token");if(t)return decode(t).trim();const m=String(c).match(/(?:^|[?&#])access_token=([^&#\s]+)/i);if(m)return decode(m[1]).trim()}
+    if(/^https?:\/\//i.test(value)||/(?:^|[?&#])access_token=/i.test(value))return "";
+    return value.replace(/^Bearer\s+/i,"").trim();
   }
   async function call(method, params={}) {
     const endpoint=$("backend").value.trim();
-    if(!/^https:\\/\\//i.test(endpoint)) throw new Error("Укажи HTTPS-адрес Worker, заканчивающийся на /api.");
+    if(!/^https:\/\//i.test(endpoint)) throw new Error("Укажи HTTPS-адрес Worker, заканчивающийся на /api.");
     const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({method,params,access_token:token}),cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
     let data;try{data=await response.json()}catch(_){throw new Error("Сервер вернул не JSON (HTTP "+response.status+").")}
     if(!response.ok)throw new Error("Ошибка серверной функции HTTP "+response.status+".");
@@ -80,8 +80,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     token=extractToken($("token").value);user=null;items=[];setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
     $("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
-    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Авторизация успешна.\\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").\\nJSONP не используется.","good");setReady()}
-    catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\\n"+e.message+"\\nТокен не выводится и не сохраняется.","bad")}
+    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Авторизация успешна.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").\nJSONP не используется.","good");setReady()}
+    catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
     finally{$("check").disabled=false}
   };
   $("albums").onclick=async()=>{
@@ -104,11 +104,11 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
         if(stopped)break;const p=photos[i],args={owner_id:p.owner_id??owner,photo_id:p.id};if(p.access_key)args.access_key=p.access_key;
         try{await call("photos.copy",args);copied++}catch(e){failed++}
         $("bar").style.width=Math.round((i+1)/photos.length*100)+"%";
-        show("copyStatus","Обработано: "+(i+1)+"/"+photos.length+"\\nСкопировано: "+copied+"\\nОшибок: "+failed+(stopped?"\\nОстановлено пользователем.":""));
+        show("copyStatus","Обработано: "+(i+1)+"/"+photos.length+"\nСкопировано: "+copied+"\nОшибок: "+failed+(stopped?"\nОстановлено пользователем.":""));
         await sleep(350);
       }
-      show("copyStatus",(stopped?"Остановлено.":"Готово!")+"\\nВсего: "+photos.length+"\\nУспешно: "+copied+"\\nОшибок: "+failed+"\\nПроверь «Сохранённые фотографии» в VK.",copied?"good":"warn");
-    }catch(e){show("copyStatus","Операция прервана: "+e.message+"\\nСкопировано: "+copied+"; ошибок: "+failed,"bad")}
+      show("copyStatus",(stopped?"Остановлено.":"Готово!")+"\nВсего: "+photos.length+"\nУспешно: "+copied+"\nОшибок: "+failed+"\nПроверь «Сохранённые фотографии» в VK.",copied?"good":"warn");
+    }catch(e){show("copyStatus","Операция прервана: "+e.message+"\nСкопировано: "+copied+"; ошибок: "+failed,"bad")}
     finally{busy=false;$("stop").disabled=true;setReady()}
   };
   $("stop").onclick=()=>{stopped=true;$("stop").disabled=true;show("copyStatus","Остановка после текущего запроса…")};
