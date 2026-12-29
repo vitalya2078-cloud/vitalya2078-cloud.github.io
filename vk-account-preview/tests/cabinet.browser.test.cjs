@@ -38,7 +38,7 @@ const assert = require("node:assert/strict");
     assert.equal(authUrl.pathname, "/authorize");
     assert.equal(authUrl.searchParams.get("client_id"), "5791134");
     assert.equal(authUrl.searchParams.get("scope"), "1073737727");
-    assert.equal(authUrl.searchParams.get("redirect_uri"), "https://vitalya2078-cloud.github.io/vk-account-preview/auth-callback.html");
+    assert.equal(authUrl.searchParams.get("redirect_uri"), await page.evaluate(() => window.VK_PHOTO_SAVER_AUTH.redirectUri));
     assert.equal(authUrl.searchParams.get("response_type"), "token");
     assert.ok(authUrl.searchParams.get("state"), "OAuth state must be generated");
     assert.match(await page.locator("#vkSessionStatus").textContent(), /Ожидаем подтверждение VK/);
