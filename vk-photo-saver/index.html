@@ -115,14 +115,14 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   let activeWorkspace="copy";
   const workspaceStates={copy:null,publish:null};
   const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","parallel","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
-  const workspaceStatuses=["auth","albumStatus","copyStatus","publishGroupStatus","publishPreview","publishStatus"];
+  const workspaceStatuses=["auth","albumStatus","copyStatus","publishSourceStatus","publishGroupStatus","publishPreview","publishStatus"];
   function captureWorkspace(){
     const fields={};for(const id of workspaceFields){const el=$(id);if(!el)continue;fields[id]={value:el.value,disabled:el.disabled,html:id==="albumSelect"?el.innerHTML:undefined};}
     const statuses={};for(const id of workspaceStatuses){const el=$(id);if(el)statuses[id]={text:el.textContent,className:el.className};}
     return {token,user,owner,albumId,sourceMode,stopped,busy:false,scannedPhotos,scanStats,activeJob,activeScan,activePublish,publishGroupVerified,fields,statuses,
       modes:[...document.querySelectorAll(".mode")].map(b=>({mode:b.dataset.mode,active:b.classList.contains("active")})),
       modeVisibility:["modeAlbums","modeLink","modeWall"].map(id=>[id,$(id).hidden]),
-      bar:$("bar").style.width,publishBar:$("publishBar").style.width};
+      bar:$("bar").style.width,publishBar:$("publishBar").style.width,publishSourceBar:$("publishSourceBar").style.width};
   }
   function restoreWorkspace(s){
     token=s.token||"";user=s.user||null;owner=s.owner||0;albumId=s.albumId||0;sourceMode=s.sourceMode||"albums";stopped=!!s.stopped;busy=!!s.busy;
@@ -131,10 +131,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     for(const [id,v] of Object.entries(s.statuses||{})){const el=$(id);if(el){el.textContent=v.text;el.className=v.className;}}
     for(const m of s.modes||[]){const b=document.querySelector('.mode[data-mode="'+m.mode+'"]');if(b){b.classList.toggle("active",m.active);b.classList.toggle("secondary",!m.active);}}
     for(const [id,hidden] of s.modeVisibility||[])$(id).hidden=hidden;
-    $("bar").style.width=s.bar||"0%";$("publishBar").style.width=s.publishBar||"0%";
+    $("bar").style.width=s.bar||"0%";$("publishBar").style.width=s.publishBar||"0%";$("publishSourceBar").style.width=s.publishSourceBar||"0%";
   }
   function switchPage(page){
-    if(page===activeWorkspace)return;
+    if(page===activeWorkspace||busy)return;
     workspaceStates[activeWorkspace]=captureWorkspace();
     activeWorkspace=page;
     if(!workspaceStates[page])workspaceStates[page]=page==="copy"?null:{token:"",user:null,owner:0,albumId:0,sourceMode:"albums",scannedPhotos:null,scanStats:null,activeJob:null,activeScan:null,activePublish:null,publishGroupVerified:false,fields:{token:{value:""},community:{value:"-222126353"},albumLink:{value:""},wallLink:{value:""},wallPostId:{value:""},albumSelect:{value:"",html:'<option value="">Сначала загрузи альбомы</option>'},parallel:{value:"3"},publishGroup:{value:"244644436"},photosPerPost:{value:"3"},publishInterval:{value:"1800"},publishMessage:{value:""},publishRepeat:{value:"none"}},statuses:{auth:{text:"Подключи аккаунт VK.",className:"status"},albumStatus:{text:"Выбери способ получения фотографий.",className:"status"},copyStatus:{text:"Ожидает запуска.",className:"status"},publishGroupStatus:{text:"Сначала проверь доступ к сообществу.",className:"status"},publishPreview:{text:"Найди фотографии для публикации.",className:"status"},publishStatus:{text:"Настрой публикацию.",className:"status"}}};
@@ -290,12 +290,12 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     show("auth","Открыта авторизация VK. После подтверждения скопируй только значение access_token из адресной строки и вставь его в поле токена.");
   };
   $("check").onclick=async()=>{
-    token=extractToken($("token").value);user=null;setReady();
+    busy=true;token=extractToken($("token").value);user=null;setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
     $("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
     try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Подключение выполнено.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").","good");setReady();if(activeWorkspace==="copy"){restoreActiveScan();restoreActiveJob()}else{restoreActivePublish()}}
     catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
-    finally{$("check").disabled=false}
+    finally{busy=false;$("check").disabled=false;setReady()}
   };
   $("albums").onclick=async()=>{
     try{
@@ -509,7 +509,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     const photos=shuffledPhotos();
     const estimate=Math.ceil(photos.length/per);
     if(!window.confirm("Будет создано примерно "+estimate+" записей в сообществе.\nПубликации будут идти с интервалом не менее "+Math.round(interval/60)+" мин.\nПродолжить?"))return;
-    $("startPublish").disabled=true;
+    busy=true;$("startPublish").disabled=true;
     show("publishStatus","Передаём список фотографий серверу. После запуска браузер можно закрыть.");
     try{
       const d=await jobRequest({action:"publish_create",access_token:token,vk_user_id:Number(user.id),group_id:groupId,photos,photos_per_post:per,interval_seconds:interval,message:$("publishMessage").value,repeat_mode:$("publishRepeat").value});
@@ -517,7 +517,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
       activePublish={...d.publish,status:"queued",total:photos.length,processed:0,published_photos:0,published_posts:0,failed_photos:0};
       saveActivePublish();showPublish(activePublish);pollPublish();
     }catch(e){show("publishStatus","Не удалось создать очередь: "+e.message,"bad")}
-    finally{updatePublishPreview()}
+    finally{busy=false;updatePublishPreview();setReady()}
   };
   $("pausePublish").onclick=async()=>{
     if(!activePublish||!isPublishActive(activePublish.status))return;
