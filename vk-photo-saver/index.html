@@ -109,7 +109,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     const pct=job.total?Math.round(job.processed/job.total*100):0;
     $("bar").style.width=pct+"%";
     const labels={queued:"В очереди на сервере",running:"Выполняется на сервере",cancel_requested:"Остановка запрошена",cancelled:"Остановлено",completed:"Готово",completed_with_errors:"Завершено с ошибками",failed:"Ошибка"};
-    show("copyStatus",(labels[job.status]||job.status)+"\\nОбработано: "+job.processed+"/"+job.total+"\\nСкопировано: "+job.copied+"\\nОшибок: "+job.failed+"\\nПараллельность: "+job.parallel+(job.already_copied?"\\nРанее перенесены по серверному журналу: "+job.already_copied:"")+(job.error?"\\n"+job.error:""),job.status==="completed"?"good":job.failed?"warn":"");
+    show("copyStatus",(labels[job.status]||job.status)+"\nОбработано: "+job.processed+"/"+job.total+"\nСкопировано: "+job.copied+"\nОшибок: "+job.failed+"\nПараллельность: "+job.parallel+(job.already_copied?"\nРанее перенесены по серверному журналу: "+job.already_copied:"")+(job.error?"\n"+job.error:""),job.status==="completed"?"good":job.failed?"warn":"");
     $("stop").disabled=!isJobActive(job.status);
     $("start").disabled=isJobActive(job.status)||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
   }
@@ -123,7 +123,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
         if(!isJobActive(activeJob.status))break;
         await sleep(5000);
       }
-    }catch(e){show("copyStatus","Задача продолжает выполняться на сервере. Не удалось обновить статус: "+e.message+"\\nМожно повторно открыть сайт и проверить задачу.","warn")}
+    }catch(e){show("copyStatus","Задача продолжает выполняться на сервере. Не удалось обновить статус: "+e.message+"\nМожно повторно открыть сайт и проверить задачу.","warn")}
     finally{pollingJob=false;setReady()}
   }
   async function restoreActiveJob(){
@@ -154,7 +154,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
       const d=await call("photos.get",{owner_id:user.id,album_id:"saved",count:1000,offset,photo_sizes:1});
       const r=d.response||{};total=Number(r.count||0);const page=r.items||[];
       saved.push(...page);offset+=page.length;
-      show("copyStatus","Проверяем «Сохранённые фотографии»…\\nПроверено: "+saved.length+" из "+total);
+      show("copyStatus","Проверяем «Сохранённые фотографии»…\nПроверено: "+saved.length+" из "+total);
       if(!page.length)break;
     }while(offset<total);
     return saved;
@@ -287,7 +287,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     if(busy||!user||!Array.isArray(scannedPhotos)||!scannedPhotos.length||activeJob&&isJobActive(activeJob.status))return;
     busy=true;stopped=false;$("start").disabled=true;$("scan").disabled=true;$("stop").disabled=true;$("bar").style.width="0%";
     try{
-      show("copyStatus","Передаём задачу серверу…\\nПосле подтверждения сервер продолжит копирование, даже если закрыть браузер.");
+      show("copyStatus","Передаём задачу серверу…\nПосле подтверждения сервер продолжит копирование, даже если закрыть браузер.");
       const unique=new Map();for(const p of scannedPhotos){const item={owner_id:Number(p.owner_id??owner),id:Number(p.id),access_key:p.access_key||null};unique.set(item.owner_id+"_"+item.id,item)}const photos=[...unique.values()];
       const result=await jobRequest({action:"create_job",access_token:token,vk_user_id:Number(user.id),parallel:Number($("parallel").value)||3,photos});
       if(!result.job?.job_id||!result.job?.job_key)throw new Error("Сервер не вернул идентификатор фоновой задачи.");
