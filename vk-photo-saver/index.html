@@ -331,9 +331,9 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     if(pollingScan||!activeScan||!["copy","publish"].includes(activeWorkspace))return;
     const workspace=activeWorkspace;pollingScan=true;
     try{
-      while(activeWorkspace==="copy"&&activeScan&&["queued","running"].includes(activeScan.status)){
+      while(activeWorkspace===workspace&&activeScan&&["queued","running"].includes(activeScan.status)){
         const result=await jobRequest({action:"scan_status",scan_id:activeScan.scan_id,scan_key:activeScan.scan_key});
-        if(activeWorkspace!=="copy")break;
+        if(activeWorkspace!==workspace)break;
         activeScan={...activeScan,...result.scan};saveActiveScan();
         const total=Number(activeScan.total_items)||0,processed=Number(activeScan.processed_items)||0;
         setCopyProgress((total?Math.min(100,Math.round(processed/total*100)):0)+"%");
@@ -344,6 +344,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
       if(activeWorkspace!==workspace)return;
       if(activeScan?.status==="completed"){
         const result=await jobRequest({action:"scan_results",scan_id:activeScan.scan_id,scan_key:activeScan.scan_key});
+        if(activeWorkspace!==workspace)return;
         scannedPhotos=Array.isArray(result.photos)?result.photos:[];
         if(!scannedPhotos.length)show("copyStatus","Сканирование завершено. Доступных фотографий не найдено.","warn");
         else{
