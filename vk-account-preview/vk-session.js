@@ -204,6 +204,7 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
  }
  $("vkLoginBtn")?.addEventListener("click",()=>toggleManualImport(true));
  $("vkImportUrl")?.addEventListener("click",importReturnUrl);
+ $("vkCopyToken")?.addEventListener("click",async()=>{try{const token=extractTokenFromReturnUrl($("vkReturnUrl")?.value||"");await navigator.clipboard.writeText(token);if(typeof window.notify==="function")window.notify("Токен скопирован.");}catch(error){if(typeof window.notify==="function")window.notify(error.message==="Не найден access_token. Вставь сам токен или ссылку VK, содержащую его."?error.message:"Не удалось скопировать токен. Проверь разрешение буфера обмена.");}});
  $("vkCancelImport")?.addEventListener("click",()=>{if($("vkReturnUrl"))$("vkReturnUrl").value="";toggleManualImport(false)});
  $("vkReturnUrl")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")importReturnUrl()});
  $("vkLogoutBtn")?.addEventListener("click",finishLogout);
