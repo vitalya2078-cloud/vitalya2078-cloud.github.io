@@ -72,6 +72,7 @@ const assert = require("node:assert/strict");
     assert.equal(mobileColumns, 1, "mobile workspace must use a single column");
     const noOverflow = await publisher.locator("html").evaluate(el => el.scrollWidth <= el.clientWidth + 1);
     assert.equal(noOverflow, true, "mobile workspace must not overflow horizontally");
+    await page.waitForFunction(() => { const frame=document.querySelector("#publisherWorkspaceFrame"); return frame && frame.clientHeight >= frame.contentDocument.documentElement.scrollHeight; }, null, { timeout: 4000 });
     const innerScrollMetrics = await page.locator("#publisherWorkspaceFrame").evaluate(frame => ({frameHeight:frame.clientHeight, htmlScrollHeight:frame.contentDocument.documentElement.scrollHeight, bodyScrollHeight:frame.contentDocument.body.scrollHeight, bodyHeight:frame.contentDocument.body.getBoundingClientRect().height, innerHeight:frame.contentWindow.innerHeight, inlineHeight:frame.style.height}));
     console.log("Publisher iframe scroll metrics:", JSON.stringify(innerScrollMetrics));
     const noInnerVerticalScroll = innerScrollMetrics.htmlScrollHeight <= innerScrollMetrics.frameHeight + 2;
