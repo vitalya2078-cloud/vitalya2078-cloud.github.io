@@ -1,33 +1,33 @@
-# VK Photo Saver
+# VK Photo Saver — backend edition
 
-Веб-инструмент для копирования фотографий из альбома сообщества в личный альбом VK «Сохранённые фотографии».
+The browser page no longer uses JSONP. It sends POST requests to a small Cloudflare Worker, which calls VK API server-to-server.
 
-## Запуск
+## Files
+- `index.html` — GitHub Pages interface.
+- `worker.js` — Cloudflare Worker backend.
 
-После публикации GitHub Pages:
-https://vitalya2078-cloud.github.io/vk-photo-saver/
+## Required deployment step
+GitHub Pages is static hosting and cannot execute `worker.js`. Deploy the Worker separately:
 
-Можно также открыть `index.html` локально, но для браузерных API-запросов предпочтителен HTTPS-хостинг.
+1. Sign in to Cloudflare and open **Workers & Pages**.
+2. Create a Worker named `vk-photo-saver-api`.
+3. Replace its starter code with the contents of `worker.js` from this folder.
+4. In Worker settings, add the variable `ALLOWED_ORIGIN` with value `https://vitalya2078-cloud.github.io`.
+5. Deploy. The endpoint will look like `https://vk-photo-saver-api.<your-subdomain>.workers.dev/api`.
+6. Open the GitHub Pages app and paste that full endpoint into **Адрес серверной функции**.
 
-## Как пользоваться
+## Use
+1. Paste a user access token or the complete OAuth URL into the token field. The page extracts `access_token`.
+2. Click **Проверить токен**.
+3. Enter the community ID, load albums, choose one, and start copying.
+4. The Worker permits only `users.get`, `photos.getAlbums`, `photos.get`, and `photos.copy`.
 
-1. Получить пользовательский VK access token с разрешениями, достаточными для чтения фотографий сообщества и вызова `photos.copy`.
-2. Вставить сам токен или полный OAuth URL. Поддерживаются токены в query и fragment.
-3. Нажать «Проверить токен».
-4. Ввести ID сообщества, загрузить список альбомов и выбрать нужный.
-5. Нажать «Начать копирование».
+## Token handling
+- The token is sent in the POST body over HTTPS, not in the browser URL or query string.
+- The Worker does not store or log the token and does not forward VK `request_params`.
+- The token exists in memory only for the request. Do not use a token from a service you do not trust.
+- The Worker CORS policy accepts only the configured GitHub Pages origin.
+- Do not share screenshots of the token field or network request details.
 
-Скрипт получает фотографии выбранного альбома страницами и вызывает `photos.copy` для каждой. Исходные фотографии не удаляются. Повторный запуск может создать дубликаты.
-
-## Безопасность
-
-- Токен не сохраняется в localStorage, cookies или файлах.
-- Токен не выводится в сообщениях об ошибках.
-- VK API JSONP передаёт токен в URL запроса, поэтому он может быть виден в сетевой диагностике браузера. Не делитесь скриншотами вкладки Network и URL запросов.
-- Используйте только токен, которому доверяете. Не вставляйте токен в публичные issue, чаты или коммиты.
-
-## Технические ограничения
-
-Страница вызывает VK API из браузера через JSONP, чтобы не зависеть от CORS для `fetch`. Если VK, браузер или сеть блокируют JSONP, страница покажет транспортную ошибку. В этом случае потребуется отдельный HTTPS backend/proxy; GitHub Pages сам по себе серверный код не исполняет.
-
-API: VK API 5.199, `api.vk.ru` с резервным `api.vk.com`.
+## Important
+The Worker must be deployed before the page can call VK. A GitHub commit alone cannot create a running backend. Cloudflare deployment and a Worker URL are required. No VK token is needed in GitHub or Cloudflare settings.
