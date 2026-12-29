@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🛰️ VK Photo Saver</title>
+<title>📺 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -20,7 +20,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </style>
 </head>
 <body><main>
-<h1>🛰️ VK Photo Saver</h1>
+<h1>📺 VK Photo Saver</h1>
 <p>Копирование фотографий из альбома сообщества в личные «Сохранённые фотографии» через серверный HTTPS-посредник. JSONP больше не используется.</p>
 <section class="card">
 <h2>1. Подключение</h2>
@@ -29,7 +29,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <p class="small">Серверная функция размещена в Supabase. Фоновое копирование выполняется сервером; адрес сохраняется в браузере автоматически.</p>
 <label for="token">Токен или полная адресная строка OAuth</label>
 <input id="token" type="password" autocomplete="off" placeholder="Вставь токен или весь URL авторизации">
-<div class="actions"><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
+<div class="actions"><button id="getToken" class="secondary" type="button">📺 Получить токен VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
+<p class="small">Кнопка откроет авторизацию VK для приложения 5791134 с правами только на фотографии и доступ в любое время. После подтверждения скопируй значение access_token из адресной строки VK и вставь его сюда.</p>
 <div id="auth" class="status">Ожидает проверки.</div>
 </section>
 <section class="card">
@@ -202,6 +203,11 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     if(!Number.isSafeInteger(parsedOwner)||!(parsedAlbum==="wall"||(Number.isSafeInteger(parsedAlbum)&&parsedAlbum>0))||parsedOwner===0) throw new Error("В ссылке некорректный ID сообщества или альбома.");
     return {owner:parsedOwner,albumId:parsedAlbum};
   }
+  $("getToken").onclick=()=>{
+    const url="https://oauth.vk.com/authorize?client_id=5791134&scope=65540&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&display=page&response_type=token&revoke=1";
+    window.open(url,"_blank","noopener,noreferrer");
+    show("auth","Открыта авторизация VK. После подтверждения скопируй только значение access_token из адресной строки и вставь его в поле токена.");
+  };
   $("check").onclick=async()=>{
     token=extractToken($("token").value);user=null;setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
