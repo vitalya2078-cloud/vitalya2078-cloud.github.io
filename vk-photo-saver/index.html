@@ -670,9 +670,10 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   window.addEventListener("message",event=>{
     if(event.origin!==window.location.origin||event.source!==window.parent)return;
     const message=event.data||{};
-    if(message.type==="VK_SESSION_SET"&&typeof message.token==="string"){
-      $("token").value=message.token;
-      $("check").click();
+    if(message.type==="VK_THEME_SET"){
+      document.body.dataset.cabinetTheme=message.theme==="light"?"light":"dark";
+    }else if(message.type==="VK_SESSION_SET"&&typeof message.token==="string"){
+      if(token!==message.token||!user){$("token").value=message.token;$("check").click();}
     }else if(message.type==="VK_SESSION_CLEAR"){
       token="";user=null;$("token").value="";
       for(const state of Object.values(workspaceStates)){if(!state)continue;state.token="";state.user=null;if(state.fields?.token){state.fields.token.value="";state.fields.token.disabled=true;}}
