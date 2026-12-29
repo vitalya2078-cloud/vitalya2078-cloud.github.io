@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧭 VK Photo Saver</title>
+<title>🧱 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -21,20 +21,20 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 .page-tab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:10px;background:transparent;color:#aebbd0;font-size:14px;font-weight:700;transition:background .18s,color .18s,box-shadow .18s}
 .page-tab.active{background:linear-gradient(135deg,#3478dc,#5368d8);color:#fff;box-shadow:0 3px 12px #245fc455}
 [hidden]{display:none!important}.page-panel[hidden],.workspace-common[hidden]{display:none!important}
-.page-hint{margin:-4px 2px 12px;font-size:12px;color:#8f9db2}
+.page-hint{margin:-4px 2px 12px;font-size:12px;color:#8f9db2}body[data-workspace="copy"] #pagePublish[hidden],body[data-workspace="publish"] #pageCopy[hidden]{display:none!important}
 @media(max-width:420px){.page-tab{font-size:13px;padding:10px 6px;gap:6px}.page-tab .tab-icon{font-size:15px}}
 .progress{height:9px;background:#0e1520;border-radius:20px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:#4b91f0;transition:width .2s}
 </style>
 </head>
 <body><main>
-<h1>🧭 VK Photo Saver</h1>
+<h1>🧱 VK Photo Saver</h1>
 <nav class="page-tabs" role="tablist" aria-label="Разделы VK Photo Saver">
 <button class="page-tab active" id="tabCopy" type="button" role="tab" aria-selected="true" aria-controls="pageCopy" data-page="copy"><span class="tab-icon">📥</span><span>Копирование</span></button>
 <button class="page-tab" id="tabPublish" type="button" role="tab" aria-selected="false" aria-controls="pagePublish" data-page="publish"><span class="tab-icon">🚀</span><span>Публикация</span></button>
 </nav>
 <p>Переноси фотографии в сохранённые или публикуй их в сообществе.</p>
 <section class="card workspace-common" id="connectionCard">
-<h2>Подключение</h2>
+<h2 id="connectionTitle">Подключение для копирования</h2>
 <input id="backend" type="hidden" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver">
 <label for="token">Ссылка авторизации или токен VK</label>
 <input id="token" type="password" autocomplete="off" placeholder="Вставь ссылку или токен VK">
@@ -43,7 +43,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <div id="auth" class="status">Подключи аккаунт VK.</div>
 </section>
 <section class="card workspace-common" id="sourceCard">
-<h2>Источник фотографий</h2>
+<h2 id="sourceTitle">Источник для копирования</h2>
 <div class="actions mode-switch">
 <button type="button" class="mode active" data-mode="albums">Выбрать альбом</button>
 <button type="button" class="mode secondary" data-mode="link">Ссылка на альбом</button>
@@ -139,12 +139,16 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     if(page===activeWorkspace)return;
     workspaceStates[activeWorkspace]=captureWorkspace();
     activeWorkspace=page;
-    if(!workspaceStates[page])workspaceStates[page]=page==="copy"?null:{token:"",user:null,owner:0,albumId:0,sourceMode:"albums",scannedPhotos:null,scanStats:null,activeJob:null,activeScan:null,activePublish:null,publishGroupVerified:false,fields:{token:{value:""},community:{value:"-222126353"},albumLink:{value:""},wallLink:{value:""},wallPostId:{value:""},albumSelect:{value:"",disabled:true,html:'<option value="">Сначала загрузи альбомы</option>'},parallel:{value:"3"},publishGroup:{value:"244644436"},photosPerPost:{value:"3"},publishInterval:{value:"1800"},publishMessage:{value:""},publishRepeat:{value:"none"}},statuses:{auth:{text:"Подключи аккаунт VK.",className:"status"},albumStatus:{text:"Выбери способ получения фотографий.",className:"status"},copyStatus:{text:"Ожидает запуска.",className:"status"},publishGroupStatus:{text:"Сначала проверь доступ к сообществу.",className:"status"},publishPreview:{text:"Найди фотографии для публикации.",className:"status"},publishStatus:{text:"Настрой публикацию.",className:"status"}}};
+    if(!workspaceStates[page])workspaceStates[page]=page==="copy"?null:{token:"",user:null,owner:0,albumId:0,sourceMode:"albums",scannedPhotos:null,scanStats:null,activeJob:null,activeScan:null,activePublish:null,publishGroupVerified:false,fields:{token:{value:""},community:{value:""},albumLink:{value:""},wallLink:{value:""},wallPostId:{value:""},albumSelect:{value:"",disabled:true,html:'<option value="">Сначала загрузи альбомы</option>'},parallel:{value:"3"},publishGroup:{value:"244644436"},photosPerPost:{value:"3"},publishInterval:{value:"1800"},publishMessage:{value:""},publishRepeat:{value:"none"}},statuses:{auth:{text:"Подключи аккаунт VK.",className:"status"},albumStatus:{text:"Выбери источник для публикации.",className:"status"},publishSourceStatus:{text:"Найди фотографии для публикации.",className:"status"},copyStatus:{text:"Ожидает запуска.",className:"status"},publishGroupStatus:{text:"Сначала проверь доступ к сообществу.",className:"status"},publishPreview:{text:"Найди фотографии для публикации.",className:"status"},publishStatus:{text:"Настрой публикацию.",className:"status"}}};
     if(workspaceStates[page])restoreWorkspace(workspaceStates[page]);
     $("pageCopy").hidden=page!=="copy";$("pagePublish").hidden=page!=="publish";
+    document.body.dataset.workspace=page;
+    $("connectionTitle").textContent=page==="copy"?"Подключение для копирования":"Подключение для публикации";
+    $("sourceTitle").textContent=page==="copy"?"Источник для копирования":"Источник для публикации";
     const setup=$(page==="copy"?"copySetup":"publishSetup");
     setup.appendChild($("connectionCard"));
     setup.appendChild($("sourceCard"));
+    if($("connectionCard").parentElement!==setup||$("sourceCard").parentElement!==setup)throw new Error("Не удалось переключить настройки рабочего раздела.");
     $("tabCopy").classList.toggle("active",page==="copy");$("tabPublish").classList.toggle("active",page==="publish");
     $("tabCopy").setAttribute("aria-selected",String(page==="copy"));$("tabPublish").setAttribute("aria-selected",String(page==="publish"));
     setReady();updatePublishPreview();
