@@ -93,8 +93,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     if(data.error)throw new Error("VK API "+(data.error.error_code??"")+": "+(data.error.error_msg||"ошибка запроса"));
     return data;
   }
+  const defaultBackend="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver";
   const savedBackend=localStorage.getItem("vkPhotoSaverBackend");
-  if(savedBackend) $("backend").value=savedBackend;
+  if(savedBackend && !savedBackend.includes(".workers.dev")) $("backend").value=savedBackend;
+  else { $("backend").value=defaultBackend; localStorage.setItem("vkPhotoSaverBackend",defaultBackend); }
   $("backend").addEventListener("input",()=>localStorage.setItem("vkPhotoSaverBackend",$("backend").value.trim()));
   function setReady(){
     $("albums").disabled=!user;
