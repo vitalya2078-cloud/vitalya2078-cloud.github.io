@@ -203,7 +203,6 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
   if(typeof window.notify==="function")window.notify("Сессия VK завершена. Серверные задачи не остановлены.");
  }
  $("vkLoginBtn")?.addEventListener("click",()=>toggleManualImport(true));
- $("vkManualImportBtn")?.addEventListener("click",()=>toggleManualImport(true));
  $("vkImportUrl")?.addEventListener("click",importReturnUrl);
  $("vkCancelImport")?.addEventListener("click",()=>{if($("vkReturnUrl"))$("vkReturnUrl").value="";toggleManualImport(false)});
  $("vkReturnUrl")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")importReturnUrl()});
