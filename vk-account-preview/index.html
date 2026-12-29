@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17191d"><title>🧭 VK Photo Saver — Личный кабинет · Макет</title>
+<meta name="theme-color" content="#17191d"><title>🧩 VK Photo Saver — Личный кабинет</title>
 <style>
 :root{--bg:#17191d;--panel:#202329;--panel2:#282c33;--line:#343941;--text:#f5f6f7;--muted:#969da7;--accent:#f28a2e;--accent2:#ffad5c;--soft:rgba(242,138,46,.13);--shadow:0 18px 50px #0005}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;transition:.25s}body.light{--bg:#f1f2f4;--panel:#fff;--panel2:#f7f7f8;--line:#e4e6e9;--text:#202329;--muted:#737b85;--shadow:0 16px 40px #20232912}
@@ -146,6 +146,14 @@ body.light .form-field select option,body.light .field select option{background:
 .custom-select-option:hover,.custom-select-option:focus-visible{outline:none;background:var(--soft);color:var(--accent2)}
 .custom-select-option.selected{background:var(--soft);color:var(--accent);font-weight:750}
 body.light .custom-select-menu{background:#fff;box-shadow:0 16px 38px #20232920}
+
+/* Unified live-workspace shell */
+.session-status{font-size:11px;color:var(--muted);padding:8px 11px;border:1px solid var(--line);border-radius:11px;white-space:nowrap}
+.session-status.connected{color:#43bd83;border-color:#43bd8355;background:#43bd8310}
+.embedded-workspace{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#10141d;box-shadow:var(--shadow)}
+.embedded-workspace iframe{display:block;width:100%;height:1000px;border:0;background:#10141d}
+#vkLoginBtn{white-space:nowrap}
+@media(max-width:650px){.top-actions{gap:6px;flex-wrap:wrap;justify-content:flex-end}.session-status{display:none}.embedded-workspace{border-radius:13px}.embedded-workspace iframe{min-height:1100px}}
 </style>
 </head>
 <body>
@@ -157,7 +165,7 @@ body.light .custom-select-menu{background:#fff;box-shadow:0 16px 38px #20232920}
  <div class="side-bottom"><div class="nav-label">Система</div><nav class="nav"><button data-page="settings"><span class="ico" data-icon="settings"></span>Настройки</button></nav><div class="user-mini"><div class="avatar">DS</div><div><b>Пользователь</b><small>Демо-профиль</small></div></div></div>
 </aside>
 <main class="main">
- <header class="topbar"><div class="crumb">VK PHOTO SAVER <span style="color:var(--line)">/</span> <span id="crumb">Главная</span></div><div class="top-actions"><button class="outline-btn" id="themeBtn">☼ Светлая тема</button><button class="icon-btn" data-page="notifications" aria-label="Уведомления">♧</button></div></header>
+ <header class="topbar"><div class="crumb">VK PHOTO SAVER <span style="color:var(--line)">/</span> <span id="crumb">Главная</span></div><div class="top-actions"><span id="vkSessionStatus" class="session-status" aria-live="polite">VK не подключён</span><button class="primary" id="vkLoginBtn" type="button">Войти через VK</button><button class="outline-btn" id="vkLogoutBtn" type="button" hidden>Выйти</button><button class="outline-btn" id="themeBtn">☼ Светлая тема</button><button class="icon-btn" data-page="notifications" aria-label="Уведомления">♧</button></div></header>
  <section class="page active" id="page-home">
   <div class="page-head"><div><div class="eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО</div><h1 class="h1">Добро пожаловать!</h1><p class="sub">Всё управление VK Photo Saver — в одном месте.</p></div><button class="primary" data-page="accounts">＋ Подключить VK</button></div>
   <div class="hero-banner"><div class="hero-copy"><div class="hero-kicker">VK PHOTO SAVER · PERSONAL SPACE</div><h2 class="hero-title">Ваши фотографии.<br>Под вашим контролем.</h2><p class="hero-desc">Единое пространство для переноса фотографий, публикаций и управления VK-профилями.</p><div class="hero-foot"><span><i></i> Пространство готово</span><span>•</span><span>Все инструменты в одном месте</span></div></div><div class="hero-art" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><path d="M12 27.5A5.5 5.5 0 0 1 17.5 22h10l5-6h16l5 6h9A5.5 5.5 0 0 1 68 27.5v31A5.5 5.5 0 0 1 62.5 64h-45A5.5 5.5 0 0 1 12 58.5v-31Z" stroke="#38271b" stroke-width="4" stroke-linejoin="round"/><circle cx="40" cy="42" r="13" stroke="#38271b" stroke-width="4"/><circle cx="58" cy="29" r="3" fill="#38271b"/></svg></div></div>
@@ -173,74 +181,27 @@ body.light .custom-select-menu{background:#fff;box-shadow:0 16px 38px #20232920}
   </div>
   <article class="card" style="margin-top:16px"><h2 class="section-title">Последняя активность</h2><p class="section-sub">Недавние события в сервисе</p><div class="activity"><div class="event"><div class="event-icon">✓</div><div><b>Задача копирования приостановлена</b><small>Очередь сохранена</small></div><time>Сегодня</time></div><div class="event"><div class="event-icon">↗</div><div><b>Проверка раздела публикаций</b><small>Демонстрационная запись</small></div><time>Вчера</time></div><div class="event"><div class="event-icon">◎</div><div><b>VK-аккаунт подключён</b><small>Состояние доступа</small></div><time>Недавно</time></div></div></article>
  </section>
- <section class="page" id="page-profile"><div class="page-head"><div><div class="eyebrow">АККАУНТ</div><h1 class="h1">Мой профиль</h1><p class="sub">Личные данные и параметры профиля.</p></div></div><article class="card"><div class="profile-row"><div class="big-avatar">DS</div><div><h2 style="margin:0 0 4px">Пользователь</h2><span class="muted">Демонстрационный профиль</span></div><span class="pill">Участник</span></div><div class="grid two" style="margin-top:20px"><div class="field"><label>Отображаемое имя</label><input value="Пользователь" readonly></div><div class="field"><label>Электронная почта</label><input value="Не указана" readonly></div></div><p class="note">Поля показаны для предварительного просмотра. Сохранение профиля не подключено.</p></article></section>
- <section class="page" id="page-accounts"><div class="page-head"><div><div class="eyebrow">ИНТЕГРАЦИИ</div><h1 class="h1">VK-аккаунты</h1><p class="sub">Управление подключёнными профилями.</p></div><button class="primary" data-toast="В макете подключение аккаунта отключено">＋ Добавить аккаунт</button></div><article class="card"><div class="vk-card"><div class="vk-logo">ᴠκ</div><div><b>VK аккаунт</b><small>@demo_account · Личный профиль</small></div><span class="status">● Подключён</span></div><div class="row-between" style="margin-top:22px"><span class="muted" style="font-size:12px">Разрешения и состояние доступа</span><button class="outline-btn" data-toast="Это демонстрационный экран">Подробнее</button></div></article></section>
- <section class="page" id="page-copy"><div class="page-head"><div><div class="eyebrow">ИНСТРУМЕНТЫ</div><h1 class="h1">Копирование</h1><p class="sub">Перенос фотографий между альбомами.</p></div><button class="primary" data-page="new-copy">＋ Новая задача</button></div><div class="grid stats"><article class="card"><div class="stat-top">Найдено</div><div class="stat-value">3 257</div><div class="stat-foot">Фотографий в источнике</div></article><article class="card"><div class="stat-top">Скопировано</div><div class="stat-value">667</div><div class="stat-foot">Демо-значение</div></article></div><article class="card"><div class="row-between"><div><h2 class="section-title">Последняя задача</h2><p class="section-sub">Пример карточки операции</p></div><span class="pill">Приостановлена</span></div><div class="progress"><i style="width:36%"></i></div><div class="row-between"><small class="muted">667 из 3 257</small><small class="muted">36%</small></div><p class="note">Все действия на этом экране демонстрационные и не управляют реальной очередью.</p></article></section>
- <section class="page" id="page-publish"><div class="page-head"><div><div class="eyebrow">ИНСТРУМЕНТЫ</div><h1 class="h1">Публикации</h1><p class="sub">Подготовка и управление публикациями.</p></div><button class="primary" data-page="new-publish">＋ Создать публикацию</button></div><div class="grid stats"><article class="card"><div class="stat-top">Опубликовано</div><div class="stat-value">28</div><div class="stat-foot">Демо-статистика</div></article><article class="card"><div class="stat-top">Черновики</div><div class="stat-value">3</div><div class="stat-foot">Пример интерфейса</div></article></div><article class="card"><h2 class="section-title">Последние публикации</h2><div class="activity"><div class="event"><div class="event-icon">▧</div><div><b>Фотоподборка</b><small>Сообщество · опубликовано</small></div><span class="status">Готово</span></div><div class="event"><div class="event-icon">▧</div><div><b>Новая запись</b><small>Черновик</small></div><span class="pill">Черновик</span></div></div></article></section>
- <section class="page" id="page-history"><div class="page-head"><div><div class="eyebrow">ЖУРНАЛ</div><h1 class="h1">История операций</h1><p class="sub">События и результаты работы сервиса.</p></div></div><article class="card table-wrap"><table class="table"><thead><tr><th>Операция</th><th>Тип</th><th>Статус</th><th>Дата</th></tr></thead><tbody><tr><td>Перенос фотографий</td><td>Копирование</td><td><span class="pill">Приостановлено</span></td><td>Сегодня</td></tr><tr><td>Фотоподборка</td><td>Публикация</td><td><span class="status">Готово</span></td><td>Вчера</td></tr><tr><td>Подключение профиля</td><td>VK</td><td><span class="status">Готово</span></td><td>Недавно</td></tr></tbody></table></article></section>
+ <section class="page" id="page-profile"><div class="page-head"><div><div class="eyebrow">АККАУНТ</div><h1 class="h1">Мой профиль</h1><p class="sub">Текущий VK-сеанс.</p></div></div><article class="card"><div class="profile-row"><div class="big-avatar" id="profileAvatar">VK</div><div><h2 style="margin:0 0 4px" id="profileName">Нет активного сеанса</h2><span class="muted" id="profileId">Войди через VK</span></div><span class="pill" id="profileState">Не подключён</span></div><p class="note">Данные профиля подтверждаются рабочим VK API через существующий backend.</p></article></section>
+ <section class="page" id="page-accounts"><div class="page-head"><div><div class="eyebrow">ИНТЕГРАЦИИ</div><h1 class="h1">VK-аккаунты</h1><p class="sub">Сессионное подключение профиля VK.</p></div><button class="primary" data-vk-login>＋ Подключить VK</button></div><article class="card"><div class="vk-card"><div class="vk-logo">ᴠκ</div><div><b id="vkAccountName">Аккаунт не подключён</b><small id="vkAccountId">Авторизуйся через VK ID</small></div><span class="pill" id="vkAccountState">Нет сессии</span></div><div class="row-between" style="margin-top:22px"><span class="muted" style="font-size:12px">Токен хранится только в sessionStorage текущей вкладки.</span><button class="outline-btn" id="vkAccountLogout" type="button">Завершить сессию</button></div></article></section>
+ <section class="page" id="page-copy">
+ <div class="page-head"><div><div class="eyebrow">РАБОЧИЙ ИНСТРУМЕНТ</div><h1 class="h1">Копирование</h1><p class="sub">Действующий VK Photo Saver. Очереди и обработчик остаются прежними.</p></div></div>
+ <div class="embedded-workspace"><iframe id="copyWorkspaceFrame" title="Рабочее копирование VK Photo Saver" src="../vk-photo-saver/" loading="lazy" data-auth-frame></iframe></div>
+</section>
+ <section class="page" id="page-publish">
+ <div class="page-head"><div><div class="eyebrow">РАБОЧИЙ ИНСТРУМЕНТ</div><h1 class="h1">Публикации</h1><p class="sub">Действующий VK Photo Publisher. Используется тот же backend и очередь публикаций.</p></div></div>
+ <div class="embedded-workspace"><iframe id="publisherWorkspaceFrame" title="Рабочий VK Photo Publisher" src="../vk-photo-publisher/" loading="lazy" data-auth-frame></iframe></div>
+</section>
+ <section class="page" id="page-history"><div class="page-head"><div><div class="eyebrow">ЖУРНАЛ</div><h1 class="h1">История операций</h1><p class="sub">История будет отображаться из действующих задач после авторизации.</p></div></div><article class="card"><p class="muted" id="historyState">Подключи VK, чтобы открыть рабочие разделы и посмотреть состояние операций.</p><button class="outline-btn" data-page="copy">Открыть копирование</button></article></section>
  <section class="page" id="page-settings"><div class="page-head"><div><div class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</div><h1 class="h1">Настройки</h1><p class="sub">Внешний вид и поведение кабинета.</p></div></div><article class="card"><div class="setting row-between"><div><b>Оформление</b><div class="muted" style="font-size:12px">Переключение светлой и тёмной темы</div></div><button class="outline-btn" id="themeBtn2">Сменить тему</button></div><div class="setting row-between"><div><b>Уведомления</b><div class="muted" style="font-size:12px">Состояния задач и важные события</div></div><button class="toggle" aria-label="Демонстрационный переключатель" data-toast="Настройка показана только в макете"></button></div><div class="setting row-between"><div><b>Безопасность</b><div class="muted" style="font-size:12px">Управление сессиями и доступом</div></div><button class="outline-btn" data-toast="Раздел безопасности пока демонстрационный">Открыть</button></div></article></section>
  <section class="page" id="page-notifications"><div class="page-head"><div><div class="eyebrow">ЦЕНТР СОБЫТИЙ</div><h1 class="h1">Уведомления</h1><p class="sub">Важные события и сообщения сервиса.</p></div></div><article class="card"><div class="event"><div class="event-icon">!</div><div><b>Задача копирования приостановлена</b><small>Демо-уведомление. Очередь не затрагивается.</small></div><time>Сегодня</time></div><div class="event"><div class="event-icon">✓</div><div><b>VK-аккаунт подключён</b><small>Демонстрационная запись</small></div><time>Недавно</time></div></article></section>
 
- <section class="page" id="page-new-copy">
-  <div class="page-head"><div><div class="eyebrow">НОВАЯ ОПЕРАЦИЯ · КОПИРОВАНИЕ</div><h1 class="h1">Создание задачи</h1><p class="sub">Настройте перенос фотографий перед запуском.</p></div><button class="outline-btn" data-page="copy">← К копированию</button></div>
-  <div class="form-layout">
-   <article class="card form-card">
-    <div class="step-tag">01 · Источник и назначение</div><h2>Откуда и куда копировать</h2><p class="section-sub">Выберите альбомы для переноса фотографий.</p>
-    <div class="form-grid">
-     <div class="form-field"><label>VK-аккаунт</label><select><option>Мой VK-аккаунт · @demo_account</option></select></div>
-     <div class="form-field"><label>Альбом-источник</label><select><option>Сохранённые фотографии</option><option>Фотографии профиля</option><option>Мой альбом</option></select></div>
-     <div class="form-field full"><label>Альбом назначения</label><select><option>Сохранённые фотографии</option><option>Создать новый альбом</option><option>Выбрать другой альбом…</option></select></div>
-    </div>
-    <div class="step-tag">02 · Параметры переноса</div><h2>Что именно копировать</h2><p class="section-sub">Уточните правила обработки фотографий.</p>
-    <div class="choice-list">
-     <label class="choice"><input type="checkbox" checked><span><b>Пропускать уже скопированные фото</b><small>Не создавать повторные копии в альбоме назначения.</small></span></label>
-     <label class="choice"><input type="checkbox" checked><span><b>Сохранять исходный порядок</b><small>Переносить фотографии в последовательности источника.</small></span></label>
-     <label class="choice"><input type="checkbox"><span><b>Проверить альбом перед запуском</b><small>Сначала выполнить предварительный анализ фотографий.</small></span></label>
-    </div>
-    <div class="form-grid" style="margin-top:16px">
-     <div class="form-field"><label>Объём задачи</label><select id="copyVolumeSelect"><option value="all">Все фотографии</option><option value="new">Только новые</option><option value="range">Выбрать диапазон</option></select></div>
-     <div class="form-field"><label>Скорость обработки</label><select><option>Автоматически</option><option>Бережный режим</option></select></div>
-    </div>
-    <div class="range-fields" id="copyRangeFields">
-     <div class="form-field"><label for="rangeStart">Начальный номер фото</label><input id="rangeStart" type="number" min="1" step="1" placeholder="Например, 1"></div>
-     <div class="form-field"><label for="rangeEnd">Конечный номер фото</label><input id="rangeEnd" type="number" min="1" step="1" placeholder="Например, 250"></div>
-     <div class="range-hint">Номера считаются в порядке фотографий в выбранном альбоме. Например, с 1 по 250.</div>
-     <div class="range-error" id="rangeError">Укажите корректный диапазон: конечный номер должен быть больше или равен начальному.</div>
-    </div>
-    <div class="form-actions"><button class="secondary" data-page="copy">Отмена</button><button class="primary" data-toast="Макет: задача подготовлена. Реальный запуск пока не подключён.">Создать задачу</button></div>
-   </article>
-   <aside class="card"><div class="step-tag">Предпросмотр</div><h2 class="section-title">Сводка задачи</h2><p class="section-sub">Проверьте параметры перед созданием.</p><div class="summary-line"><span>Тип операции</span><b>Копирование</b></div><div class="summary-line"><span>Источник</span><b>Сохранённые</b></div><div class="summary-line"><span>Назначение</span><b>Сохранённые</b></div><div class="summary-line"><span>Режим</span><b>Без дублей</b></div><div class="tip">Это интерактивный дизайн-макет. Создание задачи пока не отправляет запросы в VK и не меняет реальные очереди.</div></aside>
-  </div>
- </section>
- <section class="page" id="page-new-publish">
-  <div class="page-head"><div><div class="eyebrow">НОВАЯ ОПЕРАЦИЯ · ПУБЛИКАЦИИ</div><h1 class="h1">Создать публикацию</h1><p class="sub">Подготовьте запись и выберите способ публикации.</p></div><button class="outline-btn" data-page="publish">← К публикациям</button></div>
-  <div class="form-layout">
-   <article class="card form-card">
-    <div class="step-tag">01 · Куда публикуем</div><h2>Площадка публикации</h2><p class="section-sub">Выберите аккаунт или сообщество.</p>
-    <div class="form-grid">
-     <div class="form-field"><label>VK-аккаунт</label><select><option>Мой VK-аккаунт · @demo_account</option></select></div>
-     <div class="form-field"><label>Место публикации</label><select><option>Моя страница</option><option>Сообщество</option></select></div>
-    </div>
-    <div class="step-tag">02 · Содержание</div><h2>Текст и фотографии</h2><p class="section-sub">Добавьте текст записи и медиавложения.</p>
-    <div class="form-field"><label>Текст публикации</label><textarea placeholder="Напишите текст публикации…"></textarea></div>
-    <div class="dropzone"><span style="font-size:25px;color:var(--accent)">＋</span><b>Добавить фотографии</b>Выберите изображения для будущей публикации</div>
-    <div class="form-grid" style="margin-top:17px">
-     <div class="form-field"><label>Хештеги</label><input placeholder="#фотографии #моменты"></div>
-     <div class="form-field"><label>Комментарии</label><select><option>Разрешены</option><option>Отключены</option></select></div>
-    </div>
-    <div class="step-tag">03 · Время публикации</div><div class="choice-list">
-     <label class="choice"><input type="radio" name="publish-time" checked><span><b>Опубликовать сразу</b><small>Публикация отправляется после подтверждения.</small></span></label>
-     <label class="choice"><input type="radio" name="publish-time"><span><b>Запланировать</b><small>Выбрать дату и время публикации.</small></span></label>
-    </div>
-    <div class="form-grid" style="margin-top:14px"><div class="form-field"><label>Дата</label><input type="date"></div><div class="form-field"><label>Время</label><input type="time"></div></div>
-    <div class="form-actions"><button class="secondary" data-page="publish">Отмена</button><button class="primary" data-toast="Макет: публикация сохранена как подготовленная. Отправка в VK не подключена.">Сохранить публикацию</button></div>
-   </article>
-   <aside class="card"><div class="step-tag">Предпросмотр</div><h2 class="section-title">Карточка публикации</h2><p class="section-sub">Так будет выглядеть подготовленная запись.</p><div style="border:1px solid var(--line);border-radius:14px;padding:14px"><div class="row-between"><b style="font-size:12px">VK · Моя страница</b><span class="pill">Черновик</span></div><p class="muted" style="font-size:12px;margin:17px 0">Здесь появится текст вашей публикации.</p><div style="height:112px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;color:var(--muted);font-size:11px">Предпросмотр фотографий</div><p class="muted" style="font-size:10px;margin:12px 0 0">Только предварительный вид</p></div><div class="tip">Макет не загружает фотографии и не публикует записи в VK. Реальная интеграция будет подключаться отдельно.</div></aside>
-  </div>
- </section>
-</main></div>
+ </main></div>
 <nav class="mobile-nav"><button class="active" data-page="home"><span data-icon="home"></span>Главная</button><button data-page="copy"><span data-icon="images"></span>Копирование</button><button data-page="publish"><span data-icon="send"></span>Публикации</button><button data-page="profile"><span data-icon="user"></span>Профиль</button></nav>
-<div class="toast" id="toast">Демонстрационный макет</div>
+<div class="toast" id="toast">VK Photo Saver</div>
+
+<script src="https://unpkg.com/@vkid/sdk@2.6.1/dist-sdk/umd/index.js"></script>
+<script src="./vk-auth-config.js"></script>
+<script src="./vk-session.js"></script>
 <script>
 
 const iconPaths={"home":"<path d=\"m3 10 9-7 9 7\"/><path d=\"M5 9v11h14V9\"/><path d=\"M9 20v-6h6v6\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"10\" cy=\"7\" r=\"4\"/><path d=\"M20 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>","images":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"9\" r=\"1.5\"/><path d=\"m21 15-5-5L5 20\"/>","send":"<path d=\"m22 2-7 20-4-9-9-4Z\"/><path d=\"M22 2 11 13\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z\"/>"};
