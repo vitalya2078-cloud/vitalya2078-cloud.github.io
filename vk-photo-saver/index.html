@@ -119,7 +119,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   function captureWorkspace(){
     const fields={};for(const id of workspaceFields){const el=$(id);if(!el)continue;fields[id]={value:el.value,disabled:el.disabled,html:id==="albumSelect"?el.innerHTML:undefined};}
     const statuses={};for(const id of workspaceStatuses){const el=$(id);if(el)statuses[id]={text:el.textContent,className:el.className};}
-    return {token,user,owner,albumId,sourceMode,stopped,busy,scannedPhotos,scanStats,activeJob,activeScan,activePublish,publishGroupVerified,fields,statuses,
+    return {token,user,owner,albumId,sourceMode,stopped,busy:false,scannedPhotos,scanStats,activeJob,activeScan,activePublish,publishGroupVerified,fields,statuses,
       modes:[...document.querySelectorAll(".mode")].map(b=>({mode:b.dataset.mode,active:b.classList.contains("active")})),
       modeVisibility:["modeAlbums","modeLink","modeWall"].map(id=>[id,$(id).hidden]),
       bar:$("bar").style.width,publishBar:$("publishBar").style.width};
