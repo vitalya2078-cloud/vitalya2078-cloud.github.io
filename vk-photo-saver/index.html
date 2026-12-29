@@ -40,8 +40,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <button type="button" class="mode secondary" data-mode="wall">Со стены</button>
 </div>
 <div id="modeAlbums">
-<label for="community">ID сообщества</label>
-<input id="community" inputmode="numeric" value="222126353">
+<label for="community">ID пользователя или сообщества</label>
+<input id="community" inputmode="numeric" value="-222126353" placeholder="Например: -222126353 или 550304008">
 <div class="actions"><button id="albums" disabled>Загрузить альбомы</button></div>
 <label for="albumSelect">Альбом</label>
 <select id="albumSelect" disabled><option value="">Сначала загрузи альбомы</option></select>
@@ -52,8 +52,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <div class="actions"><button id="parseAlbum" disabled>Проверить ссылку</button></div>
 </div>
 <div id="modeWall" hidden>
-<label for="wallLink">Ссылка на стену сообщества или запись</label>
-<input id="wallLink" type="url" inputmode="url" placeholder="https://vk.ru/club139276860 или https://vk.ru/wall-139276860_123">
+<label for="wallLink">Ссылка на стену пользователя, сообщества или запись</label>
+<input id="wallLink" type="url" inputmode="url" placeholder="https://vk.ru/id550304008 или https://vk.ru/wall-550304008_123">
 <input id="wallPostId" type="hidden" value="">
 <p class="small">Будут собраны фотографии из доступных публикаций стены сообщества. Обработка ограничена первыми 1000 публикациями.</p>
 <div class="actions"><button id="parseWall" disabled>Проверить ссылку</button></div>
@@ -112,13 +112,13 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     setReady();
   }
   document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>selectMode(b.dataset.mode)));
-  function communityId(){const n=Number($("community").value.trim());if(!Number.isSafeInteger(n)||!n)throw new Error("Укажи ID сообщества.");return -Math.abs(n);}
+  function communityId(){const n=Number($("community").value.trim());if(!Number.isSafeInteger(n)||!n)throw new Error("Укажи ID пользователя или сообщества.");return n;}
   function parseWallLink(input){
     const raw=String(input||"").trim(); if(!raw)throw new Error("Вставь ссылку на стену сообщества.");
     const m=raw.match(/(?:wall|club|public)(-?\d+)(?:_(\d+))?/i);
     if(!m)throw new Error("Не удалось распознать ссылку. Подойдут vk.ru/club139276860 или vk.ru/wall-139276860_123.");
-    const id=Number(m[1]);if(!Number.isSafeInteger(id)||id===0)throw new Error("Некорректный ID сообщества.");
-    return {owner:id>0?-id:id,postId:m[2]?Number(m[2]):0};
+    const id=Number(m[1]);if(!Number.isSafeInteger(id)||id===0)throw new Error("Некорректный ID пользователя или сообщества.");
+    return {owner:id,postId:m[2]?Number(m[2]):0};
   }
   function parseAlbumLink(input){
     const raw=String(input||"").trim();
