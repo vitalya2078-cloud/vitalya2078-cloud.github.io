@@ -17,7 +17,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 .status{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e1520;border-radius:10px;padding:12px;margin-top:12px;border-left:4px solid #63748b;line-height:1.5}
 .good{border-color:#32bd78}.bad{border-color:#e45b66}.warn{border-color:#e7ae45}
 .small{font-size:13px;color:#aab7ca}
-.page-tabs{display:flex;align-items:center;gap:6px;padding:5px;margin:14px 0 16px;background:#111a27;border:1px solid #35445a;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff08}
+.page-tabs{position:sticky;top:8px;z-index:20;display:flex;align-items:center;gap:6px;padding:5px;margin:14px 0 16px;background:#111a27;border:1px solid #35445a;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff08}
 .page-tab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:10px;background:transparent;color:#aebbd0;font-size:14px;font-weight:700;transition:background .18s,color .18s,box-shadow .18s}
 .page-tab.active{background:linear-gradient(135deg,#3478dc,#5368d8);color:#fff;box-shadow:0 3px 12px #245fc455}
 .page-panel[hidden]{display:none!important}
@@ -32,14 +32,12 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <button class="page-tab active" id="tabCopy" type="button" role="tab" aria-selected="true" aria-controls="pageCopy" data-page="copy"><span class="tab-icon">📥</span><span>Копирование</span></button>
 <button class="page-tab" id="tabPublish" type="button" role="tab" aria-selected="false" aria-controls="pagePublish" data-page="publish"><span class="tab-icon">🚀</span><span>Публикация</span></button>
 </nav>
-<div class="page-hint"></div>
-
 <p>Переноси фотографии в сохранённые или публикуй их в сообществе.</p>
 <section class="card">
-<h2>1. Подключение</h2>
+<h2>Подключение</h2>
 <input id="backend" type="hidden" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver">
-<label for="token">Токен или полная адресная строка OAuth</label>
-<input id="token" type="password" autocomplete="off" placeholder="Вставь токен или весь URL авторизации">
+<label for="token">Ссылка авторизации или токен VK</label>
+<input id="token" type="password" autocomplete="off" placeholder="Вставь ссылку или токен VK">
 <div class="actions"><button id="getToken" class="secondary" type="button">Получить токен VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
 <p class="small">Войди в VK и вставь сюда ссылку из адресной строки.</p>
 <div id="auth" class="status">Подключи аккаунт VK.</div>
@@ -86,12 +84,12 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 
 <div class="page-panel" id="pagePublish" role="tabpanel" aria-labelledby="tabPublish" hidden>
 <section class="card" id="publishing">
-<h2>Автопубликация в сообщество</h2>
+<h2>Публикация</h2>
 <p class="small">Публикуй найденные фотографии в сообществе по расписанию.</p>
 <label for="publishGroup">Сообщество для публикации</label>
 <input id="publishGroup" inputmode="numeric" value="244644436">
 <div class="actions"><button id="checkPublishGroup" class="secondary" type="button" disabled>Проверить сообщество</button></div>
-<div id="publishGroupStatus" class="status">После авторизации проверь права администратора и возможность публикации.</div>
+<div id="publishGroupStatus" class="status">Сначала проверь доступ к сообществу.</div>
 <label for="photosPerPost">Фотографий в одной записи</label>
 <select id="photosPerPost"><option value="1">1 фотография</option><option value="2">2 фотографии</option><option value="3" selected>3 фотографии</option><option value="5">5 фотографий</option><option value="10">10 фотографий</option></select>
 <label for="publishInterval">Интервал между записями</label>
