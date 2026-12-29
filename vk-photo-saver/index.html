@@ -223,7 +223,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     try{
       const data=await jobRequest({action:"captcha_image",image_url:imageUrl});
       if(img.dataset.sourceUrl!==imageUrl)return;
-      if(!data.image_data||!/^data:image\\/(?:jpeg|png|gif|webp);base64,/i.test(data.image_data))throw new Error("Сервер не вернул поддерживаемое изображение.");
+      if(!data.image_data||!/^data:image\/(?:jpeg|png|gif|webp);base64,/i.test(data.image_data))throw new Error("Сервер не вернул поддерживаемое изображение.");
       img.onload=()=>{img.dataset.loaded="1";note.hidden=true};
       img.onerror=()=>{img.hidden=true;note.hidden=false;note.textContent="VK передал файл, но браузер не смог отобразить изображение. Закрой окно и открой капчу повторно."};
       img.src=data.image_data;
