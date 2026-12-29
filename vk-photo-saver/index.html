@@ -103,7 +103,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     $("parseAlbum").disabled=!user;
     $("parseWall").disabled=!user;
     const configured=!!user&&!!owner&&(sourceMode==="wall"||!!albumId);
-    $("scan").disabled=!configured||busy;\n    $("start").disabled=!configured||busy||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
+    $("scan").disabled=!configured||busy;
+    $("start").disabled=!configured||busy||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
   }
   function selectMode(mode){
     sourceMode=mode; owner=0; albumId=0; scannedPhotos=null;
