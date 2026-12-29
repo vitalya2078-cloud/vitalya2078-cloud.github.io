@@ -706,6 +706,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
       finally{busy=false;setReady()}
       return;
     }
+    if(sourceMode==="wall"&&!postId&&wallLimitPrepared)return;
     await beginPhotoScan();
   };
   $("confirmWallLimit").onclick=async()=>{
