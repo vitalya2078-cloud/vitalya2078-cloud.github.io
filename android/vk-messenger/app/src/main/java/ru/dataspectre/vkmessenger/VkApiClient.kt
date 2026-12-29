@@ -2,65 +2,107 @@ package ru.dataspectre.vkmessenger
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
 data class VkProfile(val userId: Long, val displayName: String)
+data class VkDialog(val peerId: Long, val title: String, val preview: String, val unread: Int, val lastMessageId: Long)
+data class VkMessage(val id: Long, val peerId: Long, val fromId: Long, val text: String, val date: Long, val outgoing: Boolean, val deleted: Boolean = false)
 
 object VkApiClient {
     private const val API_VERSION = "5.199"
 
-    /** Accepts a raw access token or a copied VK redirect URL containing #access_token=. */
     fun extractToken(input: String): String? {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return null
         val candidate = if (trimmed.contains("access_token=")) {
             val fragment = trimmed.substringAfter('#', trimmed)
-            fragment.split('&')
-                .firstOrNull { it.startsWith("access_token=") }
-                ?.substringAfter('=')
-                ?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+            fragment.split('&').firstOrNull { it.startsWith("access_token=") }
+                ?.substringAfter('=')?.let { java.net.URLDecoder.decode(it, "UTF-8") }
         } else trimmed
         return candidate?.takeIf { it.length >= 20 && !it.any { ch -> ch.isWhitespace() } }
     }
 
-    suspend fun validateToken(token: String): Result<VkProfile> = withContext(Dispatchers.IO) {
-        runCatching {
-            val connection = (URL("https://api.vk.com/method/users.get").openConnection() as HttpURLConnection)
+    private suspend fun call(token: String, method: String, params: Map<String, String> = emptyMap()): JSONObject =
+        withContext(Dispatchers.IO) {
+            val connection = (URL("https://api.vk.com/method/$method").openConnection() as HttpURLConnection)
             try {
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 15000
-                connection.readTimeout = 15000
+                connection.readTimeout = 20000
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                val body = listOf(
-                    "access_token" to token,
-                    "v" to API_VERSION,
-                    "fields" to "first_name,last_name"
-                ).joinToString("&") { (key, value) ->
-                    "$key=${URLEncoder.encode(value, "UTF-8")}"
+                val values = params + mapOf("access_token" to token, "v" to API_VERSION)
+                val body = values.entries.joinToString("&") { (k, v) ->
+                    "${URLEncoder.encode(k, "UTF-8")}=${URLEncoder.encode(v, "UTF-8")}"
                 }
                 connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val responseCode = connection.responseCode
-                val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
-                val responseText = stream.bufferedReader().use { it.readText() }
-                val json = JSONObject(responseText)
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val json = JSONObject(stream.bufferedReader().use { it.readText() })
                 if (json.has("error")) {
                     val error = json.getJSONObject("error")
-                    throw IllegalStateException(
-                        "VK отклонил токен: ${error.optString("error_msg", "ошибка авторизации")} (код ${error.optInt("error_code")})."
-                    )
+                    throw IllegalStateException("VK: ${error.optString("error_msg", "ошибка API")} (код ${error.optInt("error_code")})")
                 }
-                val user = json.getJSONArray("response").getJSONObject(0)
-                val id = user.getLong("id")
-                val name = listOf(user.optString("first_name"), user.optString("last_name"))
-                    .filter { it.isNotBlank() }.joinToString(" ")
-                VkProfile(id, name.ifBlank { "VK ID $id" })
-            } finally {
-                connection.disconnect()
+                json.getJSONObject("response")
+            } finally { connection.disconnect() }
+        }
+
+    suspend fun validateToken(token: String): Result<VkProfile> = runCatching {
+        val response = call(token, "users.get", mapOf("fields" to "first_name,last_name"))
+        val user = response.getJSONArray("response").getJSONObject(0)
+        val id = user.getLong("id")
+        VkProfile(id, listOf(user.optString("first_name"), user.optString("last_name"))
+            .filter { it.isNotBlank() }.joinToString(" ").ifBlank { "VK ID $id" })
+    }
+
+    suspend fun getDialogs(token: String): List<VkDialog> {
+        val response = call(token, "messages.getConversations", mapOf(
+            "count" to "100", "filter" to "all", "extended" to "1", "fields" to "first_name,last_name,photo_100"
+        ))
+        val profiles = mutableMapOf<Long, String>()
+        response.optJSONArray("profiles")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val p = arr.getJSONObject(i); profiles[p.optLong("id")] =
+                    listOf(p.optString("first_name"), p.optString("last_name")).filter { it.isNotBlank() }.joinToString(" ")
             }
         }
+        val groups = mutableMapOf<Long, String>()
+        response.optJSONArray("groups")?.let { arr ->
+            for (i in 0 until arr.length()) { val g = arr.getJSONObject(i); groups[g.optLong("id")] = g.optString("name") }
+        }
+        val items = response.optJSONArray("items") ?: JSONArray()
+        return (0 until items.length()).mapNotNull { i ->
+            val item = items.optJSONObject(i) ?: return@mapNotNull null
+            val conversation = item.optJSONObject("conversation") ?: return@mapNotNull null
+            val peer = conversation.optJSONObject("peer") ?: return@mapNotNull null
+            val peerId = peer.optLong("id")
+            val message = item.optJSONObject("last_message")
+            val title = when {
+                peerId >= 2000000000L -> conversation.optJSONObject("chat_settings")?.optString("title").orEmpty().ifBlank { "Беседа" }
+                peerId < 0 -> groups[-peerId] ?: "Сообщество"
+                else -> profiles[peerId] ?: "VK ID $peerId"
+            }
+            VkDialog(peerId, title, message?.optString("text").orEmpty(), conversation.optJSONObject("unread_count")?.optInt("count") ?: conversation.optInt("unread_count"), message?.optLong("id") ?: 0L)
+        }
+    }
+
+    suspend fun getHistory(token: String, peerId: Long, count: Int = 60): List<VkMessage> {
+        val response = call(token, "messages.getHistory", mapOf("peer_id" to peerId.toString(), "count" to count.coerceIn(1, 200).toString(), "rev" to "1"))
+        val items = response.optJSONArray("items") ?: JSONArray()
+        return (0 until items.length()).mapNotNull { i ->
+            val m = items.optJSONObject(i) ?: return@mapNotNull null
+            VkMessage(m.optLong("id"), peerId, m.optLong("from_id"), m.optString("text"), m.optLong("date"), m.optLong("from_id") == m.optLong("peer_id") || m.optInt("out") == 1)
+        }
+    }
+
+    suspend fun sendMessage(token: String, peerId: Long, text: String): Long {
+        require(text.isNotBlank()) { "Сообщение пустое" }
+        val randomId = java.security.SecureRandom().nextInt(Int.MAX_VALUE)
+        val response = call(token, "messages.send", mapOf("peer_id" to peerId.toString(), "random_id" to randomId.toString(), "message" to text))
+        return response.optLong("message_id", response.optLong("id"))
     }
 }
