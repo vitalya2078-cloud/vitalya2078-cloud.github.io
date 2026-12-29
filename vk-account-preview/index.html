@@ -310,7 +310,7 @@ body.light .quick button:hover{background:#fff7ef;border-color:#edc39e}
 <body>
 <div class="app">
 <aside class="sidebar">
- <div class="brand"><div class="brand-mark">V</div><div><b>🪼 VK Photo Saver</b><small>PERSONAL SPACE</small></div></div>
+ <div class="brand"><div class="brand-mark" aria-label="Медуза">🪼</div><div><b>🪼 VK Photo Saver</b><small>PERSONAL SPACE</small></div></div>
  <div><div class="nav-label">Рабочее пространство</div><nav class="nav" id="sideNav">
  <button class="active" data-page="home"><span class="ico" data-icon="home"></span>Главная</button><button data-page="profile"><span class="ico" data-icon="user"></span>Мой профиль</button><button data-page="accounts"><span class="ico" data-icon="users"></span>VK-аккаунты</button><button data-page="copy"><span class="ico" data-icon="images"></span>Копирование</button><button data-page="publish"><span class="ico" data-icon="send"></span>Публикации</button><button data-page="history"><span class="ico" data-icon="clock"></span>История операций</button></nav></div>
  <div class="side-bottom"><div class="nav-label">Система</div><nav class="nav"><button data-page="settings"><span class="ico" data-icon="settings"></span>Настройки</button></nav><div class="user-mini"><div class="avatar" id="sidebarUserAvatar">VK</div><div><b id="sidebarUserName">Гость</b><small id="sidebarUserState">VK не подключён</small></div></div></div>
@@ -321,7 +321,7 @@ body.light .quick button:hover{background:#fff7ef;border-color:#edc39e}
   <div class="manual-auth-copy"><b id="manualAuthTitle">Подключение по токену VK</b><p>Сначала получи access_token VK, затем вернись сюда и вставь его в поле ниже. Можно вставить сам токен или ссылку VK, в которой он находится. Токен проверяется через VK API и хранится только до закрытия вкладки.</p><a class="outline-btn token-help-link" href="https://id.vk.ru/auth?return_auth_hash=151e4fe926c4c568c6&redirect_uri=https%3A%2F%2Foauth.vk.ru%2Fblank.html&redirect_uri_hash=ca5cbc05c535658327&force_hash=1&app_id=5791134&response_type=token&code_challenge=&code_challenge_method=&scope=1040183263&state=&br=ch" target="_blank" rel="noopener noreferrer">↗ Получить токен VK</a></div>
   <label class="sr-only" for="vkReturnUrl">Токен VK или ссылка с токеном</label>
   <textarea id="vkReturnUrl" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставь access_token VK…"></textarea>
-  <div class="manual-auth-actions"><button class="primary" id="vkImportUrl" type="button">Проверить и подключить</button><button class="outline-btn" id="vkCancelImport" type="button">Очистить</button></div>
+  <div class="manual-auth-actions"><button class="primary" id="vkImportUrl" type="button">Проверить и подключить</button><button class="outline-btn" id="vkCopyToken" type="button">Скопировать токен</button><button class="outline-btn" id="vkCancelImport" type="button">Очистить</button></div>
  </section>
  <section class="page active" id="page-home">
   <div class="page-head"><div><div class="eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО</div><h1 class="h1">Добро пожаловать!</h1><p class="sub">Всё управление VK Photo Saver — в одном месте.</p></div></div>
