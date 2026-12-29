@@ -25,7 +25,7 @@ const assert = require("node:assert/strict");
     assert.equal(await copy.locator("#scan").isDisabled(), true);
     assert.equal(await copy.locator("#captchaOverlay").isVisible(), false);
     assert.equal(await copy.locator("main").evaluate(el => getComputedStyle(el).display), "flex");
-    const sourceGeometry = await copy.locator("#sourceCard").evaluate(el => ({ left: el.getBoundingClientRect().left, gridColumn: getComputedStyle(el).gridColumn }));
+    const sourceGeometry = await copy.locator("#sourceCard").evaluate(el => ({ left: el.getBoundingClientRect().left, gridColumn: getComputedStyle(el).gridColumn, viewportWidth: innerWidth, flexDirection: getComputedStyle(document.querySelector("main")).flexDirection }));
     const copyGeometry = await copy.locator("#pageCopy").evaluate(el => ({ left: el.getBoundingClientRect().left, gridColumn: getComputedStyle(el).gridColumn }));
     console.log("Copy layout geometry:", JSON.stringify({ sourceGeometry, copyGeometry }));
     assert.ok(sourceGeometry.left < copyGeometry.left, "source selector must be the left column on desktop");
