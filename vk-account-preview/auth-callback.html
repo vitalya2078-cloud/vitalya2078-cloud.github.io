@@ -26,7 +26,7 @@ p{color:#aeb5bf;line-height:1.55}.state{padding:12px;border-radius:10px;backgrou
  if(params.get("error")){fail("VK ID отклонил авторизацию: "+(params.get("error_description")||params.get("error")));return}
  if(!code||!deviceId||!returnedState){fail("VK ID не вернул обязательные параметры code, device_id или state.");return}
  if(!expectedState||returnedState!==expectedState||!verifier){fail("Проверка state не пройдена. Начни вход заново из кабинета.");return}
- if(!window.VKID?.Config||!window.VKID?.Auth){fail("Не загрузилась библиотека VK ID. Вернись в кабинет и повтори вход.");return}
+ if(!window.VKIDSDK?.Config||!window.VKIDSDK?.Auth){fail("Не загрузилась библиотека VK ID. Вернись в кабинет и повтори вход.");return}
  try{
   const configUrl=new URL("./vk-auth-config.js",location.href);
   const configResponse=await fetch(configUrl,{cache:"no-store"});
@@ -35,8 +35,8 @@ p{color:#aeb5bf;line-height:1.55}.state{padding:12px;border-radius:10px;backgrou
   const match=source.match(/clientId:\s*"([0-9]+)"/);
   const scopeMatch=source.match(/scope:\s*"([^"]+)"/);
   if(!match)throw new Error("Не найден Client ID приложения.");
-  window.VKID.Config.init({app:Number(match[1]),redirectUrl:location.origin+location.pathname,state:expectedState,codeVerifier:verifier,scope:scopeMatch?.[1]||"",mode:window.VKID.ConfigAuthMode?.Redirect});
-  const tokens=await window.VKID.Auth.exchangeCode(code,deviceId,verifier);
+  window.VKIDSDK.Config.init({app:Number(match[1]),redirectUrl:location.origin+location.pathname,state:expectedState,codeVerifier:verifier});
+  const tokens=await window.VKIDSDK.Auth.exchangeCode(code,deviceId,verifier);
   if(!tokens?.access_token)throw new Error("VK ID не вернул access_token.");
   sessionStorage.setItem(KEY,tokens.access_token);
   sessionStorage.removeItem(STATE);sessionStorage.removeItem(VERIFIER);
