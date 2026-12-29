@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧩 VK Photo Saver</title>
+<title>🧯 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -83,7 +83,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 <h2>Копирование фотографий</h2>
 <p class="small">Сначала найди фотографии, затем запусти копирование.</p>
 <p class="small safe-mode">🛡️ Безопасный режим</p>
-<div class="actions"><button id="scan" disabled>Найти фотографии</button><button id="start" disabled>Скопировать фотографии</button><button id="stop" class="danger" disabled>Остановить</button></div>
+<div class="actions"><button id="scan" disabled>Найти фотографии</button><button id="start" disabled>Скопировать фотографии</button><button id="stop" class="danger" disabled>Остановить</button><button id="reopenCaptcha" class="secondary" type="button" hidden>Показать капчу</button></div>
 <div class="progress"><i id="bar"></i></div>
 <div id="copyStatus" class="status">Ожидает запуска.</div>
 </section>
@@ -216,7 +216,9 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   function shouldPollJob(s){return ["queued","running","cancel_requested"].includes(s)}
   function setCaptchaDialog(job){
     const overlay=$("captchaOverlay");
-    if(!job||job.status!=="captcha_required"){overlay.hidden=true;return}
+    const reopen=$("reopenCaptcha");
+    if(!job||job.status!=="captcha_required"){overlay.hidden=true;if(reopen)reopen.hidden=true;return}
+    if(reopen)reopen.hidden=false;
     const raw=String(job.captcha_img||"");
     let safeUrl="";
     try{const u=new URL(raw);const h=u.hostname.toLowerCase();if(u.protocol==="https:"&&(h==="vk.com"||h.endsWith(".vk.com")||h==="vk.ru"||h.endsWith(".vk.ru")))safeUrl=u.href}catch(_){}
@@ -228,6 +230,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     overlay.hidden=false;
   }
   $("closeCaptcha").onclick=()=>{$("captchaOverlay").hidden=true};
+  $("reopenCaptcha").onclick=()=>setCaptchaDialog(activeJob);
   $("submitCaptcha").onclick=async()=>{
     if(!activeJob||activeJob.status!=="captcha_required")return;
     const answer=$("captchaAnswer").value.trim();
@@ -236,7 +239,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     try{
       await jobRequest({action:"captcha_submit",job_id:activeJob.job_id,job_key:activeJob.job_key,captcha_key:answer});
       $("captchaAnswer").value="";$("captchaOverlay").hidden=true;
-      activeJob={...activeJob,status:"queued",captcha_sid:null,captcha_img:null,error:null};saveActiveJob();
+      activeJob={...activeJob,status:"queued",captcha_sid:null,captcha_img:null,error:null};saveActiveJob();setCaptchaDialog(activeJob);
       show("copyStatus","Проверка принята. Продолжаем копирование с остановленной фотографии…","good");
       pollActiveJob();
     }catch(e){$("captchaStatus").textContent="VK не принял ответ: "+e.message+". Проверь символы и попробуй снова."}
