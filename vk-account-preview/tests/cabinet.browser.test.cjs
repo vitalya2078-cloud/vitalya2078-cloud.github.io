@@ -25,6 +25,10 @@ const assert = require("node:assert/strict");
     assert.equal(await copy.locator("#scan").isDisabled(), true);
     assert.equal(await copy.locator("#captchaOverlay").isVisible(), false);
     assert.equal(await copy.locator("main").evaluate(el => getComputedStyle(el).display), "grid");
+    const sourceGeometry = await copy.locator("#sourceCard").evaluate(el => ({ left: el.getBoundingClientRect().left, gridColumn: getComputedStyle(el).gridColumn }));
+    const copyGeometry = await copy.locator("#pageCopy").evaluate(el => ({ left: el.getBoundingClientRect().left, gridColumn: getComputedStyle(el).gridColumn }));
+    console.log("Copy layout geometry:", JSON.stringify({ sourceGeometry, copyGeometry }));
+    assert.ok(sourceGeometry.left < copyGeometry.left, "source selector must be the left column on desktop");
     await page.screenshot({ path: "/tmp/vk-cabinet-copy.png", fullPage: true });
 
     await page.locator("#themeBtn").click();
