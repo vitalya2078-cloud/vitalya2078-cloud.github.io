@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧷 VK Photo Publisher</title>
+<title>🪪 VK Photo Publisher</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -31,7 +31,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
 </style>
 </head>
 <body data-site="publish"><main>
-<h1>🧷 VK Photo Publisher</h1>
+<h1>🪪 VK Photo Publisher</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <a class="page-tab site-link" id="tabCopy" href="../vk-photo-saver/"><span class="tab-icon">📥</span><span>Копирование</span></a>
 <span class="page-tab active" id="tabPublish"><span class="tab-icon">🚀</span><span>Публикация</span></span>
@@ -45,6 +45,9 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
 <div class="actions"><button id="getToken" class="secondary" type="button">Переавторизовать VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
 <p class="small">Войди в VK и вставь сюда ссылку из адресной строки.</p>
 <div id="auth" class="status">Подключи аккаунт VK.</div>
+</section>
+<section class="card" id="connectionSummary" hidden>
+<div class="actions"><strong id="connectionSummaryText">Аккаунт VK подключён</strong><button id="changeConnection" class="secondary" type="button">Сменить аккаунт</button></div>
 </section>
 <section class="card workspace-common" id="sourceCard">
 <h2 id="sourceTitle">Источник для копирования</h2>
@@ -266,6 +269,9 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     return saved;
   }
   function setReady(){
+    $("connectionCard").hidden=!!user;
+    $("connectionSummary").hidden=!user;
+    $("connectionSummaryText").textContent=user?"Подключено: "+[user.first_name,user.last_name].filter(Boolean).join(" "):"Аккаунт VK подключён";
     $("albums").disabled=!user;
     $("parseAlbum").disabled=!user;
     $("parseWall").disabled=!user;
@@ -626,6 +632,11 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     }catch(e){show("publishStatus","Не удалось остановить публикацию: "+e.message,"bad");$("stopPublish").disabled=false}
   };
 
+  $("changeConnection").onclick=()=>{
+    token="";user=null;writeSessionToken("");$("token").value="";
+    $("connectionCard").hidden=false;$("connectionSummary").hidden=true;
+    setReady();show("auth","Введи токен нового аккаунта VK или получи новый.");
+  };
   $("clear").onclick=()=>{token="";user=null;writeSessionToken("");items=[];stopped=true;$("token").value="";activeJob=null;activeScan=null;try{if(user)localStorage.removeItem(scanStorageKey())}catch(_){}$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
   switchPage("publish");
   // Unified cabinet session bridge. This changes browser auth state only;
