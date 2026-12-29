@@ -108,3 +108,10 @@ jobs:
             sleep 1
           done
           node vk-account-preview/tests/cabinet.browser.test.cjs
+      - name: Upload cabinet screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vk-cabinet-browser-previews
+          path: /tmp/vk-cabinet-*.png
+          if-no-files-found: ignore
