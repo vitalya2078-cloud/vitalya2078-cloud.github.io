@@ -7,7 +7,6 @@
  const frames=["copyWorkspaceFrame","publisherWorkspaceFrame"].map(id=>document.getElementById(id)).filter(Boolean);
  const $=id=>document.getElementById(id);
  let currentUser=null;
- let popup=null;
  let validationRun=0;
 
  function userIdText(id){return String(id)}
@@ -47,8 +46,8 @@
     style.textContent=`
 :root{color-scheme:dark;font:14px/1.5 Inter,system-ui,sans-serif;background:#17191d;color:#f5f6f7}
 *{box-sizing:border-box}
-html,body{margin:0!important;padding:0!important;min-height:0!important;background:#17191d!important;color:#f5f6f7!important}
-body{padding:0!important}
+html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:visible!important;background:#17191d!important;color:#f5f6f7!important}
+body{padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}
 main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;display:block!important}
 main>h1,.page-tabs,main>p,#connectionCard{display:none!important}
 .page-panel{display:grid!important;grid-template-columns:minmax(245px,.82fr) minmax(0,1.18fr)!important;align-items:start!important;gap:16px!important;min-width:0!important}
@@ -103,12 +102,19 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
 `;;
     doc.head.appendChild(style);
    }
-   const resize=()=>{try{frame.style.height=Math.max(440,doc.documentElement.scrollHeight,doc.body.scrollHeight)+"px"}catch(_){}};
+   const resize=()=>{try{const height=Math.ceil(Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight,doc.body.offsetHeight,0));if(height>100)frame.style.height=height+"px"}catch(_){}};
    resize();
    if(!frame.dataset.resizeObserverInstalled&&doc.body){
     frame.dataset.resizeObserverInstalled="1";
-    const observer=new MutationObserver(resize);observer.observe(doc.body,{subtree:true,childList:true,attributes:true,characterData:true});
-    frame.addEventListener("load",resize);
+    const mutationObserver=new MutationObserver(resize);
+    mutationObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,characterData:true});
+    if(typeof ResizeObserver!=="undefined"){
+     const sizeObserver=new ResizeObserver(resize);
+     sizeObserver.observe(doc.documentElement);sizeObserver.observe(doc.body);if(frame.parentElement)sizeObserver.observe(frame.parentElement);
+    }
+    frame.contentWindow?.addEventListener("load",resize);
+    frame.contentWindow?.addEventListener("resize",resize);
+    if(doc.fonts?.ready)doc.fonts.ready.then(resize).catch(()=>{});
    }
   }catch(_){}
   const token=sessionStorage.getItem(TOKEN_KEY);
@@ -120,6 +126,8 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
  window.addEventListener("vk-theme-change",event=>frames.forEach(frame=>sendToFrame(frame,"VK_THEME_SET",event.detail?.theme||"dark")));
  window.refreshWorkspaceFrames=()=>frames.forEach(installFrame);
  frames.forEach(frame=>{if(frame.contentDocument?.readyState==="complete")installFrame(frame)});
+ const pageVisibilityObserver=new MutationObserver(()=>{frames.forEach(frame=>{if(frame.getClientRects().length)installFrame(frame)})});
+ pageVisibilityObserver.observe(document.body,{subtree:true,attributes:true,attributeFilter:["class","hidden"]});
 
  async function validateToken(token){
   const response=await fetch(config.endpoint,{
@@ -151,21 +159,62 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
    if(typeof window.notify==="function")window.notify(error.message);
   }
  }
+ function extractTokenFromReturnUrl(value){
+  const raw=String(value||"").trim();
+  if(!raw)throw new Error("Вставь полный адрес возврата VK.");
+  let token="";
+  try{
+   const url=new URL(raw);
+   const fragment=new URLSearchParams(url.hash.replace(/^#/,""));
+   token=fragment.get("access_token")||url.searchParams.get("access_token")||"";
+  }catch(_){
+   const fragment=new URLSearchParams(raw.replace(/^#/,""));
+   token=fragment.get("access_token")||"";
+  }
+  if(!token)throw new Error("В ссылке не найден access_token. Скопируй адрес целиком из oauth.vk.ru/blank.html после успешного входа.");
+  if(token.length>8192||/[\\s<>]/.test(token))throw new Error("Ссылка содержит некорректный токен.");
+  return token;
+ }
+ function toggleManualImport(show){
+  const panel=$("manualAuthPanel");
+  if(!panel)return;
+  panel.hidden=!show;
+  if(show)$("vkReturnUrl")?.focus();
+ }
+ function importReturnUrl(){
+  const field=$("vkReturnUrl");
+  const raw=field?.value||"";
+  if(field)field.value="";
+  try{
+   const token=extractTokenFromReturnUrl(raw);
+   toggleManualImport(false);
+   acceptToken(token);
+  }catch(error){
+   if(typeof window.notify==="function")window.notify(error.message);
+   else setStatus(error.message,false);
+  }
+ }
  function startLogin(){
-  if(!config.clientId||!config.redirectUri){window.notify?.("Не настроены параметры VK OAuth.");return}
-  const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
-  const state=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  if(!config.clientId||!config.redirectUri){window.notify?.("Не настроены параметры VK ID.");return}
+  if(!window.VKID?.Config||!window.VKID?.Auth){window.notify?.("Не загрузилась библиотека VK ID. Обнови страницу и попробуй ещё раз.");return}
+  const randomBytes=length=>{const bytes=new Uint8Array(length);crypto.getRandomValues(bytes);return bytes};
+  const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+  const verifier=base64url(randomBytes(64));
+  const state=base64url(randomBytes(32));
   sessionStorage.setItem(STATE_KEY,state);
-  const url=new URL("https://oauth.vk.com/authorize");
-  url.searchParams.set("client_id",config.clientId);
-  url.searchParams.set("scope",config.scope);
-  url.searchParams.set("redirect_uri",config.redirectUri);
-  url.searchParams.set("display","popup");
-  url.searchParams.set("response_type","token");
-  url.searchParams.set("state",state);
-  popup=window.open(url.toString(),"vkPhotoSaverOAuth","popup=yes,width=620,height=760,resizable=yes,scrollbars=yes");
-  if(!popup){sessionStorage.removeItem(STATE_KEY);window.notify?.("Браузер заблокировал окно входа. Разреши всплывающие окна для сайта.");return}
-  setStatus("Ожидаем подтверждение VK…",false);
+  sessionStorage.setItem("vkPhotoSaver.pkceVerifier",verifier);
+  try{
+   window.VKID.Config.init({app:Number(config.clientId),redirectUrl:config.redirectUri,state,codeVerifier:verifier,scope:config.scope,mode:window.VKID.ConfigAuthMode?.Redirect});
+   setStatus("Переходим к безопасной авторизации VK ID…",false);
+   Promise.resolve(window.VKID.Auth.login()).catch(error=>{
+    sessionStorage.removeItem(STATE_KEY);sessionStorage.removeItem("vkPhotoSaver.pkceVerifier");
+    setStatus("Не удалось открыть VK ID",false);
+    window.notify?.(error?.message||"Ошибка запуска авторизации VK ID.");
+   });
+  }catch(error){
+   sessionStorage.removeItem(STATE_KEY);sessionStorage.removeItem("vkPhotoSaver.pkceVerifier");
+   window.notify?.(error?.message||"Не удалось запустить VK ID.");
+  }
  }
  function finishLogout(){
   ++validationRun;
@@ -183,14 +232,18 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
   if(!expected||event.data.state!==expected||typeof event.data.token!=="string"||!event.data.token){
    window.notify?.("Не удалось подтвердить ответ VK. Повтори вход.");return;
   }
-  if(popup&&!popup.closed)popup.close();
   acceptToken(event.data.token);
  });
  $("vkLoginBtn")?.addEventListener("click",startLogin);
+ $("vkManualImportBtn")?.addEventListener("click",()=>toggleManualImport(true));
+ $("vkImportUrl")?.addEventListener("click",importReturnUrl);
+ $("vkCancelImport")?.addEventListener("click",()=>{if($("vkReturnUrl"))$("vkReturnUrl").value="";toggleManualImport(false)});
+ $("vkReturnUrl")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")importReturnUrl()});
  document.querySelectorAll("[data-vk-login]").forEach(button=>button.addEventListener("click",startLogin));
  $("vkLogoutBtn")?.addEventListener("click",finishLogout);
  $("vkAccountLogout")?.addEventListener("click",finishLogout);
  $("settingsLogout")?.addEventListener("click",finishLogout);
  const existing=sessionStorage.getItem(TOKEN_KEY);
  if(existing)acceptToken(existing);else setStatus("VK не подключён",false);
+ if(new URLSearchParams(location.search).get("vk_auth")==="success"){history.replaceState(null,"",location.pathname);window.notify?.("Авторизация VK ID завершена.");}
 })();
