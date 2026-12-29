@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧭 VK Photo Saver</title>
+<title>🎯 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
 main{max-width:760px;margin:auto}h1{font-size:25px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 10px}
 p{color:#b6c1d2;line-height:1.5}.card{background:#1b2432;border:1px solid #35445a;border-radius:16px;padding:16px;margin:14px 0}
-label{display:block;font-weight:650;margin:12px 0 6px}input,select{width:100%;padding:13px;border:1px solid #53627a;border-radius:10px;background:#0e1520;color:#fff;font-size:16px}
+label{display:block;font-weight:650;margin:12px 0 6px}input,select,textarea{width:100%;padding:13px;border:1px solid #53627a;border-radius:10px;background:#0e1520;color:#fff;font-size:16px}
 button{border:0;border-radius:11px;padding:13px 15px;background:#3478dc;color:white;font-size:15px;font-weight:700;cursor:pointer}
 button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:145px}
@@ -56,7 +56,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <label for="wallLink">Ссылка на стену пользователя, сообщества или запись</label>
 <input id="wallLink" type="url" inputmode="url" placeholder="https://vk.ru/id550304008 или https://vk.ru/wall-550304008_123">
 <input id="wallPostId" type="hidden" value="">
-<p class="small">Будут собраны фотографии из доступных публикаций стены сообщества. Обработка ограничена первыми 1000 публикациями.</p>
+<p class="small">Будут собраны фотографии из доступных публикаций стены сообщества. Сервер последовательно проверяет всю доступную историю стены.</p>
 <div class="actions"><button id="parseWall" disabled>Проверить ссылку</button></div>
 </div>
 <div id="albumStatus" class="status">Выбери способ получения фотографий.</div>
@@ -69,6 +69,27 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <div class="actions"><button id="scan" disabled>Просканировать источник</button><button id="start" disabled>Скопировать найденные фото</button><button id="stop" class="danger" disabled>Остановить</button></div>
 <div class="progress"><i id="bar"></i></div>
 <div id="copyStatus" class="status">Ожидает запуска.</div>
+</section>
+
+<section class="card" id="publishing">
+<h2>4. Автопубликация в сообщество</h2>
+<p class="small">Публикация выполняется сервером. Используются фотографии из последнего полностью просканированного источника. Перенос в «Сохранённые фотографии» работает отдельно и не изменяется.</p>
+<label for="publishGroup">Сообщество для публикации</label>
+<input id="publishGroup" inputmode="numeric" value="244644436">
+<div class="actions"><button id="checkPublishGroup" class="secondary" type="button" disabled>Проверить права сообщества</button></div>
+<div id="publishGroupStatus" class="status">После авторизации проверь права администратора и возможность публикации.</div>
+<label for="photosPerPost">Фотографий в одной записи</label>
+<select id="photosPerPost"><option value="1">1 фотография</option><option value="2">2 фотографии</option><option value="3" selected>3 фотографии</option><option value="5">5 фотографий</option><option value="10">10 фотографий</option></select>
+<label for="publishInterval">Интервал между записями</label>
+<select id="publishInterval"><option value="300">5 минут</option><option value="600">10 минут</option><option value="1800" selected>30 минут</option><option value="3600">1 час</option><option value="10800">3 часа</option><option value="21600">6 часов</option><option value="86400">24 часа</option></select>
+<label for="publishMessage">Текст каждой записи (необязательно)</label>
+<textarea id="publishMessage" maxlength="5000" placeholder="Напиши текст, который будет добавляться к каждой публикации"></textarea>
+<label for="publishRepeat">Повторы фотографий</label>
+<select id="publishRepeat"><option value="none" selected>Без повторов — каждая фотография один раз</option><option value="rare">Редкие повторы — примерно 1 на 40 фотографий</option></select>
+<div id="publishPreview" class="status">Сначала просканируй источник в разделе 3. Порядок публикаций будет случайным.</div>
+<div class="actions"><button id="startPublish" disabled>Запустить автопубликацию</button><button id="stopPublish" class="danger" disabled>Остановить публикацию</button></div>
+<div class="progress"><i id="publishBar"></i></div>
+<div id="publishStatus" class="status">Ожидает настройки.</div>
 </section>
 </main>
 <script>
@@ -168,6 +189,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     $("scan").disabled=!configured||busy;
     $("start").disabled=!configured||busy||!!(activeJob&&isJobActive(activeJob.status))||!!(activeScan&&["queued","running"].includes(activeScan.status))||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
     $("stop").disabled=!(activeScan&&["queued","running"].includes(activeScan.status))&&!(activeJob&&isJobActive(activeJob.status));
+    if(typeof updatePublishPreview==="function") updatePublishPreview();
   }
   function selectMode(mode){
     sourceMode=mode; owner=0; albumId=0; scannedPhotos=null;
@@ -213,7 +235,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     token=extractToken($("token").value);user=null;setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
     $("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
-    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Авторизация успешна.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").\nJSONP не используется.","good");setReady();restoreActiveScan();restoreActiveJob()}
+    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Авторизация успешна.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").\nJSONP не используется.","good");setReady();restoreActiveScan();restoreActiveJob();restoreActivePublish()}
     catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
     finally{$("check").disabled=false}
   };
@@ -267,7 +289,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
         else{
           $("bar").style.width="100%";
           show("copyStatus","Сканирование завершено!\nНайдено фотографий: "+scannedPhotos.length+"\nТеперь можно нажать «Скопировать найденные фото».","good");
-          show("albumStatus","Источник просканирован. Найдено фотографий: "+scannedPhotos.length+".","good");
+          show("albumStatus","Источник просканирован. Найдено фотографий: "+scannedPhotos.length+".","good");updatePublishPreview();
         }
         try{localStorage.removeItem(scanStorageKey())}catch(_){}
         activeScan=null;
@@ -335,6 +357,113 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     }catch(e){$("stop").disabled=false;show("copyStatus","Не удалось остановить задачу: "+e.message,"bad")}
     setReady();
   };
+
+  let activePublish=null,pollingPublish=false,publishGroupVerified=false;
+  const publishStorageKey=()=>user?"vkPhotoSaverActivePublish_"+user.id:"";
+  function saveActivePublish(){if(user&&activePublish)try{localStorage.setItem(publishStorageKey(),JSON.stringify(activePublish))}catch(_){}}
+  function isPublishActive(s){return ["queued","running"].includes(s)}
+  function updatePublishPreview(){
+    const n=Array.isArray(scannedPhotos)?scannedPhotos.length:0;
+    const per=Number($("photosPerPost").value)||3;
+    const repeat=$("publishRepeat").value;
+    const extra=repeat==="rare"&&n?Math.floor(n/40):0;
+    const total=n+extra;
+    $("publishPreview").textContent=n
+      ?"Найдено исходных фотографий: "+n+"\nПубликаций: примерно "+Math.ceil(total/per)+"\nДополнительных повторов: "+extra+"\nВсе исходные фотографии будут опубликованы хотя бы один раз. Порядок случайный."
+      :"Сначала просканируй источник в разделе 3. Порядок публикаций будет случайным.";
+    $("checkPublishGroup").disabled=!user;
+    $("startPublish").disabled=!user||!publishGroupVerified||!n||!!(activePublish&&isPublishActive(activePublish.status));
+  }
+  async function checkPublishTarget(){
+    try{
+      const id=Number($("publishGroup").value.trim());
+      if(!Number.isSafeInteger(id)||id<=0)throw new Error("Укажи положительный ID сообщества.");
+      publishGroupVerified=false;
+      show("publishGroupStatus","Проверяем сообщество и права текущего аккаунта…");
+      const data=await call("groups.getById",{group_ids:String(id),fields:"is_admin,admin_level"});
+      const g=(data.response||[])[0];
+      if(!g)throw new Error("VK не вернул информацию о сообществе.");
+      if(Number(g.is_admin)!==1)throw new Error("Текущий VK-аккаунт не распознан как администратор этого сообщества. Назначь необходимые права в VK и проверь снова.");
+      publishGroupVerified=true;
+      show("publishGroupStatus","Сообщество доступно: "+(g.name||("ID "+id))+"\nПрава администратора подтверждены. Перед запуском сервер дополнительно проверит права photos и wall.","good");
+    }catch(e){publishGroupVerified=false;show("publishGroupStatus",e.message,"bad")}
+    updatePublishPreview();
+  }
+  function shuffledPhotos(){
+    const a=scannedPhotos.map(p=>({owner_id:Number(p.owner_id??owner),id:Number(p.id),access_key:p.access_key||null,is_repeat:false}));
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    if($("publishRepeat").value==="rare"&&a.length>40){
+      let inserted=0;
+      for(let i=35;i<a.length;i+=35+Math.floor(Math.random()*16)){
+        const prior=a[Math.floor(Math.random()*i)];
+        a.splice(i+inserted,0,{...prior,is_repeat:true});inserted++;
+      }
+    }
+    return a;
+  }
+  function showPublish(job){
+    const pct=job.total?Math.round(Number(job.processed||0)/Number(job.total)*100):0;
+    $("publishBar").style.width=Math.min(100,pct)+"%";
+    const labels={queued:"Задача ожидает обработки сервером",running:"Автопубликация выполняется",cancelled:"Публикация остановлена",completed:"Все фотографии обработаны",completed_with_errors:"Очередь завершена, есть ошибки",failed:"Ошибка публикации"};
+    show("publishStatus",(labels[job.status]||job.status)+"\nОбработано фотографий: "+(job.processed||0)+" из "+(job.total||0)+"\nОпубликовано фотографий: "+(job.published_photos||0)+"\nОпубликовано записей: "+(job.published_posts||0)+"\nОшибок по фотографиям: "+(job.failed_photos||0)+(job.error?"\nПоследняя ошибка: "+job.error:"")+(job.next_publish_at&&isPublishActive(job.status)?"\nСледующая проверка по расписанию: "+new Date(job.next_publish_at).toLocaleString():""),job.status==="completed"?"good":job.failed_photos?"warn":"");
+    $("stopPublish").disabled=!isPublishActive(job.status);
+    updatePublishPreview();
+  }
+  async function pollPublish(){
+    if(pollingPublish||!activePublish)return;
+    pollingPublish=true;
+    try{
+      while(activePublish&&isPublishActive(activePublish.status)){
+        const d=await jobRequest({action:"publish_status",job_id:activePublish.job_id,job_key:activePublish.job_key});
+        activePublish={...activePublish,...d.publish};saveActivePublish();showPublish(activePublish);
+        if(!isPublishActive(activePublish.status))break;
+        await sleep(10000);
+      }
+    }catch(e){show("publishStatus","Задача остаётся на сервере. Не удалось обновить состояние: "+e.message,"warn")}
+    finally{pollingPublish=false;updatePublishPreview()}
+  }
+  async function restoreActivePublish(){
+    if(!user)return;
+    try{
+      const raw=localStorage.getItem(publishStorageKey());if(!raw)return;
+      activePublish=JSON.parse(raw);
+      if(!activePublish?.job_id||!activePublish?.job_key)return;
+      const d=await jobRequest({action:"publish_status",job_id:activePublish.job_id,job_key:activePublish.job_key});
+      activePublish={...activePublish,...d.publish};saveActivePublish();showPublish(activePublish);
+      if(isPublishActive(activePublish.status))pollPublish();
+    }catch(e){show("publishStatus","Не удалось восстановить задачу: "+e.message,"warn")}
+  }
+  $("checkPublishGroup").onclick=checkPublishTarget;
+  $("publishGroup").addEventListener("input",()=>{publishGroupVerified=false;updatePublishPreview()});
+  ["photosPerPost","publishRepeat"].forEach(id=>$(id).addEventListener("change",updatePublishPreview));
+  $("startPublish").onclick=async()=>{
+    if(!user||!publishGroupVerified||!Array.isArray(scannedPhotos)||!scannedPhotos.length||activePublish&&isPublishActive(activePublish.status))return;
+    const groupId=Number($("publishGroup").value.trim());
+    const per=Number($("photosPerPost").value)||3;
+    const interval=Number($("publishInterval").value)||1800;
+    const photos=shuffledPhotos();
+    const estimate=Math.ceil(photos.length/per);
+    if(!window.confirm("Будет создано примерно "+estimate+" записей в сообществе.\nПубликации будут идти с интервалом не менее "+Math.round(interval/60)+" мин.\nПродолжить?"))return;
+    $("startPublish").disabled=true;
+    show("publishStatus","Передаём список фотографий серверу. После запуска браузер можно закрыть.");
+    try{
+      const d=await jobRequest({action:"publish_create",access_token:token,vk_user_id:Number(user.id),group_id:groupId,photos,photos_per_post:per,interval_seconds:interval,message:$("publishMessage").value,repeat_mode:$("publishRepeat").value});
+      if(!d.publish?.job_id||!d.publish?.job_key)throw new Error("Сервер не вернул ключ задачи.");
+      activePublish={...d.publish,status:"queued",total:photos.length,processed:0,published_photos:0,published_posts:0,failed_photos:0};
+      saveActivePublish();showPublish(activePublish);pollPublish();
+    }catch(e){show("publishStatus","Не удалось создать очередь: "+e.message,"bad")}
+    finally{updatePublishPreview()}
+  };
+  $("stopPublish").onclick=async()=>{
+    $("stopPublish").disabled=true;
+    try{
+      if(activePublish&&isPublishActive(activePublish.status)){
+        await jobRequest({action:"publish_cancel",job_id:activePublish.job_id,job_key:activePublish.job_key});
+        activePublish.status="cancelled";saveActivePublish();showPublish(activePublish);
+      }
+    }catch(e){show("publishStatus","Не удалось остановить публикацию: "+e.message,"bad");$("stopPublish").disabled=false}
+  };
+
   $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";activeJob=null;activeScan=null;try{if(user)localStorage.removeItem(scanStorageKey())}catch(_){}$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
 })();
 </script>
