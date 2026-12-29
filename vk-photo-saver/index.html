@@ -98,6 +98,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 <p class="small" id="copyModeHint">Безопасный режим использует стандартную обработку очереди.</p>
 </div>
 <div class="actions"><button id="scan" disabled>Найти фотографии</button><button id="start" disabled>Скопировать фотографии</button><button id="stop" class="danger" disabled>Остановить</button><button id="reopenCaptcha" class="secondary" type="button" hidden>Показать капчу</button></div>
+<div id="wallLimitPanel" class="copy-mode-panel" hidden><label for="wallPostLimit">Сколько последних записей стены просканировать?</label><input id="wallPostLimit" type="number" inputmode="numeric" min="1" step="1" value="500"><p id="wallLimitHint" class="small">Укажи число записей. Остальные записи сканироваться не будут.</p><div class="actions"><button id="confirmWallLimit" type="button">Начать сканирование выбранного объёма</button></div></div>
 <div class="progress"><i id="bar"></i></div>
 <div id="copyStatus" class="status">Ожидает запуска.</div>
 </section>
@@ -513,7 +514,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     if($("scanPublish"))$("scanPublish").disabled=!configured||busy||!!(activeScan&&["queued","running"].includes(activeScan.status));
   }
   function selectMode(mode){
-    sourceMode=mode; owner=0; albumId=0; scannedPhotos=null;
+    sourceMode=mode; owner=0; albumId=0; scannedPhotos=null; wallLimitPrepared=false; $("wallLimitPanel").hidden=true; $("scan").textContent="Найти фотографии";
     $("modeAlbums").hidden=mode!=="albums";
     $("modeLink").hidden=mode!=="link";
     $("modeWall").hidden=mode!=="wall";
@@ -667,19 +668,50 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   }
   $("scanPublish").onclick=()=>{$("scan").click()};
   $("stopPublishScan").onclick=()=>{$("stop").click()};
-  $("scan").onclick=async()=>{
+  let wallLimitPrepared=false, wallPostTotal=0;
+  async function beginPhotoScan(){
     if(busy||!user||!owner||(sourceMode!=="wall"&&!albumId))return;
     busy=true;scannedPhotos=null;activeScan=null;setCopyProgress("0%");$("scan").disabled=true;$("start").disabled=true;$("stop").disabled=false;
     try{
       const postId=sourceMode==="wall"?(Number($("wallPostId").value)||0):0;
       const isWall=sourceMode==="wall"||albumId==="wall";
       const sourceType=postId?"post":(isWall?"wall":"album");
+      const maxItems=sourceType==="wall"?Number($("wallPostLimit").value)||null:null;
       show("copyStatus","Создаём фоновое сканирование на сервере…");
-      const result=await jobRequest({action:"scan_create",access_token:token,vk_user_id:Number(user.id),owner_id:Number(owner),source_type:sourceType,album_id:sourceType==="album"?Number(albumId):null,post_id:postId||null});
+      const result=await jobRequest({action:"scan_create",access_token:token,vk_user_id:Number(user.id),owner_id:Number(owner),source_type:sourceType,album_id:sourceType==="album"?Number(albumId):null,post_id:postId||null,max_items:maxItems});
       if(!result.scan?.scan_id||!result.scan?.scan_key)throw new Error("Сервер не вернул идентификатор сканирования.");
-      activeScan={...result.scan,status:"queued",total_items:0,processed_items:0,photo_count:0};
+      activeScan={...result.scan,status:"queued",total_items:Math.min(Number(result.scan.total_items)||0,maxItems||Number.MAX_SAFE_INTEGER),processed_items:0,photo_count:0};
+      wallLimitPrepared=false;$("wallLimitPanel").hidden=true;$("scan").textContent="Найти фотографии";
       saveActiveScan();busy=false;setReady();pollActiveScan();
     }catch(e){busy=false;show("copyStatus","Не удалось запустить фоновое сканирование: "+e.message,"bad");setReady()}
+  }
+  $("scan").onclick=async()=>{
+    if(busy||!user||!owner||(sourceMode!=="wall"&&!albumId))return;
+    const postId=sourceMode==="wall"?(Number($("wallPostId").value)||0):0;
+    if(sourceMode==="wall"&&!postId&&!wallLimitPrepared){
+      busy=true;$("scan").disabled=true;
+      try{
+        show("copyStatus","Узнаём общее количество записей стены…");
+        const data=await call("wall.get",{owner_id:Number(owner),count:1,offset:0,filter:"all"});
+        wallPostTotal=Number(data.response?.count)||0;
+        if(!wallPostTotal)throw new Error("VK не вернул количество записей стены.");
+        $("wallPostLimit").max=String(wallPostTotal);
+        $("wallPostLimit").value=String(Math.min(wallPostTotal,500));
+        $("wallLimitHint").textContent="На стене найдено записей: "+wallPostTotal.toLocaleString("ru-RU")+". Будут просканированы последние записи в выбранном количестве.";
+        $("wallLimitPanel").hidden=false;
+        $("scan").textContent="Изменить количество записей";
+        wallLimitPrepared=true;
+        show("copyStatus","Количество записей определено: "+wallPostTotal.toLocaleString("ru-RU")+". Выбери объём сканирования ниже.","good");
+      }catch(e){show("copyStatus","Не удалось получить количество записей: "+e.message,"bad")}
+      finally{busy=false;setReady()}
+      return;
+    }
+    await beginPhotoScan();
+  };
+  $("confirmWallLimit").onclick=async()=>{
+    const n=Number($("wallPostLimit").value);
+    if(!Number.isInteger(n)||n<1||n>wallPostTotal){show("copyStatus","Укажи число записей от 1 до "+wallPostTotal+".","bad");return}
+    await beginPhotoScan();
   };
   $("start").onclick=async()=>{
     if(busy||!user||!Array.isArray(scannedPhotos)||!scannedPhotos.length||activeJob&&isJobActive(activeJob.status))return;
