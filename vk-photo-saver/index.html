@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧩 VK Photo Saver</title>
+<title>🚀 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -20,7 +20,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </style>
 </head>
 <body><main>
-<h1>🧩 VK Photo Saver</h1>
+<h1>🚀 VK Photo Saver</h1>
 <p>Копирование фотографий из альбома сообщества в личные «Сохранённые фотографии» через серверный HTTPS-посредник. JSONP больше не используется.</p>
 <section class="card">
 <h2>1. Подключение</h2>
@@ -168,8 +168,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   $("parseAlbum").onclick=()=>{
     try{
       const parsed=parseAlbumLink($("albumLink").value);
-      owner=parsed.owner;albumId=parsed.albumId==="wall"?"wall":parsed.albumId;scannedPhotos=null;
-      show("albumStatus","Ссылка распознана.\nID владельца альбома: "+owner+"\nID альбома: "+albumId+"\nМожно начинать копирование.","good");
+      owner=parsed.owner;albumId=parsed.albumId==="wall"?"wall":parsed.albumId;scannedPhotos=null; $("wallPostId").value="";
+      show("albumStatus",albumId==="wall"?"Специальная ссылка распознана.\nID владельца: "+owner+"\nТип источника: фотографии со стены сообщества.\nНажми «Просканировать источник», чтобы собрать фотографии из публикаций.":"Ссылка распознана.\nID владельца альбома: "+owner+"\nID альбома: "+albumId+"\nНажми «Просканировать источник».","good");
       setReady();
     }catch(e){owner=0;albumId=0;scannedPhotos=null;setReady();show("albumStatus",e.message,"bad")}
   };
@@ -183,8 +183,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     const photos=[];let offset=0,total=0;
     try{
       show("copyStatus","Сканирование запущено…");
-      if(sourceMode==="wall"){
-        const postId=Number($("wallPostId").value)||0;
+      if(sourceMode==="wall"||albumId==="wall"){
+        const postId=sourceMode==="wall"?(Number($("wallPostId").value)||0):0;
         if(postId){
           show("copyStatus","Проверяем выбранную запись стены…");
           const d=await call("wall.getById",{posts:owner+"_"+postId});
