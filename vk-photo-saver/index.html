@@ -143,7 +143,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     activeWorkspace=page;
     if(!workspaceStates[page])workspaceStates[page]=page==="copy"?null:{token:"",user:null,owner:0,albumId:0,sourceMode:"albums",scannedPhotos:null,scanStats:null,activeJob:null,activeScan:null,activePublish:null,publishGroupVerified:false,fields:{token:{value:""},community:{value:"-222126353"},albumLink:{value:""},wallLink:{value:""},wallPostId:{value:""},albumSelect:{value:"",html:'<option value="">Сначала загрузи альбомы</option>'},parallel:{value:"3"},publishGroup:{value:"244644436"},photosPerPost:{value:"3"},publishInterval:{value:"1800"},publishMessage:{value:""},publishRepeat:{value:"none"}},statuses:{auth:{text:"Подключи аккаунт VK.",className:"status"},albumStatus:{text:"Выбери способ получения фотографий.",className:"status"},copyStatus:{text:"Ожидает запуска.",className:"status"},publishGroupStatus:{text:"Сначала проверь доступ к сообществу.",className:"status"},publishPreview:{text:"Найди фотографии для публикации.",className:"status"},publishStatus:{text:"Настрой публикацию.",className:"status"}}};
     if(workspaceStates[page])restoreWorkspace(workspaceStates[page]);
-    $("connectionCard").hidden=page!=="copy";$("sourceCard").hidden=page!=="copy";
+    $("connectionCard").hidden=false;$("sourceCard").hidden=false;
     $("pageCopy").hidden=page!=="copy";$("pagePublish").hidden=page!=="publish";
     $("tabCopy").classList.toggle("active",page==="copy");$("tabPublish").classList.toggle("active",page==="publish");
     $("tabCopy").setAttribute("aria-selected",String(page==="copy"));$("tabPublish").setAttribute("aria-selected",String(page==="publish"));
@@ -195,6 +195,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     try{
       while(activeWorkspace==="copy"&&activeJob&&isJobActive(activeJob.status)){
         const result=await jobRequest({action:"job_status",job_id:activeJob.job_id,job_key:activeJob.job_key});
+        if(activeWorkspace!=="copy")break;
         activeJob={...activeJob,...result.job};saveActiveJob();showJob(activeJob);
         if(!isJobActive(activeJob.status))break;
         await sleep(5000);
@@ -289,7 +290,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     token=extractToken($("token").value);user=null;setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
     $("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
-    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Авторизация успешна.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").\nJSONP не используется.","good");setReady();restoreActiveScan();restoreActiveJob();restoreActivePublish()}
+    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Подключение выполнено.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").","good");setReady();if(activeWorkspace==="copy"){restoreActiveScan();restoreActiveJob()}else{restoreActivePublish()}}
     catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
     finally{$("check").disabled=false}
   };
@@ -329,6 +330,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     try{
       while(activeWorkspace==="copy"&&activeScan&&["queued","running"].includes(activeScan.status)){
         const result=await jobRequest({action:"scan_status",scan_id:activeScan.scan_id,scan_key:activeScan.scan_key});
+        if(activeWorkspace!=="copy")break;
         activeScan={...activeScan,...result.scan};saveActiveScan();
         const total=Number(activeScan.total_items)||0,processed=Number(activeScan.processed_items)||0;
         $("bar").style.width=(total?Math.min(100,Math.round(processed/total*100)):0)+"%";
@@ -471,6 +473,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     try{
       while(activeWorkspace==="publish"&&activePublish&&isPublishActive(activePublish.status)){
         const d=await jobRequest({action:"publish_status",job_id:activePublish.job_id,job_key:activePublish.job_key});
+        if(activeWorkspace!=="publish")break;
         activePublish={...activePublish,...d.publish};saveActivePublish();showPublish(activePublish);
         if(!isPublishActive(activePublish.status))break;
         await sleep(10000);
