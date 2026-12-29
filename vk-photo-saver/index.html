@@ -114,7 +114,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 (() => {
   const $ = id => document.getElementById(id);
   let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
-  let activeWorkspace="";
+  let activeWorkspace="copy";
   const workspaceStates={copy:null,publish:null};
   const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","parallel","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
   const workspaceStatuses=["auth","albumStatus","copyStatus","publishSourceStatus","publishGroupStatus","publishPreview","publishStatus"];
@@ -152,7 +152,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   document.querySelectorAll(".page-tab").forEach(button=>button.addEventListener("click",()=>switchPage(button.dataset.page)));
-  switchPage("copy");
+  $("copySetup").appendChild($("connectionCard"));
+  $("copySetup").appendChild($("sourceCard"));
   function show(id, msg, kind="") {
     const target=id==="copyStatus"&&activeWorkspace==="publish"?"publishSourceStatus":id;
     const el=$(target);if(el){el.textContent=msg;el.className="status "+kind;}
