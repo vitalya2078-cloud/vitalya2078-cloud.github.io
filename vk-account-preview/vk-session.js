@@ -17,7 +17,7 @@
   if(login)login.hidden=!!connected;
   if(logout)logout.hidden=!connected;
   const name=currentUser?[currentUser.first_name,currentUser.last_name].filter(Boolean).join(" "):"Аккаунт не подключён";
-  const id=currentUser?"ID "+currentUser.id:"Авторизуйся через VK ID";
+  const id=currentUser?"ID "+currentUser.id:"Авторизуйся через VK";
   if($("vkAccountName"))$("vkAccountName").textContent=name;
   if($("vkAccountId"))$("vkAccountId").textContent=id;
   if($("vkAccountState"))$("vkAccountState").textContent=connected?"Подключён":"Нет сессии";
