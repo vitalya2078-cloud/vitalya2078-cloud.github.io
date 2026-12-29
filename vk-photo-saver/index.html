@@ -290,9 +290,9 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     show("auth","Открыта авторизация VK. После подтверждения скопируй только значение access_token из адресной строки и вставь его в поле токена.");
   };
   $("check").onclick=async()=>{
-    busy=true;token=extractToken($("token").value);user=null;setReady();
+    token=extractToken($("token").value);user=null;setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
-    $("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
+    busy=true;setReady();$("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
     try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Подключение выполнено.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").","good");setReady();if(activeWorkspace==="copy"){restoreActiveScan();restoreActiveJob()}else{restoreActivePublish()}}
     catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
     finally{busy=false;$("check").disabled=false;setReady()}
