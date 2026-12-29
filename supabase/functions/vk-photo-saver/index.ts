@@ -350,6 +350,13 @@ Deno.serve(async (request:Request)=>{
       for(let offset=0;offset<bytes.length;offset+=0x8000) binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
       return response({image_data:"data:"+contentType+";base64,"+btoa(binary),image_type:contentType});
     }
+    if(action==="captcha_refresh") {
+      const data=await rpc("vk_photo_job_captcha_refresh",{
+        p_job_id:String(body.job_id),
+        p_job_key:String(body.job_key)
+      });
+      return response({ok:data});
+    }
     if(action==="captcha_submit") {
       const successToken=String(body.success_token||"").trim();
       const data=successToken
