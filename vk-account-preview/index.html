@@ -186,7 +186,7 @@ body.light .form-field select option,body.light .field select option{background:
      <label class="choice"><input type="checkbox"><span><b>Проверить альбом перед запуском</b><small>Сначала выполнить предварительный анализ фотографий.</small></span></label>
     </div>
     <div class="form-grid" style="margin-top:16px">
-     <div class="form-field"><label>Объём задачи</label><select><option>Все фотографии</option><option>Только новые</option><option>Выбрать диапазон</option></select></div>
+     <div class="form-field"><label>Объём задачи</label><select id="copyVolumeSelect"><option>Все фотографии</option><option>Только новые</option><option>Выбрать диапазон</option></select></div>
      <div class="form-field"><label>Скорость обработки</label><select><option>Автоматически</option><option>Бережный режим</option></select></div>
     </div>
     <div class="range-fields" id="copyRangeFields">
@@ -239,7 +239,7 @@ document.addEventListener("click",e=>{const p=e.target.closest("[data-page]");if
 function notify(s){const el=document.getElementById("toast");el.textContent=s;el.classList.add("show");clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.classList.remove("show"),2300)}
 function toggleTheme(){document.body.classList.toggle("light");const light=document.body.classList.contains("light");document.getElementById("themeBtn").textContent=light?"☾ Тёмная тема":"☼ Светлая тема"}
 document.getElementById("themeBtn").addEventListener("click",toggleTheme);document.getElementById("themeBtn2").addEventListener("click",toggleTheme);
-const volumeSelect=document.querySelector('#page-new-copy .form-grid select');
+const volumeSelect=document.getElementById('copyVolumeSelect');
 const rangePanel=document.getElementById('copyRangeFields');
 const rangeStart=document.getElementById('rangeStart');
 const rangeEnd=document.getElementById('rangeEnd');
