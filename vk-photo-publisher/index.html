@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧲 VK Photo Publisher</title>
+<title>🪄 VK Photo Publisher</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -29,7 +29,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
 </style>
 </head>
 <body data-site="publish"><main>
-<h1>🧲 VK Photo Publisher</h1>
+<h1>🪄 VK Photo Publisher</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <a class="page-tab site-link" id="tabCopy" href="../vk-photo-saver/"><span class="tab-icon">📥</span><span>Копирование</span></a>
 <span class="page-tab active" id="tabPublish"><span class="tab-icon">🚀</span><span>Публикация</span></span>
@@ -423,44 +423,9 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     if(busy||!user||!owner||(sourceMode!=="wall"&&!albumId))return;
     busy=true;scannedPhotos=null;activeScan=null;setCopyProgress("0%");$("scan").disabled=true;$("start").disabled=true;$("stop").disabled=false;
     try{
-      if(albumId==="saved"){
-        show("copyStatus","Сканируем альбом «Сохранённые фотографии» через VK API…");
-        const collected=[],seen=new Set();let offset=0,total=null,pages=0;
-        while(true){
-          const data=await call("photos.get",{owner_id:Number(owner),album_id:"saved",count:1000,offset});
-          const responseData=data.response||{};
-          const items=Array.isArray(responseData.items)?responseData.items:[];
-          if(total===null)total=Number(responseData.count)||0;
-          if(!items.length){
-            if(total>offset)throw new Error("VK вернул пустую страницу до конца альбома ("+offset+" из "+total+").");
-            break;
-          }
-          for(const photo of items){
-            const photoOwner=Number(photo.owner_id??owner),photoId=Number(photo.id);
-            if(!Number.isSafeInteger(photoOwner)||!Number.isSafeInteger(photoId)||!photoId)continue;
-            const key=photoOwner+"_"+photoId;
-            if(seen.has(key))continue;
-            seen.add(key);
-            collected.push({owner_id:photoOwner,id:photoId,access_key:photo.access_key||null});
-          }
-          offset+=items.length;pages++;
-          setCopyProgress((total?Math.min(99,Math.floor(offset/total*100)):0)+"%");
-          show("copyStatus","Идёт поиск сохранённых фотографий…\nПроверено: "+offset+(total?" из "+total:"")+
-            "\nНайдено уникальных фотографий: "+collected.length+"\nСтраниц обработано: "+pages,"warn");
-          if(total>0&&offset>=total)break;
-          if(total===0&&items.length<1000)break;
-          if(pages>10000)throw new Error("Остановлено: VK сообщил слишком большой или некорректный объём альбома.");
-        }
-        scannedPhotos=collected;scanStats={total:total||offset,found:collected.length};
-        setCopyProgress("100%");
-        if(!collected.length)show("copyStatus","Сканирование завершено. В альбоме «Сохранённые фотографии» доступных фото не найдено.","warn");
-        else show("copyStatus","Сканирование завершено!\nНайдено сохранённых фотографий: "+collected.length+"\nТеперь настрой публикацию.","good");
-        show("albumStatus","Альбом «Сохранённые фотографии» просканирован. Найдено фотографий: "+collected.length+".","good");
-        updatePublishPreview();busy=false;setReady();return;
-      }
       const postId=sourceMode==="wall"?(Number($("wallPostId").value)||0):0;
       const isWall=sourceMode==="wall"||albumId==="wall";
-      const sourceType=postId?"post":(isWall?"wall":"album");
+      const sourceType=albumId==="saved"?"saved":(postId?"post":(isWall?"wall":"album"));
       show("copyStatus","Создаём фоновое сканирование на сервере…");
       const result=await jobRequest({action:"scan_create",access_token:token,vk_user_id:Number(user.id),owner_id:Number(owner),source_type:sourceType,album_id:sourceType==="album"?Number(albumId):null,post_id:postId||null});
       if(!result.scan?.scan_id||!result.scan?.scan_key)throw new Error("Сервер не вернул идентификатор сканирования.");
