@@ -133,7 +133,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     }
     const match=candidate.match(/album(-?\d+)_(\d+)/i) || raw.match(/album(-?\d+)_(\d+)/i);
     if(!match) throw new Error("Не удалось распознать ссылку. Нужен адрес вида vk.com/album-222126353_123456789.");
-    const parsedOwner=Number(match[1]), parsedAlbum=Number(match[2]);
+    const parsedOwner=Number(match[1]), parsedAlbum=match[2]==="00"?"wall":Number(match[2]);
     if(!Number.isSafeInteger(parsedOwner)||!(parsedAlbum==="wall"||(Number.isSafeInteger(parsedAlbum)&&parsedAlbum>0))||parsedOwner===0) throw new Error("В ссылке некорректный ID сообщества или альбома.");
     return {owner:parsedOwner,albumId:parsedAlbum};
   }
