@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🗃️ VK Photo Publisher</title>
+<title>🛰️ VK Photo Publisher</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -495,8 +495,14 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
       publishGroupVerified=false;
       show("publishGroupStatus","Проверяем сообщество и права текущего аккаунта…");
       const data=await call("groups.getById",{group_ids:String(id),fields:"is_admin,admin_level"});
-      const g=(data.response||[])[0];
-      if(!g)throw new Error("VK не вернул информацию о сообществе.");
+      const response=data.response;
+      // VK API may return either an array or an object containing groups.
+      const groups=Array.isArray(response)?response:
+        Array.isArray(response?.groups)?response.groups:
+        Array.isArray(response?.items)?response.items:
+        response?.groups&&typeof response.groups==="object"?Object.values(response.groups):[];
+      const g=groups[0]||(response&&typeof response==="object"&&response.id?response:null);
+      if(!g)throw new Error("VK не вернул информацию о сообществе. Проверь ID сообщества и доступ токена.");
       if(Number(g.is_admin)!==1)throw new Error("Текущий VK-аккаунт не распознан как администратор этого сообщества. Назначь необходимые права в VK и проверь снова.");
       publishGroupVerified=true;
       show("publishGroupStatus","Сообщество доступно: "+(g.name||("ID "+id))+"\nПрава администратора подтверждены. Перед запуском сервер дополнительно проверит права photos и wall.","good");
