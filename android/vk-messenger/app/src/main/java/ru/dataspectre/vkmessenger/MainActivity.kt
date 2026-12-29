@@ -1,6 +1,8 @@
 package ru.dataspectre.vkmessenger
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -26,6 +29,8 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private const val VK_MESSAGES_AUTH_URL = "https://oauth.vk.com/authorize?client_id=5791134&display=page&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&scope=messages%2Coffline&response_type=token&v=5.199"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,7 +54,23 @@ private fun MessengerApp(store: SecureTokenStore) {
     var draft by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val token = remember(connected) { if (connected) store.readToken() else null }
+
+    fun openVkAuthorization(clearExisting: Boolean = false) {
+        if (clearExisting) {
+            store.clear()
+            connected = false
+            displayName = ""
+            tokenInput = ""
+            dialogs = emptyList()
+            selected = null
+            messages = emptyList()
+            permissionWarning = ""
+        }
+        status = "После подтверждения скопируй полный адрес страницы и вставь его в поле токена."
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(VK_MESSAGES_AUTH_URL)))
+    }
 
     fun loadDialogs() {
         val t = token ?: return
@@ -77,11 +98,21 @@ private fun MessengerApp(store: SecureTokenStore) {
             val currentToken = token
             if (currentToken != null) {
                 val permissions = runCatching { VkApiClient.getAppPermissions(currentToken) }.getOrNull()
-                permissionWarning = if (permissions != null && permissions >= 0L && (permissions and 4096L) == 0L) {
-                    "VK не выдал этому токену право Messages (4096). Обычная ссылка vk-sh запрашивает photos, а не messages. APK не может самостоятельно добавить разрешение: VK должен разрешить Messages API приложению."
-                } else ""
+                    ?.takeIf { it >= 0L }
+                permissionWarning = when {
+                    permissions == null ->
+                        "Не удалось проверить права токена через account.getAppPermissions. Список диалогов пока не запрашивается."
+                    (permissions and 4096L) == 0L ->
+                        "У токена нет права Messages (4096). Старый адрес vk-sh запрашивал только photos. Нужна повторная авторизация с правами messages и offline."
+                    else -> ""
+                }
+                if (permissions != null && (permissions and 4096L) != 0L) {
+                    loadDialogs()
+                } else {
+                    dialogs = emptyList()
+                    status = "Доступ к сообщениям не подтверждён. Получи новый токен с правом Messages."
+                }
             }
-            loadDialogs()
         }
     }
     LaunchedEffect(selected?.peerId, connected) {
@@ -118,6 +149,10 @@ private fun MessengerApp(store: SecureTokenStore) {
                     Text("Подключение VK", style = MaterialTheme.typography.headlineMedium)
                     Text("Приложение: vk-sh · ID 5791134")
                     Text("Вставь access_token или целую ссылку перенаправления VK, содержащую access_token.")
+                    Button(onClick = { openVkAuthorization() }, Modifier.fillMaxWidth()) {
+                        Text("Получить токен с доступом к сообщениям")
+                    }
+                    Text("Откроется VK с запросом прав messages и offline. После подтверждения скопируй полный адрес из адресной строки и вставь его ниже.")
                     OutlinedTextField(tokenInput, { tokenInput = it; status = "" }, Modifier.fillMaxWidth(),
                         label = { Text("Токен или ссылка VK") }, visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Ascii),
@@ -131,8 +166,8 @@ private fun MessengerApp(store: SecureTokenStore) {
                                 val result = VkApiClient.validateToken(value)
                                 result.onSuccess { p ->
                                     store.save(value, p.userId, p.displayName); displayName = p.displayName
-                                    permissionWarning = if (p.appPermissions != null && p.appPermissions >= 0L && (p.appPermissions and 4096L) == 0L) "VK не выдал этому токену право Messages (4096). Обычная ссылка vk-sh запрашивает photos, а не messages. APK не может самостоятельно добавить разрешение: VK должен разрешить Messages API приложению." else ""
-                                    connected = true; tokenInput = ""; status = "Аккаунт подключён."
+                                    permissionWarning = ""
+                                    connected = true; tokenInput = ""; status = "Токен принят. Проверяю право Messages…"
                                 }.onFailure { status = it.message ?: "Ошибка проверки" }
                                 busy = false
                             }
@@ -153,7 +188,13 @@ private fun MessengerApp(store: SecureTokenStore) {
                     }
                     if (permissionWarning.isNotBlank()) {
                         Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                            Text(permissionWarning, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(permissionWarning, color = MaterialTheme.colorScheme.error)
+                                Button(onClick = { openVkAuthorization(clearExisting = true) }, Modifier.fillMaxWidth()) {
+                                    Text("Повторно авторизоваться с Messages")
+                                }
+                                Text("Если VK не предложит право messages или снова вернёт отказ, значит VK ограничил Messages API для этого типа приложения. Сам APK не может снять это ограничение.")
+                            }
                         }
                     }
                     if (status.isNotBlank()) Text(status, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.secondary)
