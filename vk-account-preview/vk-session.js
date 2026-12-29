@@ -10,6 +10,7 @@
  let popup=null;
  let validationRun=0;
 
+ function userIdText(id){return String(id)}
  function setStatus(message,connected){
   const el=$("vkSessionStatus");
   if(el){el.textContent=message;el.classList.toggle("connected",!!connected)}
@@ -25,6 +26,9 @@
   if($("profileId"))$("profileId").textContent=id;
   if($("profileAvatar"))$("profileAvatar").textContent=currentUser?(currentUser.first_name||"V").slice(0,1)+(currentUser.last_name||"K").slice(0,1):"VK";
   if($("profileState"))$("profileState").textContent=connected?"Активен":"Не подключён";
+  if($("homeAccountState"))$("homeAccountState").textContent=connected?"Подключён":"Нет сессии";
+  if($("homeAccountName"))$("homeAccountName").textContent=connected?name:"Аккаунт не подключён";
+  if($("homeAccountId"))$("homeAccountId").textContent=connected?"ID "+userIdText(currentUser.id):"Войди через VK, чтобы начать работу";
   if($("sidebarUserName"))$("sidebarUserName").textContent=connected?name:"Гость";
   if($("sidebarUserState"))$("sidebarUserState").textContent=connected?"VK подключён":"VK не подключён";
   if($("sidebarUserAvatar"))$("sidebarUserAvatar").textContent=connected?(currentUser.first_name||"V").slice(0,1)+(currentUser.last_name||"K").slice(0,1):"VK";
@@ -38,7 +42,7 @@
    if(!doc||!doc.body)return;
    if(!doc.getElementById("unified-cabinet-frame-style")){
     const style=doc.createElement("style");style.id="unified-cabinet-frame-style";
-    style.textContent="html,body{background:#10141d!important}body{padding:10px!important}main{max-width:none!important;margin:0!important}main>h1,.page-tabs,main>p,#connectionCard{display:none!important}.card{box-shadow:none!important}";
+    style.textContent=":root{color-scheme:dark!important;font:14px/1.5 Inter,system-ui,sans-serif!important;background:#17191d!important;color:#f5f6f7!important}*{box-sizing:border-box!important}html,body{background:#17191d!important;color:#f5f6f7!important}body{padding:0!important;min-height:0!important;background:#17191d!important}main{max-width:none!important;margin:0!important}main>h1,.page-tabs,main>p,#connectionCard{display:none!important}.card{background:#202329!important;border:1px solid #343941!important;border-radius:16px!important;padding:18px!important;margin:12px 0!important;box-shadow:none!important;color:#f5f6f7!important}h2{font-size:16px!important;color:#f5f6f7!important}p,.small,.page-hint{color:#969da7!important}label{font-size:12px!important;font-weight:650!important;color:#b8bec7!important;margin:13px 0 6px!important}input,select,textarea{width:100%!important;padding:12px 13px!important;border:1px solid #41464e!important;border-radius:11px!important;background:#282c33!important;color:#f5f6f7!important;font:inherit!important}button{border:1px solid transparent!important;border-radius:11px!important;padding:11px 14px!important;background:linear-gradient(135deg,#ffad5c,#ed7a22)!important;color:#211b16!important;font:700 13px/1.3 Inter,system-ui,sans-serif!important;box-shadow:none!important}button.secondary{background:#30353d!important;border-color:#41464e!important;color:#e5e8ec!important}button.danger{background:#8d3942!important;color:#fff!important}button:disabled{opacity:.42!important}.actions{gap:8px!important}.actions button{min-width:120px!important;flex:1 1 130px!important}.status{background:#282c33!important;border-left:3px solid #747d89!important;border-radius:10px!important;color:#d9dde3!important;padding:11px 13px!important}.status.good,.good{background:#18352a!important;border-color:#43bd83!important;color:#dff8e9!important}.status.bad,.bad{background:#3a2026!important;border-color:#e45b66!important;color:#ffe8eb!important}.status.warn,.warn{background:#3a301e!important;border-color:#e7ae45!important;color:#fff3d4!important}.progress{background:#343941!important;height:7px!important}.progress>i{background:linear-gradient(90deg,#e87921,#ffb45f)!important}.safe-mode{background:#202f2c!important;border-color:#365b55!important}.owner-link{color:#ffb36b!important}.modal-backdrop{background:#000b!important}.captcha-card{background:#202329!important;border-color:#454b55!important}";
     doc.head.appendChild(style);
    }
    const resize=()=>{try{frame.style.height=Math.max(700,doc.documentElement.scrollHeight,doc.body.scrollHeight)+"px"}catch(_){}};
