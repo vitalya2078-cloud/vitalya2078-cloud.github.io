@@ -37,7 +37,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 </style>
 </head>
 <body data-site="copy"><main>
-<h1>🧭 VK Photo Saver</h1>
+<h1>🧩 VK Photo Saver</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <span class="page-tab active" id="tabCopy"><span class="tab-icon">📥</span><span>Копирование</span></span>
 <a class="page-tab site-link" id="tabPublish" href="../vk-photo-publisher/"><span class="tab-icon">🚀</span><span>Публикация</span></a>
@@ -135,6 +135,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
       <button id="submitCaptcha" type="button">Проверить и продолжить</button>
       <button id="closeCaptcha" type="button" class="secondary">Позже</button>
     </div>
+    <button id="refreshCaptcha" type="button" class="secondary" style="width:100%;margin-top:8px">Запросить новую проверку</button>
     <p id="captchaStatus" class="captcha-note">После успешной проверки сервер продолжит с этой фотографией.</p>
   </section>
 </div>
@@ -326,6 +327,24 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   }
   $("closeCaptcha").onclick=()=>{$("captchaOverlay").hidden=true};
   $("reopenCaptcha").onclick=()=>setCaptchaDialog(activeJob);
+  $("refreshCaptcha").onclick=async()=>{
+    if(!activeJob||activeJob.status!=="captcha_required")return;
+    const button=$("refreshCaptcha");
+    button.disabled=true;
+    $("captchaStatus").textContent="Запрашиваем свежую проверку VK для той же фотографии…";
+    try{
+      const result=await jobRequest({action:"captcha_refresh",job_id:activeJob.job_id,job_key:activeJob.job_key});
+      if(!result.ok?.ok)throw new Error("Сервер не подтвердил обновление проверки.");
+      resetVkCaptchaWidget();
+      $("captchaOverlay").hidden=true;
+      activeJob={...activeJob,status:"queued",captcha_sid:null,captcha_img:null,captcha_redirect_uri:null,error:null};
+      saveActiveJob();showJob(activeJob);
+      show("copyStatus","Старая ссылка проверки сброшена. Запрашиваем новую капчу; прогресс копирования сохранён.","warn");
+      setTimeout(pollActiveJob,0);
+    }catch(e){
+      $("captchaStatus").textContent="Не удалось обновить проверку: "+(e?.message||String(e));
+    }finally{button.disabled=false}
+  };
   $("submitCaptcha").onclick=async()=>{
     if(!activeJob||activeJob.status!=="captcha_required")return;
     $("submitCaptcha").disabled=true;
