@@ -102,7 +102,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     $("albums").disabled=!user;
     $("parseAlbum").disabled=!user;
     $("parseWall").disabled=!user;
-    const configured=!!user&&!!owner&&(sourceMode==="wall"||!!albumId);\n    $("scan").disabled=!configured||busy;\n    $("start").disabled=!configured||busy||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
+    const configured=!!user&&!!owner&&(sourceMode==="wall"||!!albumId);
+    $("scan").disabled=!configured||busy;\n    $("start").disabled=!configured||busy||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
   }
   function selectMode(mode){
     sourceMode=mode; owner=0; albumId=0; scannedPhotos=null;
@@ -159,7 +160,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
       show("albumStatus","Найдено альбомов: "+list.length+".","good");setReady();
     }catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
   };
-  $("albumSelect").onchange=()=>{albumId=Number($("albumSelect").value)||0;scannedPhotos=null;setReady();};\n  $("community").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});\n  $("albumLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});\n  $("wallLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});
+  $("albumSelect").onchange=()=>{albumId=Number($("albumSelect").value)||0;scannedPhotos=null;setReady();};
+  $("community").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});
+  $("albumLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});
+  $("wallLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});
   $("parseAlbum").onclick=()=>{
     try{
       const parsed=parseAlbumLink($("albumLink").value);
