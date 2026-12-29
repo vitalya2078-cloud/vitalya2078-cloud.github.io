@@ -439,3 +439,37 @@ VK не подтвердил права текущего аккаунта. Пр�
 - Не запускать, не останавливать, не сбрасывать и не перезапускать активные операции без прямого разрешения.
 - Не подменять реальные операции демонстрационными toast-сообщениями.
 - Не просить пользователя повторно рассказывать уже описанные здесь ошибки. Если нужен новый факт, спросить только конкретный недостающий факт, который нельзя получить из кода/логов/истории.
+
+
+---
+
+## Unified cabinet redesign (2026-12-29)
+
+### Frontend structure
+- New cabinet shell: `vk-account-preview/index.html`.
+- Cabinet session/auth bridge: `vk-account-preview/vk-session.js`.
+- Existing OAuth configuration: `vk-account-preview/vk-auth-config.js`.
+- Existing callback page: `vk-account-preview/auth-callback.html`.
+- Working Copy tool remains in `vk-photo-saver/index.html`.
+- Working Publisher tool remains in `vk-photo-publisher/index.html`.
+- Copy and Publisher are embedded as same-origin iframes inside the cabinet. Their existing DOM IDs, client workflows, and requests to the existing Supabase Edge Function are preserved.
+- The cabinet applies its graphite/amber design to both embedded tools through a same-origin style bridge. The source selector and operation panel become a responsive two-column layout on desktop and a single column on mobile.
+- The cabinet theme is synchronized to both embedded tools.
+- Main navigation covers home, profile, VK accounts, copy, publishing, history, settings, and notifications. History/notifications remain informational only because no unified server-side event API exists.
+
+### Session handling
+- The parent cabinet stores the VK access token only in `sessionStorage` under `vkPhotoSaver.sessionToken`.
+- It validates the token using `users.get` through the existing Edge Function before persisting the session.
+- It passes the token to same-origin child frames with `postMessage`; child frames accept messages only from their same-origin parent.
+- Logout removes the parent session token and clears the child in-memory token state. It does not call job cancel/pause/resume and does not change server-side queues.
+- Existing `localStorage` use for job/scan recovery remains separate from access-token storage.
+
+### Verification
+- `.github/workflows/vk-photo-saver-check.yml` validates required page IDs, duplicate IDs, session-storage constraints, bridge contracts, and JavaScript syntax for the cabinet, Copy, and Publisher.
+- Browser smoke test: `vk-account-preview/tests/cabinet.browser.test.cjs`. It checks navigation, iframe style injection, disabled unauthenticated actions, CAPTCHA overlay hidden state, theme synchronization, and mobile single-column/no-horizontal-overflow behavior.
+- Do not claim real VK OAuth or real copy/publish completion from these smoke tests. Those require a live user session and explicit browser verification.
+
+### Operational boundaries
+- The unified cabinet does not introduce a new backend.
+- Do not deploy the `main` Edge Function source over production v17 without reconciling the branch/production source and migration history first.
+- Do not change the existing production worker, cron, SQL, or job queues as part of frontend styling.

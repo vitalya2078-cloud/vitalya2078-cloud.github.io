@@ -665,6 +665,23 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   };
 
   $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";activeJob=null;activeScan=null;try{if(user)localStorage.removeItem(scanStorageKey())}catch(_){}$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
+  // Unified cabinet session bridge. This changes browser auth state only;
+  // it deliberately does not cancel or mutate active server-side jobs.
+  window.addEventListener("message",event=>{
+    if(event.origin!==window.location.origin||event.source!==window.parent)return;
+    const message=event.data||{};
+    if(message.type==="VK_THEME_SET"){
+      document.body.dataset.cabinetTheme=message.theme==="light"?"light":"dark";
+    }else if(message.type==="VK_SESSION_SET"&&typeof message.token==="string"){
+      if(token!==message.token||!user){$("token").value=message.token;$("check").click();}
+    }else if(message.type==="VK_SESSION_CLEAR"){
+      token="";user=null;$("token").value="";
+      for(const state of Object.values(workspaceStates)){if(!state)continue;state.token="";state.user=null;if(state.fields?.token){state.fields.token.value="";state.fields.token.disabled=true;}}
+      setReady();
+      show("auth","Сеанс VK завершён. Уже запущенные серверные задачи не останавливались.","warn");
+    }
+  });
+
 })();
 </script>
 </body></html>
