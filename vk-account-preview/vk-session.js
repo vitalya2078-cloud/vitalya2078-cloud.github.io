@@ -35,8 +35,8 @@
   if($("sidebarUserState"))$("sidebarUserState").textContent=connected?"VK подключён":"VK не подключён";
   if($("sidebarUserAvatar"))$("sidebarUserAvatar").textContent=connected?(currentUser.first_name||"V").slice(0,1)+(currentUser.last_name||"K").slice(0,1):"VK";
  }
- function sendToFrame(frame,type,token){
-  try{if(frame.contentWindow)frame.contentWindow.postMessage({type,token},window.location.origin)}catch(_){}
+ function sendToFrame(frame,type,value){
+  try{if(frame.contentWindow){const message=type==="VK_THEME_SET"?{type,theme:value}:{type,token:value};frame.contentWindow.postMessage(message,window.location.origin)}}catch(_){}
  }
  function installFrame(frame){
   try{
