@@ -261,19 +261,20 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     const container=$("vkCaptchaWidget");if(container)container.innerHTML="";
   }
   async function ensureVkCaptchaWidget(link){
-    if(vkCaptchaWidget&&vkCaptchaWidgetLink===link)return;
+    if(vkCaptchaWidgetLink===link)return;
     resetVkCaptchaWidget();
     vkCaptchaWidgetLink=link;
-    const {CaptchaWidget}=await import("https://esm.sh/@vkid/captcha@2.1.0");
-    const widget=new CaptchaWidget();
+    let widget=null;
     try{
+      const {CaptchaWidget}=await import("https://esm.sh/@vkid/captcha@2.1.0");
+      widget=new CaptchaWidget();
       await widget.render({link,container:"#vkCaptchaWidget"});
       if(vkCaptchaWidgetLink!==link){try{widget.destroy()}catch(_){};return}
       vkCaptchaWidget=widget;
       $("captchaStatus").textContent="Виджет VK загружен. Пройди проверку и нажми «Проверить и продолжить».";
     }catch(e){
-      vkCaptchaWidgetLink="";
-      try{widget.destroy()}catch(_){}
+      if(vkCaptchaWidgetLink===link)vkCaptchaWidgetLink="";
+      if(widget){try{widget.destroy()}catch(_){}}
       throw e;
     }
   }
@@ -298,7 +299,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
         $("captchaImageNote").hidden=true;
         $("captchaStatus").textContent="Загружаем официальную проверку VK…";
         ensureVkCaptchaWidget(redirect).catch(e=>{
-          if(vkCaptchaWidgetLink!==redirect)return;
+          if(vkCaptchaWidgetLink&&vkCaptchaWidgetLink!==redirect)return;
           $("captchaImageNote").hidden=false;
           $("captchaImageNote").textContent="Не удалось загрузить виджет VK: "+(e?.message||String(e));
           $("captchaStatus").textContent="Проверь подключение к интернету и открой капчу повторно.";
