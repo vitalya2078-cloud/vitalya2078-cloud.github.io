@@ -30,7 +30,7 @@ begin
   end if;
   if v_redirect is not null and (
     length(v_redirect)>8000 or
-    v_redirect !~ '^https://id\\.vk\\.(ru|com)/not_robot_captcha([?]|$)'
+    v_redirect !~ '^https://id\.vk\.(ru|com)/not_robot_captcha([?]|$)'
   ) then
     raise exception 'VK CAPTCHA redirect URI is invalid';
   end if;
