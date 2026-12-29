@@ -52,9 +52,10 @@ async function runScanWorker() {
   const scan=await rpc("vk_photo_scan_claim",{});
   if(!scan) return null;
   try {
-    let photos:any[]=[]; let nextOffset=Number(scan.offset)||0; let total=0; let done=false;
+    let photos:any[]=[]; let nextOffset=Number(scan.offset)||0; let total=Number(scan.total_items)||0; let done=false;
     if(scan.source_type==="album") {
-      const data=await vkCall("photos.get",{owner_id:scan.owner_id,album_id:scan.album_id,count:1000,offset:nextOffset},scan.token);
+      // Smaller batches reduce VK response time and make each worker pass predictable.
+      const data=await vkCall("photos.get",{owner_id:scan.owner_id,album_id:scan.album_id,count:200,offset:nextOffset},scan.token);
       const r=data.response||{}; total=Number(r.count)||0; photos=r.items||[];
       nextOffset+=photos.length; if(photos.length===0&&nextOffset<total) throw new Error("VK returned an empty album page before the reported end (offset "+nextOffset+" of "+total+")."); done=nextOffset>=total;
     } else if(scan.source_type==="post") {
@@ -73,8 +74,15 @@ async function runScanWorker() {
     await rpc("vk_photo_scan_finish",{p_scan_id:scan.scan_id,p_next_offset:nextOffset,p_total_items:total,p_photos:clean,p_done:done,p_error:null});
     return {scan_id:scan.scan_id,processed:nextOffset,total,found:clean.length,done};
   } catch(e) {
-    await rpc("vk_photo_scan_finish",{p_scan_id:scan.scan_id,p_next_offset:Number(scan.offset)||0,p_total_items:null,p_photos:[],p_done:true,p_error:errMsg(e)});
-    return {scan_id:scan.scan_id,error:errMsg(e),done:true};
+    const message=errMsg(e);
+    // Temporary VK throttling/network timeouts must not destroy the scan.
+    // Keep the offset unchanged so the next worker retries the same page.
+    if(isRetryable(e)) {
+      await rpc("vk_photo_scan_finish",{p_scan_id:scan.scan_id,p_next_offset:Number(scan.offset)||0,p_total_items:null,p_photos:[],p_done:false,p_error:null});
+      return {scan_id:scan.scan_id,retry:true,error:message,done:false};
+    }
+    await rpc("vk_photo_scan_finish",{p_scan_id:scan.scan_id,p_next_offset:Number(scan.offset)||0,p_total_items:null,p_photos:[],p_done:true,p_error:message});
+    return {scan_id:scan.scan_id,error:message,done:true};
   }
 }
 
