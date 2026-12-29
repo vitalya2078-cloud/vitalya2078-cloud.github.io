@@ -159,7 +159,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
       show("albumStatus","Найдено альбомов: "+list.length+".","good");setReady();
     }catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
   };
-  $("albumSelect").onchange=()=>{albumId=Number($("albumSelect").value)||0;scannedPhotos=null;setReady();};
+  $("albumSelect").onchange=()=>{albumId=Number($("albumSelect").value)||0;scannedPhotos=null;setReady();};\n  $("community").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});\n  $("albumLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});\n  $("wallLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});
   $("parseAlbum").onclick=()=>{
     try{
       const parsed=parseAlbumLink($("albumLink").value);
