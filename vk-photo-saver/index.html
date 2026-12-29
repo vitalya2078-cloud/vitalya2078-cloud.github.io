@@ -25,8 +25,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <section class="card">
 <h2>1. Подключение</h2>
 <label for="backend">Адрес серверной функции</label>
-<input id="backend" type="url" value="" placeholder="https://имя-воркера.workers.dev/api">
-<p class="small">Сначала нужно развернуть Worker из файла worker.js по инструкции в README. GitHub Pages не запускает серверный код самостоятельно.</p>
+<input id="backend" type="url" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver" placeholder="https://PROJECT.supabase.co/functions/v1/vk-photo-saver">
+<p class="small">Серверная функция размещена в Supabase. Адрес сохраняется в браузере автоматически.</p>
 <label for="token">Токен или полная адресная строка OAuth</label>
 <input id="token" type="password" autocomplete="off" placeholder="Вставь токен или весь URL авторизации">
 <div class="actions"><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
@@ -86,7 +86,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   }
   async function call(method, params={}) {
     const endpoint=$("backend").value.trim();
-    if(!/^https:\/\//i.test(endpoint)) throw new Error("Укажи HTTPS-адрес Worker, заканчивающийся на /api.");
+    if(!/^https:\/\//i.test(endpoint)) throw new Error("Укажи HTTPS-адрес Worker, адрес серверной функции Supabase.");
     const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({method,params,access_token:token}),cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
     let data;try{data=await response.json()}catch(_){throw new Error("Сервер вернул не JSON (HTTP "+response.status+").")}
     if(!response.ok)throw new Error("Ошибка серверной функции HTTP "+response.status+".");
