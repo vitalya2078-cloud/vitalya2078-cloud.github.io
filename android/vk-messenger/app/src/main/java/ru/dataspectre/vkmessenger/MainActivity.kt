@@ -41,6 +41,7 @@ private fun MessengerApp(store: SecureTokenStore) {
     var displayName by remember { mutableStateOf(store.displayName()) }
     var tokenInput by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var permissionWarning by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var dialogs by remember { mutableStateOf(emptyList<VkDialog>()) }
     var selected by remember { mutableStateOf<VkDialog?>(null) }
@@ -71,7 +72,18 @@ private fun MessengerApp(store: SecureTokenStore) {
         }
     }
 
-    LaunchedEffect(connected) { if (connected) loadDialogs() }
+    LaunchedEffect(connected) {
+        if (connected) {
+            val currentToken = token
+            if (currentToken != null) {
+                val permissions = runCatching { VkApiClient.getAppPermissions(currentToken) }.getOrNull()
+                permissionWarning = if (permissions != null && permissions >= 0L && (permissions and 4096L) == 0L) {
+                    "VK не выдал этому токену право Messages (4096). Обычная ссылка vk-sh запрашивает photos, а не messages. APK не может самостоятельно добавить разрешение: VK должен разрешить Messages API приложению."
+                } else ""
+            }
+            loadDialogs()
+        }
+    }
     LaunchedEffect(selected?.peerId, connected) {
         val peer = selected?.peerId
         val t = token
@@ -119,6 +131,7 @@ private fun MessengerApp(store: SecureTokenStore) {
                                 val result = VkApiClient.validateToken(value)
                                 result.onSuccess { p ->
                                     store.save(value, p.userId, p.displayName); displayName = p.displayName
+                                    permissionWarning = if (p.appPermissions != null && p.appPermissions >= 0L && (p.appPermissions and 4096L) == 0L) "VK не выдал этому токену право Messages (4096). Обычная ссылка vk-sh запрашивает photos, а не messages. APK не может самостоятельно добавить разрешение: VK должен разрешить Messages API приложению." else ""
                                     connected = true; tokenInput = ""; status = "Аккаунт подключён."
                                 }.onFailure { status = it.message ?: "Ошибка проверки" }
                                 busy = false
@@ -136,7 +149,12 @@ private fun MessengerApp(store: SecureTokenStore) {
                 selected == null -> Column(Modifier.fillMaxSize().padding(padding)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column { Text(displayName, style = MaterialTheme.typography.titleMedium); Text("${dialogs.size} диалогов") }
-                        TextButton(onClick = { store.clear(); connected = false; dialogs = emptyList(); messages = emptyList() }) { Text("Выйти") }
+                        TextButton(onClick = { store.clear(); connected = false; dialogs = emptyList(); messages = emptyList(); permissionWarning = ""; status = "" }) { Text("Выйти") }
+                    }
+                    if (permissionWarning.isNotBlank()) {
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Text(permissionWarning, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
+                        }
                     }
                     if (status.isNotBlank()) Text(status, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.secondary)
                     if (busy && dialogs.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) { CircularProgressIndicator() }
