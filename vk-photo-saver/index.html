@@ -201,16 +201,18 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
         if(!isJobActive(activeJob.status))break;
         await sleep(5000);
       }
-    }catch(e){show("copyStatus","Задача продолжает выполняться на сервере. Не удалось обновить статус: "+e.message+"\nМожно повторно открыть сайт и проверить задачу.","warn")}
+    }catch(e){if(activeWorkspace===workspace)show("copyStatus","Задача продолжает выполняться на сервере. Не удалось обновить статус: "+e.message+"\nМожно повторно открыть сайт и проверить задачу.","warn")}
     finally{pollingJob=false;if(activeWorkspace===workspace)setReady();else if(activeWorkspace==="copy"&&activeJob&&isJobActive(activeJob.status))setTimeout(pollActiveJob,0)}
   }
   async function restoreActiveJob(){
-    if(!user)return;
+    if(!user||activeWorkspace!=="copy")return;
+    const workspace="copy";
     try{
       const raw=localStorage.getItem(jobStorageKey());if(!raw)return;
       const saved=JSON.parse(raw);if(!saved?.job_id||!saved?.job_key)return;
       activeJob=saved;
       const result=await jobRequest({action:"job_status",job_id:activeJob.job_id,job_key:activeJob.job_key});
+      if(activeWorkspace!==workspace)return;
       activeJob={...activeJob,...result.job};saveActiveJob();showJob(activeJob);
       if(isJobActive(activeJob.status))pollActiveJob();
     }catch(e){show("copyStatus","Не удалось восстановить статус предыдущей задачи: "+e.message,"warn")}
@@ -363,16 +365,18 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
         try{localStorage.removeItem(scanStorageKey())}catch(_){}
         activeScan=null;
       }
-    }catch(e){show("copyStatus","Сканирование продолжает выполняться на сервере. Не удалось обновить статус: "+e.message+"\nПосле повторного открытия сайта статус можно восстановить.","warn")}
+    }catch(e){if(activeWorkspace===workspace)show("copyStatus","Сканирование продолжает выполняться на сервере. Не удалось обновить статус: "+e.message+"\nПосле повторного открытия сайта статус можно восстановить.","warn")}
     finally{pollingScan=false;if(activeWorkspace===workspace){busy=false;setReady()}else if(activeScan&&["queued","running"].includes(activeScan.status))setTimeout(pollActiveScan,0)}
   }
   async function restoreActiveScan(){
     if(!user)return;
+    const workspace=activeWorkspace;
     try{
       const raw=localStorage.getItem(scanStorageKey());if(!raw)return;
       const saved=JSON.parse(raw);if(!saved?.scan_id||!saved?.scan_key)return;
       activeScan=saved;
       const result=await jobRequest({action:"scan_status",scan_id:activeScan.scan_id,scan_key:activeScan.scan_key});
+      if(activeWorkspace!==workspace)return;
       activeScan={...activeScan,...result.scan};saveActiveScan();
       if(["queued","running"].includes(activeScan.status))pollActiveScan();
       else pollActiveScan();
@@ -484,16 +488,18 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
         if(!isPublishActive(activePublish.status))break;
         await sleep(10000);
       }
-    }catch(e){show("publishStatus","Задача остаётся на сервере. Не удалось обновить состояние: "+e.message,"warn")}
+    }catch(e){if(activeWorkspace===workspace)show("publishStatus","Задача остаётся на сервере. Не удалось обновить состояние: "+e.message,"warn")}
     finally{pollingPublish=false;if(activeWorkspace===workspace)updatePublishPreview();else if(activeWorkspace==="publish"&&activePublish&&isPublishActive(activePublish.status))setTimeout(pollPublish,0)}
   }
   async function restoreActivePublish(){
-    if(!user)return;
+    if(!user||activeWorkspace!=="publish")return;
+    const workspace="publish";
     try{
       const raw=localStorage.getItem(publishStorageKey());if(!raw)return;
       activePublish=JSON.parse(raw);
       if(!activePublish?.job_id||!activePublish?.job_key)return;
       const d=await jobRequest({action:"publish_status",job_id:activePublish.job_id,job_key:activePublish.job_key});
+      if(activeWorkspace!==workspace)return;
       activePublish={...activePublish,...d.publish};saveActivePublish();showPublish(activePublish);
       if(isPublishActive(activePublish.status))pollPublish();
     }catch(e){show("publishStatus","Не удалось восстановить задачу: "+e.message,"warn")}
