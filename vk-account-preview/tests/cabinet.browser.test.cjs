@@ -62,6 +62,8 @@ const assert = require("node:assert/strict");
     const noOverflow = await publisher.locator("html").evaluate(el => el.scrollWidth <= el.clientWidth + 1);
     assert.equal(noOverflow, true, "mobile workspace must not overflow horizontally");
     await page.screenshot({ path: "/tmp/vk-cabinet-mobile.png", fullPage: true });
+    await page.locator('.mobile-nav [data-page="history"]').click();
+    assert.equal(await page.locator("#page-history").isVisible(), true, "history must be reachable from mobile navigation");
     await page.locator('.mobile-nav [data-page="settings"]').click();
     assert.equal(await page.locator("#page-settings").isVisible(), true, "settings must be reachable from mobile navigation");
 
