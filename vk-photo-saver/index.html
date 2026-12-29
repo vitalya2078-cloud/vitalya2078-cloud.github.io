@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🚀 VK Photo Saver</title>
+<title>🛰️ VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -20,13 +20,13 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </style>
 </head>
 <body><main>
-<h1>🚀 VK Photo Saver</h1>
+<h1>🛰️ VK Photo Saver</h1>
 <p>Копирование фотографий из альбома сообщества в личные «Сохранённые фотографии» через серверный HTTPS-посредник. JSONP больше не используется.</p>
 <section class="card">
 <h2>1. Подключение</h2>
 <label for="backend">Адрес серверной функции</label>
 <input id="backend" type="url" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver" placeholder="https://PROJECT.supabase.co/functions/v1/vk-photo-saver">
-<p class="small">Серверная функция размещена в Supabase. Адрес сохраняется в браузере автоматически.</p>
+<p class="small">Серверная функция размещена в Supabase. Фоновое копирование выполняется сервером; адрес сохраняется в браузере автоматически.</p>
 <label for="token">Токен или полная адресная строка OAuth</label>
 <input id="token" type="password" autocomplete="off" placeholder="Вставь токен или весь URL авторизации">
 <div class="actions"><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
@@ -62,7 +62,9 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </section>
 <section class="card">
 <h2>3. Копирование</h2>
-<p class="small">Фотографии копируются по одной. Исходники не удаляются. Повторный запуск может создать дубликаты.</p>
+<p class="small">Перед копированием приложение проверит альбом «Сохранённые фотографии» и серверный журнал предыдущих переносов. После запуска задача продолжится на сервере, даже если закрыть браузер. Выбери число одновременных запросов.</p>
+<label for="parallel">Одновременные запросы</label>
+<select id="parallel"><option value="1">1 — осторожно</option><option value="2">2 — умеренно</option><option value="3" selected>3 — рекомендуется</option><option value="4">4 — быстро</option><option value="5">5 — максимум</option></select>
 <div class="actions"><button id="scan" disabled>Просканировать источник</button><button id="start" disabled>Скопировать найденные фото</button><button id="stop" class="danger" disabled>Остановить</button></div>
 <div class="progress"><i id="bar"></i></div>
 <div id="copyStatus" class="status">Ожидает запуска.</div>
@@ -71,7 +73,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null;
+  let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function show(id, msg, kind="") { $(id).textContent=msg; $(id).className="status "+kind; }
   function extractToken(input) {
@@ -93,18 +95,77 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     if(data.error)throw new Error("VK API "+(data.error.error_code??"")+": "+(data.error.error_msg||"ошибка запроса"));
     return data;
   }
+  async function jobRequest(payload){
+    const endpoint=$("backend").value.trim();
+    const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+    let data;try{data=await res.json()}catch(_){throw new Error("Сервер вернул не JSON (HTTP "+res.status+").")}
+    if(!res.ok||data.error)throw new Error(data.error?.error_msg||data.error||"Ошибка фоновой задачи (HTTP "+res.status+").");
+    return data;
+  }
+  const jobStorageKey=()=>user?"vkPhotoSaverActiveJob_"+user.id:"";
+  function saveActiveJob(){if(!user||!activeJob)return;try{localStorage.setItem(jobStorageKey(),JSON.stringify(activeJob))}catch(_){}}
+  function isJobActive(s){return ["queued","running","cancel_requested"].includes(s)}
+  function showJob(job){
+    const pct=job.total?Math.round(job.processed/job.total*100):0;
+    $("bar").style.width=pct+"%";
+    const labels={queued:"В очереди на сервере",running:"Выполняется на сервере",cancel_requested:"Остановка запрошена",cancelled:"Остановлено",completed:"Готово",completed_with_errors:"Завершено с ошибками",failed:"Ошибка"};
+    show("copyStatus",(labels[job.status]||job.status)+"\nОбработано: "+job.processed+"/"+job.total+"\nСкопировано: "+job.copied+"\nОшибок: "+job.failed+"\nПараллельность: "+job.parallel+(job.already_copied?"\nРанее перенесены по серверному журналу: "+job.already_copied:"")+(job.error?"\n"+job.error:""),job.status==="completed"?"good":job.failed?"warn":"");
+    $("stop").disabled=!isJobActive(job.status);
+    $("start").disabled=isJobActive(job.status)||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
+  }
+  async function pollActiveJob(){
+    if(pollingJob||!activeJob)return;
+    pollingJob=true;
+    try{
+      while(activeJob&&isJobActive(activeJob.status)){
+        const result=await jobRequest({action:"job_status",job_id:activeJob.job_id,job_key:activeJob.job_key});
+        activeJob={...activeJob,...result.job};saveActiveJob();showJob(activeJob);
+        if(!isJobActive(activeJob.status))break;
+        await sleep(5000);
+      }
+    }catch(e){show("copyStatus","Задача продолжает выполняться на сервере. Не удалось обновить статус: "+e.message+"\nМожно повторно открыть сайт и проверить задачу.","warn")}
+    finally{pollingJob=false;setReady()}
+  }
+  async function restoreActiveJob(){
+    if(!user)return;
+    try{
+      const raw=localStorage.getItem(jobStorageKey());if(!raw)return;
+      const saved=JSON.parse(raw);if(!saved?.job_id||!saved?.job_key)return;
+      activeJob=saved;
+      const result=await jobRequest({action:"job_status",job_id:activeJob.job_id,job_key:activeJob.job_key});
+      activeJob={...activeJob,...result.job};saveActiveJob();showJob(activeJob);
+      if(isJobActive(activeJob.status))pollActiveJob();
+    }catch(e){show("copyStatus","Не удалось восстановить статус предыдущей задачи: "+e.message,"warn")}
+  }
   const defaultBackend="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver";
   const savedBackend=localStorage.getItem("vkPhotoSaverBackend");
   if(savedBackend && !savedBackend.includes(".workers.dev")) $("backend").value=savedBackend;
   else { $("backend").value=defaultBackend; localStorage.setItem("vkPhotoSaverBackend",defaultBackend); }
   $("backend").addEventListener("input",()=>localStorage.setItem("vkPhotoSaverBackend",$("backend").value.trim()));
+  const ledgerKey=()=>user?"vkPhotoSaverCopied_"+user.id:"";
+  function readLedger(){try{return JSON.parse(localStorage.getItem(ledgerKey())||"{}")}catch(_){return {}}}
+  function photoSignature(p){
+    const urls=(p?.sizes||[]).map(s=>s.url).filter(Boolean).sort();
+    return urls.length?urls.join("|"):"";
+  }
+  async function loadSavedPhotos(){
+    const saved=[];let offset=0,total=0;
+    do{
+      const d=await call("photos.get",{owner_id:user.id,album_id:"saved",count:1000,offset,photo_sizes:1});
+      const r=d.response||{};total=Number(r.count||0);const page=r.items||[];
+      saved.push(...page);offset+=page.length;
+      show("copyStatus","Проверяем «Сохранённые фотографии»…\nПроверено: "+saved.length+" из "+total);
+      if(!page.length)break;
+    }while(offset<total);
+    return saved;
+  }
   function setReady(){
     $("albums").disabled=!user;
     $("parseAlbum").disabled=!user;
     $("parseWall").disabled=!user;
     const configured=!!user&&!!owner&&(sourceMode==="wall"||!!albumId);
     $("scan").disabled=!configured||busy;
-    $("start").disabled=!configured||busy||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
+    $("start").disabled=!configured||busy||!!(activeJob&&isJobActive(activeJob.status))||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
   }
   function selectMode(mode){
     sourceMode=mode; owner=0; albumId=0; scannedPhotos=null;
@@ -162,8 +223,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     }catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
   };
   $("albumSelect").onchange=()=>{albumId=Number($("albumSelect").value)||0;scannedPhotos=null;setReady();};
-  $("community").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});
-  $("albumLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});
+  $("community").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;scanStats=null;setReady();});
+  $("albumLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;scanStats=null;setReady();});
   $("wallLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});
   $("parseAlbum").onclick=()=>{
     try{
@@ -223,24 +284,27 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     }finally{busy=false;$("stop").disabled=true;setReady()}
   };
   $("start").onclick=async()=>{
-    if(busy||!user||!Array.isArray(scannedPhotos)||!scannedPhotos.length)return;
-    busy=true;stopped=false;$("start").disabled=true;$("scan").disabled=true;$("stop").disabled=false;$("bar").style.width="0%";
-    let copied=0,failed=0;const photos=scannedPhotos;
+    if(busy||!user||!Array.isArray(scannedPhotos)||!scannedPhotos.length||activeJob&&isJobActive(activeJob.status))return;
+    busy=true;stopped=false;$("start").disabled=true;$("scan").disabled=true;$("stop").disabled=true;$("bar").style.width="0%";
     try{
-      for(let i=0;i<photos.length;i++){
-        if(stopped)break;
-        const p=photos[i],args={owner_id:p.owner_id??owner,photo_id:p.id};if(p.access_key)args.access_key=p.access_key;
-        try{await call("photos.copy",args);copied++}catch(e){failed++}
-        $("bar").style.width=Math.round((i+1)/photos.length*100)+"%";
-        show("copyStatus","Копирование…\nОбработано: "+(i+1)+"/"+photos.length+"\nСкопировано: "+copied+"\nОшибок: "+failed+(stopped?"\nОстановка после текущего запроса…":""));
-        await sleep(350);
-      }
-      show("copyStatus",(stopped?"Остановлено.":"Готово!")+"\nВсего найдено: "+photos.length+"\nУспешно скопировано: "+copied+"\nОшибок: "+failed+"\nПроверь «Сохранённые фотографии» в VK.",copied?"good":"warn");
-    }catch(e){show("copyStatus","Копирование прервано: "+e.message+"\nСкопировано: "+copied+"; ошибок: "+failed,"bad")}
-    finally{busy=false;$("stop").disabled=true;setReady()}
+      show("copyStatus","Передаём задачу серверу…\nПосле подтверждения сервер продолжит копирование, даже если закрыть браузер.");
+      const unique=new Map();for(const p of scannedPhotos){const item={owner_id:Number(p.owner_id??owner),id:Number(p.id),access_key:p.access_key||null};unique.set(item.owner_id+"_"+item.id,item)}const photos=[...unique.values()];
+      const result=await jobRequest({action:"create_job",access_token:token,vk_user_id:Number(user.id),parallel:Number($("parallel").value)||3,photos});
+      if(!result.job?.job_id||!result.job?.job_key)throw new Error("Сервер не вернул идентификатор фоновой задачи.");
+      activeJob={...result.job,status:result.job.already_copied>=result.job.total?"completed":"queued",processed:Number(result.job.already_copied)||0,copied:0,failed:0,parallel:Number($("parallel").value)||3};
+      saveActiveJob();showJob(activeJob);pollActiveJob();
+    }catch(e){show("copyStatus","Не удалось передать задачу серверу: "+e.message,"bad")}
+    finally{busy=false;setReady()}
   };
-  $("stop").onclick=()=>{stopped=true;$("stop").disabled=true;show("copyStatus","Остановка после текущего запроса…")};
-  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
+  $("stop").onclick=async()=>{
+    if(!activeJob||!isJobActive(activeJob.status))return;
+    $("stop").disabled=true;show("copyStatus","Отправляем серверу команду остановки…");
+    try{
+      await jobRequest({action:"job_cancel",job_id:activeJob.job_id,job_key:activeJob.job_key});
+      activeJob.status="cancel_requested";saveActiveJob();showJob(activeJob);
+    }catch(e){$("stop").disabled=false;show("copyStatus","Не удалось остановить задачу: "+e.message,"bad")}
+  };
+  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";activeJob=null;$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
 })();
 </script>
 </body></html>
