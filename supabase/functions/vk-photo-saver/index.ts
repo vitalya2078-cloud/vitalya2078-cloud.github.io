@@ -198,12 +198,12 @@ async function runWorker(secret:string) {
     if(item.access_key) params.access_key=item.access_key;
     if(item.captcha_sid) params.captcha_sid=item.captcha_sid;
     if(item.captcha_key) params.captcha_key=item.captcha_key;
-    const captchaGrant=await rpc("vk_photo_claim_captcha_token",{p_item_id:item.item_id}) as {success_token?:string;remixstlid?:string}|null;
-    if(captchaGrant?.success_token) {
-      params.success_token=String(captchaGrant.success_token);
-      if(captchaGrant.remixstlid) params.remixstlid=String(captchaGrant.remixstlid);
-    }
     try {
+      const captchaGrant=await rpc("vk_photo_claim_captcha_token",{p_item_id:item.item_id}) as {success_token?:string;remixstlid?:string}|null;
+      if(captchaGrant?.success_token) {
+        params.success_token=String(captchaGrant.success_token);
+        if(captchaGrant.remixstlid) params.remixstlid=String(captchaGrant.remixstlid);
+      }
       const data=await vkCall("photos.copy",params,item.vk_token);
       const dest=Number(data?.response);
       if(!Number.isFinite(dest)||dest<=0) throw new Error("VK did not return a destination photo ID.");
