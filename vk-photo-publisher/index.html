@@ -53,7 +53,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
 </div>
 <div id="modeAlbums">
 <label for="community">ID пользователя или сообщества</label>
-<input id="community" inputmode="numeric" value="-222126353" placeholder="ID, vk.com/club… или vk.ru/название">
+<input id="community" inputmode="text" value="-222126353" placeholder="ID, vk.com/club… или vk.ru/название">
 <div class="actions"><button id="albums" disabled>Загрузить альбомы</button></div>
 <label for="albumSelect">Альбом</label>
 <select id="albumSelect" disabled><option value="">Сначала загрузи альбомы</option></select>
@@ -278,7 +278,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     const raw=String(input||"").trim();if(!raw)throw new Error("Укажи ID или ссылку VK.");
     if(/^-?\d+$/.test(raw)){const n=Number(raw);if(!Number.isSafeInteger(n)||!n)throw new Error("Некорректный ID VK.");return n;}
     let path=raw;
-    try{const u=new URL(/^https?:\/\//i.test(raw)?raw:"https://vk.ru/"+raw.replace(/^\/+/, ""));path=u.pathname+" "+u.search+" "+u.hash;}catch(_){}
+    try{const urlInput=/^https?:\/\//i.test(raw)?raw:(/^(?:www\.|m\.)?(?:vk\.com|vk\.ru)\//i.test(raw)?"https://"+raw:"https://vk.ru/"+raw.replace(/^\/+/, ""));const u=new URL(urlInput);path=u.pathname+" "+u.search+" "+u.hash;}catch(_){}
     let m=path.match(/(wall|club|public|album)(-?\d+)/i);
     if(m){let n=Number(m[2]);if(!Number.isSafeInteger(n)||!n)throw new Error("Некорректный ID владельца.");if((m[1]==="club"||m[1]==="public")&&n>0)n=-n;return n;}
     m=path.match(/(?:^|[\s/])id(\d+)/i);if(m)return Number(m[1]);
