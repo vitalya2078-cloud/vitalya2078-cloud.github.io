@@ -26,7 +26,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <h2>1. Подключение</h2>
 <label for="backend">Адрес серверной функции</label>
 <input id="backend" type="url" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver" placeholder="https://PROJECT.supabase.co/functions/v1/vk-photo-saver">
-<p class="small">Серверная функция размещена в Supabase. Адрес сохраняется в браузере автоматически.</p>
+<p class="small">Серверная функция размещена в Supabase. Фоновое копирование выполняется сервером; адрес сохраняется в браузере автоматически.</p>
 <label for="token">Токен или полная адресная строка OAuth</label>
 <input id="token" type="password" autocomplete="off" placeholder="Вставь токен или весь URL авторизации">
 <div class="actions"><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
@@ -62,7 +62,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </section>
 <section class="card">
 <h2>3. Копирование</h2>
-<p class="small">Перед копированием приложение проверит альбом «Сохранённые фотографии» и журнал переносов этого браузера. Выбери число одновременных запросов.</p>
+<p class="small">Перед копированием приложение проверит альбом «Сохранённые фотографии» и серверный журнал предыдущих переносов. После запуска задача продолжится на сервере, даже если закрыть браузер. Выбери число одновременных запросов.</p>
 <label for="parallel">Одновременные запросы</label>
 <select id="parallel"><option value="1">1 — осторожно</option><option value="2">2 — умеренно</option><option value="3" selected>3 — рекомендуется</option><option value="4">4 — быстро</option><option value="5">5 — максимум</option></select>
 <div class="actions"><button id="scan" disabled>Просканировать источник</button><button id="start" disabled>Скопировать найденные фото</button><button id="stop" class="danger" disabled>Остановить</button></div>
@@ -288,10 +288,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     busy=true;stopped=false;$("start").disabled=true;$("scan").disabled=true;$("stop").disabled=true;$("bar").style.width="0%";
     try{
       show("copyStatus","Передаём задачу серверу…\\nПосле подтверждения сервер продолжит копирование, даже если закрыть браузер.");
-      const photos=scannedPhotos.map(p=>({owner_id:Number(p.owner_id??owner),id:Number(p.id),access_key:p.access_key||null}));
+      const unique=new Map();for(const p of scannedPhotos){const item={owner_id:Number(p.owner_id??owner),id:Number(p.id),access_key:p.access_key||null};unique.set(item.owner_id+"_"+item.id,item)}const photos=[...unique.values()];
       const result=await jobRequest({action:"create_job",access_token:token,vk_user_id:Number(user.id),parallel:Number($("parallel").value)||3,photos});
       if(!result.job?.job_id||!result.job?.job_key)throw new Error("Сервер не вернул идентификатор фоновой задачи.");
-      activeJob={...result.job,status:"queued",processed:0,copied:0,failed:0,parallel:Number($("parallel").value)||3};
+      activeJob={...result.job,status:result.job.already_copied>=result.job.total?"completed":"queued",processed:Number(result.job.already_copied)||0,copied:0,failed:0,parallel:Number($("parallel").value)||3};
       saveActiveJob();showJob(activeJob);pollActiveJob();
     }catch(e){show("copyStatus","Не удалось передать задачу серверу: "+e.message,"bad")}
     finally{busy=false;setReady()}
