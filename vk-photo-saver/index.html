@@ -109,7 +109,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     const pct=job.total?Math.round(job.processed/job.total*100):0;
     $("bar").style.width=pct+"%";
     const labels={queued:"В очереди на сервере",running:"Выполняется на сервере",cancel_requested:"Остановка запрошена",cancelled:"Остановлено",completed:"Готово",completed_with_errors:"Завершено с ошибками",failed:"Ошибка"};
-    show("copyStatus",(labels[job.status]||job.status)+"\\nОбработано: "+job.processed+"/"+job.total+"\\nСкопировано: "+job.copied+"\\nОшибок: "+job.failed+"\\nПараллельность: "+job.parallel+(job.error?"\\n"+job.error:""),job.status==="completed"?"good":job.failed?"warn":"");
+    show("copyStatus",(labels[job.status]||job.status)+"\\nОбработано: "+job.processed+"/"+job.total+"\\nСкопировано: "+job.copied+"\\nОшибок: "+job.failed+"\\nПараллельность: "+job.parallel+(job.already_copied?"\\nРанее перенесены по серверному журналу: "+job.already_copied:"")+(job.error?"\\n"+job.error:""),job.status==="completed"?"good":job.failed?"warn":"");
     $("stop").disabled=!isJobActive(job.status);
     $("start").disabled=isJobActive(job.status)||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
   }
@@ -304,7 +304,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
       activeJob.status="cancel_requested";saveActiveJob();showJob(activeJob);
     }catch(e){$("stop").disabled=false;show("copyStatus","Не удалось остановить задачу: "+e.message,"bad")}
   };
-  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
+  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";activeJob=null;$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
 })();
 </script>
 </body></html>
