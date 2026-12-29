@@ -70,7 +70,7 @@ jobs:
                   raise SystemExit(f"{filename}: missing required IDs: {missing}")
               if parser.scripts == 0:
                   raise SystemExit(f"{filename}: no inline JavaScript found")
-              scripts = re.findall(r"<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script>", source, re.S | re.I)
+              scripts = re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>", source, re.S | re.I)
               for index, script in enumerate(scripts):
                   out = Path(f"/tmp/{path.parent.name}-{index}.js")
                   out.write_text(script, encoding="utf-8")
