@@ -29,8 +29,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <p class="small">Серверная функция размещена в Supabase. Фоновое копирование выполняется сервером; адрес сохраняется в браузере автоматически.</p>
 <label for="token">Токен или полная адресная строка OAuth</label>
 <input id="token" type="password" autocomplete="off" placeholder="Вставь токен или весь URL авторизации">
-<div class="actions"><button id="getToken" class="secondary" type="button">📺 Получить токен VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
-<p class="small">Кнопка откроет авторизацию VK для приложения 5791134 с правами только на фотографии и доступ в любое время. После подтверждения скопируй значение access_token из адресной строки VK и вставь его сюда.</p>
+<div class="actions"><button id="getToken" class="secondary" type="button">Получить токен VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
+<p class="small">Кнопка откроет авторизацию VK для приложения 5791134 с правами на все доступные разрешения приложения. После подтверждения скопируй значение access_token из адресной строки VK и вставь его сюда.</p>
 <div id="auth" class="status">Ожидает проверки.</div>
 </section>
 <section class="card">
@@ -204,7 +204,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     return {owner:parsedOwner,albumId:parsedAlbum};
   }
   $("getToken").onclick=()=>{
-    const url="https://oauth.vk.com/authorize?client_id=5791134&scope=65540&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&display=page&response_type=token&revoke=1";
+    const url="https://oauth.vk.com/authorize?client_id=5791134&scope=1073737727&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&display=page&response_type=token&revoke=1";
     window.open(url,"_blank","noopener,noreferrer");
     show("auth","Открыта авторизация VK. После подтверждения скопируй только значение access_token из адресной строки и вставь его в поле токена.");
   };
