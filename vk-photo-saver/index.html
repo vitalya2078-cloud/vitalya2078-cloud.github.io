@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🎯 VK Photo Saver</title>
+<title>🚀 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -16,11 +16,18 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:145px}
 .status{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e1520;border-radius:10px;padding:12px;margin-top:12px;border-left:4px solid #63748b;line-height:1.5}
 .good{border-color:#32bd78}.bad{border-color:#e45b66}.warn{border-color:#e7ae45}
-.small{font-size:13px;color:#aab7ca}.progress{height:9px;background:#0e1520;border-radius:20px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:#4b91f0;transition:width .2s}
+.small{font-size:13px;color:#aab7ca}
+.page-tabs{display:flex;align-items:center;gap:6px;padding:5px;margin:14px 0 16px;background:#111a27;border:1px solid #35445a;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff08}
+.page-tab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:10px;background:transparent;color:#aebbd0;font-size:14px;font-weight:700;transition:background .18s,color .18s,box-shadow .18s}
+.page-tab.active{background:linear-gradient(135deg,#3478dc,#5368d8);color:#fff;box-shadow:0 3px 12px #245fc455}
+.page-panel[hidden]{display:none!important}
+.page-hint{margin:-4px 2px 12px;font-size:12px;color:#8f9db2}
+@media(max-width:420px){.page-tab{font-size:13px;padding:10px 6px;gap:6px}.page-tab .tab-icon{font-size:15px}}
+.progress{height:9px;background:#0e1520;border-radius:20px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:#4b91f0;transition:width .2s}
 </style>
 </head>
 <body><main>
-<h1>🧭 VK Photo Saver</h1>
+<h1>🚀 VK Photo Saver</h1>
 <p>Копирование фотографий из альбома сообщества в личные «Сохранённые фотографии» через серверный HTTPS-посредник. JSONP больше не используется.</p>
 <section class="card">
 <h2>1. Подключение</h2>
@@ -33,8 +40,13 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <p class="small">Кнопка откроет авторизацию VK для приложения 5791134 с правами на все доступные разрешения приложения. После подтверждения скопируй значение access_token из адресной строки VK и вставь его сюда.</p>
 <div id="auth" class="status">Ожидает проверки.</div>
 </section>
+<nav class="page-tabs" role="tablist" aria-label="Разделы VK Photo Saver">
+<button class="page-tab active" id="tabCopy" type="button" role="tab" aria-selected="true" aria-controls="pageCopy" data-page="copy"><span class="tab-icon">📥</span><span>Копирование</span></button>
+<button class="page-tab" id="tabPublish" type="button" role="tab" aria-selected="false" aria-controls="pagePublish" data-page="publish"><span class="tab-icon">🚀</span><span>Публикация</span></button>
+</nav>
+<div class="page-hint">Подключение и источник фотографий общие для обоих разделов.</div>
 <section class="card">
-<h2>2. Источник фотографий</h2>
+<h2>Источник фотографий</h2>
 <div class="actions mode-switch">
 <button type="button" class="mode active" data-mode="albums">Выбрать альбом</button>
 <button type="button" class="mode secondary" data-mode="link">Ссылка на альбом</button>
@@ -61,8 +73,9 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </div>
 <div id="albumStatus" class="status">Выбери способ получения фотографий.</div>
 </section>
+<div class="page-panel" id="pageCopy" role="tabpanel" aria-labelledby="tabCopy">
 <section class="card">
-<h2>3. Копирование</h2>
+<h2>Копирование фотографий</h2>
 <p class="small">Перед копированием приложение проверит альбом «Сохранённые фотографии» и серверный журнал предыдущих переносов. После запуска задача продолжится на сервере, даже если закрыть браузер. Выбери число одновременных запросов.</p>
 <label for="parallel">Одновременные запросы</label>
 <select id="parallel"><option value="1">1 — осторожно</option><option value="2">2 — умеренно</option><option value="3" selected>3 — рекомендуется</option><option value="4">4 — быстро</option><option value="5">5 — максимум</option></select>
@@ -70,9 +83,11 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <div class="progress"><i id="bar"></i></div>
 <div id="copyStatus" class="status">Ожидает запуска.</div>
 </section>
+</div>
 
+<div class="page-panel" id="pagePublish" role="tabpanel" aria-labelledby="tabPublish" hidden>
 <section class="card" id="publishing">
-<h2>4. Автопубликация в сообщество</h2>
+<h2>Автопубликация в сообщество</h2>
 <p class="small">Публикация выполняется сервером. Используются фотографии из последнего полностью просканированного источника. Перенос в «Сохранённые фотографии» работает отдельно и не изменяется.</p>
 <label for="publishGroup">Сообщество для публикации</label>
 <input id="publishGroup" inputmode="numeric" value="244644436">
@@ -91,10 +106,18 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <div class="progress"><i id="publishBar"></i></div>
 <div id="publishStatus" class="status">Ожидает настройки.</div>
 </section>
+</div>
 </main>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  function switchPage(page){
+    const publish=page==="publish";
+    $("pageCopy").hidden=publish;$("pagePublish").hidden=!publish;
+    $("tabCopy").classList.toggle("active",!publish);$("tabPublish").classList.toggle("active",publish);
+    $("tabCopy").setAttribute("aria-selected",String(!publish));$("tabPublish").setAttribute("aria-selected",String(publish));
+  }
+  document.querySelectorAll(".page-tab").forEach(button=>button.addEventListener("click",()=>switchPage(button.dataset.page)));
   let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function show(id, msg, kind="") { $(id).textContent=msg; $(id).className="status "+kind; }
