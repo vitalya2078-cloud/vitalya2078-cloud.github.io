@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🚀 VK Photo Saver</title>
+<title>📸 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -17,7 +17,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 .status{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e1520;border-radius:10px;padding:12px;margin-top:12px;border-left:4px solid #63748b;line-height:1.5}
 .good{border-color:#32bd78}.bad{border-color:#e45b66}.warn{border-color:#e7ae45}
 .small{font-size:13px;color:#aab7ca}
-.page-tabs{display:flex;align-items:center;gap:6px;padding:5px;margin:14px 0 16px;background:#111a27;border:1px solid #35445a;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff08}
+.page-tabs{position:sticky;top:8px;z-index:20;display:flex;align-items:center;gap:6px;padding:5px;margin:14px 0 16px;background:#111a27;border:1px solid #35445a;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff08}
 .page-tab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:10px;background:transparent;color:#aebbd0;font-size:14px;font-weight:700;transition:background .18s,color .18s,box-shadow .18s}
 .page-tab.active{background:linear-gradient(135deg,#3478dc,#5368d8);color:#fff;box-shadow:0 3px 12px #245fc455}
 .page-panel[hidden]{display:none!important}
@@ -27,24 +27,21 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 </style>
 </head>
 <body><main>
-<h1>🚀 VK Photo Saver</h1>
-<p>Копирование фотографий из альбома сообщества в личные «Сохранённые фотографии» через серверный HTTPS-посредник. JSONP больше не используется.</p>
-<section class="card">
-<h2>1. Подключение</h2>
-<label for="backend">Адрес серверной функции</label>
-<input id="backend" type="url" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver" placeholder="https://PROJECT.supabase.co/functions/v1/vk-photo-saver">
-<p class="small">Серверная функция размещена в Supabase. Сканирование и копирование выполняются сервером в фоне. Можно свернуть или закрыть браузер; прогресс восстановится после повторной авторизации.</p>
-<label for="token">Токен или полная адресная строка OAuth</label>
-<input id="token" type="password" autocomplete="off" placeholder="Вставь токен или весь URL авторизации">
-<div class="actions"><button id="getToken" class="secondary" type="button">Получить токен VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
-<p class="small">Кнопка откроет авторизацию VK для приложения 5791134 с правами на все доступные разрешения приложения. После подтверждения скопируй значение access_token из адресной строки VK и вставь его сюда.</p>
-<div id="auth" class="status">Ожидает проверки.</div>
-</section>
+<h1>📸 VK Photo Saver</h1>
 <nav class="page-tabs" role="tablist" aria-label="Разделы VK Photo Saver">
 <button class="page-tab active" id="tabCopy" type="button" role="tab" aria-selected="true" aria-controls="pageCopy" data-page="copy"><span class="tab-icon">📥</span><span>Копирование</span></button>
 <button class="page-tab" id="tabPublish" type="button" role="tab" aria-selected="false" aria-controls="pagePublish" data-page="publish"><span class="tab-icon">🚀</span><span>Публикация</span></button>
 </nav>
-<div class="page-hint">Подключение и источник фотографий общие для обоих разделов.</div>
+<p>Переноси фотографии в сохранённые или публикуй их в сообществе.</p>
+<section class="card">
+<h2>Подключение</h2>
+<input id="backend" type="hidden" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver">
+<label for="token">Ссылка авторизации или токен VK</label>
+<input id="token" type="password" autocomplete="off" placeholder="Вставь ссылку или токен VK">
+<div class="actions"><button id="getToken" class="secondary" type="button">Получить токен VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
+<p class="small">Войди в VK и вставь сюда ссылку из адресной строки.</p>
+<div id="auth" class="status">Подключи аккаунт VK.</div>
+</section>
 <section class="card">
 <h2>Источник фотографий</h2>
 <div class="actions mode-switch">
@@ -68,7 +65,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <label for="wallLink">Ссылка на стену пользователя, сообщества или запись</label>
 <input id="wallLink" type="url" inputmode="url" placeholder="https://vk.ru/id550304008 или https://vk.ru/wall-550304008_123">
 <input id="wallPostId" type="hidden" value="">
-<p class="small">Будут собраны фотографии из доступных публикаций стены сообщества. Сервер последовательно проверяет всю доступную историю стены.</p>
+
 <div class="actions"><button id="parseWall" disabled>Проверить ссылку</button></div>
 </div>
 <div id="albumStatus" class="status">Выбери способ получения фотографий.</div>
@@ -76,10 +73,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <div class="page-panel" id="pageCopy" role="tabpanel" aria-labelledby="tabCopy">
 <section class="card">
 <h2>Копирование фотографий</h2>
-<p class="small">Перед копированием приложение проверит альбом «Сохранённые фотографии» и серверный журнал предыдущих переносов. После запуска задача продолжится на сервере, даже если закрыть браузер. Выбери число одновременных запросов.</p>
-<label for="parallel">Одновременные запросы</label>
-<select id="parallel"><option value="1">1 — осторожно</option><option value="2">2 — умеренно</option><option value="3" selected>3 — рекомендуется</option><option value="4">4 — быстро</option><option value="5">5 — максимум</option></select>
-<div class="actions"><button id="scan" disabled>Просканировать источник</button><button id="start" disabled>Скопировать найденные фото</button><button id="stop" class="danger" disabled>Остановить</button></div>
+<p class="small">Сначала найди фотографии, затем запусти копирование.</p>
+<label for="parallel">Скорость копирования</label>
+<select id="parallel"><option value="1">Медленно</option><option value="2">Ниже средней</option><option value="3" selected>Обычная</option><option value="4">Быстро</option><option value="5">Максимальная</option></select>
+<div class="actions"><button id="scan" disabled>Найти фотографии</button><button id="start" disabled>Скопировать фотографии</button><button id="stop" class="danger" disabled>Остановить</button></div>
 <div class="progress"><i id="bar"></i></div>
 <div id="copyStatus" class="status">Ожидает запуска.</div>
 </section>
@@ -87,24 +84,24 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 
 <div class="page-panel" id="pagePublish" role="tabpanel" aria-labelledby="tabPublish" hidden>
 <section class="card" id="publishing">
-<h2>Автопубликация в сообщество</h2>
-<p class="small">Публикация выполняется сервером. Используются фотографии из последнего полностью просканированного источника. Перенос в «Сохранённые фотографии» работает отдельно и не изменяется.</p>
+<h2>Публикация</h2>
+<p class="small">Публикуй найденные фотографии в сообществе по расписанию.</p>
 <label for="publishGroup">Сообщество для публикации</label>
 <input id="publishGroup" inputmode="numeric" value="244644436">
-<div class="actions"><button id="checkPublishGroup" class="secondary" type="button" disabled>Проверить права сообщества</button></div>
-<div id="publishGroupStatus" class="status">После авторизации проверь права администратора и возможность публикации.</div>
+<div class="actions"><button id="checkPublishGroup" class="secondary" type="button" disabled>Проверить сообщество</button></div>
+<div id="publishGroupStatus" class="status">Сначала проверь доступ к сообществу.</div>
 <label for="photosPerPost">Фотографий в одной записи</label>
 <select id="photosPerPost"><option value="1">1 фотография</option><option value="2">2 фотографии</option><option value="3" selected>3 фотографии</option><option value="5">5 фотографий</option><option value="10">10 фотографий</option></select>
 <label for="publishInterval">Интервал между записями</label>
 <select id="publishInterval"><option value="300">5 минут</option><option value="600">10 минут</option><option value="1800" selected>30 минут</option><option value="3600">1 час</option><option value="10800">3 часа</option><option value="21600">6 часов</option><option value="86400">24 часа</option></select>
-<label for="publishMessage">Текст каждой записи (необязательно)</label>
-<textarea id="publishMessage" maxlength="5000" placeholder="Напиши текст, который будет добавляться к каждой публикации"></textarea>
+<label for="publishMessage">Текст публикации (необязательно)</label>
+<textarea id="publishMessage" maxlength="5000" placeholder="Добавь подпись к каждой записи"></textarea>
 <label for="publishRepeat">Повторы фотографий</label>
-<select id="publishRepeat"><option value="none" selected>Без повторов — каждая фотография один раз</option><option value="rare">Редкие повторы — примерно 1 на 40 фотографий</option></select>
-<div id="publishPreview" class="status">Сначала просканируй источник в разделе 3. Порядок публикаций будет случайным.</div>
+<select id="publishRepeat"><option value="none" selected>Без повторов</option><option value="rare">Иногда повторять фото</option></select>
+<div id="publishPreview" class="status">Сначала найди фотографии во вкладке «Копирование».</div>
 <div class="actions"><button id="startPublish" disabled>Запустить автопубликацию</button><button id="pausePublish" class="secondary" disabled>Пауза</button><button id="resumePublish" class="secondary" disabled>Продолжить</button><button id="stopPublish" class="danger" disabled>Остановить</button></div>
 <div class="progress"><i id="publishBar"></i></div>
-<div id="publishStatus" class="status">Ожидает настройки.</div>
+<div id="publishStatus" class="status">Настрой публикацию.</div>
 </section>
 </div>
 </main>
@@ -282,12 +279,12 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     try{
       const parsed=parseAlbumLink($("albumLink").value);
       owner=parsed.owner;albumId=parsed.albumId==="wall"?"wall":parsed.albumId;scannedPhotos=null; $("wallPostId").value="";
-      show("albumStatus",albumId==="wall"?"Специальная ссылка распознана.\nID владельца: "+owner+"\nТип источника: фотографии со стены сообщества.\nНажми «Просканировать источник», чтобы собрать фотографии из публикаций.":"Ссылка распознана.\nID владельца альбома: "+owner+"\nID альбома: "+albumId+"\nНажми «Просканировать источник».","good");
+      show("albumStatus",albumId==="wall"?"Ссылка найдена.\nВладелец: "+owner+"\nФото со стены. Нажми «Найти фотографии».":"Альбом найден.\nВладелец: "+owner+"\nАльбом: "+albumId+"\nНажми «Найти фотографии».","good");
       setReady();
     }catch(e){owner=0;albumId=0;scannedPhotos=null;setReady();show("albumStatus",e.message,"bad")}
   };
   $("parseWall").onclick=()=>{
-    try{const parsed=parseWallLink($("wallLink").value);owner=parsed.owner;albumId=0;scannedPhotos=null;$("wallPostId").value=String(parsed.postId||"");show("albumStatus","Стена распознана.\nID сообщества: "+owner+(parsed.postId?"\nID записи: "+parsed.postId:"\nБудут проверены публикации стены.") ,"good");setReady();}
+    try{const parsed=parseWallLink($("wallLink").value);owner=parsed.owner;albumId=0;scannedPhotos=null;$("wallPostId").value=String(parsed.postId||"");show("albumStatus","Стена найдена.\nСообщество: "+owner+(parsed.postId?"\nID записи: "+parsed.postId:"\nБудут проверены публикации стены.") ,"good");setReady();}
     catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
   };
   const scanStorageKey=()=>user?"vkPhotoSaverActiveScan_"+user.id:"";
@@ -392,8 +389,8 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     const extra=repeat==="rare"&&n?Math.floor(n/40):0;
     const total=n+extra;
     $("publishPreview").textContent=n
-      ?"Найдено исходных фотографий: "+n+"\nПубликаций: примерно "+Math.ceil(total/per)+"\nДополнительных повторов: "+extra+"\nВсе исходные фотографии будут опубликованы хотя бы один раз. Порядок случайный."
-      :"Сначала просканируй источник в разделе 3. Порядок публикаций будет случайным.";
+      ?"Найдено фотографий: "+n+"\nЗаписей: около "+Math.ceil(total/per)+"\nПовторов: "+extra+"\nВсе фотографии будут опубликованы. Порядок случайный."
+      :"Сначала найди фотографии во вкладке «Копирование».";
     $("checkPublishGroup").disabled=!user;
     $("startPublish").disabled=!user||!publishGroupVerified||!n||!!(activePublish&&["queued","running","paused"].includes(activePublish.status));
   }
