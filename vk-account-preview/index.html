@@ -156,6 +156,31 @@ body.light .custom-select-menu{background:#fff;box-shadow:0 16px 38px #20232920}
 @media(max-width:650px){.top-actions{gap:6px;flex-wrap:wrap;justify-content:flex-end}.session-status{display:none}.embedded-workspace{border-radius:13px}.embedded-workspace iframe{min-height:440px}}
 
 #page-home .stats .stat-value{font-size:16px;line-height:1.35;letter-spacing:-.2px;overflow-wrap:anywhere;min-height:42px;display:flex;align-items:flex-end} .steps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.step{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}.step span{font-size:9px;letter-spacing:1.3px;font-weight:850;color:var(--accent)}.step b{display:block;font-size:12px;margin:7px 0 3px}.step small{display:block;font-size:11px;line-height:1.5;color:var(--muted)}@media(max-width:650px){#page-home .stats .stat-value{font-size:14px;min-height:38px}.steps-grid{grid-template-columns:1fr}.step{padding:12px}}
+
+/* Mobile alignment and single global VK authorization */
+.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.top-actions #vkLoginBtn,.top-actions #vkLogoutBtn{min-height:46px;padding:12px 20px;font-size:14px}
+.top-actions #themeBtn{min-height:46px}
+@media(max-width:650px){
+ .topbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:12px}
+ .crumb{min-width:0;line-height:1.55;overflow-wrap:anywhere}
+ .top-actions{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:8px;width:100%;min-width:0}
+ .top-actions #vkLoginBtn,.top-actions #vkLogoutBtn{grid-column:1/-1;width:100%;min-width:0;min-height:46px;padding:11px 12px;font-size:14px;white-space:nowrap}
+ .top-actions #themeBtn{width:100%;min-width:0;padding:10px 8px;font-size:12px;white-space:nowrap}
+ .top-actions [data-page="notifications"]{width:42px;height:42px}
+ .topbar{margin-bottom:20px;padding-bottom:14px}
+ .page-head{gap:12px}
+ .page-head .h1{line-height:1.12}
+}
+@media(max-width:380px){
+ .topbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .top-actions #vkLoginBtn,.top-actions #vkLogoutBtn{font-size:12px;padding-inline:7px}
+ .top-actions #themeBtn{font-size:11px}
+}
+/* The parent document owns scrolling; embedded workspaces grow to content height. */
+.embedded-workspace{overflow:hidden}
+.embedded-workspace iframe{height:1px;min-height:0;overflow:hidden;scrollbar-width:none}
+
 </style>
 </head>
 <body>
@@ -169,7 +194,7 @@ body.light .custom-select-menu{background:#fff;box-shadow:0 16px 38px #20232920}
 <main class="main">
  <header class="topbar"><div class="crumb">VK PHOTO SAVER <span style="color:var(--line)">/</span> <span id="crumb">Главная</span></div><div class="top-actions"><span id="vkSessionStatus" class="session-status" aria-live="polite">VK не подключён</span><button class="primary" id="vkLoginBtn" type="button">Войти через VK</button><button class="outline-btn" id="vkLogoutBtn" type="button" hidden>Выйти</button><button class="outline-btn" id="themeBtn">☼ Светлая тема</button><button class="icon-btn" data-page="notifications" aria-label="Уведомления">♧</button></div></header>
  <section class="page active" id="page-home">
-  <div class="page-head"><div><div class="eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО</div><h1 class="h1">Добро пожаловать!</h1><p class="sub">Всё управление VK Photo Saver — в одном месте.</p></div><button class="primary" data-page="accounts">＋ Подключить VK</button></div>
+  <div class="page-head"><div><div class="eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО</div><h1 class="h1">Добро пожаловать!</h1><p class="sub">Всё управление VK Photo Saver — в одном месте.</p></div></div>
   <div class="hero-banner"><div class="hero-copy"><div class="hero-kicker">VK PHOTO SAVER · PERSONAL SPACE</div><h2 class="hero-title">Ваши фотографии.<br>Под вашим контролем.</h2><p class="hero-desc">Единое пространство для переноса фотографий, публикаций и управления VK-профилями.</p><div class="hero-foot"><span><i></i> Пространство готово</span><span>•</span><span>Все инструменты в одном месте</span></div></div><div class="hero-art" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><path d="M12 27.5A5.5 5.5 0 0 1 17.5 22h10l5-6h16l5 6h9A5.5 5.5 0 0 1 68 27.5v31A5.5 5.5 0 0 1 62.5 64h-45A5.5 5.5 0 0 1 12 58.5v-31Z" stroke="#38271b" stroke-width="4" stroke-linejoin="round"/><circle cx="40" cy="42" r="13" stroke="#38271b" stroke-width="4"/><circle cx="58" cy="29" r="3" fill="#38271b"/></svg></div></div>
   <div class="grid stats">
    <article class="card"><div class="stat-top">Источники фото <span class="stat-icon">▣</span></div><div class="stat-value">3 источника</div><div class="stat-foot">Альбомы · ссылки · стены</div></article>
@@ -178,13 +203,13 @@ body.light .custom-select-menu{background:#fff;box-shadow:0 16px 38px #20232920}
    <article class="card"><div class="stat-top">Авторизация <span class="stat-icon">◎</span></div><div class="stat-value">Сессионный токен</div><div class="stat-foot">Сессионное хранение токена</div></article>
   </div>
   <div class="grid two">
-   <article class="card"><div class="row-between"><div><h2 class="section-title">Подключённый аккаунт</h2><p class="section-sub">Состояние интеграции VK</p></div><span class="pill" id="homeAccountState">Нет сессии</span></div><div class="vk-card"><div class="vk-logo">ᴠκ</div><div><b id="homeAccountName">Аккаунт не подключён</b><small id="homeAccountId">Войди через VK, чтобы начать работу</small></div></div><div class="row-between" style="margin-top:16px"><small class="muted">Авторизация действует в текущей вкладке</small><button class="outline-btn" data-vk-login>Подключить</button></div></article>
+   <article class="card"><div class="row-between"><div><h2 class="section-title">Подключённый аккаунт</h2><p class="section-sub">Состояние интеграции VK</p></div><span class="pill" id="homeAccountState">Нет сессии</span></div><div class="vk-card"><div class="vk-logo">ᴠκ</div><div><b id="homeAccountName">Аккаунт не подключён</b><small id="homeAccountId">Войди через VK, чтобы начать работу</small></div></div><div style="margin-top:16px"><small class="muted">Авторизация действует в текущей вкладке. Управление сеансом — в верхней панели.</small></div></article>
    <article class="card"><h2 class="section-title">Быстрый доступ</h2><p class="section-sub">Основные инструменты сервиса</p><div class="quick"><button data-page="copy"><span>▣</span><b>Копирование</b><small>Перенос фотографий</small></button><button data-page="publish"><span>↗</span><b>Публикации</b><small>Работа с постами</small></button></div></article>
   </div>
   <article class="card start-guide" style="margin-top:16px"><h2 class="section-title">Быстрый старт</h2><p class="section-sub">Начни работу за три простых шага.</p><div class="steps-grid"><div class="step"><span>ШАГ 01</span><b>Подключи VK</b><small>Авторизуй профиль через кнопку в кабинете.</small></div><div class="step"><span>ШАГ 02</span><b>Выбери источник</b><small>Открой копирование или публикации и укажи альбом, ссылку или стену.</small></div><div class="step"><span>ШАГ 03</span><b>Запусти задачу</b><small>Следи за прогрессом. Очереди обрабатываются существующим сервером.</small></div></div></article>
  </section>
  <section class="page" id="page-profile"><div class="page-head"><div><div class="eyebrow">АККАУНТ</div><h1 class="h1">Мой профиль</h1><p class="sub">Текущий VK-сеанс.</p></div></div><article class="card"><div class="profile-row"><div class="big-avatar" id="profileAvatar">VK</div><div><h2 style="margin:0 0 4px" id="profileName">Нет активного сеанса</h2><span class="muted" id="profileId">Войди через VK</span></div><span class="pill" id="profileState">Не подключён</span></div><p class="note">Данные профиля подтверждаются рабочим VK API через существующий backend.</p></article></section>
- <section class="page" id="page-accounts"><div class="page-head"><div><div class="eyebrow">ИНТЕГРАЦИИ</div><h1 class="h1">VK-аккаунты</h1><p class="sub">Сессионное подключение профиля VK.</p></div><button class="primary" data-vk-login>＋ Подключить VK</button></div><article class="card"><div class="vk-card"><div class="vk-logo">ᴠκ</div><div><b id="vkAccountName">Аккаунт не подключён</b><small id="vkAccountId">Авторизуйся через VK</small></div><span class="pill" id="vkAccountState">Нет сессии</span></div><div class="row-between" style="margin-top:22px"><span class="muted" style="font-size:12px">Токен хранится только в sessionStorage текущей вкладки.</span><button class="outline-btn" id="vkAccountLogout" type="button">Завершить сессию</button></div></article></section>
+ <section class="page" id="page-accounts"><div class="page-head"><div><div class="eyebrow">ИНТЕГРАЦИИ</div><h1 class="h1">VK-аккаунты</h1><p class="sub">Сессионное подключение профиля VK.</p></div></div><article class="card"><div class="vk-card"><div class="vk-logo">ᴠκ</div><div><b id="vkAccountName">Аккаунт не подключён</b><small id="vkAccountId">Авторизуйся через VK</small></div><span class="pill" id="vkAccountState">Нет сессии</span></div><div class="row-between" style="margin-top:22px"><span class="muted" style="font-size:12px">Токен хранится только в sessionStorage текущей вкладки.</span><button class="outline-btn" id="vkAccountLogout" type="button">Завершить сессию</button></div></article></section>
  <section class="page" id="page-copy">
  <div class="page-head"><div><div class="eyebrow">РАБОЧИЙ ИНСТРУМЕНТ</div><h1 class="h1">Копирование</h1><p class="sub">Действующий VK Photo Saver. Очереди и обработчик остаются прежними.</p></div></div>
  <div class="embedded-workspace"><iframe id="copyWorkspaceFrame" title="Рабочее копирование VK Photo Saver" src="../vk-photo-saver/" loading="lazy" data-auth-frame></iframe></div>
