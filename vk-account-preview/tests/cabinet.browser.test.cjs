@@ -15,14 +15,22 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator("#vkLoginBtn").count(), 1, "there must be one global VK login button");
     assert.equal(await page.locator("[data-vk-login]").count(), 0, "page content must not contain duplicate login buttons");
     assert.equal(await page.locator("#manualAuthPanel").isVisible(), false, "manual import panel starts collapsed");
-    await page.locator("#vkManualImportBtn").click();
-    assert.equal(await page.locator("#manualAuthPanel").isVisible(), true, "manual import panel opens from the top bar");
-    await page.locator("#vkReturnUrl").fill("https://oauth.vk.ru/blank.html");
+    await page.route("https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver", async route => {
+      const body = route.request().postDataJSON();
+      assert.equal(body.access_token, "vk-test-token-123");
+      const payload = body.method === "account.getAppPermissions"
+        ? { response: 0 }
+        : { response: [{ id: 12345, first_name: "Test", last_name: "User" }] };
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
+    });
+    await page.locator("#vkLoginBtn").click();
+    assert.equal(await page.locator("#manualAuthPanel").isVisible(), true);
+    await page.locator("#vkReturnUrl").fill("vk-test-token-123");
     await page.locator("#vkImportUrl").click();
-    assert.match(await page.locator("#toast").textContent(), /не найден access_token/i, "manual import rejects a return URL without a token");
-    assert.equal(await page.locator("#vkReturnUrl").inputValue(), "", "pasted URL is cleared after import attempt");
-    await page.locator("#vkCancelImport").click();
-
+    await page.waitForFunction(() => document.querySelector("#vkSessionStatus")?.textContent === "VK подключён");
+    assert.equal(await page.locator("#vkLogoutBtn").isVisible(), true);
+    assert.equal(await page.locator("#manualAuthPanel").isVisible(), false);
+    assert.deepEqual(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.includes("sessionToken"))), ["vkPhotoSaver.sessionToken"]);
     await page.screenshot({ path: "/tmp/vk-cabinet-home.png", fullPage: true });
 
     await page.locator('[data-page="copy"]').first().click();

@@ -3,7 +3,6 @@
  const config=window.VK_PHOTO_SAVER_AUTH;
  if(!config)return;
  const TOKEN_KEY="vkPhotoSaver.sessionToken";
- const STATE_KEY="vkPhotoSaver.oauthState";
  const frames=["copyWorkspaceFrame","publisherWorkspaceFrame"].map(id=>document.getElementById(id)).filter(Boolean);
  const $=id=>document.getElementById(id);
  let currentUser=null;
@@ -14,12 +13,13 @@
   const el=$("vkSessionStatus");
   if(el){el.textContent=message;el.classList.toggle("connected",!!connected)}
   const login=$("vkLoginBtn"),logout=$("vkLogoutBtn");
+  if(login)login.textContent=connected?"VK подключён":"Вставить токен";
   if(login)login.hidden=!!connected;
   if(logout)logout.hidden=!connected;
   if($("vkAccountLogout"))$("vkAccountLogout").disabled=!connected;
   if($("settingsLogout"))$("settingsLogout").disabled=!connected;
   const name=currentUser?[currentUser.first_name,currentUser.last_name].filter(Boolean).join(" "):"Аккаунт не подключён";
-  const id=currentUser?"ID "+currentUser.id:"Авторизуйся через VK";
+  const id=currentUser?"ID "+currentUser.id:"Вставь токен VK";
   if($("vkAccountName"))$("vkAccountName").textContent=name;
   if($("vkAccountId"))$("vkAccountId").textContent=id;
   if($("vkAccountState"))$("vkAccountState").textContent=connected?"Подключён":"Нет сессии";
@@ -161,18 +161,18 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
  }
  function extractTokenFromReturnUrl(value){
   const raw=String(value||"").trim();
-  if(!raw)throw new Error("Вставь полный адрес возврата VK.");
-  let token="";
+  if(!raw)throw new Error("Вставь access_token VK.");
+  let token=raw;
   try{
    const url=new URL(raw);
    const fragment=new URLSearchParams(url.hash.replace(/^#/,""));
    token=fragment.get("access_token")||url.searchParams.get("access_token")||"";
   }catch(_){
    const fragment=new URLSearchParams(raw.replace(/^#/,""));
-   token=fragment.get("access_token")||"";
+   token=fragment.get("access_token")||raw.replace(/^access_token=/i,"").trim();
   }
-  if(!token)throw new Error("В ссылке не найден access_token. Скопируй адрес целиком из oauth.vk.ru/blank.html после успешного входа.");
-  if(token.length>8192||/[\\s<>]/.test(token))throw new Error("Ссылка содержит некорректный токен.");
+  if(!token)throw new Error("Не найден access_token. Вставь сам токен или ссылку VK, содержащую его.");
+  if(token.length>8192||/[\s<>]/.test(token))throw new Error("Токен имеет неверный формат.");
   return token;
  }
  function toggleManualImport(show){
@@ -194,56 +194,21 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
    else setStatus(error.message,false);
   }
  }
- function startLogin(){
-  if(!config.clientId||!config.redirectUri){window.notify?.("Не настроены параметры VK ID.");return}
-  if(!window.VKIDSDK?.Config||!window.VKIDSDK?.Auth){window.notify?.("Не загрузилась библиотека VK ID. Обнови страницу и попробуй ещё раз.");return}
-  const randomBytes=length=>{const bytes=new Uint8Array(length);crypto.getRandomValues(bytes);return bytes};
-  const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
-  const verifier=base64url(randomBytes(64));
-  const state=base64url(randomBytes(32));
-  sessionStorage.setItem(STATE_KEY,state);
-  sessionStorage.setItem("vkPhotoSaver.pkceVerifier",verifier);
-  try{
-   window.VKIDSDK.Config.init({app:Number(config.clientId),redirectUrl:config.redirectUri,state,codeVerifier:verifier});
-   setStatus("Переходим к безопасной авторизации VK ID…",false);
-   Promise.resolve(window.VKIDSDK.Auth.login()).catch(error=>{
-    sessionStorage.removeItem(STATE_KEY);sessionStorage.removeItem("vkPhotoSaver.pkceVerifier");
-    setStatus("Не удалось открыть VK ID",false);
-    window.notify?.(error?.message||"Ошибка запуска авторизации VK ID.");
-   });
-  }catch(error){
-   sessionStorage.removeItem(STATE_KEY);sessionStorage.removeItem("vkPhotoSaver.pkceVerifier");
-   window.notify?.(error?.message||"Не удалось запустить VK ID.");
-  }
- }
  function finishLogout(){
   ++validationRun;
   sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(STATE_KEY);
   currentUser=null;
   frames.forEach(frame=>sendToFrame(frame,"VK_SESSION_CLEAR"));
   setStatus("VK не подключён",false);
   if(typeof window.notify==="function")window.notify("Сессия VK завершена. Серверные задачи не остановлены.");
  }
- window.addEventListener("message",event=>{
-  if(event.origin!==window.location.origin||!event.data||event.data.type!=="VK_OAUTH_CALLBACK")return;
-  const expected=sessionStorage.getItem(STATE_KEY);
-  sessionStorage.removeItem(STATE_KEY);
-  if(!expected||event.data.state!==expected||typeof event.data.token!=="string"||!event.data.token){
-   window.notify?.("Не удалось подтвердить ответ VK. Повтори вход.");return;
-  }
-  acceptToken(event.data.token);
- });
- $("vkLoginBtn")?.addEventListener("click",startLogin);
- $("vkManualImportBtn")?.addEventListener("click",()=>toggleManualImport(true));
+ $("vkLoginBtn")?.addEventListener("click",()=>toggleManualImport(true));
  $("vkImportUrl")?.addEventListener("click",importReturnUrl);
  $("vkCancelImport")?.addEventListener("click",()=>{if($("vkReturnUrl"))$("vkReturnUrl").value="";toggleManualImport(false)});
  $("vkReturnUrl")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")importReturnUrl()});
- document.querySelectorAll("[data-vk-login]").forEach(button=>button.addEventListener("click",startLogin));
  $("vkLogoutBtn")?.addEventListener("click",finishLogout);
  $("vkAccountLogout")?.addEventListener("click",finishLogout);
  $("settingsLogout")?.addEventListener("click",finishLogout);
  const existing=sessionStorage.getItem(TOKEN_KEY);
  if(existing)acceptToken(existing);else setStatus("VK не подключён",false);
- if(new URLSearchParams(location.search).get("vk_auth")==="success"){history.replaceState(null,"",location.pathname);window.notify?.("Авторизация VK ID завершена.");}
 })();
