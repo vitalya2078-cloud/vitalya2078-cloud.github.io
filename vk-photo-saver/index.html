@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧭 VK Photo Saver</title>
+<title>🪄 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -37,7 +37,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 </style>
 </head>
 <body data-site="copy"><main>
-<h1>🧩 VK Photo Saver</h1>
+<h1>🪄 VK Photo Saver</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <span class="page-tab active" id="tabCopy"><span class="tab-icon">📥</span><span>Копирование</span></span>
 <a class="page-tab site-link" id="tabPublish" href="../vk-photo-publisher/"><span class="tab-icon">🚀</span><span>Публикация</span></a>
@@ -146,7 +146,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   function readSessionToken(){try{return sessionStorage.getItem(SESSION_TOKEN_KEY)||""}catch(_){return ""}}
   function writeSessionToken(value){try{if(value)sessionStorage.setItem(SESSION_TOKEN_KEY,value);else sessionStorage.removeItem(SESSION_TOKEN_KEY)}catch(_){}}
   let token = readSessionToken(), user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
-  let vkCaptchaWidget=null, vkCaptchaWidgetLink="";
+  let vkCaptchaWidget=null, vkCaptchaWidgetLink="", captchaAutoRefreshJobId="";
   let activeWorkspace="copy";
   const workspaceStates={copy:null,publish:null};
   const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
@@ -279,13 +279,52 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
       throw e;
     }
   }
+  async function refreshExpiredCaptcha(job){
+    const jobId=String(job?.job_id||"");
+    if(!jobId||captchaAutoRefreshJobId===jobId)return;
+    captchaAutoRefreshJobId=jobId;
+    $("captchaOverlay").hidden=true;
+    $("reopenCaptcha").hidden=false;
+    resetVkCaptchaWidget();
+    show("copyStatus","Ссылка проверки VK устарела. Запрашиваем новую капчу для той же фотографии; очередь и прогресс сохранены.","warn");
+    try{
+      const result=await jobRequest({action:"captcha_refresh",job_id:jobId,job_key:job.job_key});
+      if(!result.ok?.ok)throw new Error("Сервер не подтвердил обновление проверки.");
+      if(!activeJob||activeJob.job_id!==jobId)return;
+      captchaAutoRefreshJobId="";
+      activeJob={...activeJob,status:"queued",captcha_sid:null,captcha_img:null,captcha_redirect_uri:null,error:null,updated_at:new Date().toISOString()};
+      saveActiveJob();
+      showJob(activeJob);
+      setTimeout(()=>{if(activeWorkspace==="copy")pollActiveJob()},0);
+    }catch(e){
+      $("captchaOverlay").hidden=false;
+      $("vkCaptchaWidget").hidden=true;
+      $("captchaImage").hidden=true;
+      $("captchaImageNote").hidden=false;
+      $("captchaImageNote").textContent="Старая ссылка CAPTCHA уже не действует.";
+      $("captchaStatus").textContent="Не удалось автоматически обновить проверку: "+(e?.message||String(e))+". Нажми «Запросить новую проверку».";
+    }
+  }
   function setCaptchaDialog(job){
     const overlay=$("captchaOverlay");
     const reopen=$("reopenCaptcha");
     if(!job||job.status!=="captcha_required"){
+      captchaAutoRefreshJobId="";
       overlay.hidden=true;if(reopen)reopen.hidden=true;resetVkCaptchaWidget();return
     }
     if(reopen)reopen.hidden=false;
+    const issuedAt=Date.parse(job.updated_at||"");
+    if(Number.isFinite(issuedAt)&&Date.now()-issuedAt>120000){
+      overlay.hidden=true;
+      $("vkCaptchaWidget").hidden=true;
+      $("captchaImage").hidden=true;
+      $("captchaImageNote").hidden=false;
+      $("captchaImageNote").textContent="Срок действия старой ссылки проверки истёк.";
+      if(captchaAutoRefreshJobId!==String(job.job_id||""))refreshExpiredCaptcha(job);
+      else $("captchaStatus").textContent="Ссылка устарела. Нажми «Запросить новую проверку», чтобы получить свежую.";
+      return
+    }
+    captchaAutoRefreshJobId="";
     const redirect=String(job.captcha_redirect_uri||"");
     if(redirect){
       $("captchaImage").hidden=true;
