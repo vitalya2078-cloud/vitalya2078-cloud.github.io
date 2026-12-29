@@ -202,6 +202,14 @@ Deno.serve(async (request:Request)=>{
       const data=await rpc("vk_photo_publish_status",{p_job_id:String(body.job_id),p_job_key:String(body.job_key)});
       return response({publish:data});
     }
+    if(action==="publish_pause") {
+      const data=await rpc("vk_photo_publish_pause",{p_job_id:String(body.job_id),p_job_key:String(body.job_key)});
+      return response({ok:data});
+    }
+    if(action==="publish_resume") {
+      const data=await rpc("vk_photo_publish_resume",{p_job_id:String(body.job_id),p_job_key:String(body.job_key)});
+      return response({ok:data});
+    }
     if(action==="publish_cancel") {
       const data=await rpc("vk_photo_publish_cancel",{p_job_id:String(body.job_id),p_job_key:String(body.job_key)});
       return response({ok:data});

@@ -87,7 +87,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <label for="publishRepeat">Повторы фотографий</label>
 <select id="publishRepeat"><option value="none" selected>Без повторов — каждая фотография один раз</option><option value="rare">Редкие повторы — примерно 1 на 40 фотографий</option></select>
 <div id="publishPreview" class="status">Сначала просканируй источник в разделе 3. Порядок публикаций будет случайным.</div>
-<div class="actions"><button id="startPublish" disabled>Запустить автопубликацию</button><button id="stopPublish" class="danger" disabled>Остановить публикацию</button></div>
+<div class="actions"><button id="startPublish" disabled>Запустить автопубликацию</button><button id="pausePublish" class="secondary" disabled>Пауза</button><button id="resumePublish" class="secondary" disabled>Продолжить</button><button id="stopPublish" class="danger" disabled>Остановить</button></div>
 <div class="progress"><i id="publishBar"></i></div>
 <div id="publishStatus" class="status">Ожидает настройки.</div>
 </section>
@@ -372,7 +372,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
       ?"Найдено исходных фотографий: "+n+"\nПубликаций: примерно "+Math.ceil(total/per)+"\nДополнительных повторов: "+extra+"\nВсе исходные фотографии будут опубликованы хотя бы один раз. Порядок случайный."
       :"Сначала просканируй источник в разделе 3. Порядок публикаций будет случайным.";
     $("checkPublishGroup").disabled=!user;
-    $("startPublish").disabled=!user||!publishGroupVerified||!n||!!(activePublish&&isPublishActive(activePublish.status));
+    $("startPublish").disabled=!user||!publishGroupVerified||!n||!!(activePublish&&["queued","running","paused"].includes(activePublish.status));
   }
   async function checkPublishTarget(){
     try{
@@ -404,9 +404,11 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   function showPublish(job){
     const pct=job.total?Math.round(Number(job.processed||0)/Number(job.total)*100):0;
     $("publishBar").style.width=Math.min(100,pct)+"%";
-    const labels={queued:"Задача ожидает обработки сервером",running:"Автопубликация выполняется",cancelled:"Публикация остановлена",completed:"Все фотографии обработаны",completed_with_errors:"Очередь завершена, есть ошибки",failed:"Ошибка публикации"};
+    const labels={queued:"Задача ожидает обработки сервером",running:"Автопубликация выполняется",paused:"Публикация на паузе",cancelled:"Публикация остановлена",completed:"Все фотографии обработаны",completed_with_errors:"Очередь завершена, есть ошибки",failed:"Ошибка публикации"};
     show("publishStatus",(labels[job.status]||job.status)+"\nОбработано фотографий: "+(job.processed||0)+" из "+(job.total||0)+"\nОпубликовано фотографий: "+(job.published_photos||0)+"\nОпубликовано записей: "+(job.published_posts||0)+"\nОшибок по фотографиям: "+(job.failed_photos||0)+(job.error?"\nПоследняя ошибка: "+job.error:"")+(job.next_publish_at&&isPublishActive(job.status)?"\nСледующая проверка по расписанию: "+new Date(job.next_publish_at).toLocaleString():""),job.status==="completed"?"good":job.failed_photos?"warn":"");
-    $("stopPublish").disabled=!isPublishActive(job.status);
+    $("pausePublish").disabled=!isPublishActive(job.status);
+    $("resumePublish").disabled=job.status!=="paused";
+    $("stopPublish").disabled=!(isPublishActive(job.status)||job.status==="paused");
     updatePublishPreview();
   }
   async function pollPublish(){
@@ -454,10 +456,22 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     }catch(e){show("publishStatus","Не удалось создать очередь: "+e.message,"bad")}
     finally{updatePublishPreview()}
   };
+  $("pausePublish").onclick=async()=>{
+    if(!activePublish||!isPublishActive(activePublish.status))return;
+    $("pausePublish").disabled=true;
+    try{await jobRequest({action:"publish_pause",job_id:activePublish.job_id,job_key:activePublish.job_key});activePublish.status="paused";saveActivePublish();showPublish(activePublish)}
+    catch(e){show("publishStatus","Не удалось поставить на паузу: "+e.message,"bad");$("pausePublish").disabled=false}
+  };
+  $("resumePublish").onclick=async()=>{
+    if(!activePublish||activePublish.status!=="paused")return;
+    $("resumePublish").disabled=true;
+    try{await jobRequest({action:"publish_resume",job_id:activePublish.job_id,job_key:activePublish.job_key});activePublish.status="queued";saveActivePublish();showPublish(activePublish);pollPublish()}
+    catch(e){show("publishStatus","Не удалось продолжить: "+e.message,"bad");$("resumePublish").disabled=false}
+  };
   $("stopPublish").onclick=async()=>{
     $("stopPublish").disabled=true;
     try{
-      if(activePublish&&isPublishActive(activePublish.status)){
+      if(activePublish&&["queued","running","paused"].includes(activePublish.status)){
         await jobRequest({action:"publish_cancel",job_id:activePublish.job_id,job_key:activePublish.job_key});
         activePublish.status="cancelled";saveActivePublish();showPublish(activePublish);
       }
