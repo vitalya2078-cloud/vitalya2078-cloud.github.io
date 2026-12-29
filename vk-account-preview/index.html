@@ -195,12 +195,121 @@ body.light .custom-select-menu{background:#fff;box-shadow:0 16px 38px #20232920}
 .embedded-workspace{overflow:hidden}
 .embedded-workspace iframe{height:1px;min-height:0;overflow:hidden;scrollbar-width:none}
 
+
+/* Unified product design system — December 2026 */
+:root{
+ --bg:#11151b;--panel:#191f27;--panel2:#202833;--line:#2b3542;
+ --text:#f4f6f8;--muted:#9aa6b5;--accent:#f29a4a;--accent2:#ffc17e;
+ --soft:rgba(242,154,74,.12);--shadow:0 12px 32px rgba(0,0,0,.18);
+ color-scheme:dark
+}
+body{background:radial-gradient(ellipse at 70% -15%,rgba(242,154,74,.10),transparent 38%),var(--bg);font-size:14px;letter-spacing:-.01em}
+.app{grid-template-columns:248px minmax(0,1fr)}
+.sidebar{z-index:4;padding:28px 15px 20px;background:rgba(22,28,36,.94);border-right:1px solid var(--line);backdrop-filter:blur(20px)}
+.brand{padding:0 11px 22px;border-bottom:1px solid var(--line)}
+.brand-mark{width:42px;height:42px;border-radius:14px}
+.brand b{font-size:14px;letter-spacing:-.02em}
+.brand small{font-size:9px;letter-spacing:.16em}
+.nav-label{font-size:9px;letter-spacing:.14em;padding:0 12px 10px}
+.nav{gap:4px}
+.nav button{min-height:42px;padding:10px 12px;border-radius:11px;font-size:13px;font-weight:550;transition:background .16s,color .16s,transform .16s}
+.nav button:hover{transform:translateX(2px)}
+.nav button.active{background:linear-gradient(90deg,rgba(242,154,74,.16),rgba(242,154,74,.045));color:var(--accent2);box-shadow:inset 2px 0 var(--accent)}
+.user-mini{padding:17px 8px 0}
+.main{max-width:1640px;padding:28px clamp(22px,3.4vw,56px) 96px}
+.topbar{min-height:58px;margin-bottom:32px;padding:0 0 16px;border-bottom:1px solid var(--line)}
+.crumb{font-size:10px;letter-spacing:.12em;font-weight:750;color:#aab4c1}
+.top-actions{gap:9px}
+.session-status{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:11px;color:var(--muted);white-space:nowrap}
+.session-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#7d8793;box-shadow:0 0 0 3px #7d87931c}
+.session-status.good:before,.session-status.connected:before{background:#45c58b;box-shadow:0 0 0 3px #45c58b22}
+#vkLoginBtn{min-height:42px;padding:0 18px;border-radius:11px;font-size:12px;letter-spacing:.01em;box-shadow:0 6px 18px rgba(242,154,74,.18)}
+#vkManualImportBtn,#vkLogoutBtn,#themeBtn{min-height:40px;padding:0 13px;border-radius:11px;font-size:11px;font-weight:650}
+.icon-btn{border-radius:11px}
+.page-head{margin-bottom:26px}
+.eyebrow{font-size:9px;letter-spacing:.16em}
+.h1{font-size:clamp(29px,3.1vw,40px);line-height:1.08;letter-spacing:-.045em;font-weight:760}
+.sub{font-size:13px;line-height:1.6;color:var(--muted)}
+.card{background:linear-gradient(155deg,rgba(31,39,49,.98),rgba(24,30,38,.98));border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.card:hover{transform:none;border-color:#45505d;box-shadow:0 12px 28px rgba(0,0,0,.17)}
+.stats{gap:13px;margin:22px 0}
+.stats .card{padding:18px 19px}
+.stat-top{font-size:11px;font-weight:600;letter-spacing:.01em}
+.stat-icon{width:34px;height:34px;border-radius:10px}
+.stat-value{font-size:30px;font-weight:760;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.stat-foot{font-size:10px}
+.two{gap:14px}
+.section-title{font-size:15px;letter-spacing:-.02em}
+.section-sub{font-size:11px;line-height:1.55}
+.quick{gap:9px}
+.quick button{padding:15px;border-radius:12px;transition:border-color .16s,background .16s,transform .16s}
+.quick button:hover{transform:translateY(-1px);border-color:#b8753d;background:#252e39}
+.primary{background:linear-gradient(135deg,#ffc17e,#e98a39);color:#24180f;border-radius:10px;font-weight:750;box-shadow:0 5px 15px rgba(242,154,74,.16)}
+.primary:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.outline-btn,.icon-btn,.secondary{background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+.outline-btn:hover,.icon-btn:hover,.secondary:hover{border-color:#566170;background:#27313d}
+.field input,.field select,.form-field input,.form-field select,.form-field textarea{border-radius:10px;background:#151c24;border-color:#34404e}
+.field input:focus,.form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(242,154,74,.12)}
+.pill{font-weight:700;letter-spacing:.02em}
+.event{gap:13px}
+.event-icon{border:1px solid var(--line);background:#202833}
+.hero-banner{border-radius:19px;box-shadow:0 14px 36px rgba(0,0,0,.2)}
+.mobile-nav{background:rgba(22,28,36,.96);border-top:1px solid #34404e;backdrop-filter:blur(22px);box-shadow:0 -8px 30px rgba(0,0,0,.2)}
+.mobile-nav button{min-height:48px;font-size:9px;font-weight:650;letter-spacing:-.01em}
+.mobile-nav button.active{color:var(--accent2)}
+.mobile-nav button.active [data-icon]{background:rgba(242,154,74,.13);border-radius:10px;padding:4px}
+.toast{border-radius:12px}
+body.light{color-scheme:light;--bg:#f4f6f8;--panel:#fff;--panel2:#f7f8fa;--line:#e4e8ed;--text:#202833;--muted:#738091;--shadow:0 10px 28px rgba(28,39,52,.06);background:radial-gradient(ellipse at 75% -15%,rgba(225,139,65,.09),transparent 38%),var(--bg)}
+body.light .sidebar{background:rgba(255,255,255,.94);border-right-color:var(--line)}
+body.light .card{background:#fff;border-color:var(--line);box-shadow:0 7px 22px rgba(28,39,52,.045)}
+body.light .card:hover{border-color:#d6dce3;box-shadow:0 10px 26px rgba(28,39,52,.07)}
+body.light .session-status,body.light .outline-btn,body.light .icon-btn,body.light .secondary{background:#fff;border-color:var(--line);color:#465365}
+body.light .field input,body.light .field select,body.light .form-field input,body.light .form-field select,body.light .form-field textarea{background:#fafbfc;border-color:#dce2e9;color:#202833}
+body.light .mobile-nav{background:rgba(255,255,255,.96);border-top-color:var(--line)}
+body.light .quick button{background:#f8f9fb;border-color:var(--line)}
+body.light .quick button:hover{background:#fff7ef;border-color:#edc39e}
+@media(max-width:900px){
+ .app{grid-template-columns:214px minmax(0,1fr)}
+ .main{padding-inline:22px}
+}
+@media(max-width:650px){
+ .app{display:block}
+ .main{padding:15px 14px calc(88px + env(safe-area-inset-bottom))}
+ .topbar{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:0 0 22px;padding-bottom:14px}
+ .crumb{font-size:9px}
+ .top-actions{display:grid;grid-template-columns:minmax(0,1fr) 42px 42px;gap:8px;width:100%}
+ .top-actions #vkSessionStatus{grid-column:1/-1;grid-row:1;justify-self:start;min-height:30px}
+ .top-actions #vkLoginBtn,.top-actions #vkLogoutBtn{grid-column:1/-1;grid-row:2;width:100%;min-height:46px;font-size:14px}
+ .top-actions #vkManualImportBtn{grid-column:1;grid-row:3;width:100%;min-height:42px}
+ .top-actions #themeBtn{grid-column:2;grid-row:3;width:42px;height:42px;padding:0;font-size:0}
+ .top-actions #themeBtn:after{content:"◐";font-size:18px}
+ .top-actions [data-page="notifications"]{grid-column:3;grid-row:3;width:42px;height:42px}
+ .page-head{gap:12px;margin-bottom:18px}
+ .h1{font-size:28px;letter-spacing:-.04em}
+ .stats{gap:9px;margin:14px 0}
+ .stats .card{padding:14px;border-radius:14px}
+ .stat-value{font-size:25px}
+ .card{padding:16px;border-radius:15px}
+ .two{gap:10px}
+ .mobile-nav{grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 3px calc(6px + env(safe-area-inset-bottom))}
+ .mobile-nav button{font-size:8px;gap:3px;padding:4px 1px}
+ .mobile-nav button [data-icon] svg{width:19px;height:19px}
+ .mobile-nav button.active [data-icon]{padding:3px}
+ .hero-banner{padding:20px;border-radius:16px}
+ .form-layout{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:370px){
+ .main{padding-inline:11px}
+ .mobile-nav button{font-size:7px}
+ .top-actions #vkManualImportBtn{font-size:10px}
+}
+
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="sidebar">
- <div class="brand"><div class="brand-mark">V</div><div><b>🧩 VK Photo Saver</b><small>PERSONAL SPACE</small></div></div>
+ <div class="brand"><div class="brand-mark">V</div><div><b>🪼 VK Photo Saver</b><small>PERSONAL SPACE</small></div></div>
  <div><div class="nav-label">Рабочее пространство</div><nav class="nav" id="sideNav">
  <button class="active" data-page="home"><span class="ico" data-icon="home"></span>Главная</button><button data-page="profile"><span class="ico" data-icon="user"></span>Мой профиль</button><button data-page="accounts"><span class="ico" data-icon="users"></span>VK-аккаунты</button><button data-page="copy"><span class="ico" data-icon="images"></span>Копирование</button><button data-page="publish"><span class="ico" data-icon="send"></span>Публикации</button><button data-page="history"><span class="ico" data-icon="clock"></span>История операций</button></nav></div>
  <div class="side-bottom"><div class="nav-label">Система</div><nav class="nav"><button data-page="settings"><span class="ico" data-icon="settings"></span>Настройки</button></nav><div class="user-mini"><div class="avatar" id="sidebarUserAvatar">VK</div><div><b id="sidebarUserName">Гость</b><small id="sidebarUserState">VK не подключён</small></div></div></div>
