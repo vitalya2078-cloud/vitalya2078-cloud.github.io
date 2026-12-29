@@ -204,6 +204,8 @@ async function runWorker(secret:string) {
         params.success_token=String(captchaGrant.success_token);
         if(captchaGrant.remixstlid) params.remixstlid=String(captchaGrant.remixstlid);
       }
+      // Night mode uses parallel=1; keep a five-second gap between copy attempts.
+      if(Number(job.parallel)===1) await new Promise(resolve=>setTimeout(resolve,5000));
       const data=await vkCall("photos.copy",params,item.vk_token);
       const dest=Number(data?.response);
       if(!Number.isFinite(dest)||dest<=0) throw new Error("VK did not return a destination photo ID.");
