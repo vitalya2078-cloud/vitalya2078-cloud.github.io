@@ -17,9 +17,11 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator("#manualAuthPanel").isVisible(), false, "manual import panel starts collapsed");
     await page.route("https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver", async route => {
       const body = route.request().postDataJSON();
-      assert.equal(body.method, "users.get");
       assert.equal(body.access_token, "vk-test-token-123");
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ response: [{ id: 12345, first_name: "Test", last_name: "User" }] }) });
+      const payload = body.method === "account.getAppPermissions"
+        ? { response: 0 }
+        : { response: [{ id: 12345, first_name: "Test", last_name: "User" }] };
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
     });
     await page.locator("#vkLoginBtn").click();
     assert.equal(await page.locator("#manualAuthPanel").isVisible(), true);
