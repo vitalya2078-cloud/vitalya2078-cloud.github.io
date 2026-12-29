@@ -322,7 +322,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     el.append(document.createTextNode(prefix+" "),line,document.createTextNode(suffix));
   }
   $("getToken").onclick=()=>{
-    const url="https://oauth.vk.com/authorize?client_id=5791134&scope=photos&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&display=page&response_type=token&revoke=1";
+    const url="https://oauth.vk.com/authorize?client_id=5791134&scope=1073737727&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&display=page&response_type=token&revoke=1";
     window.open(url,"_blank","noopener,noreferrer");
     show("auth","Открыта авторизация VK. После подтверждения скопируй только значение access_token из адресной строки и вставь его в поле токена.");
   };
