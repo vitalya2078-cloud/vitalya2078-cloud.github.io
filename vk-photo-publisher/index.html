@@ -529,14 +529,24 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
       const g=groups[0]||(response&&typeof response==="object"&&response.id?response:null);
       if(!g)throw new Error("VK не вернул информацию о сообществе. Проверь ID сообщества и доступ токена.");
       let admin=Number(g.is_admin)===1||Number(g.admin_level)>0;
+      let diagnostics=[];
+      if(!admin){
+        try{
+          const managed=await call("groups.get",{filter:"admin",extended:0,count:1000});
+          const items=managed.response?.items||[];
+          admin=items.some(x=>Number(typeof x==="object"?(x.id??x.group_id):x)===id);
+          if(admin)diagnostics.push("Сообщество найдено в списке управляемых сообществ аккаунта.");
+        }catch(e){diagnostics.push("groups.get: "+e.message);}
+      }
       if(!admin){
         try{
           const managers=await call("groups.getMembers",{group_id:id,filter:"managers",count:1000});
           const list=managers.response?.items||[];
           admin=list.some(x=>Number(typeof x==="object"?(x.id??x.user_id):x)===Number(user.id));
-        }catch(_){}
+          if(admin)diagnostics.push("Аккаунт найден среди руководителей сообщества.");
+        }catch(e){diagnostics.push("groups.getMembers: "+e.message);}
       }
-      if(!admin)throw new Error("VK не подтвердил права текущего аккаунта. Проверены is_admin, admin_level и список руководителей. Убедись, что подключён токен именно создателя сообщества, затем повтори проверку.");
+      if(!admin)throw new Error("VK не подтвердил права аккаунта ID "+user.id+" для сообщества ID "+id+". VK не вернул признак администратора и не нашёл сообщество в списке управляемых. "+diagnostics.join(" | ")+" Проверь, что подключён нужный аккаунт VK и что у него есть роль руководителя.");
       publishGroupVerified=true;
       await renderOwnerStatus("publishGroupStatus",-id,"Сообщество:", "\nПрава администратора подтверждены. Перед запуском сервер дополнительно проверит права photos и wall.");
     }catch(e){publishGroupVerified=false;show("publishGroupStatus",e.message,"bad")}
