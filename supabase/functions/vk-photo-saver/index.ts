@@ -8,7 +8,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const VK_API = "https://api.vk.ru/method/";
 const VK_VERSION = "5.199";
 const ALLOWED_ORIGIN = "https://vitalya2078-cloud.github.io";
-const ALLOWED_METHODS = new Set(["users.get","photos.getAlbums","photos.get","photos.copy","wall.get","wall.getById"]);
+const ALLOWED_METHODS = new Set(["users.get","groups.getById","photos.getAlbums","photos.get","photos.getById","photos.getWallUploadServer","photos.saveWallPhoto","photos.copy","wall.get","wall.getById","wall.post"]);
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://borubfgvjhntepnijxxo.supabase.co";
 const SUPABASE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
 const admin = SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:false,autoRefreshToken:false}}) : null;
@@ -78,11 +78,67 @@ async function runScanWorker() {
   }
 }
 
+
+async function uploadPhotoToCommunity(item:any, groupId:number, token:string) {
+  const ref=String(item.owner_id)+"_"+String(item.photo_id)+(item.access_key?"_"+String(item.access_key):"");
+  const photoData=await vkCall("photos.getById",{photos:ref},token);
+  const photo=(photoData.response||[])[0];
+  if(!photo) throw new Error("VK did not return source photo "+ref);
+  const sizes=Array.isArray(photo.sizes)?photo.sizes:[];
+  const best=sizes.slice().sort((a:any,b:any)=>(Number(b.width)||0)*(Number(b.height)||0)-(Number(a.width)||0)*(Number(a.height)||0))[0];
+  const imageUrl=best?.url||photo.photo_2560||photo.photo_1280||photo.photo_807||photo.photo_604||photo.photo_130||photo.photo_75;
+  if(!imageUrl) throw new Error("VK did not provide a downloadable image URL for "+ref);
+  const imageResponse=await fetch(imageUrl,{signal:AbortSignal.timeout(30000)});
+  if(!imageResponse.ok) throw new Error("Could not download source photo (HTTP "+imageResponse.status+")");
+  const bytes=await imageResponse.arrayBuffer();
+  if(bytes.byteLength<1||bytes.byteLength>20*1024*1024) throw new Error("Source photo size is empty or exceeds 20 MB");
+  const contentType=imageResponse.headers.get("content-type")||"image/jpeg";
+  const uploadServer=await vkCall("photos.getWallUploadServer",{group_id:groupId},token);
+  const uploadUrl=uploadServer?.response?.upload_url;
+  if(!uploadUrl) throw new Error("VK did not return a wall upload URL");
+  const form=new FormData();
+  form.append("photo",new Blob([bytes],{type:contentType}),"vk-photo.jpg");
+  const uploaded=await fetch(uploadUrl,{method:"POST",body:form,signal:AbortSignal.timeout(45000)});
+  if(!uploaded.ok) throw new Error("VK photo upload failed (HTTP "+uploaded.status+")");
+  const uploadResult=await uploaded.json();
+  if(uploadResult?.error) throw new Error(String(uploadResult.error));
+  if(!uploadResult?.photo||!uploadResult?.server||!uploadResult?.hash) throw new Error("VK upload response is incomplete");
+  const saved=await vkCall("photos.saveWallPhoto",{group_id:groupId,server:uploadResult.server,photo:uploadResult.photo,hash:uploadResult.hash},token);
+  const savedPhoto=(saved.response||[])[0];
+  if(!savedPhoto?.owner_id||!savedPhoto?.id) throw new Error("VK did not save the uploaded wall photo");
+  return "photo"+savedPhoto.owner_id+"_"+savedPhoto.id;
+}
+
+async function runPublishWorker() {
+  const job=await rpc("vk_photo_publish_claim",{});
+  if(!job) return null;
+  const itemIds=Array.isArray(job.item_ids)?job.item_ids.map((x:any)=>Number(x)):[];
+  const items=Array.isArray(job.photos)?job.photos:[];
+  try {
+    const attachments:string[]=[];
+    for(const item of items) attachments.push(await uploadPhotoToCommunity(item,Number(job.group_id),String(job.token)));
+    const params:Record<string,unknown>={owner_id:-Number(job.group_id),from_group:1,attachments:attachments.join(","),guid:String(job.post_guid)};
+    if(String(job.message||"").trim()) params.message=String(job.message).slice(0,5000);
+    const posted=await vkCall("wall.post",params,String(job.token));
+    const postId=Number(posted?.response?.post_id??posted?.response);
+    if(!Number.isSafeInteger(postId)||postId<=0) throw new Error("VK did not return a valid post ID");
+    await rpc("vk_photo_publish_finish",{p_job_id:job.job_id,p_item_ids:itemIds,p_success:true,p_post_id:postId,p_error:null,p_retry:false});
+    return {job_id:job.job_id,posted:true,post_id:postId,photos:items.length};
+  } catch(e) {
+    const attempts=items.map((x:any)=>Number(x.attempts)||0);
+    const retry=isRetryable(e)&&attempts.every((n:number)=>n<4);
+    await rpc("vk_photo_publish_finish",{p_job_id:job.job_id,p_item_ids:itemIds,p_success:false,p_post_id:null,p_error:errMsg(e),p_retry:retry});
+    return {job_id:job.job_id,posted:false,retry,error:errMsg(e)};
+  }
+}
+
 async function runWorker(secret:string) {
   const allowed=await rpc("vk_photo_worker_auth",{p_secret:secret});
   if(allowed!==true) return response({error:"Worker authorization failed"},401);
   const scanResult=await runScanWorker();
   if(scanResult) return response({ok:true,scan:scanResult});
+  const publishResult=await runPublishWorker();
+  if(publishResult) return response({ok:true,publish:publishResult});
   await rpc("vk_photo_finalize_jobs",{});
   const jobs=(await rpc("vk_photo_worker_jobs",{})) as Array<{job_id:string;parallel:number}>;
   if(!Array.isArray(jobs)||!jobs.length) return response({ok:true,processed:0});
@@ -137,6 +193,19 @@ Deno.serve(async (request:Request)=>{
   if(origin!==ALLOWED_ORIGIN) return new Response("Origin not allowed",{status:403});
 
   try {
+    if(action==="publish_create") {
+      const token=String(body.access_token||"").trim();
+      const data=await rpc("vk_photo_publish_create",{p_token:token,p_vk_user_id:Number(body.vk_user_id),p_group_id:Number(body.group_id),p_photos:body.photos,p_photos_per_post:Number(body.photos_per_post),p_interval_seconds:Number(body.interval_seconds),p_message:String(body.message||""),p_repeat_mode:String(body.repeat_mode||"none")});
+      return response({publish:data});
+    }
+    if(action==="publish_status") {
+      const data=await rpc("vk_photo_publish_status",{p_job_id:String(body.job_id),p_job_key:String(body.job_key)});
+      return response({publish:data});
+    }
+    if(action==="publish_cancel") {
+      const data=await rpc("vk_photo_publish_cancel",{p_job_id:String(body.job_id),p_job_key:String(body.job_key)});
+      return response({ok:data});
+    }
     if(action==="scan_create") {
       const token=String(body.access_token||"").trim();
       const data=await rpc("vk_photo_scan_create",{p_token:token,p_vk_user_id:Number(body.vk_user_id),p_owner_id:Number(body.owner_id),p_source_type:String(body.source_type),p_album_id:body.album_id?Number(body.album_id):null,p_post_id:body.post_id?Number(body.post_id):null});
