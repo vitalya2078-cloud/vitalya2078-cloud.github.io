@@ -14,6 +14,15 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator("#vkAccountLogout").isDisabled(), true);
     assert.equal(await page.locator("#vkLoginBtn").count(), 1, "there must be one global VK login button");
     assert.equal(await page.locator("[data-vk-login]").count(), 0, "page content must not contain duplicate login buttons");
+    assert.equal(await page.locator("#manualAuthPanel").isVisible(), false, "manual import panel starts collapsed");
+    await page.locator("#vkManualImportBtn").click();
+    assert.equal(await page.locator("#manualAuthPanel").isVisible(), true, "manual import panel opens from the top bar");
+    await page.locator("#vkReturnUrl").fill("https://oauth.vk.ru/blank.html");
+    await page.locator("#vkImportUrl").click();
+    assert.match(await page.locator("#toast").textContent(), /не найден access_token/i, "manual import rejects a return URL without a token");
+    assert.equal(await page.locator("#vkReturnUrl").inputValue(), "", "pasted URL is cleared after import attempt");
+    await page.locator("#vkCancelImport").click();
+
     await page.screenshot({ path: "/tmp/vk-cabinet-home.png", fullPage: true });
 
     await page.locator('[data-page="copy"]').first().click();
