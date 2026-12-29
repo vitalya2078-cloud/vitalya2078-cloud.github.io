@@ -172,7 +172,7 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
    token=fragment.get("access_token")||raw.replace(/^access_token=/i,"").trim();
   }
   if(!token)throw new Error("Не найден access_token. Вставь сам токен или ссылку VK, содержащую его.");
-  if(token.length>8192||/[\\s<>]/.test(token))throw new Error("Токен имеет неверный формат.");
+  if(token.length>8192||/[\s<>]/.test(token))throw new Error("Токен имеет неверный формат.");
   return token;
  }
  function toggleManualImport(show){
