@@ -60,7 +60,7 @@ object VkApiClient {
                     val suffix = if (subcode > 0) "/$subcode" else ""
                     throw IllegalStateException(buildString {
                         append("VK $method: $message (код $code$suffix)")
-                        if (explanation.isNotBlank()) append("\\n$explanation")
+                        if (explanation.isNotBlank()) append("\n$explanation")
                     })
                 }
                 json
