@@ -1,0 +1,63 @@
+name: VK Photo Saver uptime and integration monitor
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "vk-photo-saver/index.html"
+      - "vk-photo-publisher/index.html"
+      - "supabase/functions/vk-photo-saver/index.ts"
+      - ".github/workflows/vk-photo-saver-monitor.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vk-photo-saver-monitor
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check published Copy and Publisher pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          copy="$(curl --fail --silent --show-error --location --retry 3 https://vitalya2078-cloud.github.io/vk-photo-saver/)"
+          publisher="$(curl --fail --silent --show-error --location --retry 3 https://vitalya2078-cloud.github.io/vk-photo-publisher/)"
+          grep -Fq '<title>🧪 VK Photo Saver</title>' <<< "$copy"
+          grep -Fq '<h1>🧪 VK Photo Saver</h1>' <<< "$copy"
+          grep -Fq '<title>🗄️ VK Photo Publisher</title>' <<< "$publisher"
+          grep -Fq '<h1>🗄️ VK Photo Publisher</h1>' <<< "$publisher"
+          echo "Both published pages returned HTTP 200 and contain the expected version markers." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check Supabase Edge Function preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          headers="$(mktemp)"
+          status="$(curl --silent --show-error --output /dev/null --dump-header "$headers" --write-out '%{http_code}' --request OPTIONS             'https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver'             --header 'Origin: https://vitalya2078-cloud.github.io'             --header 'Access-Control-Request-Method: POST'             --header 'Access-Control-Request-Headers: content-type')"
+          cat "$headers"
+          test "$status" = "204"
+          grep -iq '^access-control-allow-origin: https://vitalya2078-cloud.github.io' "$headers"
+          grep -iq '^access-control-allow-methods: .*POST' "$headers"
+          rm -f "$headers"
+          echo "Supabase Edge Function preflight is responding with the expected CORS policy." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check CAPTCHA and worker integration contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'redirect_uri' vk-photo-saver/index.html
+          grep -Fq '@vkid/captcha@2.1.0' vk-photo-saver/index.html
+          grep -Fq 'vkCaptchaWidget.execute()' vk-photo-saver/index.html
+          grep -Fq 'captcha_submit' supabase/functions/vk-photo-saver/index.ts
+          grep -Fq 'success_token' supabase/functions/vk-photo-saver/index.ts
+          grep -Fq 'vk_photo_publish_claim' supabase/functions/vk-photo-saver/index.ts
+          echo "Modern and legacy CAPTCHA paths plus background publishing contracts are present in source." >> "$GITHUB_STEP_SUMMARY"
