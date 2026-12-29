@@ -8,7 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-data class VkProfile(val userId: Long, val displayName: String)
+data class VkProfile(val userId: Long, val displayName: String, val appPermissions: Long? = null)
 data class VkDialog(val peerId: Long, val title: String, val preview: String, val unread: Int, val lastMessageId: Long)
 data class VkMessage(val id: Long, val peerId: Long, val fromId: Long, val text: String, val date: Long, val outgoing: Boolean, val deleted: Boolean = false)
 
@@ -45,7 +45,23 @@ object VkApiClient {
                 val json = JSONObject(stream.bufferedReader().use { it.readText() })
                 if (json.has("error")) {
                     val error = json.getJSONObject("error")
-                    throw IllegalStateException("VK: ${error.optString("error_msg", "ошибка API")} (код ${error.optInt("error_code")})")
+                    val code = error.optInt("error_code")
+                    val subcode = error.optInt("error_subcode")
+                    val message = error.optString("error_msg", "ошибка API")
+                    val explanation = when {
+                        code == 15 && subcode == 1133 ->
+                            "VK не выдал этому приложению разрешение на вызов метода."
+                        code == 15 && subcode == 1134 ->
+                            "VK запрещает этот метод для текущего типа приложения."
+                        code == 15 && method.startsWith("messages.") ->
+                            "Токен принят, но VK не разрешил приложению Messages API. Это ограничение прав приложения/токена, а не ошибка сети."
+                        else -> ""
+                    }
+                    val suffix = if (subcode > 0) "/$subcode" else ""
+                    throw IllegalStateException(buildString {
+                        append("VK $method: $message (код $code$suffix)")
+                        if (explanation.isNotBlank()) append("\\n$explanation")
+                    })
                 }
                 json
             } finally { connection.disconnect() }
@@ -55,8 +71,14 @@ object VkApiClient {
         val root = call(token, "users.get", mapOf("fields" to "first_name,last_name"))
         val user = root.getJSONArray("response").getJSONObject(0)
         val id = user.getLong("id")
+        val permissions = runCatching { getAppPermissions(token) }.getOrNull()
         VkProfile(id, listOf(user.optString("first_name"), user.optString("last_name"))
-            .filter { it.isNotBlank() }.joinToString(" ").ifBlank { "VK ID $id" })
+            .filter { it.isNotBlank() }.joinToString(" ").ifBlank { "VK ID $id" }, permissions)
+    }
+
+    suspend fun getAppPermissions(token: String): Long {
+        val root = call(token, "account.getAppPermissions")
+        return root.optLong("response", -1L)
     }
 
     suspend fun getDialogs(token: String): List<VkDialog> {
