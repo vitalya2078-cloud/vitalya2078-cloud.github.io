@@ -2,9 +2,14 @@
 
 Native Android client (Kotlin + Jetpack Compose). This project lives in its own directory and is developed on the `feature/vk-messenger-android` branch; existing website files are not part of this change.
 
+## Authorization
+- The sign-in screen opens VK OAuth for app ID `5791134` and requests `messages,offline` using the implicit-flow redirect to `https://oauth.vk.com/blank.html`.
+- After VK authorization, paste the complete redirect URL (or the access token) into the app. The app checks `account.getAppPermissions` and does not call Messages API unless permission bit `4096` is present.
+- VK may refuse the Messages permission for an application type that is not eligible for it. The app cannot override VK's server-side access decision.
+
 ## Security
 - No access token, client secret, or other credential is stored in source code, Gradle files, resources, or the APK.
-- Sign-in will use an explicit VK authorization flow. Tokens will be held in Android Keystore-backed encrypted storage and never written to logs.
+- Tokens are held in Android Keystore-backed encrypted storage and never written to logs.
 - Use only an account you control and conversations you are authorized to access.
 
 ## Deleted-message archive
