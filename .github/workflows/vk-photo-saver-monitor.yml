@@ -4,14 +4,6 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "vk-photo-saver/index.html"
-      - "vk-photo-publisher/index.html"
-      - "supabase/functions/vk-photo-saver/index.ts"
-      - ".github/workflows/vk-photo-saver-monitor.yml"
 
 permissions:
   contents: read
