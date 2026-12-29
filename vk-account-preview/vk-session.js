@@ -47,8 +47,8 @@
     style.textContent=`
 :root{color-scheme:dark;font:14px/1.5 Inter,system-ui,sans-serif;background:#17191d;color:#f5f6f7}
 *{box-sizing:border-box}
-html,body{margin:0!important;padding:0!important;min-height:0!important;background:#17191d!important;color:#f5f6f7!important}
-body{padding:0!important}
+html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:visible!important;background:#17191d!important;color:#f5f6f7!important}
+body{padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}
 main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;display:block!important}
 main>h1,.page-tabs,main>p,#connectionCard{display:none!important}
 .page-panel{display:grid!important;grid-template-columns:minmax(245px,.82fr) minmax(0,1.18fr)!important;align-items:start!important;gap:16px!important;min-width:0!important}
@@ -103,12 +103,19 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
 `;;
     doc.head.appendChild(style);
    }
-   const resize=()=>{try{frame.style.height=Math.max(440,doc.documentElement.scrollHeight,doc.body.scrollHeight)+"px"}catch(_){}};
+   const resize=()=>{try{frame.style.height=Math.ceil(Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight,doc.body.offsetHeight,1))+"px"}catch(_){}};
    resize();
    if(!frame.dataset.resizeObserverInstalled&&doc.body){
     frame.dataset.resizeObserverInstalled="1";
-    const observer=new MutationObserver(resize);observer.observe(doc.body,{subtree:true,childList:true,attributes:true,characterData:true});
-    frame.addEventListener("load",resize);
+    const mutationObserver=new MutationObserver(resize);
+    mutationObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,characterData:true});
+    if(typeof ResizeObserver!=="undefined"){
+     const sizeObserver=new ResizeObserver(resize);
+     sizeObserver.observe(doc.documentElement);sizeObserver.observe(doc.body);
+    }
+    frame.contentWindow?.addEventListener("load",resize);
+    frame.contentWindow?.addEventListener("resize",resize);
+    if(doc.fonts?.ready)doc.fonts.ready.then(resize).catch(()=>{});
    }
   }catch(_){}
   const token=sessionStorage.getItem(TOKEN_KEY);
