@@ -103,7 +103,7 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
 `;;
     doc.head.appendChild(style);
    }
-   const resize=()=>{try{frame.style.height=Math.max(620,doc.documentElement.scrollHeight,doc.body.scrollHeight)+"px"}catch(_){}};
+   const resize=()=>{try{frame.style.height=Math.max(440,doc.documentElement.scrollHeight,doc.body.scrollHeight)+"px"}catch(_){}};
    resize();
    if(!frame.dataset.resizeObserverInstalled&&doc.body){
     frame.dataset.resizeObserverInstalled="1";
