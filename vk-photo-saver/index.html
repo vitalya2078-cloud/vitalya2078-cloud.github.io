@@ -12,7 +12,7 @@ main{max-width:760px;margin:auto}h1{font-size:25px;margin:4px 0 8px}h2{font-size
 p{color:#b6c1d2;line-height:1.5}.card{background:#1b2432;border:1px solid #35445a;border-radius:16px;padding:16px;margin:14px 0}
 label{display:block;font-weight:650;margin:12px 0 6px}input,select,textarea{width:100%;padding:13px;border:1px solid #53627a;border-radius:10px;background:#0e1520;color:#fff;font-size:16px}
 button{border:0;border-radius:11px;padding:13px 15px;background:#3478dc;color:white;font-size:15px;font-weight:700;cursor:pointer}
-button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{background:#3a485d}button.danger{background:#c83e50;color:#fff}button.danger:disabled{background:#71313b;color:#e8cbd0;opacity:.78;cursor:not-allowed}button.danger:not(:disabled){background:#d9364e;box-shadow:0 2px 10px #d9364e44}button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:145px}
 .status{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e1520;border-radius:10px;padding:12px;margin-top:12px;border-left:4px solid #63748b;line-height:1.5}
 .good{border-color:#32bd78;background:linear-gradient(110deg,#123629,#102a27);color:#e2fff0}
@@ -38,7 +38,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 </style>
 </head>
 <body data-site="copy"><main>
-<h1>🪼 VK Photo Saver</h1>
+<h1>🎐 VK Photo Saver</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <span class="page-tab active" id="tabCopy"><span class="tab-icon">📥</span><span>Копирование</span></span>
 <a class="page-tab site-link" id="tabPublish" href="../vk-photo-publisher/"><span class="tab-icon">🚀</span><span>Публикация</span></a>
@@ -253,7 +253,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   }
   const jobStorageKey=()=>user?"vkPhotoSaverActiveJob_"+user.id:"";
   function saveActiveJob(){if(!user||!activeJob)return;try{localStorage.setItem(jobStorageKey(),JSON.stringify(activeJob))}catch(_){}}
-  function isJobActive(s){return ["queued","running","cancel_requested","captcha_required"].includes(s)}
+  function isJobActive(s){return ["queued","running","cancel_requested","captcha_required","paused","pause_requested","waiting_captcha"].includes(s)}
   function shouldPollJob(s){return ["queued","running","cancel_requested"].includes(s)}
   async function loadCaptchaImage(imageUrl){
     const img=$("captchaImage"),note=$("captchaImageNote");
