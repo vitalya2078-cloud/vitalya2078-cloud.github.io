@@ -47,22 +47,23 @@ object VkApiClient {
                     val error = json.getJSONObject("error")
                     throw IllegalStateException("VK: ${error.optString("error_msg", "ошибка API")} (код ${error.optInt("error_code")})")
                 }
-                json.getJSONObject("response")
+                json
             } finally { connection.disconnect() }
         }
 
     suspend fun validateToken(token: String): Result<VkProfile> = runCatching {
-        val response = call(token, "users.get", mapOf("fields" to "first_name,last_name"))
-        val user = response.getJSONArray("response").getJSONObject(0)
+        val root = call(token, "users.get", mapOf("fields" to "first_name,last_name"))
+        val user = root.getJSONArray("response").getJSONObject(0)
         val id = user.getLong("id")
         VkProfile(id, listOf(user.optString("first_name"), user.optString("last_name"))
             .filter { it.isNotBlank() }.joinToString(" ").ifBlank { "VK ID $id" })
     }
 
     suspend fun getDialogs(token: String): List<VkDialog> {
-        val response = call(token, "messages.getConversations", mapOf(
+        val root = call(token, "messages.getConversations", mapOf(
             "count" to "100", "filter" to "all", "extended" to "1", "fields" to "first_name,last_name,photo_100"
         ))
+        val response = root.getJSONObject("response")
         val profiles = mutableMapOf<Long, String>()
         response.optJSONArray("profiles")?.let { arr ->
             for (i in 0 until arr.length()) {
@@ -91,7 +92,8 @@ object VkApiClient {
     }
 
     suspend fun getHistory(token: String, peerId: Long, count: Int = 60): List<VkMessage> {
-        val response = call(token, "messages.getHistory", mapOf("peer_id" to peerId.toString(), "count" to count.coerceIn(1, 200).toString(), "rev" to "1"))
+        val root = call(token, "messages.getHistory", mapOf("peer_id" to peerId.toString(), "count" to count.coerceIn(1, 200).toString(), "rev" to "1"))
+        val response = root.getJSONObject("response")
         val items = response.optJSONArray("items") ?: JSONArray()
         return (0 until items.length()).mapNotNull { i ->
             val m = items.optJSONObject(i) ?: return@mapNotNull null
@@ -102,7 +104,8 @@ object VkApiClient {
     suspend fun sendMessage(token: String, peerId: Long, text: String): Long {
         require(text.isNotBlank()) { "Сообщение пустое" }
         val randomId = java.security.SecureRandom().nextInt(Int.MAX_VALUE)
-        val response = call(token, "messages.send", mapOf("peer_id" to peerId.toString(), "random_id" to randomId.toString(), "message" to text))
-        return response.optLong("message_id", response.optLong("id"))
+        val root = call(token, "messages.send", mapOf("peer_id" to peerId.toString(), "random_id" to randomId.toString(), "message" to text))
+        val response = root.opt("response")
+        return (response as? Number)?.toLong() ?: (response as? JSONObject)?.optLong("message_id", 0L) ?: 0L
     }
 }
