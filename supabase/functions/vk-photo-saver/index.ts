@@ -74,10 +74,10 @@ async function runScanWorker() {
       for(const a of (post?.attachments||[])) if(a.type==="photo"&&a.photo) photos.push(a.photo);
       total=1; nextOffset=1; done=true;
     } else {
-      const data=await vkCall("wall.get",{owner_id:scan.owner_id,count:100,offset:nextOffset,filter:"all"},scan.token);
-      const r=data.response||{}; total=Number(r.count)||0; const posts=r.items||[];
+      const data=await vkCall("wall.get",{owner_id:scan.owner_id,count:Math.min(100,Math.max(1,(Number(scan.max_items)||100)-nextOffset)),offset:nextOffset,filter:"all"},scan.token);
+      const r=data.response||{}; const wallTotal=Number(r.count)||0; const limit=Number(scan.max_items)||wallTotal; total=Math.min(wallTotal,limit); const posts=r.items||[];
       for(const post of posts) for(const a of (post.attachments||[])) if(a.type==="photo"&&a.photo) photos.push(a.photo);
-      nextOffset+=posts.length; if(posts.length===0&&nextOffset<total) throw new Error("VK returned an empty wall page before the reported end (offset "+nextOffset+" of "+total+")."); done=nextOffset>=total;
+      nextOffset+=posts.length; if(posts.length===0&&nextOffset<total) throw new Error("VK returned an empty wall page before the selected scan limit (offset "+nextOffset+" of "+total+")."); done=nextOffset>=total;
     }
     const clean=photos.map(p=>({owner_id:Number(p.owner_id??scan.owner_id),id:Number(p.id),access_key:p.access_key||null}))
       .filter(p=>Number.isSafeInteger(p.owner_id)&&Number.isSafeInteger(p.id)&&p.id>0);
@@ -280,7 +280,7 @@ Deno.serve(async (request:Request)=>{
     }
     if(action==="scan_create") {
       const token=String(body.access_token||"").trim();
-      const data=await rpc("vk_photo_scan_create",{p_token:token,p_vk_user_id:Number(body.vk_user_id),p_owner_id:Number(body.owner_id),p_source_type:String(body.source_type),p_album_id:body.album_id?Number(body.album_id):null,p_post_id:body.post_id?Number(body.post_id):null});
+      const data=await rpc("vk_photo_scan_create",{p_token:token,p_vk_user_id:Number(body.vk_user_id),p_owner_id:Number(body.owner_id),p_source_type:String(body.source_type),p_album_id:body.album_id?Number(body.album_id):null,p_post_id:body.post_id?Number(body.post_id):null,p_max_items:body.max_items?Number(body.max_items):null});
       return response({scan:data});
     }
     if(action==="scan_status") {
