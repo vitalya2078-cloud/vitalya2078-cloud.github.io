@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧱 VK Photo Saver</title>
+<title>🪶 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -24,15 +24,16 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 .page-hint{margin:-4px 2px 12px;font-size:12px;color:#8f9db2}body[data-workspace="copy"] #pagePublish[hidden],body[data-workspace="publish"] #pageCopy[hidden]{display:none!important}
 @media(max-width:420px){.page-tab{font-size:13px;padding:10px 6px;gap:6px}.page-tab .tab-icon{font-size:15px}}
 .progress{height:9px;background:#0e1520;border-radius:20px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:#4b91f0;transition:width .2s}
+body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decoration:none}
 </style>
 </head>
-<body><main>
-<h1>🧱 VK Photo Saver</h1>
-<nav class="page-tabs" role="tablist" aria-label="Разделы VK Photo Saver">
-<button class="page-tab active" id="tabCopy" type="button" role="tab" aria-selected="true" aria-controls="pageCopy" data-page="copy"><span class="tab-icon">📥</span><span>Копирование</span></button>
-<button class="page-tab" id="tabPublish" type="button" role="tab" aria-selected="false" aria-controls="pagePublish" data-page="publish"><span class="tab-icon">🚀</span><span>Публикация</span></button>
+<body data-site="copy"><main>
+<h1>🪶 VK Photo Saver</h1>
+<nav class="page-tabs" aria-label="Разделы VK Photo Saver">
+<span class="page-tab active" id="tabCopy"><span class="tab-icon">📥</span><span>Копирование</span></span>
+<a class="page-tab site-link" id="tabPublish" href="../vk-photo-publisher/"><span class="tab-icon">🚀</span><span>Публикация</span></a>
 </nav>
-<p>Переноси фотографии в сохранённые или публикуй их в сообществе.</p>
+<p>Переноси фотографии в сохранённые альбомы VK.</p>
 <section class="card workspace-common" id="connectionCard">
 <h2 id="connectionTitle">Подключение для копирования</h2>
 <input id="backend" type="hidden" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver">
