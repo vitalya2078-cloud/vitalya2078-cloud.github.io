@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧰 VK Photo Saver</title>
+<title>🧭 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -32,12 +32,12 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 .modal-backdrop[hidden]{display:none!important}.captcha-card{width:min(100%,440px);max-height:90vh;overflow:auto;box-shadow:0 20px 70px #0009}
 .captcha-image{display:block;width:auto;max-width:100%;max-height:220px;min-height:70px;object-fit:contain;margin:14px auto;padding:8px;background:#fff;border-radius:10px}
 .captcha-actions{display:flex;gap:8px}.captcha-actions button{flex:1}
-.captcha-title{display:flex;align-items:center;gap:9px}.captcha-note{font-size:13px;color:#aab7ca}
+.captcha-title{display:flex;align-items:center;gap:9px}.captcha-note{font-size:13px;color:#aab7ca}.vk-captcha-widget{display:flex;justify-content:center;min-height:76px;margin:12px 0}
 .owner-card{display:inline-flex;align-items:center;gap:8px;vertical-align:middle;min-width:0}.owner-avatar{width:34px;height:34px;border-radius:9px;object-fit:cover;border:1px solid #53627a;flex:none}.owner-link{color:#9fc5ff;text-decoration:none;font-weight:700}.owner-link:hover{text-decoration:underline}
 </style>
 </head>
 <body data-site="copy"><main>
-<h1>🧰 VK Photo Saver</h1>
+<h1>🧭 VK Photo Saver</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <span class="page-tab active" id="tabCopy"><span class="tab-icon">📥</span><span>Копирование</span></span>
 <a class="page-tab site-link" id="tabPublish" href="../vk-photo-publisher/"><span class="tab-icon">🚀</span><span>Публикация</span></a>
@@ -126,15 +126,16 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   <section class="card captcha-card" role="dialog" aria-modal="true" aria-labelledby="captchaTitle">
     <h2 class="captcha-title" id="captchaTitle">🔐 Проверка VK</h2>
     <p>VK попросил подтвердить действие. Копирование приостановлено, очередь и прогресс сохранены.</p>
+    <div id="vkCaptchaWidget" class="vk-captcha-widget" hidden></div>
     <img id="captchaImage" class="captcha-image" alt="Изображение проверки VK" hidden>
-    <div id="captchaImageNote" class="status warn">Загружаем изображение проверки…</div>
-    <label for="captchaAnswer">Введите символы с изображения</label>
-    <input id="captchaAnswer" type="text" inputmode="text" autocomplete="off" maxlength="128" placeholder="Ответ на капчу">
+    <div id="captchaImageNote" class="status warn" hidden></div>
+    <label id="captchaAnswerLabel" for="captchaAnswer" hidden>Введите символы с изображения</label>
+    <input id="captchaAnswer" type="text" inputmode="text" autocomplete="off" maxlength="128" placeholder="Ответ на капчу" hidden>
     <div class="captcha-actions" style="margin-top:12px">
       <button id="submitCaptcha" type="button">Проверить и продолжить</button>
       <button id="closeCaptcha" type="button" class="secondary">Позже</button>
     </div>
-    <p id="captchaStatus" class="captcha-note">После успешной проверки сервер продолжит с этой фотографии.</p>
+    <p id="captchaStatus" class="captcha-note">После успешной проверки сервер продолжит с этой фотографией.</p>
   </section>
 </div>
 <script>
@@ -144,6 +145,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   function readSessionToken(){try{return sessionStorage.getItem(SESSION_TOKEN_KEY)||""}catch(_){return ""}}
   function writeSessionToken(value){try{if(value)sessionStorage.setItem(SESSION_TOKEN_KEY,value);else sessionStorage.removeItem(SESSION_TOKEN_KEY)}catch(_){}}
   let token = readSessionToken(), user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
+  let vkCaptchaWidget=null, vkCaptchaWidgetLink="";
   let activeWorkspace="copy";
   const workspaceStates={copy:null,publish:null};
   const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
@@ -247,16 +249,78 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
       img.hidden=true;note.hidden=false;note.textContent="Не удалось загрузить изображение капчи: "+e.message;
     }
   }
+  function isValidVkCaptchaRedirect(raw){
+    try{
+      const u=new URL(String(raw||""));
+      return u.protocol==="https:"&&["id.vk.ru","id.vk.com"].includes(u.hostname.toLowerCase())&&u.pathname==="/not_robot_captcha";
+    }catch(_){return false}
+  }
+  function resetVkCaptchaWidget(){
+    if(vkCaptchaWidget){try{vkCaptchaWidget.destroy()}catch(_){}}
+    vkCaptchaWidget=null;vkCaptchaWidgetLink="";
+    const container=$("vkCaptchaWidget");if(container)container.innerHTML="";
+  }
+  async function ensureVkCaptchaWidget(link){
+    if(vkCaptchaWidgetLink===link)return;
+    resetVkCaptchaWidget();
+    vkCaptchaWidgetLink=link;
+    let widget=null;
+    try{
+      const {CaptchaWidget}=await import("https://esm.sh/@vkid/captcha@2.1.0");
+      widget=new CaptchaWidget();
+      await widget.render({link,container:"#vkCaptchaWidget"});
+      if(vkCaptchaWidgetLink!==link){try{widget.destroy()}catch(_){};return}
+      vkCaptchaWidget=widget;
+      $("captchaStatus").textContent="Виджет VK загружен. Пройди проверку и нажми «Проверить и продолжить».";
+    }catch(e){
+      if(vkCaptchaWidgetLink===link)vkCaptchaWidgetLink="";
+      if(widget){try{widget.destroy()}catch(_){}}
+      throw e;
+    }
+  }
   function setCaptchaDialog(job){
     const overlay=$("captchaOverlay");
     const reopen=$("reopenCaptcha");
-    if(!job||job.status!=="captcha_required"){overlay.hidden=true;if(reopen)reopen.hidden=true;return}
+    if(!job||job.status!=="captcha_required"){
+      overlay.hidden=true;if(reopen)reopen.hidden=true;resetVkCaptchaWidget();return
+    }
     if(reopen)reopen.hidden=false;
+    const redirect=String(job.captcha_redirect_uri||"");
+    if(redirect){
+      $("captchaImage").hidden=true;
+      $("captchaAnswerLabel").hidden=true;
+      $("captchaAnswer").hidden=true;
+      $("vkCaptchaWidget").hidden=false;
+      if(!isValidVkCaptchaRedirect(redirect)){
+        resetVkCaptchaWidget();$("vkCaptchaWidget").hidden=true;
+        $("captchaImageNote").hidden=false;
+        $("captchaImageNote").textContent="VK передал некорректную ссылку проверки. Не открывай её вручную; обнови состояние задачи.";
+        $("captchaStatus").textContent="Не удалось проверить адрес CAPTCHA VK.";
+      }else{
+        $("captchaImageNote").hidden=true;
+        $("captchaStatus").textContent="Загружаем официальную проверку VK…";
+        ensureVkCaptchaWidget(redirect).catch(e=>{
+          if(vkCaptchaWidgetLink&&vkCaptchaWidgetLink!==redirect)return;
+          $("captchaImageNote").hidden=false;
+          $("captchaImageNote").textContent="Не удалось загрузить виджет VK: "+(e?.message||String(e));
+          $("captchaStatus").textContent="Проверь подключение к интернету и открой капчу повторно.";
+        });
+      }
+      overlay.hidden=false;return
+    }
+    resetVkCaptchaWidget();
+    $("vkCaptchaWidget").hidden=true;
+    $("captchaAnswerLabel").hidden=false;
+    $("captchaAnswer").hidden=false;
     const raw=String(job.captcha_img||"");
     let safeUrl="";
     try{const u=new URL(raw);const h=u.hostname.toLowerCase();if(u.protocol==="https:"&&(h==="vk.com"||h.endsWith(".vk.com")||h==="vk.ru"||h.endsWith(".vk.ru")||h==="userapi.com"||h.endsWith(".userapi.com")))safeUrl=u.href}catch(_){}
-    if(safeUrl)loadCaptchaImage(safeUrl);
-    else{$("captchaImage").hidden=true;$("captchaImageNote").hidden=false;$("captchaImageNote").textContent="VK не передал изображение капчи или вернул неподдерживаемый адрес."}
+    if(safeUrl){$("captchaImageNote").hidden=false;loadCaptchaImage(safeUrl)}
+    else{
+      $("captchaImage").hidden=true;
+      $("captchaImageNote").hidden=false;
+      $("captchaImageNote").textContent="VK не передал изображение старой капчи или вернул неподдерживаемый адрес.";
+    }
     $("captchaStatus").textContent="Задача приостановлена. После верного ответа копирование продолжится автоматически.";
     overlay.hidden=false;
   }
@@ -264,16 +328,28 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   $("reopenCaptcha").onclick=()=>setCaptchaDialog(activeJob);
   $("submitCaptcha").onclick=async()=>{
     if(!activeJob||activeJob.status!=="captcha_required")return;
-    const answer=$("captchaAnswer").value.trim();
-    if(!answer){$("captchaStatus").textContent="Сначала введи ответ с изображения.";return}
-    $("submitCaptcha").disabled=true;$("captchaStatus").textContent="Проверяем ответ через VK…";
+    $("submitCaptcha").disabled=true;
+    $("captchaStatus").textContent="Проверяем ответ через VK…";
     try{
-      await jobRequest({action:"captcha_submit",job_id:activeJob.job_id,job_key:activeJob.job_key,captcha_key:answer});
-      $("captchaAnswer").value="";$("captchaOverlay").hidden=true;
-      activeJob={...activeJob,status:"queued",captcha_sid:null,captcha_img:null,error:null};saveActiveJob();setCaptchaDialog(activeJob);
+      let payload;
+      if(activeJob.captcha_redirect_uri){
+        if(!vkCaptchaWidget)throw new Error("Виджет VK ещё загружается. Подожди несколько секунд и повтори.");
+        const successToken=await vkCaptchaWidget.execute();
+        if(typeof successToken!=="string"||!successToken.trim())throw new Error("VK пока не выдал токен успешной проверки.");
+        payload={action:"captcha_submit",job_id:activeJob.job_id,job_key:activeJob.job_key,success_token:successToken};
+      }else{
+        const answer=$("captchaAnswer").value.trim();
+        if(!answer)throw new Error("Сначала введи ответ с изображения.");
+        payload={action:"captcha_submit",job_id:activeJob.job_id,job_key:activeJob.job_key,captcha_key:answer};
+      }
+      await jobRequest(payload);
+      $("captchaAnswer").value="";
+      $("captchaOverlay").hidden=true;
+      activeJob={...activeJob,status:"queued",captcha_sid:null,captcha_img:null,captcha_redirect_uri:null,error:null};
+      saveActiveJob();setCaptchaDialog(activeJob);
       show("copyStatus","Проверка принята. Продолжаем копирование с остановленной фотографии…","good");
       pollActiveJob();
-    }catch(e){$("captchaStatus").textContent="VK не принял ответ: "+e.message+". Проверь символы и попробуй снова."}
+    }catch(e){$("captchaStatus").textContent="VK не принял проверку: "+(e?.message||String(e))+". Попробуй ещё раз."}
     finally{$("submitCaptcha").disabled=false}
   };
   function showJob(job){
