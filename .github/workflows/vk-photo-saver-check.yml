@@ -6,7 +6,7 @@ on:
       - "vk-account-preview/**"
       - "vk-photo-saver/**"
       - "vk-photo-publisher/**"
-      - ".github/workflows/vk-cabinet-check.yml"
+      - ".github/workflows/vk-photo-saver-check.yml"
   push:
     branches:
       - main
@@ -14,7 +14,7 @@ on:
       - "vk-account-preview/**"
       - "vk-photo-saver/**"
       - "vk-photo-publisher/**"
-      - ".github/workflows/vk-cabinet-check.yml"
+      - ".github/workflows/vk-photo-saver-check.yml"
 
 jobs:
   validate:
