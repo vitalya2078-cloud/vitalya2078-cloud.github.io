@@ -20,7 +20,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 .page-tabs{position:sticky;top:8px;z-index:20;display:flex;align-items:center;gap:6px;padding:5px;margin:14px 0 16px;background:#111a27;border:1px solid #35445a;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff08}
 .page-tab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:10px;background:transparent;color:#aebbd0;font-size:14px;font-weight:700;transition:background .18s,color .18s,box-shadow .18s}
 .page-tab.active{background:linear-gradient(135deg,#3478dc,#5368d8);color:#fff;box-shadow:0 3px 12px #245fc455}
-.page-panel[hidden]{display:none!important}
+.page-panel[hidden],.workspace-common[hidden]{display:none!important}
 .page-hint{margin:-4px 2px 12px;font-size:12px;color:#8f9db2}
 @media(max-width:420px){.page-tab{font-size:13px;padding:10px 6px;gap:6px}.page-tab .tab-icon{font-size:15px}}
 .progress{height:9px;background:#0e1520;border-radius:20px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:#4b91f0;transition:width .2s}
@@ -33,7 +33,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <button class="page-tab" id="tabPublish" type="button" role="tab" aria-selected="false" aria-controls="pagePublish" data-page="publish"><span class="tab-icon">🚀</span><span>Публикация</span></button>
 </nav>
 <p>Переноси фотографии в сохранённые или публикуй их в сообществе.</p>
-<section class="card">
+<section class="card workspace-common" id="connectionCard">
 <h2>Подключение</h2>
 <input id="backend" type="hidden" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver">
 <label for="token">Ссылка авторизации или токен VK</label>
@@ -42,7 +42,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <p class="small">Войди в VK и вставь сюда ссылку из адресной строки.</p>
 <div id="auth" class="status">Подключи аккаунт VK.</div>
 </section>
-<section class="card">
+<section class="card workspace-common" id="sourceCard">
 <h2>Источник фотографий</h2>
 <div class="actions mode-switch">
 <button type="button" class="mode active" data-mode="albums">Выбрать альбом</button>
@@ -116,6 +116,40 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   }
   document.querySelectorAll(".page-tab").forEach(button=>button.addEventListener("click",()=>switchPage(button.dataset.page)));
   let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
+  let activeWorkspace="copy";
+  const workspaceStates={copy:null,publish:null};
+  const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","parallel","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
+  const workspaceStatuses=["auth","albumStatus","copyStatus","publishGroupStatus","publishPreview","publishStatus"];
+  function captureWorkspace(){
+    const fields={};for(const id of workspaceFields){const el=$(id);if(!el)continue;fields[id]={value:el.value,disabled:el.disabled,html:id==="albumSelect"?el.innerHTML:undefined};}
+    const statuses={};for(const id of workspaceStatuses){const el=$(id);if(el)statuses[id]={text:el.textContent,className:el.className};}
+    return {token,user,owner,albumId,sourceMode,stopped,busy,scannedPhotos,scanStats,activeJob,activeScan,activePublish,publishGroupVerified,fields,statuses,
+      modes:[...document.querySelectorAll(".mode")].map(b=>({mode:b.dataset.mode,active:b.classList.contains("active")})),
+      modeVisibility:["modeAlbums","modeLink","modeWall"].map(id=>[id,$(id).hidden]),
+      bar:$("bar").style.width,publishBar:$("publishBar").style.width};
+  }
+  function restoreWorkspace(s){
+    token=s.token||"";user=s.user||null;owner=s.owner||0;albumId=s.albumId||0;sourceMode=s.sourceMode||"albums";stopped=!!s.stopped;busy=!!s.busy;
+    scannedPhotos=s.scannedPhotos||null;scanStats=s.scanStats||null;activeJob=s.activeJob||null;activeScan=s.activeScan||null;activePublish=s.activePublish||null;publishGroupVerified=!!s.publishGroupVerified;
+    for(const [id,v] of Object.entries(s.fields||{})){const el=$(id);if(!el)continue;if(v.html!==undefined)el.innerHTML=v.html;el.value=v.value??"";if(id!=="albumSelect")el.disabled=!!v.disabled;}
+    for(const [id,v] of Object.entries(s.statuses||{})){const el=$(id);if(el){el.textContent=v.text;el.className=v.className;}}
+    for(const m of s.modes||[]){const b=document.querySelector('.mode[data-mode="'+m.mode+'"]');if(b){b.classList.toggle("active",m.active);b.classList.toggle("secondary",!m.active);}}
+    for(const [id,hidden] of s.modeVisibility||[])$(id).hidden=hidden;
+    $("bar").style.width=s.bar||"0%";$("publishBar").style.width=s.publishBar||"0%";
+  }
+  function switchPage(page){
+    if(page===activeWorkspace)return;
+    workspaceStates[activeWorkspace]=captureWorkspace();
+    activeWorkspace=page;
+    if(!workspaceStates[page])workspaceStates[page]=page==="copy"?null:{token:"",user:null,owner:0,albumId:0,sourceMode:"albums",scannedPhotos:null,scanStats:null,activeJob:null,activeScan:null,activePublish:null,publishGroupVerified:false,fields:{token:{value:""},community:{value:"-222126353"},albumLink:{value:""},wallLink:{value:""},wallPostId:{value:""},albumSelect:{value:"",html:'<option value="">Сначала загрузи альбомы</option>'},parallel:{value:"3"},publishGroup:{value:"244644436"},photosPerPost:{value:"3"},publishInterval:{value:"1800"},publishMessage:{value:""},publishRepeat:{value:"none"}},statuses:{auth:{text:"Подключи аккаунт VK.",className:"status"},albumStatus:{text:"Выбери способ получения фотографий.",className:"status"},copyStatus:{text:"Ожидает запуска.",className:"status"},publishGroupStatus:{text:"Сначала проверь доступ к сообществу.",className:"status"},publishPreview:{text:"Найди фотографии для публикации.",className:"status"},publishStatus:{text:"Настрой публикацию.",className:"status"}}};
+    if(workspaceStates[page])restoreWorkspace(workspaceStates[page]);
+    $("connectionCard").hidden=page!=="copy";$("sourceCard").hidden=page!=="copy";
+    $("pageCopy").hidden=page!=="copy";$("pagePublish").hidden=page!=="publish";
+    $("tabCopy").classList.toggle("active",page==="copy");$("tabPublish").classList.toggle("active",page==="publish");
+    $("tabCopy").setAttribute("aria-selected",String(page==="copy"));$("tabPublish").setAttribute("aria-selected",String(page==="publish"));
+    setReady();updatePublishPreview();
+    if(user){if(page==="copy"){if(activeScan&&["queued","running"].includes(activeScan.status))pollActiveScan();if(activeJob&&isJobActive(activeJob.status))pollActiveJob();}else if(activePublish&&isPublishActive(activePublish.status))pollPublish();}
+  }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function show(id, msg, kind="") { $(id).textContent=msg; $(id).className="status "+kind; }
   function extractToken(input) {
@@ -156,10 +190,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     $("start").disabled=isJobActive(job.status)||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
   }
   async function pollActiveJob(){
-    if(pollingJob||!activeJob)return;
+    if(activeWorkspace!=="copy"||pollingJob||!activeJob)return;
     pollingJob=true;
     try{
-      while(activeJob&&isJobActive(activeJob.status)){
+      while(activeWorkspace==="copy"&&activeJob&&isJobActive(activeJob.status)){
         const result=await jobRequest({action:"job_status",job_id:activeJob.job_id,job_key:activeJob.job_key});
         activeJob={...activeJob,...result.job};saveActiveJob();showJob(activeJob);
         if(!isJobActive(activeJob.status))break;
@@ -290,10 +324,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
   const scanStorageKey=()=>user?"vkPhotoSaverActiveScan_"+user.id:"";
   function saveActiveScan(){if(!user||!activeScan)return;try{localStorage.setItem(scanStorageKey(),JSON.stringify(activeScan))}catch(_){}}
   async function pollActiveScan(){
-    if(pollingScan||!activeScan)return;
+    if(activeWorkspace!=="copy"||pollingScan||!activeScan)return;
     pollingScan=true;
     try{
-      while(activeScan&&["queued","running"].includes(activeScan.status)){
+      while(activeWorkspace==="copy"&&activeScan&&["queued","running"].includes(activeScan.status)){
         const result=await jobRequest({action:"scan_status",scan_id:activeScan.scan_id,scan_key:activeScan.scan_key});
         activeScan={...activeScan,...result.scan};saveActiveScan();
         const total=Number(activeScan.total_items)||0,processed=Number(activeScan.processed_items)||0;
@@ -432,10 +466,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     updatePublishPreview();
   }
   async function pollPublish(){
-    if(pollingPublish||!activePublish)return;
+    if(activeWorkspace!=="publish"||pollingPublish||!activePublish)return;
     pollingPublish=true;
     try{
-      while(activePublish&&isPublishActive(activePublish.status)){
+      while(activeWorkspace==="publish"&&activePublish&&isPublishActive(activePublish.status)){
         const d=await jobRequest({action:"publish_status",job_id:activePublish.job_id,job_key:activePublish.job_key});
         activePublish={...activePublish,...d.publish};saveActivePublish();showPublish(activePublish);
         if(!isPublishActive(activePublish.status))break;
