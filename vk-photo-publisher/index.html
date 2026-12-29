@@ -40,7 +40,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
 <input id="backend" type="hidden" value="https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver">
 <label for="token">Ссылка авторизации или токен VK</label>
 <input id="token" type="password" autocomplete="off" placeholder="Вставь ссылку или токен VK">
-<div class="actions"><button id="getToken" class="secondary" type="button">Получить токен VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
+<div class="actions"><button id="getToken" class="secondary" type="button">Переавторизовать VK</button><button id="check">Проверить токен</button><button id="clear" class="secondary">Очистить</button></div>
 <p class="small">Войди в VK и вставь сюда ссылку из адресной строки.</p>
 <div id="auth" class="status">Подключи аккаунт VK.</div>
 </section>
@@ -322,15 +322,16 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     el.append(document.createTextNode(prefix+" "),line,document.createTextNode(suffix));
   }
   $("getToken").onclick=()=>{
+    token="";user=null;$("token").value="";setReady();
     const url="https://oauth.vk.com/authorize?client_id=5791134&scope=1073737727&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&display=page&response_type=token&revoke=1";
     window.open(url,"_blank","noopener,noreferrer");
-    show("auth","Открыта авторизация VK. После подтверждения скопируй только значение access_token из адресной строки и вставь его в поле токена.");
+    show("auth","Запрошена повторная авторизация VK. После подтверждения скопируй ссылку из адресной строки и вставь её в поле.");
   };
   $("check").onclick=async()=>{
     token=extractToken($("token").value);user=null;setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
     busy=true;setReady();$("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
-    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");let permissionText="";try{const permissions=await call("account.getAppPermissions");const mask=Number(permissions.response)||0;permissionText="\nПрава приложения: "+mask+"; доступ к photos: "+((mask&4)===4?"выдан":"НЕ выдан")+".";}catch(e){permissionText="\nНе удалось проверить выданные права приложения: "+e.message;}show("auth","Подключение выполнено.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+")."+permissionText,"good");setReady();if(activeWorkspace==="copy"){restoreActiveScan();restoreActiveJob()}else{restoreActivePublish()}}
+    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");let permissionText="";try{const permissions=await call("account.getAppPermissions");const mask=Number(permissions.response)||0;permissionText="\nПрава приложения: "+mask+".";}catch(e){permissionText="\nНе удалось проверить выданные права приложения: "+e.message;}show("auth","Подключение выполнено.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+")."+permissionText,"good");setReady();if(activeWorkspace==="copy"){restoreActiveScan();restoreActiveJob()}else{restoreActivePublish()}}
     catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
     finally{busy=false;$("check").disabled=false;setReady()}
   };
