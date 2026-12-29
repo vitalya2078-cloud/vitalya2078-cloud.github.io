@@ -25,6 +25,9 @@
   if($("profileId"))$("profileId").textContent=id;
   if($("profileAvatar"))$("profileAvatar").textContent=currentUser?(currentUser.first_name||"V").slice(0,1)+(currentUser.last_name||"K").slice(0,1):"VK";
   if($("profileState"))$("profileState").textContent=connected?"Активен":"Не подключён";
+  if($("sidebarUserName"))$("sidebarUserName").textContent=connected?name:"Гость";
+  if($("sidebarUserState"))$("sidebarUserState").textContent=connected?"VK подключён":"VK не подключён";
+  if($("sidebarUserAvatar"))$("sidebarUserAvatar").textContent=connected?(currentUser.first_name||"V").slice(0,1)+(currentUser.last_name||"K").slice(0,1):"VK";
  }
  function sendToFrame(frame,type,token){
   try{if(frame.contentWindow)frame.contentWindow.postMessage({type,token},window.location.origin)}catch(_){}
