@@ -1,29 +1,95 @@
-name: VK Photo Saver validation
+name: VK Photo Saver cabinet validation
+
 on:
   pull_request:
     paths:
+      - "vk-account-preview/**"
       - "vk-photo-saver/**"
-      - ".github/workflows/vk-photo-saver-check.yml"
+      - "vk-photo-publisher/**"
+      - ".github/workflows/vk-cabinet-check.yml"
   push:
     branches:
-      - "feature/vk-photo-saver"
+      - main
     paths:
+      - "vk-account-preview/**"
       - "vk-photo-saver/**"
-      - ".github/workflows/vk-photo-saver-check.yml"
+      - "vk-photo-publisher/**"
+      - ".github/workflows/vk-cabinet-check.yml"
+
 jobs:
-  syntax:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check embedded JavaScript syntax
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate HTML structure and integration contracts
         run: |
           python3 - <<'PY'
+          from html.parser import HTMLParser
           from pathlib import Path
           import re
-          page = Path("vk-photo-saver/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script>(.*?)</script>", page, flags=re.S)
-          if not scripts:
-              raise SystemExit("No inline script found")
-          Path("/tmp/vk-photo-saver.js").write_text("\n".join(scripts), encoding="utf-8")
+
+          pages = {
+              "vk-account-preview/index.html": [
+                  "vkLoginBtn", "vkLogoutBtn", "copyWorkspaceFrame",
+                  "publisherWorkspaceFrame", "page-copy", "page-publish"
+              ],
+              "vk-photo-saver/index.html": [
+                  "token", "check", "scan", "start", "copyStatus"
+              ],
+              "vk-photo-publisher/index.html": [
+                  "token", "check", "scanPublish", "startPublish",
+                  "pausePublish", "resumePublish", "stopPublish"
+              ],
+          }
+
+          class IdParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+                  self.scripts = 0
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if "id" in attrs:
+                      self.ids.append(attrs["id"])
+                  if tag == "script" and "src" not in attrs:
+                      self.scripts += 1
+
+          for filename, required in pages.items():
+              path = Path(filename)
+              source = path.read_text(encoding="utf-8")
+              parser = IdParser()
+              parser.feed(source)
+              duplicates = sorted({x for x in parser.ids if parser.ids.count(x) > 1})
+              if duplicates:
+                  raise SystemExit(f"{filename}: duplicate IDs: {duplicates}")
+              missing = [x for x in required if x not in parser.ids]
+              if missing:
+                  raise SystemExit(f"{filename}: missing required IDs: {missing}")
+              if parser.scripts == 0:
+                  raise SystemExit(f"{filename}: no inline JavaScript found")
+              scripts = re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>", source, re.S | re.I)
+              for index, script in enumerate(scripts):
+                  out = Path(f"/tmp/{path.parent.name}-{index}.js")
+                  out.write_text(script, encoding="utf-8")
+                  print(f"Checked inline script: {filename} #{index}")
+
+          session = Path("vk-account-preview/vk-session.js").read_text(encoding="utf-8")
+          if "sessionStorage.setItem(TOKEN_KEY,token)" not in session:
+              raise SystemExit("VK session token must be stored in sessionStorage")
+          if "localStorage" in session:
+              raise SystemExit("VK access token must not be stored in localStorage")
+          for filename in ("vk-photo-saver/index.html", "vk-photo-publisher/index.html"):
+              source = Path(filename).read_text(encoding="utf-8")
+              for contract in ('"VK_SESSION_SET"', '"VK_SESSION_CLEAR"', '"VK_THEME_SET"'):
+                  if contract not in source:
+                      raise SystemExit(f"{filename}: missing bridge contract {contract}")
+          print("HTML IDs and VK session bridge contracts: OK")
           PY
-          node --check /tmp/vk-photo-saver.js
+      - name: Check JavaScript syntax
+        run: |
+          for file in /tmp/vk-account-preview-*.js /tmp/vk-photo-saver-*.js /tmp/vk-photo-publisher-*.js vk-account-preview/vk-session.js vk-account-preview/vk-auth-config.js; do
+            [ -f "$file" ] && node --check "$file"
+          done
