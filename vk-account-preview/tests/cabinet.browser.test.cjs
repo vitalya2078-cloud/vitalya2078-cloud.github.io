@@ -23,26 +23,20 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator("#vkReturnUrl").inputValue(), "", "pasted URL is cleared after import attempt");
     await page.locator("#vkCancelImport").click();
 
-    let oauthUrl = "";
-    await page.evaluate(() => {
-      window.__oauthPopup = null;
-      window.open = (url) => {
-        window.__oauthPopup = { url, closed: false, close() { this.closed = true; } };
-        return window.__oauthPopup;
-      };
+    await page.route("https://borubfgvjhntepnijxxo.supabase.co/functions/v1/vk-photo-saver", async route => {
+      const body = route.request().postDataJSON();
+      assert.equal(body.method, "users.get");
+      assert.equal(body.access_token, "vk-test-token-123");
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ response: [{ id: 12345, first_name: "Test", last_name: "User" }] }) });
     });
     await page.locator("#vkLoginBtn").click();
-    oauthUrl = await page.evaluate(() => window.__oauthPopup?.url || "");
-    const authUrl = new URL(oauthUrl);
-    assert.equal(authUrl.origin, "https://oauth.vk.ru", "login must use VK API OAuth, not VK ID profile OAuth");
-    assert.equal(authUrl.pathname, "/authorize");
-    assert.equal(authUrl.searchParams.get("client_id"), "5791134");
-    assert.equal(authUrl.searchParams.get("scope"), "1073737727");
-    assert.equal(authUrl.searchParams.get("redirect_uri"), await page.evaluate(() => window.VK_PHOTO_SAVER_AUTH.redirectUri));
-    assert.equal(authUrl.searchParams.get("response_type"), "token");
-    assert.ok(authUrl.searchParams.get("state"), "OAuth state must be generated");
-    assert.match(await page.locator("#vkSessionStatus").textContent(), /Ожидаем подтверждение VK/);
-
+    assert.equal(await page.locator("#manualAuthPanel").isVisible(), true);
+    await page.locator("#vkReturnUrl").fill("vk-test-token-123");
+    await page.locator("#vkImportUrl").click();
+    await page.waitForFunction(() => document.querySelector("#vkSessionStatus")?.textContent === "VK подключён");
+    assert.equal(await page.locator("#vkLogoutBtn").isVisible(), true);
+    assert.equal(await page.locator("#manualAuthPanel").isVisible(), false);
+    assert.deepEqual(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.includes("sessionToken"))), ["vkPhotoSaver.sessionToken"]);
     await page.screenshot({ path: "/tmp/vk-cabinet-home.png", fullPage: true });
 
     await page.locator('[data-page="copy"]').first().click();
