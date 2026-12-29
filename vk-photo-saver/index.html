@@ -215,6 +215,23 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   function saveActiveJob(){if(!user||!activeJob)return;try{localStorage.setItem(jobStorageKey(),JSON.stringify(activeJob))}catch(_){}}
   function isJobActive(s){return ["queued","running","cancel_requested","captcha_required"].includes(s)}
   function shouldPollJob(s){return ["queued","running","cancel_requested"].includes(s)}
+  async function loadCaptchaImage(imageUrl){
+    const img=$("captchaImage"),note=$("captchaImageNote");
+    if(img.dataset.sourceUrl===imageUrl&&img.dataset.loaded==="1")return;
+    img.dataset.sourceUrl=imageUrl;img.dataset.loaded="0";img.hidden=false;
+    note.hidden=false;note.textContent="Получаем изображение капчи с сервера VK…";
+    try{
+      const data=await jobRequest({action:"captcha_image",image_url:imageUrl});
+      if(img.dataset.sourceUrl!==imageUrl)return;
+      if(!data.image_data||!/^data:image\\/(?:jpeg|png|gif|webp);base64,/i.test(data.image_data))throw new Error("Сервер не вернул поддерживаемое изображение.");
+      img.onload=()=>{img.dataset.loaded="1";note.hidden=true};
+      img.onerror=()=>{img.hidden=true;note.hidden=false;note.textContent="VK передал файл, но браузер не смог отобразить изображение. Закрой окно и открой капчу повторно."};
+      img.src=data.image_data;
+    }catch(e){
+      if(img.dataset.sourceUrl!==imageUrl)return;
+      img.hidden=true;note.hidden=false;note.textContent="Не удалось загрузить изображение капчи: "+e.message;
+    }
+  }
   function setCaptchaDialog(job){
     const overlay=$("captchaOverlay");
     const reopen=$("reopenCaptcha");
@@ -223,10 +240,8 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     const raw=String(job.captcha_img||"");
     let safeUrl="";
     try{const u=new URL(raw);const h=u.hostname.toLowerCase();if(u.protocol==="https:"&&(h==="vk.com"||h.endsWith(".vk.com")||h==="vk.ru"||h.endsWith(".vk.ru")))safeUrl=u.href}catch(_){}
-    $("captchaImage").hidden=!safeUrl;
-    $("captchaImageNote").hidden=!!safeUrl;
-    if(safeUrl){$("captchaImage").src=safeUrl;$("captchaImageNote").textContent=""}
-    else $("captchaImageNote").textContent="VK не передал изображение капчи или вернул неподдерживаемый адрес. Открой проверку в официальном VK и обнови авторизацию.";
+    if(safeUrl)loadCaptchaImage(safeUrl);
+    else{$("captchaImage").hidden=true;$("captchaImageNote").hidden=false;$("captchaImageNote").textContent="VK не передал изображение капчи или вернул неподдерживаемый адрес."}
     $("captchaStatus").textContent="Задача приостановлена. После верного ответа копирование продолжится автоматически.";
     overlay.hidden=false;
   }
