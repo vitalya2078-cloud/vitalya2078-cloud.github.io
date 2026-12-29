@@ -93,6 +93,7 @@ jobs:
           for file in /tmp/vk-account-preview-*.js /tmp/vk-photo-saver-*.js /tmp/vk-photo-publisher-*.js vk-account-preview/vk-session.js vk-account-preview/vk-auth-config.js; do
             [ -f "$file" ] && node --check "$file"
           done
+          node --check vk-account-preview/tests/cabinet.browser.test.cjs
       - name: Install browser test dependencies
         run: |
           npm install --no-save --package-lock=false playwright
