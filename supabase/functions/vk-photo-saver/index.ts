@@ -56,7 +56,7 @@ async function runScanWorker() {
     if(scan.source_type==="album") {
       const data=await vkCall("photos.get",{owner_id:scan.owner_id,album_id:scan.album_id,count:1000,offset:nextOffset},scan.token);
       const r=data.response||{}; total=Number(r.count)||0; photos=r.items||[];
-      nextOffset+=photos.length; done=photos.length===0||nextOffset>=Math.min(total,5000)||photos.length<1000;
+      nextOffset+=photos.length; if(photos.length===0&&nextOffset<total) throw new Error("VK returned an empty album page before the reported end (offset "+nextOffset+" of "+total+")."); done=nextOffset>=total;
     } else if(scan.source_type==="post") {
       const data=await vkCall("wall.getById",{posts:String(scan.owner_id)+"_"+String(scan.post_id)},scan.token);
       const post=(data.response||[])[0];
@@ -66,7 +66,7 @@ async function runScanWorker() {
       const data=await vkCall("wall.get",{owner_id:scan.owner_id,count:100,offset:nextOffset,filter:"all"},scan.token);
       const r=data.response||{}; total=Number(r.count)||0; const posts=r.items||[];
       for(const post of posts) for(const a of (post.attachments||[])) if(a.type==="photo"&&a.photo) photos.push(a.photo);
-      nextOffset+=posts.length; done=posts.length===0||nextOffset>=total||posts.length<100;
+      nextOffset+=posts.length; if(posts.length===0&&nextOffset<total) throw new Error("VK returned an empty wall page before the reported end (offset "+nextOffset+" of "+total+")."); done=nextOffset>=total;
     }
     const clean=photos.map(p=>({owner_id:Number(p.owner_id??scan.owner_id),id:Number(p.id),access_key:p.access_key||null}))
       .filter(p=>Number.isSafeInteger(p.owner_id)&&Number.isSafeInteger(p.id)&&p.id>0);
