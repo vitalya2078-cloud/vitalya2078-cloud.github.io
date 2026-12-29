@@ -7,6 +7,7 @@
  const frames=["copyWorkspaceFrame","publisherWorkspaceFrame"].map(id=>document.getElementById(id)).filter(Boolean);
  const $=id=>document.getElementById(id);
  let currentUser=null;
+ let popup=null;
  let validationRun=0;
 
  function userIdText(id){return String(id)}
@@ -195,26 +196,20 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
   }
  }
  function startLogin(){
-  if(!config.clientId||!config.redirectUri){window.notify?.("Не настроены параметры VK ID.");return}
-  if(!window.VKIDSDK?.Config||!window.VKIDSDK?.Auth){window.notify?.("Не загрузилась библиотека VK ID. Обнови страницу и попробуй ещё раз.");return}
-  const randomBytes=length=>{const bytes=new Uint8Array(length);crypto.getRandomValues(bytes);return bytes};
-  const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
-  const verifier=base64url(randomBytes(64));
-  const state=base64url(randomBytes(32));
+  if(!config.clientId||!config.redirectUri||!config.scope){window.notify?.("Не настроены параметры VK OAuth.");return}
+  const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+  const state=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
   sessionStorage.setItem(STATE_KEY,state);
-  sessionStorage.setItem("vkPhotoSaver.pkceVerifier",verifier);
-  try{
-   window.VKIDSDK.Config.init({app:Number(config.clientId),redirectUrl:config.redirectUri,state,codeVerifier:verifier});
-   setStatus("Переходим к безопасной авторизации VK ID…",false);
-   Promise.resolve(window.VKIDSDK.Auth.login()).catch(error=>{
-    sessionStorage.removeItem(STATE_KEY);sessionStorage.removeItem("vkPhotoSaver.pkceVerifier");
-    setStatus("Не удалось открыть VK ID",false);
-    window.notify?.(error?.message||"Ошибка запуска авторизации VK ID.");
-   });
-  }catch(error){
-   sessionStorage.removeItem(STATE_KEY);sessionStorage.removeItem("vkPhotoSaver.pkceVerifier");
-   window.notify?.(error?.message||"Не удалось запустить VK ID.");
-  }
+  const url=new URL("https://oauth.vk.ru/authorize");
+  url.searchParams.set("client_id",config.clientId);
+  url.searchParams.set("scope",config.scope);
+  url.searchParams.set("redirect_uri",config.redirectUri);
+  url.searchParams.set("display","popup");
+  url.searchParams.set("response_type","token");
+  url.searchParams.set("state",state);
+  popup=window.open(url.toString(),"vkPhotoSaverOAuth","popup=yes,width=620,height=760,resizable=yes,scrollbars=yes");
+  if(!popup){sessionStorage.removeItem(STATE_KEY);window.notify?.("Браузер заблокировал окно входа. Разреши всплывающие окна для сайта.");return}
+  setStatus("Ожидаем подтверждение VK…",false);
  }
  function finishLogout(){
   ++validationRun;
@@ -232,6 +227,7 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
   if(!expected||event.data.state!==expected||typeof event.data.token!=="string"||!event.data.token){
    window.notify?.("Не удалось подтвердить ответ VK. Повтори вход.");return;
   }
+  if(popup&&!popup.closed)popup.close();
   acceptToken(event.data.token);
  });
  $("vkLoginBtn")?.addEventListener("click",startLogin);
