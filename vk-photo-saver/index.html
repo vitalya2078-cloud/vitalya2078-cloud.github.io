@@ -292,6 +292,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
       $("captchaAnswer").hidden=true;
       $("vkCaptchaWidget").hidden=false;
       if(!isValidVkCaptchaRedirect(redirect)){
+        resetVkCaptchaWidget();$("vkCaptchaWidget").hidden=true;
         $("captchaImageNote").hidden=false;
         $("captchaImageNote").textContent="VK передал некорректную ссылку проверки. Не открывай её вручную; обнови состояние задачи.";
         $("captchaStatus").textContent="Не удалось проверить адрес CAPTCHA VK.";
@@ -348,7 +349,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
       saveActiveJob();setCaptchaDialog(activeJob);
       show("copyStatus","Проверка принята. Продолжаем копирование с остановленной фотографии…","good");
       pollActiveJob();
-    }catch(e){$("captchaStatus").textContent="VK не принял проверку: "+e.message+". Попробуй ещё раз."}
+    }catch(e){$("captchaStatus").textContent="VK не принял проверку: "+(e?.message||String(e))+". Попробуй ещё раз."}
     finally{$("submitCaptcha").disabled=false}
   };
   function showJob(job){
