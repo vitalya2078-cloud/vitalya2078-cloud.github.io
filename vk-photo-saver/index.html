@@ -28,6 +28,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 .progress{height:9px;background:#0e1520;border-radius:20px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:#4b91f0;transition:width .2s}
 body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decoration:none}
 .safe-mode{padding:10px 12px;border:1px solid #365b55;background:#142b2b;border-radius:10px}
+.copy-mode-panel{padding:10px 12px;border:1px solid #365b55;background:#142b2b;border-radius:10px;margin:12px 0}.copy-mode-panel label{margin-top:0}.copy-mode-panel p{margin:8px 0 0}
 .modal-backdrop{position:fixed;inset:0;z-index:1000;background:#050a12dd;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal-backdrop[hidden]{display:none!important}.captcha-card{width:min(100%,440px);max-height:90vh;overflow:auto;box-shadow:0 20px 70px #0009}
 .captcha-image{display:block;width:auto;max-width:100%;max-height:220px;min-height:70px;object-fit:contain;margin:14px auto;padding:8px;background:#fff;border-radius:10px}
@@ -88,7 +89,14 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 <section class="card">
 <h2>Копирование фотографий</h2>
 <p class="small">Сначала найди фотографии, затем запусти копирование.</p>
-<p class="small safe-mode">🛡️ Безопасный режим</p>
+<div class="copy-mode-panel">
+<label for="copyMode">Режим копирования</label>
+<select id="copyMode">
+<option value="safe">🛡️ Безопасный — стандартная скорость</option>
+<option value="night">🌙 Ночной — 1 фото раз в 5 секунд</option>
+</select>
+<p class="small" id="copyModeHint">Безопасный режим использует стандартную обработку очереди.</p>
+</div>
 <div class="actions"><button id="scan" disabled>Найти фотографии</button><button id="start" disabled>Скопировать фотографии</button><button id="stop" class="danger" disabled>Остановить</button><button id="reopenCaptcha" class="secondary" type="button" hidden>Показать капчу</button></div>
 <div class="progress"><i id="bar"></i></div>
 <div id="copyStatus" class="status">Ожидает запуска.</div>
@@ -147,6 +155,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
   function writeSessionToken(value){try{if(value)sessionStorage.setItem(SESSION_TOKEN_KEY,value);else sessionStorage.removeItem(SESSION_TOKEN_KEY)}catch(_){}}
   let token = readSessionToken(), user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
   let vkCaptchaWidget=null, vkCaptchaWidgetLink="", captchaAutoRefreshJobId="";
+  let copyMode=localStorage.getItem("vkPhotoSaverCopyMode")==="night"?"night":"safe";
   let activeWorkspace="copy";
   const workspaceStates={copy:null,publish:null};
   const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
@@ -188,6 +197,18 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     if(user){if(activeScan&&["queued","running"].includes(activeScan.status))pollActiveScan();if(page==="copy"&&activeJob&&isJobActive(activeJob.status))pollActiveJob();if(page==="publish"&&activePublish&&isPublishActive(activePublish.status))pollPublish();}
   }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function applyCopyMode(){
+    const select=$("copyMode");if(!select)return;
+    select.value=copyMode;
+    $("copyModeHint").textContent=copyMode==="night"
+      ?"Ночной режим: одна фотография за раз, не чаще одной каждые 5 секунд. При CAPTCHA очередь остановится до прохождения проверки."
+      :"Безопасный режим: стандартная скорость обработки очереди.";
+  }
+  $("copyMode").addEventListener("change",()=>{
+    copyMode=$("copyMode").value==="night"?"night":"safe";
+    localStorage.setItem("vkPhotoSaverCopyMode",copyMode);applyCopyMode();
+  });
+  applyCopyMode();
   document.querySelectorAll(".page-tab").forEach(button=>button.addEventListener("click",()=>switchPage(button.dataset.page)));
   $("copySetup").appendChild($("connectionCard"));
   $("copySetup").appendChild($("sourceCard"));
@@ -666,9 +687,9 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     try{
       show("copyStatus","Передаём задачу серверу…\nПосле подтверждения сервер продолжит копирование, даже если закрыть браузер.");
       const unique=new Map();for(const p of scannedPhotos){const item={owner_id:Number(p.owner_id??owner),id:Number(p.id),access_key:p.access_key||null};unique.set(item.owner_id+"_"+item.id,item)}const photos=[...unique.values()];
-      const result=await jobRequest({action:"create_job",access_token:token,vk_user_id:Number(user.id),parallel:1,photos});
+      const result=await jobRequest({action:"create_job",access_token:token,vk_user_id:Number(user.id),parallel:copyMode==="night"?1:3,photos});
       if(!result.job?.job_id||!result.job?.job_key)throw new Error("Сервер не вернул идентификатор фоновой задачи.");
-      activeJob={...result.job,status:result.job.already_copied>=result.job.total?"completed":"queued",processed:Number(result.job.already_copied)||0,copied:0,failed:0,parallel:1};
+      activeJob={...result.job,status:result.job.already_copied>=result.job.total?"completed":"queued",processed:Number(result.job.already_copied)||0,copied:0,failed:0,parallel:copyMode==="night"?1:3,copy_mode:copyMode};
       saveActiveJob();showJob(activeJob);pollActiveJob();
     }catch(e){show("copyStatus","Не удалось передать задачу серверу: "+e.message,"bad")}
     finally{busy=false;setReady()}
