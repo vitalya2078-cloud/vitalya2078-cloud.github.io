@@ -344,7 +344,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
       await jobRequest(payload);
       $("captchaAnswer").value="";
       $("captchaOverlay").hidden=true;
-      activeJob={...activeJob,status:"queued",captcha_sid:null,captcha_img:null,captcha_redirect_uri:null,captcha_remixstlid:null,error:null};
+      activeJob={...activeJob,status:"queued",captcha_sid:null,captcha_img:null,captcha_redirect_uri:null,error:null};
       saveActiveJob();setCaptchaDialog(activeJob);
       show("copyStatus","Проверка принята. Продолжаем копирование с остановленной фотографии…","good");
       pollActiveJob();
