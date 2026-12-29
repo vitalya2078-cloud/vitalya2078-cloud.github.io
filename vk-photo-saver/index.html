@@ -63,7 +63,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <section class="card">
 <h2>3. Копирование</h2>
 <p class="small">Фотографии копируются по одной. Исходники не удаляются. Повторный запуск может создать дубликаты.</p>
-<div class="actions"><button id="start" disabled>Начать копирование</button><button id="stop" class="danger" disabled>Остановить</button></div>
+<div class="actions"><button id="scan" disabled>Просканировать источник</button><button id="start" disabled>Скопировать найденные фото</button><button id="stop" class="danger" disabled>Остановить</button></div>
 <div class="progress"><i id="bar"></i></div>
 <div id="copyStatus" class="status">Ожидает запуска.</div>
 </section>
@@ -71,7 +71,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false;
+  let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function show(id, msg, kind="") { $(id).textContent=msg; $(id).className="status "+kind; }
   function extractToken(input) {
@@ -102,10 +102,10 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     $("albums").disabled=!user;
     $("parseAlbum").disabled=!user;
     $("parseWall").disabled=!user;
-    $("start").disabled=!user||!owner||(sourceMode!=="wall"&&!albumId);
+    const configured=!!user&&!!owner&&(sourceMode==="wall"||!!albumId);\n    $("scan").disabled=!configured||busy;\n    $("start").disabled=!configured||busy||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
   }
   function selectMode(mode){
-    sourceMode=mode; owner=0; albumId=0;
+    sourceMode=mode; owner=0; albumId=0; scannedPhotos=null;
     $("modeAlbums").hidden=mode!=="albums";
     $("modeLink").hidden=mode!=="link";
     $("modeWall").hidden=mode!=="wall";
@@ -159,56 +159,83 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
       show("albumStatus","Найдено альбомов: "+list.length+".","good");setReady();
     }catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
   };
-  $("albumSelect").onchange=()=>{albumId=Number($("albumSelect").value)||0;setReady();};
+  $("albumSelect").onchange=()=>{albumId=Number($("albumSelect").value)||0;scannedPhotos=null;setReady();};
   $("parseAlbum").onclick=()=>{
     try{
       const parsed=parseAlbumLink($("albumLink").value);
-      owner=parsed.owner;albumId=parsed.albumId==="wall"?"wall":parsed.albumId;
+      owner=parsed.owner;albumId=parsed.albumId==="wall"?"wall":parsed.albumId;scannedPhotos=null;
       show("albumStatus","Ссылка распознана.\nID владельца альбома: "+owner+"\nID альбома: "+albumId+"\nМожно начинать копирование.","good");
       setReady();
-    }catch(e){owner=0;albumId=0;setReady();show("albumStatus",e.message,"bad")}
+    }catch(e){owner=0;albumId=0;scannedPhotos=null;setReady();show("albumStatus",e.message,"bad")}
   };
   $("parseWall").onclick=()=>{
-    try{const parsed=parseWallLink($("wallLink").value);owner=parsed.owner;albumId=0;$("wallPostId").value=String(parsed.postId||"");show("albumStatus","Стена распознана.\nID сообщества: "+owner+(parsed.postId?"\nID записи: "+parsed.postId:"\nБудут проверены публикации стены.") ,"good");setReady();}
+    try{const parsed=parseWallLink($("wallLink").value);owner=parsed.owner;albumId=0;scannedPhotos=null;$("wallPostId").value=String(parsed.postId||"");show("albumStatus","Стена распознана.\nID сообщества: "+owner+(parsed.postId?"\nID записи: "+parsed.postId:"\nБудут проверены публикации стены.") ,"good");setReady();}
     catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
   };
-  $("start").onclick=async()=>{
-    if(busy||!user||!owner||(sourceMode!=="wall"&&!albumId))return;busy=true;stopped=false;$("start").disabled=true;$("stop").disabled=false;$("bar").style.width="0%";
-    let copied=0,failed=0;const photos=[];
+  $("scan").onclick=async()=>{
+    if(busy||!user||!owner||(sourceMode!=="wall"&&!albumId))return;
+    busy=true;stopped=false;scannedPhotos=null;$("bar").style.width="0%";$("scan").disabled=true;$("start").disabled=true;$("stop").disabled=false;
+    const photos=[];let offset=0,total=0;
     try{
-      let offset=0,total=0;
+      show("copyStatus","Сканирование запущено…");
       if(sourceMode==="wall"){
         const postId=Number($("wallPostId").value)||0;
         if(postId){
+          show("copyStatus","Проверяем выбранную запись стены…");
           const d=await call("wall.getById",{posts:owner+"_"+postId});
           const post=(d.response||[])[0];
           for(const a of (post?.attachments||[]))if(a.type==="photo"&&a.photo)photos.push(a.photo);
         }else{
           do{
+            if(stopped)break;
             const d=await call("wall.get",{owner_id:owner,count:100,offset,filter:"all"});
             const r=d.response||{};total=Number(r.count||0);const page=r.items||[];
             for(const post of page)for(const a of (post.attachments||[]))if(a.type==="photo"&&a.photo)photos.push(a.photo);
-            offset+=page.length;show("copyStatus","Проверено публикаций: "+Math.min(offset,total)+" из "+total+"; найдено фото: "+photos.length);
+            offset+=page.length;
+            show("copyStatus","Сканирование стены…\nПроверено публикаций: "+Math.min(offset,total)+" из "+total+"\nНайдено фотографий: "+photos.length);
+            $("bar").style.width=(total?Math.min(100,Math.round(offset/Math.min(total,1000)*100)):0)+"%";
             if(!page.length)break;
           }while(offset<Math.min(total,1000));
         }
       }else{
-        do{const d=await call("photos.get",{owner_id:owner,album_id:albumId,count:1000,offset});const r=d.response||{};total=Number(r.count||0);const page=r.items||[];photos.push(...page);offset+=page.length;show("copyStatus","Получено "+photos.length+" из "+total+" фотографий…");if(!page.length)break}while(offset<total);
+        do{
+          if(stopped)break;
+          const d=await call("photos.get",{owner_id:owner,album_id:albumId==="wall"?0:albumId,count:1000,offset});
+          const r=d.response||{};total=Number(r.count||0);const page=r.items||[];
+          photos.push(...page);offset+=page.length;
+          show("copyStatus","Сканирование альбома…\nНайдено фотографий: "+photos.length+" из "+total);
+          $("bar").style.width=(total?Math.min(100,Math.round(offset/total*100)):0)+"%";
+          if(!page.length)break;
+        }while(offset<total);
       }
-      if(!photos.length)throw new Error(sourceMode==="wall"?"На стене не найдено доступных фотографий.":"В альбоме нет фотографий.");
+      if(stopped)throw new Error("Сканирование остановлено.");
+      scannedPhotos=photos;
+      if(!photos.length)throw new Error("Доступных фотографий не найдено.");
+      show("copyStatus","Сканирование завершено!\nНайдено фотографий: "+photos.length+"\nТеперь можно нажать «Скопировать найденные фото».","good");
+      show("albumStatus","Источник просканирован. Найдено фотографий: "+photos.length+".","good");
+    }catch(e){
+      scannedPhotos=null;show("copyStatus","Сканирование не завершено: "+e.message,"bad");
+    }finally{busy=false;$("stop").disabled=true;setReady()}
+  };
+  $("start").onclick=async()=>{
+    if(busy||!user||!Array.isArray(scannedPhotos)||!scannedPhotos.length)return;
+    busy=true;stopped=false;$("start").disabled=true;$("scan").disabled=true;$("stop").disabled=false;$("bar").style.width="0%";
+    let copied=0,failed=0;const photos=scannedPhotos;
+    try{
       for(let i=0;i<photos.length;i++){
-        if(stopped)break;const p=photos[i],args={owner_id:p.owner_id??owner,photo_id:p.id};if(p.access_key)args.access_key=p.access_key;
+        if(stopped)break;
+        const p=photos[i],args={owner_id:p.owner_id??owner,photo_id:p.id};if(p.access_key)args.access_key=p.access_key;
         try{await call("photos.copy",args);copied++}catch(e){failed++}
         $("bar").style.width=Math.round((i+1)/photos.length*100)+"%";
-        show("copyStatus","Обработано: "+(i+1)+"/"+photos.length+"\nСкопировано: "+copied+"\nОшибок: "+failed+(stopped?"\nОстановлено пользователем.":""));
+        show("copyStatus","Копирование…\nОбработано: "+(i+1)+"/"+photos.length+"\nСкопировано: "+copied+"\nОшибок: "+failed+(stopped?"\nОстановка после текущего запроса…":""));
         await sleep(350);
       }
-      show("copyStatus",(stopped?"Остановлено.":"Готово!")+"\nВсего: "+photos.length+"\nУспешно: "+copied+"\nОшибок: "+failed+"\nПроверь «Сохранённые фотографии» в VK.",copied?"good":"warn");
-    }catch(e){show("copyStatus","Операция прервана: "+e.message+"\nСкопировано: "+copied+"; ошибок: "+failed,"bad")}
+      show("copyStatus",(stopped?"Остановлено.":"Готово!")+"\nВсего найдено: "+photos.length+"\nУспешно скопировано: "+copied+"\nОшибок: "+failed+"\nПроверь «Сохранённые фотографии» в VK.",copied?"good":"warn");
+    }catch(e){show("copyStatus","Копирование прервано: "+e.message+"\nСкопировано: "+copied+"; ошибок: "+failed,"bad")}
     finally{busy=false;$("stop").disabled=true;setReady()}
   };
   $("stop").onclick=()=>{stopped=true;$("stop").disabled=true;show("copyStatus","Остановка после текущего запроса…")};
-  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
+  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
 })();
 </script>
 </body></html>
