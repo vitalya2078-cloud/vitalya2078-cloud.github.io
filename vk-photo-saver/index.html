@@ -33,12 +33,32 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <div id="auth" class="status">Ожидает проверки.</div>
 </section>
 <section class="card">
-<h2>2. Ссылка на альбом сообщества</h2>
-<label for="albumLink">Вставь ссылку на альбом VK</label>
-<input id="albumLink" type="url" inputmode="url" placeholder="https://vk.com/album-222126353_123456789">
-<p class="small">Поддерживается ссылка вида vk.com/album-IDсообщества_IDальбома. Альбом должен быть доступен твоему аккаунту.</p>
+<h2>2. Источник фотографий</h2>
+<div class="actions mode-switch">
+<button type="button" class="mode active" data-mode="albums">Выбрать альбом</button>
+<button type="button" class="mode secondary" data-mode="link">Ссылка на альбом</button>
+<button type="button" class="mode secondary" data-mode="wall">Со стены</button>
+</div>
+<div id="modeAlbums">
+<label for="community">ID сообщества</label>
+<input id="community" inputmode="numeric" value="222126353">
+<div class="actions"><button id="albums" disabled>Загрузить альбомы</button></div>
+<label for="albumSelect">Альбом</label>
+<select id="albumSelect" disabled><option value="">Сначала загрузи альбомы</option></select>
+</div>
+<div id="modeLink" hidden>
+<label for="albumLink">Ссылка на альбом VK</label>
+<input id="albumLink" type="url" inputmode="url" placeholder="https://vk.ru/album-139276860_00">
 <div class="actions"><button id="parseAlbum" disabled>Проверить ссылку</button></div>
-<div id="albumStatus" class="status">Ссылка на альбом не указана.</div>
+</div>
+<div id="modeWall" hidden>
+<label for="wallLink">Ссылка на стену сообщества или запись</label>
+<input id="wallLink" type="url" inputmode="url" placeholder="https://vk.ru/club139276860 или https://vk.ru/wall-139276860_123">
+<input id="wallPostId" type="hidden" value="">
+<p class="small">Будут собраны фотографии из доступных публикаций стены сообщества. Обработка ограничена первыми 1000 публикациями.</p>
+<div class="actions"><button id="parseWall" disabled>Проверить ссылку</button></div>
+</div>
+<div id="albumStatus" class="status">Выбери способ получения фотографий.</div>
 </section>
 <section class="card">
 <h2>3. Копирование</h2>
@@ -51,7 +71,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let token = "", user = null, owner = 0, albumId = 0, stopped = false, busy = false;
+  let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function show(id, msg, kind="") { $(id).textContent=msg; $(id).className="status "+kind; }
   function extractToken(input) {
@@ -73,7 +93,33 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     if(data.error)throw new Error("VK API "+(data.error.error_code??"")+": "+(data.error.error_msg||"ошибка запроса"));
     return data;
   }
-  function setReady(){ $("parseAlbum").disabled=!user; $("start").disabled=!user||!owner||!albumId; }
+  const savedBackend=localStorage.getItem("vkPhotoSaverBackend");
+  if(savedBackend) $("backend").value=savedBackend;
+  $("backend").addEventListener("input",()=>localStorage.setItem("vkPhotoSaverBackend",$("backend").value.trim()));
+  function setReady(){
+    $("albums").disabled=!user;
+    $("parseAlbum").disabled=!user;
+    $("parseWall").disabled=!user;
+    $("start").disabled=!user||!owner||(sourceMode!=="wall"&&!albumId);
+  }
+  function selectMode(mode){
+    sourceMode=mode; owner=0; albumId=0;
+    $("modeAlbums").hidden=mode!=="albums";
+    $("modeLink").hidden=mode!=="link";
+    $("modeWall").hidden=mode!=="wall";
+    document.querySelectorAll(".mode").forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle("active",active);b.classList.toggle("secondary",!active)});
+    show("albumStatus","Режим: "+({albums:"выбор альбома",link:"ссылка на альбом",wall:"стена сообщества"}[mode])+".");
+    setReady();
+  }
+  document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>selectMode(b.dataset.mode)));
+  function communityId(){const n=Number($("community").value.trim());if(!Number.isSafeInteger(n)||!n)throw new Error("Укажи ID сообщества.");return -Math.abs(n);}
+  function parseWallLink(input){
+    const raw=String(input||"").trim(); if(!raw)throw new Error("Вставь ссылку на стену сообщества.");
+    const m=raw.match(/(?:wall|club|public)(-?\d+)(?:_(\d+))?/i);
+    if(!m)throw new Error("Не удалось распознать ссылку. Подойдут vk.ru/club139276860 или vk.ru/wall-139276860_123.");
+    const id=Number(m[1]);if(!Number.isSafeInteger(id)||id===0)throw new Error("Некорректный ID сообщества.");
+    return {owner:id>0?-id:id,postId:m[2]?Number(m[2]):0};
+  }
   function parseAlbumLink(input){
     const raw=String(input||"").trim();
     if(!raw) throw new Error("Вставь ссылку на альбом VK.");
@@ -88,32 +134,66 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     const match=candidate.match(/album(-?\d+)_(\d+)/i) || raw.match(/album(-?\d+)_(\d+)/i);
     if(!match) throw new Error("Не удалось распознать ссылку. Нужен адрес вида vk.com/album-222126353_123456789.");
     const parsedOwner=Number(match[1]), parsedAlbum=Number(match[2]);
-    if(!Number.isSafeInteger(parsedOwner)||!Number.isSafeInteger(parsedAlbum)||parsedOwner===0||parsedAlbum<=0) throw new Error("В ссылке некорректный ID сообщества или альбома.");
+    if(!Number.isSafeInteger(parsedOwner)||!(parsedAlbum==="wall"||(Number.isSafeInteger(parsedAlbum)&&parsedAlbum>0))||parsedOwner===0) throw new Error("В ссылке некорректный ID сообщества или альбома.");
     return {owner:parsedOwner,albumId:parsedAlbum};
   }
   $("check").onclick=async()=>{
-    token=extractToken($("token").value);user=null;items=[];setReady();
+    token=extractToken($("token").value);user=null;setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
     $("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
     try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Авторизация успешна.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").\nJSONP не используется.","good");setReady()}
     catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
     finally{$("check").disabled=false}
   };
+  $("albums").onclick=async()=>{
+    try{
+      owner=communityId(); albumId=0; $("albumSelect").disabled=true;
+      show("albumStatus","Загружаем альбомы…");
+      const data=await call("photos.getAlbums",{owner_id:owner,need_covers:0,count:100});
+      const list=data.response?.items||[]; $("albumSelect").innerHTML="";
+      for(const a of list){const o=document.createElement("option");o.value=a.id;o.textContent=(a.title||"Без названия")+" (ID "+a.id+", фото: "+(a.size??"?")+")";$("albumSelect").append(o);}
+      if(!list.length)throw new Error("Доступные альбомы не найдены.");
+      $("albumSelect").disabled=false; albumId=Number($("albumSelect").value);
+      show("albumStatus","Найдено альбомов: "+list.length+".","good");setReady();
+    }catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
+  };
+  $("albumSelect").onchange=()=>{albumId=Number($("albumSelect").value)||0;setReady();};
   $("parseAlbum").onclick=()=>{
     try{
       const parsed=parseAlbumLink($("albumLink").value);
-      owner=parsed.owner;albumId=parsed.albumId;
+      owner=parsed.owner;albumId=parsed.albumId==="wall"?"wall":parsed.albumId;
       show("albumStatus","Ссылка распознана.\nID владельца альбома: "+owner+"\nID альбома: "+albumId+"\nМожно начинать копирование.","good");
       setReady();
     }catch(e){owner=0;albumId=0;setReady();show("albumStatus",e.message,"bad")}
   };
+  $("parseWall").onclick=()=>{
+    try{const parsed=parseWallLink($("wallLink").value);owner=parsed.owner;albumId=0;$("wallPostId").value=String(parsed.postId||"");show("albumStatus","Стена распознана.\nID сообщества: "+owner+(parsed.postId?"\nID записи: "+parsed.postId:"\nБудут проверены публикации стены.") ,"good");setReady();}
+    catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
+  };
   $("start").onclick=async()=>{
-    if(busy||!user||!$("album").value)return;busy=true;stopped=false;$("start").disabled=true;$("stop").disabled=false;$("bar").style.width="0%";
+    if(busy||!user||!owner||(sourceMode!=="wall"&&!albumId))return;busy=true;stopped=false;$("start").disabled=true;$("stop").disabled=false;$("bar").style.width="0%";
     let copied=0,failed=0;const photos=[];
     try{
       let offset=0,total=0;
-      do{const d=await call("photos.get",{owner_id:owner,album_id:albumId,count:1000,offset});const r=d.response||{};total=Number(r.count||0);const page=r.items||[];photos.push(...page);offset+=page.length;show("copyStatus","Получено "+photos.length+" из "+total+" фотографий…");if(!page.length)break}while(offset<total);
-      if(!photos.length)throw new Error("В альбоме нет фотографий.");
+      if(sourceMode==="wall"){
+        const postId=Number($("wallPostId").value)||0;
+        if(postId){
+          const d=await call("wall.getById",{posts:owner+"_"+postId});
+          const post=(d.response||[])[0];
+          for(const a of (post?.attachments||[]))if(a.type==="photo"&&a.photo)photos.push(a.photo);
+        }else{
+          do{
+            const d=await call("wall.get",{owner_id:owner,count:100,offset,filter:"all"});
+            const r=d.response||{};total=Number(r.count||0);const page=r.items||[];
+            for(const post of page)for(const a of (post.attachments||[]))if(a.type==="photo"&&a.photo)photos.push(a.photo);
+            offset+=page.length;show("copyStatus","Проверено публикаций: "+Math.min(offset,total)+" из "+total+"; найдено фото: "+photos.length);
+            if(!page.length)break;
+          }while(offset<Math.min(total,1000));
+        }
+      }else{
+        do{const d=await call("photos.get",{owner_id:owner,album_id:albumId,count:1000,offset});const r=d.response||{};total=Number(r.count||0);const page=r.items||[];photos.push(...page);offset+=page.length;show("copyStatus","Получено "+photos.length+" из "+total+" фотографий…");if(!page.length)break}while(offset<total);
+      }
+      if(!photos.length)throw new Error(sourceMode==="wall"?"На стене не найдено доступных фотографий.":"В альбоме нет фотографий.");
       for(let i=0;i<photos.length;i++){
         if(stopped)break;const p=photos[i],args={owner_id:p.owner_id??owner,photo_id:p.id};if(p.access_key)args.access_key=p.access_key;
         try{await call("photos.copy",args);copied++}catch(e){failed++}
@@ -126,7 +206,7 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
     finally{busy=false;$("stop").disabled=true;setReady()}
   };
   $("stop").onclick=()=>{stopped=true;$("stop").disabled=true;show("copyStatus","Остановка после текущего запроса…")};
-  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";$("albumLink").value="";owner=0;albumId=0;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
+  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
 })();
 </script>
 </body></html>

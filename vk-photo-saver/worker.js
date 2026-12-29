@@ -12,7 +12,9 @@ const ALLOWED_METHODS = new Set([
   "users.get",
   "photos.getAlbums",
   "photos.get",
-  "photos.copy"
+  "photos.copy",
+  "wall.get",
+  "wall.getById"
 ]);
 
 function json(data, status, origin) {
