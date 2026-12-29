@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🛰️ VK Photo Saver</title>
+<title>🔐 VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -37,7 +37,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 </style>
 </head>
 <body data-site="copy"><main>
-<h1>🛰️ VK Photo Saver</h1>
+<h1>🔐 VK Photo Saver</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <span class="page-tab active" id="tabCopy"><span class="tab-icon">📥</span><span>Копирование</span></span>
 <a class="page-tab site-link" id="tabPublish" href="../vk-photo-publisher/"><span class="tab-icon">🚀</span><span>Публикация</span></a>
@@ -137,7 +137,10 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let token = "", user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
+  const SESSION_TOKEN_KEY = "vkPhotoSaver.sessionToken";
+  function readSessionToken(){try{return sessionStorage.getItem(SESSION_TOKEN_KEY)||""}catch(_){return ""}}
+  function writeSessionToken(value){try{if(value)sessionStorage.setItem(SESSION_TOKEN_KEY,value);else sessionStorage.removeItem(SESSION_TOKEN_KEY)}catch(_){}}
+  let token = readSessionToken(), user = null, owner = 0, albumId = 0, sourceMode = "albums", stopped = false, busy = false, scannedPhotos = null, scanStats = null, activeJob = null, pollingJob = false, activeScan = null, pollingScan = false;
   let activeWorkspace="copy";
   const workspaceStates={copy:null,publish:null};
   const workspaceFields=["token","community","albumLink","wallLink","wallPostId","albumSelect","publishGroup","photosPerPost","publishInterval","publishMessage","publishRepeat"];
@@ -409,8 +412,8 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     token=extractToken($("token").value);user=null;setReady();
     if(!token){show("auth","Не найден access_token. Вставь токен или полный OAuth URL.","warn");return}
     busy=true;setReady();$("check").disabled=true;show("auth","Проверяем users.get через серверный посредник…");
-    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");show("auth","Подключение выполнено.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").","good");setReady();if(activeWorkspace==="copy"){restoreActiveScan();restoreActiveJob()}else{restoreActivePublish()}}
-    catch(e){token="";user=null;setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
+    try{const data=await call("users.get");user=data.response?.[0];if(!user)throw new Error("VK не вернул профиль пользователя.");writeSessionToken(token);show("auth","Подключение выполнено.\n"+[user.first_name,user.last_name].filter(Boolean).join(" ")+" (ID "+user.id+").","good");setReady();if(activeWorkspace==="copy"){restoreActiveScan();restoreActiveJob()}else{restoreActivePublish()}}
+    catch(e){token="";user=null;writeSessionToken("");setReady();show("auth","Проверка не пройдена:\n"+e.message+"\nТокен не выводится и не сохраняется.","bad")}
     finally{busy=false;$("check").disabled=false;setReady()}
   };
   $("albums").onclick=async()=>{
@@ -664,7 +667,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     }catch(e){show("publishStatus","Не удалось остановить публикацию: "+e.message,"bad");$("stopPublish").disabled=false}
   };
 
-  $("clear").onclick=()=>{token="";user=null;items=[];stopped=true;$("token").value="";activeJob=null;activeScan=null;try{if(user)localStorage.removeItem(scanStorageKey())}catch(_){}$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
+  $("clear").onclick=()=>{token="";user=null;writeSessionToken("");items=[];stopped=true;$("token").value="";activeJob=null;activeScan=null;try{if(user)localStorage.removeItem(scanStorageKey())}catch(_){}$("albumLink").value="";$("wallLink").value="";$("albumSelect").innerHTML='<option value="">Сначала загрузи альбомы</option>';$("albumSelect").disabled=true;owner=0;albumId=0;scannedPhotos=null;setReady();show("auth","Токен очищен.");show("albumStatus","Ссылка на альбом не указана.");if(!busy)show("copyStatus","Ожидает запуска.")};
   // Unified cabinet session bridge. This changes browser auth state only;
   // it deliberately does not cancel or mutate active server-side jobs.
   window.addEventListener("message",event=>{
@@ -673,14 +676,17 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     if(message.type==="VK_THEME_SET"){
       document.body.dataset.cabinetTheme=message.theme==="light"?"light":"dark";
     }else if(message.type==="VK_SESSION_SET"&&typeof message.token==="string"){
+      writeSessionToken(message.token);
       if(token!==message.token||!user){$("token").value=message.token;$("check").click();}
     }else if(message.type==="VK_SESSION_CLEAR"){
-      token="";user=null;$("token").value="";
+      token="";user=null;writeSessionToken("");$("token").value="";
       for(const state of Object.values(workspaceStates)){if(!state)continue;state.token="";state.user=null;if(state.fields?.token){state.fields.token.value="";state.fields.token.disabled=true;}}
       setReady();
       show("auth","Сеанс VK завершён. Уже запущенные серверные задачи не останавливались.","warn");
     }
   });
+  const savedSessionToken=readSessionToken();
+  if(savedSessionToken){$("token").value=savedSessionToken;$("check").click();}
 
 })();
 </script>
