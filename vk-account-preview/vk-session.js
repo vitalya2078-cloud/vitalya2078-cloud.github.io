@@ -158,6 +158,41 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
    if(typeof window.notify==="function")window.notify(error.message);
   }
  }
+ function extractTokenFromReturnUrl(value){
+  const raw=String(value||"").trim();
+  if(!raw)throw new Error("Вставь полный адрес возврата VK.");
+  let token="";
+  try{
+   const url=new URL(raw);
+   const fragment=new URLSearchParams(url.hash.replace(/^#/,""));
+   token=fragment.get("access_token")||url.searchParams.get("access_token")||"";
+  }catch(_){
+   const fragment=new URLSearchParams(raw.replace(/^#/,""));
+   token=fragment.get("access_token")||"";
+  }
+  if(!token)throw new Error("В ссылке не найден access_token. Скопируй адрес целиком из oauth.vk.ru/blank.html после успешного входа.");
+  if(token.length>8192||/[\\s<>]/.test(token))throw new Error("Ссылка содержит некорректный токен.");
+  return token;
+ }
+ function toggleManualImport(show){
+  const panel=$("manualAuthPanel");
+  if(!panel)return;
+  panel.hidden=!show;
+  if(show)$("vkReturnUrl")?.focus();
+ }
+ function importReturnUrl(){
+  const field=$("vkReturnUrl");
+  const raw=field?.value||"";
+  if(field)field.value="";
+  try{
+   const token=extractTokenFromReturnUrl(raw);
+   toggleManualImport(false);
+   acceptToken(token);
+  }catch(error){
+   if(typeof window.notify==="function")window.notify(error.message);
+   else setStatus(error.message,false);
+  }
+ }
  function startLogin(){
   if(!config.clientId||!config.redirectUri){window.notify?.("Не настроены параметры VK OAuth.");return}
   const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
@@ -194,6 +229,10 @@ body[data-cabinet-theme="light"] .progress{background:#e5e7eb!important}
   acceptToken(event.data.token);
  });
  $("vkLoginBtn")?.addEventListener("click",startLogin);
+ $("vkManualImportBtn")?.addEventListener("click",()=>toggleManualImport(true));
+ $("vkImportUrl")?.addEventListener("click",importReturnUrl);
+ $("vkCancelImport")?.addEventListener("click",()=>{if($("vkReturnUrl"))$("vkReturnUrl").value="";toggleManualImport(false)});
+ $("vkReturnUrl")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")importReturnUrl()});
  document.querySelectorAll("[data-vk-login]").forEach(button=>button.addEventListener("click",startLogin));
  $("vkLogoutBtn")?.addEventListener("click",finishLogout);
  $("vkAccountLogout")?.addEventListener("click",finishLogout);
