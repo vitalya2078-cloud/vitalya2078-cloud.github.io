@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🪄 VK Photo Publisher</title>
+<title>🪐 VK Photo Publisher</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -15,7 +15,9 @@ button{border:0;border-radius:11px;padding:13px 15px;background:#3478dc;color:wh
 button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:145px}
 .status{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e1520;border-radius:10px;padding:12px;margin-top:12px;border-left:4px solid #63748b;line-height:1.5}
-.good{border-color:#32bd78}.bad{border-color:#e45b66}.warn{border-color:#e7ae45}
+.good{border-color:#32bd78;background:linear-gradient(110deg,#123629,#102a27);color:#e2fff0}
+.bad{border-color:#e45b66;background:linear-gradient(110deg,#3b1c25,#2b1821);color:#ffe8eb}
+.warn{border-color:#e7ae45;background:linear-gradient(110deg,#3a2d18,#2c2519);color:#fff3d4}
 .small{font-size:13px;color:#aab7ca}
 .page-tabs{position:sticky;top:8px;z-index:20;display:flex;align-items:center;gap:6px;padding:5px;margin:14px 0 16px;background:#111a27;border:1px solid #35445a;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff08}
 .page-tab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:10px;background:transparent;color:#aebbd0;font-size:14px;font-weight:700;transition:background .18s,color .18s,box-shadow .18s}
@@ -29,7 +31,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
 </style>
 </head>
 <body data-site="publish"><main>
-<h1>🪄 VK Photo Publisher</h1>
+<h1>🪐 VK Photo Publisher</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <a class="page-tab site-link" id="tabCopy" href="../vk-photo-saver/"><span class="tab-icon">📥</span><span>Копирование</span></a>
 <span class="page-tab active" id="tabPublish"><span class="tab-icon">🚀</span><span>Публикация</span></span>
@@ -162,7 +164,14 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
   $("copySetup").appendChild($("sourceCard"));
   function show(id, msg, kind="") {
     const target=id==="copyStatus"&&activeWorkspace==="publish"?"publishSourceStatus":id;
-    const el=$(target);if(el){el.textContent=msg;el.className="status "+kind;}
+    const el=$(target);
+    if(el){
+      const value=String(msg||"").toLowerCase();
+      const resolved=kind||( /не удалось|ошиб|error|failed|не принял|неверн|не поддерж|отказ|проблем/.test(value)?"bad":
+        /ожидает|в очереди|на пауз|пауза|остановлен|остановлено|сначала|не указан|queued|paused|cancelled/.test(value)?"warn":
+        /провер|созда|переда|отправ|загруж|сканир|выполня|подключ|запуска|сохраня|обновля|готов|заверш|найден|подтвержден|скопирован|опубликован|продолжа|очищен/.test(value)?"good":"warn");
+      el.textContent=msg;el.className="status "+resolved;
+    }
   }
   function setCopyProgress(value){$("bar").style.width=value;if(activeWorkspace==="publish")$("publishSourceBar").style.width=value;}
   function extractToken(input) {
@@ -198,7 +207,9 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     const pct=job.total?Math.round(job.processed/job.total*100):0;
     setCopyProgress(pct+"%");
     const labels={queued:"В очереди на сервере",running:"Выполняется на сервере",cancel_requested:"Остановка запрошена",cancelled:"Остановлено",completed:"Готово",completed_with_errors:"Завершено с ошибками",failed:"Ошибка"};
-    show("copyStatus",(labels[job.status]||job.status)+"\nОбработано: "+job.processed+"/"+job.total+"\nСкопировано: "+job.copied+"\nОшибок: "+job.failed+"\nПараллельность: "+job.parallel+(job.already_copied?"\nРанее перенесены по серверному журналу: "+job.already_copied:"")+(job.error?"\n"+job.error:""),job.status==="completed"?"good":job.failed?"warn":"");
+    const stateColor={queued:"warn",running:"good",cancel_requested:"good",cancelled:"warn",completed:"good",completed_with_errors:"bad",failed:"bad"}[job.status]||"warn";
+    const jobColor=Number(job.failed)>0?"bad":stateColor;
+    show("copyStatus",(labels[job.status]||job.status)+"\nОбработано: "+job.processed+"/"+job.total+"\nСкопировано: "+job.copied+"\nОшибок: "+job.failed+(job.error?"\n"+job.error:""),jobColor);
     $("stop").disabled=!isJobActive(job.status);
     $("start").disabled=isJobActive(job.status)||!Array.isArray(scannedPhotos)||!scannedPhotos.length;
   }
@@ -534,7 +545,9 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     const pct=job.total?Math.round(Number(job.processed||0)/Number(job.total)*100):0;
     $("publishBar").style.width=Math.min(100,pct)+"%";
     const labels={queued:"Задача ожидает обработки сервером",running:"Автопубликация выполняется",paused:"Публикация на паузе",cancelled:"Публикация остановлена",completed:"Все фотографии обработаны",completed_with_errors:"Очередь завершена, есть ошибки",failed:"Ошибка публикации"};
-    show("publishStatus",(labels[job.status]||job.status)+"\nОбработано фотографий: "+(job.processed||0)+" из "+(job.total||0)+"\nОпубликовано фотографий: "+(job.published_photos||0)+"\nОпубликовано записей: "+(job.published_posts||0)+"\nОшибок по фотографиям: "+(job.failed_photos||0)+(job.error?"\nПоследняя ошибка: "+job.error:"")+(job.next_publish_at&&isPublishActive(job.status)?"\nСледующая проверка по расписанию: "+new Date(job.next_publish_at).toLocaleString():""),job.status==="completed"?"good":job.failed_photos?"warn":"");
+    const stateColor={queued:"warn",running:"good",paused:"warn",cancelled:"warn",completed:"good",completed_with_errors:"bad",failed:"bad"}[job.status]||"warn";
+    const publishColor=Number(job.failed_photos)>0?"bad":stateColor;
+    show("publishStatus",(labels[job.status]||job.status)+"\nОбработано: "+(job.processed||0)+"/"+(job.total||0)+"\nЗаписей: "+(job.published_posts||0)+"\nОшибок: "+(job.failed_photos||0)+(job.error?"\nОшибка: "+job.error:"")+(job.next_publish_at&&isPublishActive(job.status)?"\nСледующий запуск: "+new Date(job.next_publish_at).toLocaleString():""),publishColor);
     $("pausePublish").disabled=!isPublishActive(job.status);
     $("resumePublish").disabled=job.status!=="paused";
     $("stopPublish").disabled=!(isPublishActive(job.status)||job.status==="paused");
