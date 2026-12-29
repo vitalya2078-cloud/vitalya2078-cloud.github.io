@@ -83,7 +83,7 @@ button:disabled{opacity:.42!important;cursor:not-allowed!important}
 .modal-backdrop{position:fixed!important;inset:0!important;z-index:1000!important;background:#000b!important;display:grid!important;place-items:center!important;padding:16px!important}
 .captcha-card{width:min(100%,480px)!important;max-height:90vh!important;overflow:auto!important;background:#202329!important;border:1px solid #454b55!important;border-radius:18px!important;padding:20px!important}
 .captcha-image{display:block;max-width:100%!important;height:auto!important;margin:12px auto!important;border-radius:10px!important}
-@media(max-width:850px){main{flex-direction:column!important;gap:12px!important}#sourceCard,.page-panel{order:initial!important;flex:0 0 auto!important;width:100%!important}#sourceCard{position:static!important}}
+@media(max-width:650px){main{flex-direction:column!important;gap:12px!important}#sourceCard,.page-panel{order:initial!important;flex:0 0 auto!important;width:100%!important}#sourceCard{position:static!important}}
 @media(max-width:480px){.card{padding:14px!important;border-radius:14px!important}.actions button{flex:1 1 100%!important}.mode-switch{grid-template-columns:repeat(3,minmax(0,1fr))!important}.mode-switch button{font-size:10px!important;padding:9px 5px!important}}
 body[data-cabinet-theme="light"],body[data-cabinet-theme="light"] html{background:#f1f2f4!important;color:#202329!important}
 body[data-cabinet-theme="light"] .card{background:#fff!important;border-color:#e4e6e9!important;color:#202329!important;box-shadow:0 8px 26px #20232910!important}
