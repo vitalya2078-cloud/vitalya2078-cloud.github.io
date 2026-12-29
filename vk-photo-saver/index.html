@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧭 VK Photo Saver</title>
+<title>🛰️ VK Photo Saver</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -37,7 +37,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
 </style>
 </head>
 <body data-site="copy"><main>
-<h1>🧭 VK Photo Saver</h1>
+<h1>🛰️ VK Photo Saver</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <span class="page-tab active" id="tabCopy"><span class="tab-icon">📥</span><span>Копирование</span></span>
 <a class="page-tab site-link" id="tabPublish" href="../vk-photo-publisher/"><span class="tab-icon">🚀</span><span>Публикация</span></a>
@@ -248,7 +248,7 @@ body[data-site="copy"] #pagePublish{display:none!important}.site-link{text-decor
     if(reopen)reopen.hidden=false;
     const raw=String(job.captcha_img||"");
     let safeUrl="";
-    try{const u=new URL(raw);const h=u.hostname.toLowerCase();if(u.protocol==="https:"&&(h==="vk.com"||h.endsWith(".vk.com")||h==="vk.ru"||h.endsWith(".vk.ru")))safeUrl=u.href}catch(_){}
+    try{const u=new URL(raw);const h=u.hostname.toLowerCase();if(u.protocol==="https:"&&(h==="vk.com"||h.endsWith(".vk.com")||h==="vk.ru"||h.endsWith(".vk.ru")||h==="userapi.com"||h.endsWith(".userapi.com")))safeUrl=u.href}catch(_){}
     if(safeUrl)loadCaptchaImage(safeUrl);
     else{$("captchaImage").hidden=true;$("captchaImageNote").hidden=false;$("captchaImageNote").textContent="VK не передал изображение капчи или вернул неподдерживаемый адрес."}
     $("captchaStatus").textContent="Задача приостановлена. После верного ответа копирование продолжится автоматически.";
