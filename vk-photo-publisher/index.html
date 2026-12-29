@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>🧭 VK Photo Publisher</title>
+<title>🪪 VK Photo Publisher</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141d;color:#eef3fb}
 *{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#10141d,#171e2b);min-height:100vh}
@@ -25,10 +25,11 @@ button.secondary{background:#3a485d}button.danger{background:#a83c4a}button:disa
 @media(max-width:420px){.page-tab{font-size:13px;padding:10px 6px;gap:6px}.page-tab .tab-icon{font-size:15px}}
 .progress{height:9px;background:#0e1520;border-radius:20px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:#4b91f0;transition:width .2s}
 body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decoration:none}
+.owner-card{display:inline-flex;align-items:center;gap:8px;vertical-align:middle;min-width:0}.owner-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid #53627a;flex:none}.owner-link{color:#9fc5ff;text-decoration:none;font-weight:700}.owner-link:hover{text-decoration:underline}
 </style>
 </head>
 <body data-site="publish"><main>
-<h1>🧭 VK Photo Publisher</h1>
+<h1>🪪 VK Photo Publisher</h1>
 <nav class="page-tabs" aria-label="Разделы VK Photo Saver">
 <a class="page-tab site-link" id="tabCopy" href="../vk-photo-saver/"><span class="tab-icon">📥</span><span>Копирование</span></a>
 <span class="page-tab active" id="tabPublish"><span class="tab-icon">🚀</span><span>Публикация</span></span>
@@ -52,7 +53,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
 </div>
 <div id="modeAlbums">
 <label for="community">ID пользователя или сообщества</label>
-<input id="community" inputmode="numeric" value="-222126353" placeholder="Например: -222126353 или 550304008">
+<input id="community" inputmode="numeric" value="-222126353" placeholder="ID, vk.com/club… или vk.ru/название">
 <div class="actions"><button id="albums" disabled>Загрузить альбомы</button></div>
 <label for="albumSelect">Альбом</label>
 <select id="albumSelect" disabled><option value="">Сначала загрузи альбомы</option></select>
@@ -90,7 +91,7 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
 <h2>Публикация</h2>
 <p class="small">Публикуй найденные фотографии в сообществе по расписанию.</p>
 <label for="publishGroup">Сообщество для публикации</label>
-<input id="publishGroup" inputmode="numeric" value="244644436">
+<input id="publishGroup" inputmode="text" value="244644436" placeholder="ID или ссылка на сообщество VK">
 <div class="actions"><button id="checkPublishGroup" class="secondary" type="button" disabled>Проверить сообщество</button></div>
 <div id="publishGroupStatus" class="status">Сначала проверь доступ к сообществу.</div>
 <label for="photosPerPost">Фотографий в одной записи</label>
@@ -273,30 +274,52 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
     setReady();
   }
   document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>selectMode(b.dataset.mode)));
-  function communityId(){const n=Number($("community").value.trim());if(!Number.isSafeInteger(n)||!n)throw new Error("Укажи ID пользователя или сообщества.");return n;}
+  async function resolveOwnerInput(input){
+    const raw=String(input||"").trim();if(!raw)throw new Error("Укажи ID или ссылку VK.");
+    if(/^-?\d+$/.test(raw)){const n=Number(raw);if(!Number.isSafeInteger(n)||!n)throw new Error("Некорректный ID VK.");return n;}
+    let path=raw;
+    try{const u=new URL(/^https?:\/\//i.test(raw)?raw:"https://vk.ru/"+raw.replace(/^\/+/, ""));path=u.pathname+" "+u.search+" "+u.hash;}catch(_){}
+    let m=path.match(/(wall|club|public|album)(-?\d+)/i);
+    if(m){let n=Number(m[2]);if(!Number.isSafeInteger(n)||!n)throw new Error("Некорректный ID владельца.");if((m[1]==="club"||m[1]==="public")&&n>0)n=-n;return n;}
+    m=path.match(/(?:^|[\s/])id(\d+)/i);if(m)return Number(m[1]);
+    const clean=path.trim().replace(/^\/+/, "");
+    const slug=(clean.split(/[\s/?#]/)[0]||"").replace(/\/+$/g,"").split("/").pop();
+    if(!slug)throw new Error("Не удалось распознать ссылку или короткое имя VK.");
+    const resolved=await call("utils.resolveScreenName",{screen_name:slug}),item=resolved.response;
+    if(!item?.object_id||!["user","group","event"].includes(item.type))throw new Error("VK не смог определить владельца по этой ссылке. Проверь адрес.");
+    return item.type==="user"?Number(item.object_id):-Number(item.object_id);
+  }
+  async function communityId(){return await resolveOwnerInput($("community").value);}
   function parseWallLink(input){
-    const raw=String(input||"").trim(); if(!raw)throw new Error("Вставь ссылку на стену сообщества.");
+    const raw=String(input||"").trim();if(!raw)throw new Error("Вставь ссылку на стену пользователя или сообщества.");
     const m=raw.match(/(?:wall|club|public)(-?\d+)(?:_(\d+))?/i);
-    if(!m)throw new Error("Не удалось распознать ссылку. Подойдут vk.ru/club139276860 или vk.ru/wall-139276860_123.");
-    const id=Number(m[1]);if(!Number.isSafeInteger(id)||id===0)throw new Error("Некорректный ID пользователя или сообщества.");
-    return {owner:id,postId:m[2]?Number(m[2]):0};
+    if(m)return {owner:Number(m[1]),postId:m[2]?Number(m[2]):0};
+    const id=raw.match(/(?:^|[\s/])id(\d+)/i);if(id)return {owner:Number(id[1]),postId:0};
+    return {owner:raw,postId:0};
   }
   function parseAlbumLink(input){
-    const raw=String(input||"").trim();
-    if(!raw) throw new Error("Вставь ссылку на альбом VK.");
-    let candidate=raw;
-    try {
-      const u=new URL(raw);
-      candidate=u.pathname+" "+u.search+" "+u.hash;
-    } catch (_) {
-      if(!/^(?:https?:\/\/)?(?:m\.)?(?:www\.)?vk\.com\//i.test(raw)) throw new Error("Вставь полную ссылку VK, например https://vk.com/album-222126353_123456789.");
-      candidate=raw;
-    }
-    const match=candidate.match(/album(-?\d+)_(\d+)/i) || raw.match(/album(-?\d+)_(\d+)/i);
-    if(!match) throw new Error("Не удалось распознать ссылку. Нужен адрес вида vk.com/album-222126353_123456789.");
-    const parsedOwner=Number(match[1]), parsedAlbum=match[2]==="000"?"saved":(match[2]==="00"?"wall":Number(match[2]));
-    if(!Number.isSafeInteger(parsedOwner)||!(parsedAlbum==="wall"||parsedAlbum==="saved"||(Number.isSafeInteger(parsedAlbum)&&parsedAlbum>0))||parsedOwner===0) throw new Error("В ссылке некорректный ID сообщества или альбома.");
+    const raw=String(input||"").trim();if(!raw)throw new Error("Вставь ссылку на альбом VK.");
+    const candidate=raw.replace(/[?#].*$/,"");
+    const match=candidate.match(/album(-?\d+)_(\d+)/i)||raw.match(/album(-?\d+)_(\d+)/i);
+    if(!match)throw new Error("Не удалось распознать ссылку. Нужен адрес вида vk.com/album-222126353_123456789.");
+    const parsedOwner=Number(match[1]),parsedAlbum=match[2]==="000"?"saved":(match[2]==="00"?"wall":Number(match[2]));
+    if(!Number.isSafeInteger(parsedOwner)||parsedOwner===0||!(parsedAlbum==="wall"||parsedAlbum==="saved"||(Number.isSafeInteger(parsedAlbum)&&parsedAlbum>0)))throw new Error("В ссылке некорректный ID сообщества или альбома.");
     return {owner:parsedOwner,albumId:parsedAlbum};
+  }
+  async function renderOwnerStatus(statusId, ownerId, prefix, suffix){
+    const el=$(statusId);if(!el)return;
+    const group=Number(ownerId)<0,id=Math.abs(Number(ownerId));
+    let name=(group?"Сообщество":"Пользователь")+" ID "+id,photo="";
+    try{
+      const data=group?await call("groups.getById",{group_ids:String(id),fields:"photo_50"}):await call("users.get",{user_ids:String(id),fields:"photo_50"});
+      const response=data.response,item=Array.isArray(response)?response[0]:(Array.isArray(response?.groups)?response.groups[0]:response);
+      if(item){name=group?(item.name||name):[item.first_name,item.last_name].filter(Boolean).join(" ")||name;photo=item.photo_50||"";}
+    }catch(_){}
+    el.textContent="";el.className="status good";
+    const line=document.createElement("div");line.className="owner-card";
+    if(photo){const img=document.createElement("img");img.className="owner-avatar";img.src=photo;img.alt="";img.referrerPolicy="no-referrer";line.append(img);}
+    const link=document.createElement("a");link.className="owner-link";link.href=group?"https://vk.com/club"+id:"https://vk.com/id"+id;link.target="_blank";link.rel="noopener noreferrer";link.textContent=name;line.append(link);
+    el.append(document.createTextNode(prefix+" "),line,document.createTextNode(suffix));
   }
   $("getToken").onclick=()=>{
     const url="https://oauth.vk.com/authorize?client_id=5791134&scope=1073737727&redirect_uri=https%3A%2F%2Foauth.vk.com%2Fblank.html&display=page&response_type=token&revoke=1";
@@ -313,30 +336,30 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
   };
   $("albums").onclick=async()=>{
     try{
-      owner=communityId(); albumId=0; $("albumSelect").disabled=true;
+      owner=await communityId(); albumId=0; $("albumSelect").disabled=true;
       show("albumStatus","Загружаем альбомы…");
       const data=await call("photos.getAlbums",{owner_id:owner,need_covers:0,count:100});
       const list=data.response?.items||[]; $("albumSelect").innerHTML="";
       for(const a of list){const o=document.createElement("option");o.value=a.id;o.textContent=(a.title||"Без названия")+" (ID "+a.id+", фото: "+(a.size??"?")+")";$("albumSelect").append(o);}
       if(!list.length)throw new Error("Доступные альбомы не найдены.");
       $("albumSelect").disabled=false; albumId=Number($("albumSelect").value);
-      show("albumStatus","Найдено альбомов: "+list.length+".","good");setReady();
+      await renderOwnerStatus("albumStatus",owner,"Владелец:", "\nНайдено альбомов: "+list.length+".");setReady();
     }catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
   };
   $("albumSelect").onchange=()=>{albumId=Number($("albumSelect").value)||0;scannedPhotos=null;setReady();};
   $("community").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;scanStats=null;setReady();});
   $("albumLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;scanStats=null;setReady();});
   $("wallLink").addEventListener("input",()=>{owner=0;albumId=0;scannedPhotos=null;setReady();});
-  $("parseAlbum").onclick=()=>{
+  $("parseAlbum").onclick=async()=>{
     try{
       const parsed=parseAlbumLink($("albumLink").value);
-      owner=parsed.owner;albumId=parsed.albumId==="wall"?"wall":parsed.albumId;scannedPhotos=null; $("wallPostId").value="";
-      show("albumStatus",albumId==="wall"?"Ссылка найдена.\nВладелец: "+owner+"\nФото со стены. Нажми «Найти фотографии».":(albumId==="saved"?"Ссылка найдена.\nВладелец: "+owner+"\nАльбом: Сохранённые фотографии. Нажми «Найти фотографии».":"Альбом найден.\nВладелец: "+owner+"\nАльбом: "+albumId+"\nНажми «Найти фотографии»."),"good");
+      owner=await resolveOwnerInput(String(parsed.owner));albumId=parsed.albumId==="wall"?"wall":parsed.albumId;scannedPhotos=null; $("wallPostId").value="";
+      await renderOwnerStatus("albumStatus",owner,"Владелец:",albumId==="wall"?"\nФото со стены. Нажми «Найти фотографии».":(albumId==="saved"?"\nАльбом: Сохранённые фотографии. Нажми «Найти фотографии».":"\nАльбом: "+albumId+"\nНажми «Найти фотографии»."));
       setReady();
     }catch(e){owner=0;albumId=0;scannedPhotos=null;setReady();show("albumStatus",e.message,"bad")}
   };
-  $("parseWall").onclick=()=>{
-    try{const parsed=parseWallLink($("wallLink").value);owner=parsed.owner;albumId=0;scannedPhotos=null;$("wallPostId").value=String(parsed.postId||"");show("albumStatus","Стена найдена.\nСообщество: "+owner+(parsed.postId?"\nID записи: "+parsed.postId:"\nБудут проверены публикации стены.") ,"good");setReady();}
+  $("parseWall").onclick=async()=>{
+    try{const parsed=parseWallLink($("wallLink").value);owner=await resolveOwnerInput(String(parsed.owner));albumId=0;scannedPhotos=null;$("wallPostId").value=String(parsed.postId||"");await renderOwnerStatus("albumStatus",owner,"Владелец:",parsed.postId?"\nID записи: "+parsed.postId:"\nБудут проверены публикации стены.");setReady();}
     catch(e){owner=0;albumId=0;show("albumStatus",e.message,"bad");setReady();}
   };
   const scanStorageKey=()=>user?"vkPhotoSaverActiveScan_"+user.id+(activeWorkspace==="publish"?"_publish":""):"";
@@ -490,8 +513,10 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
   }
   async function checkPublishTarget(){
     try{
-      const id=Number($("publishGroup").value.trim());
-      if(!Number.isSafeInteger(id)||id<=0)throw new Error("Укажи положительный ID сообщества.");
+      const rawTarget=$("publishGroup").value.trim();
+      const resolvedId=await resolveOwnerInput(rawTarget);
+      const id=resolvedId<0?Math.abs(resolvedId):(/^\d+$/.test(rawTarget)?resolvedId:0);
+      if(!Number.isSafeInteger(id)||id<=0)throw new Error("Укажи ID сообщества или ссылку вида vk.com/club123.");
       publishGroupVerified=false;
       show("publishGroupStatus","Проверяем сообщество и права текущего аккаунта…");
       const data=await call("groups.getById",{group_ids:String(id),fields:"is_admin,admin_level"});
@@ -503,9 +528,17 @@ body[data-site="publish"] #pageCopy{display:none!important}.site-link{text-decor
         response?.groups&&typeof response.groups==="object"?Object.values(response.groups):[];
       const g=groups[0]||(response&&typeof response==="object"&&response.id?response:null);
       if(!g)throw new Error("VK не вернул информацию о сообществе. Проверь ID сообщества и доступ токена.");
-      if(Number(g.is_admin)!==1)throw new Error("Текущий VK-аккаунт не распознан как администратор этого сообщества. Назначь необходимые права в VK и проверь снова.");
+      let admin=Number(g.is_admin)===1||Number(g.admin_level)>0;
+      if(!admin){
+        try{
+          const managers=await call("groups.getMembers",{group_id:id,filter:"managers",count:1000});
+          const list=managers.response?.items||[];
+          admin=list.some(x=>Number(typeof x==="object"?(x.id??x.user_id):x)===Number(user.id));
+        }catch(_){}
+      }
+      if(!admin)throw new Error("VK не подтвердил права текущего аккаунта. Проверены is_admin, admin_level и список руководителей. Убедись, что подключён токен именно создателя сообщества, затем повтори проверку.");
       publishGroupVerified=true;
-      show("publishGroupStatus","Сообщество доступно: "+(g.name||("ID "+id))+"\nПрава администратора подтверждены. Перед запуском сервер дополнительно проверит права photos и wall.","good");
+      await renderOwnerStatus("publishGroupStatus",-id,"Сообщество:", "\nПрава администратора подтверждены. Перед запуском сервер дополнительно проверит права photos и wall.");
     }catch(e){publishGroupVerified=false;show("publishGroupStatus",e.message,"bad")}
     updatePublishPreview();
   }
