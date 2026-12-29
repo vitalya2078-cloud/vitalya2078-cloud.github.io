@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -71,6 +72,17 @@ private fun MessengerApp(store: SecureTokenStore) {
     }
 
     LaunchedEffect(connected) { if (connected) loadDialogs() }
+    LaunchedEffect(selected?.peerId, connected) {
+        val peer = selected?.peerId
+        val t = token
+        if (connected && peer != null && t != null) {
+            while (true) {
+                delay(15000)
+                try { messages = VkApiClient.getHistory(t, peer) }
+                catch (e: Exception) { status = e.message ?: "Не удалось обновить сообщения" }
+            }
+        }
+    }
 
     MaterialTheme {
         Scaffold(topBar = {
